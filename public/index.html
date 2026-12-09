@@ -212,6 +212,8 @@ details.ps summary{list-style:none}details.ps summary::-webkit-details-marker{di
 
 .ponly{display:none}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.lgf{display:grid;grid-template-columns:1fr 1fr;gap:8px}.lgf label{display:flex;flex-direction:column;gap:4px;min-width:0;font-size:14px;color:var(--mute)}.lgf select,.lgf input{width:100%;box-sizing:border-box;min-width:0}
+.lgr{display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}.lgr .lt{color:var(--mute);min-width:44px;font-variant-numeric:tabular-nums}.lgr .lnk{min-height:0;padding:0;font-size:14px}
 .mh{margin:14px 0 0;font-size:13px;color:var(--mute);font-weight:600}.mlang{margin:14px 0 0;text-align:center}.mlang button{min-height:40px;font-size:14px}@media(min-width:901px){.mwork,.mlang{display:none}}
 .mi{min-height:64px;display:flex;align-items:center;gap:10px;text-align:left;font-size:16px}.mi span{font-size:22px}
 .pr{padding:10px 0;border-bottom:1px solid var(--line)}.pr.bad{background:color-mix(in srgb,var(--sx) 7%,transparent);border-radius:10px;padding:10px 8px;margin:6px -8px;border-bottom:0}
@@ -223,6 +225,7 @@ details.ps summary{list-style:none}details.ps summary::-webkit-details-marker{di
 .seg .qx[aria-pressed=true]{background:var(--sx);border-color:var(--sx);color:#fff}
 .pd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:15px}.pd .ph img{width:56px;height:56px}
 .pf{display:grid;grid-template-columns:minmax(0,1fr) 48px auto 44px;gap:6px;margin-top:8px}.pf input{min-width:0}.pf .note{grid-column:1/-1;margin:0}
+.phw{display:flex;flex-direction:column;gap:6px;color:var(--mute);font-size:14px}.phin{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.phb{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:15px;cursor:pointer}.phin.cmp .phb{padding:0 10px;font-size:20px}.phn{font-size:13px;color:var(--ink);font-weight:600}
 .cam{display:grid;place-items:center;font-size:22px;border:1px solid var(--line);border-radius:8px;background:var(--card);cursor:pointer;min-height:44px}
 .cnt{display:flex;gap:6px;margin:8px 0 2px}.cnt span{flex:1;text-align:center;border-radius:8px;padding:4px 0;font-weight:700;background:var(--s-);font-size:14px}
 .cnt .c-x{background:color-mix(in srgb,var(--sx) 18%,transparent)}.cnt .c-w{background:color-mix(in srgb,var(--sw) 18%,transparent)}.cnt .c-1{background:color-mix(in srgb,var(--s1) 18%,transparent)}
@@ -312,7 +315,18 @@ const DEFTR=["pl","pl","pl","pl","el","al","ti","ti","ti","pa","ce","do","do","a
 const trOf=i=>TRMAP[String(i)]||(typeof i==="number"?(i>=0?DEFTR[i]:"ot"):CUST[i]?.tr)||"ot";
 const trName=k=>{const t=TRADES.find(x=>x[0]===k)||TRADES.at(-1);return LANG==="en"?t[2]:t[1]};
 const trPill=k=>`<span class="trp">🛠 ${esc(trName(k))}</span>`;
-const trOpts=v=>TRADES.map(t=>`<option value="${t[0]}"${t[0]===v?" selected":""}>${esc(LANG==="en"?t[2]:t[1])}</option>`).join("");
+const trOpts=v=>TRADES.map(t=>`<option value="${t[0]}"${t[0]===v?" selected":""}>${esc(LANG==="en"?t[2]:t[1])}</option>`).join("")+(v!==""?`<option value="__new">➕ ${T("เพิ่มช่างใหม่…","Add a trade…")}</option>`:"");
+const TRB=TRADES.slice();let TREX=[];
+function setTrExtra(x){TREX=(Array.isArray(x)?x:[]).filter(t=>t&&/^x[0-9a-z]{1,20}$/.test(t.k)&&typeof t.th==="string"&&t.th.trim()).map(t=>({k:t.k,th:t.th.slice(0,30),en:String(t.en||t.th).slice(0,30)}));
+  TRADES.splice(0,TRADES.length,...TRB.slice(0,-1),...TREX.map(t=>[t.k,t.th,t.en]),TRB.at(-1))}
+async function addTrade(sel){const old=sel.dataset.prev||"ot";const n=(prompt(T("ชื่องานช่างใหม่ เช่น ม่าน, กันซึม","New trade name, e.g. Curtains"))||"").trim().slice(0,30);
+  if(!n){sel.value=old;return}const ex=TRADES.find(t=>t[1]===n||t[2]===n);if(ex){sel.value=ex[0];return}
+  if(!db||!ensureName()){sel.value=old;return}const k="x"+Date.now().toString(36),extra=[...TREX,{k,th:n,en:n}];
+  try{await db.collection("settings").doc("trades").set({map:TRMAP,extra,by:me,at:Date.now()});setTrExtra(extra);
+    for(const el of document.querySelectorAll("select")){if(![...el.options].some(o=>o.value==="__new"||o.value==="el"))continue;const v=el===sel?k:el.value,hasNew=[...el.options].some(o=>o.value==="__new"),first=el.options[0]?.value===""?el.options[0].outerHTML:"";el.innerHTML=first+trOpts(hasNew?v:"");el.value=v}
+  }catch{sel.value=old;warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
+document.addEventListener("focusin",e=>{if(e.target.tagName==="SELECT")e.target.dataset.prev=e.target.value});
+document.addEventListener("change",e=>{if(e.target.tagName==="SELECT"&&e.target.value==="__new")addTrade(e.target)});
 let BASE=[],EXTRA={},U=[],byKey={},live={},ISS={},CUST={},sel=null,db=null,user=null,assets=null,me="",names={},view="map";
 const custIds=()=>Object.keys(CUST).sort((a,b)=>(CUST[a].at||0)-(CUST[b].at||0));
 const vis=i=>!HID.has(String(i));
@@ -396,7 +410,7 @@ function renderFix(){
   $("fixCount").textContent=`${r.length} ${T("รายการ","items")}`;
   $("fixList").innerHTML=r.length?r.slice(0,200).map(([id,v])=>issueHTML(id,v,true)).join(""):`<p class="note">${T("ไม่มีรายการ","Nothing here")}</p>`;
 }
-const typing=()=>document.activeElement?.tagName==="TEXTAREA"||!!document.activeElement?.closest?.(".pf")||!!$("pfP")?.files?.length;
+const typing=()=>document.activeElement?.tagName==="TEXTAREA"||!!document.activeElement?.closest?.(".pf")||!!$("pfP")?.files?.length||Object.values(STASH).some(a=>a.length);
 function render(){renderTotals();renderMap();if($("sheet").hidden&&!typing())renderUnit();renderRecent();renderFix()}
 function warn(m){$("warn").textContent=m;$("warn").hidden=!m}
 async function save(u,patch){
@@ -409,19 +423,24 @@ async function shrink(file){
   try{const bm=await createImageBitmap(file);const s=Math.min(1,1400/Math.max(bm.width,bm.height));const cv=document.createElement("canvas");cv.width=Math.round(bm.width*s);cv.height=Math.round(bm.height*s);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);
     return await new Promise(r=>cv.toBlob(b=>r(b||file),"image/jpeg",.78))}catch{return file}
 }
+// Photo picker: a camera button (opens the camera directly; each shot is kept) and a gallery button (pick several).
+let STASH={};
+function phIn(id,compact){const n=(STASH[id]||[]).length;return `<span class="phin${compact?" cmp":""}"><label class="phb" title="${T("ถ่ายรูป","Take photo")}">📷${compact?"":" "+T("ถ่ายรูป","Take photo")}<input type="file" accept="image/*" capture="environment" data-cam="${id}" hidden></label><label class="phb" title="${T("เลือกรูปในเครื่อง","Choose photos")}">🖼${compact?"":" "+T("เลือกรูป","Choose")}<input type="file" id="${id}" accept="image/*" multiple hidden></label><span class="phn" id="${id}N">${n?`📎 ${n}`:""}</span></span>`}
+function phCount(id){const el=$(id+"N"),n=(STASH[id]||[]).length+($(id)?.files.length||0);if(el)el.textContent=n?`📎 ${n}`:""}
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset?.cam){const id=t.dataset.cam;(STASH[id]??=[]).push(...t.files);t.value="";phCount(id)}else if(t.type==="file"&&t.id&&$(t.id+"N"))phCount(t.id)},true);
 async function uploadAll(input,msg,cap){
-  const ids=[];const fs=[...(input?.files||[])].slice(0,6);if(!fs.length)return ids;
+  const ids=[];const fs=[...(STASH[input?.id]||[]),...(input?.files||[])].slice(0,6);if(input)delete STASH[input.id];if(!fs.length)return ids;
   if(!assets){msg.textContent=T("แนบรูปไม่ได้ตอนนี้","Photos can't be uploaded right now");return ids}
   for(let n=0;n<fs.length;n++){msg.textContent=`${T("กำลังอัปโหลดรูป","Uploading photo")} ${n+1}/${fs.length}…`;try{const r=await assets.upload(await shrink(fs[n]),cap||($("sheet").querySelector("h2")?.textContent||"").replace(/\s+/g," ").trim());ids.push(r.id)}catch{msg.textContent=T("อัปโหลดรูปไม่สำเร็จบางรูป","Some photos failed to upload")}}
   return ids;
 }
 const teamOpts=v=>[...new Set(U.map(u=>u.team).filter(Boolean))].sort().map(t=>`<option${t===v?" selected":""}>${esc(t)}</option>`).join("");
-function openSheet(html){$("sheet").innerHTML=html;$("sheet").hidden=false;$("scrim").hidden=false;$("sheet").querySelector("button,textarea,input")?.focus()}
+function openSheet(html){for(const k of Object.keys(STASH))if(k!=="pfP")delete STASH[k];$("sheet").innerHTML=html;$("sheet").hidden=false;$("scrim").hidden=false;$("sheet").querySelector("button,textarea,input")?.focus()}
 function closeSheet(){$("sheet").hidden=true;$("scrim").hidden=true;renderUnit()}
 const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}">✕</button>`;
 function formHTML(u,i,kind){
   return `<form class="form" id="isF" data-i="${esc(i)}"><label>${kind==="note"?T("จดว่าทำอะไร / เห็นอะไร","What was done or seen"):T("ต้องแก้อะไร (ไม่ต้องจดก็ได้)","What needs fixing (optional)")}<textarea id="isT" maxlength="1000" placeholder="${kind==="note"?T("เช่น ติดตั้งแอร์เสร็จ เทสแล้วเย็นดี","e.g. AC installed and tested, cools fine"):T("เช่น กระเบื้องห้องน้ำแตก 2 แผ่น มุมซ้ายใกล้ประตู","e.g. 2 bathroom tiles cracked, left corner by the door")}"></textarea></label>
-  <label>${T("แนบรูป (ถ่ายใหม่หรือเลือกจากเครื่อง ไม่เกิน 6 รูป)","Photos (take or pick, up to 6)")}<input type="file" id="isP" accept="image/*" multiple style="padding:8px"></label>
+  <div class="phw"><span>${T("แนบรูป (ไม่เกิน 6 รูป)","Photos (up to 6)")}</span>${phIn("isP")}</div>
   ${kind==="note"?`<input type="hidden" id="isK" value="note">`:`<div class="two"><label>${T("ช่างที่ต้องแก้","Trade to fix")}<select id="isTr">${trOpts(trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="isDue"></label></div><input type="hidden" id="isK" value="open">`}
   ${custOn(byKey[sel])?`<label class="cu"><input type="checkbox" id="isC" ${kind==="note"?"":"checked"}> 👤 ${T("ลูกค้าแจ้ง","From customer")}</label>`:""}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="isMsg"></p></form>`;
@@ -458,12 +477,12 @@ async function submitIssue(f){
 function fixSheet(id){
   const v=ISS[id];openSheet(`<div class="uh"><h2 id="shT">${T("แก้แล้ว","Fixed")} · ${T("ห้อง","Unit")} ${esc(v.u)}</h2>${xBtn}</div><p>${esc(v.t)}</p>
   <form class="form" id="fxF" data-id="${id}"><label>${T("แก้อะไรไป (ถ้ามี)","What was fixed")}<textarea id="fxT" maxlength="500" placeholder="${T("เช่น เปลี่ยนกระเบื้องใหม่ 2 แผ่น","e.g. replaced 2 tiles")}"></textarea></label>
-  <label>${T("รูปหลังแก้","Photos after the fix")}<input type="file" id="fxP" accept="image/*" multiple style="padding:8px"></label><button class="pri" type="submit">${T("ส่งให้ตรวจ","Send for check")}</button><p class="note" id="fxMsg"></p></form>`);
+  <div class="phw"><span>${T("รูปหลังแก้","Photos after the fix")}</span>${phIn("fxP")}</div><button class="pri" type="submit">${T("ส่งให้ตรวจ","Send for check")}</button><p class="note" id="fxMsg"></p></form>`);
 }
 function editSheet(id){
   const v=ISS[id];openSheet(`<div class="uh"><h2 id="shT">${T("ห้อง","Unit")} ${esc(v.u)} · ${esc(iName(v.i))}</h2>${xBtn}</div>
   <form class="form" id="edF" data-id="${id}"><label>${T("ต้องแก้อะไร (ไม่ต้องจดก็ได้)","What needs fixing (optional)")}<textarea id="edT" maxlength="1000">${esc(v.t)}</textarea></label>
-  <label>${T("เพิ่มรูป","Add photos")}<input type="file" id="edP" accept="image/*" multiple style="padding:8px"></label>
+  <div class="phw"><span>${T("เพิ่มรูป","Add photos")}</span>${phIn("edP")}</div>
   <div class="two"><label>${T("ช่างที่ต้องแก้","Trade to fix")}<select id="edTr">${trOpts(v.tr||trOf(v.i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="edDue" value="${esc(v.due||"")}"></label></div>
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="edMsg"></p></form>`);
 }
@@ -488,6 +507,8 @@ document.addEventListener("click",async e=>{
   if(t.id==="shX"){closeSheet();return}
   if(t.id==="editMeta"){metaSheet();return}
   if(t.id==="csAdd"){csSheet();return}
+  if(t.id==="unitLog"){logSheet(sel);return}
+  if(t.id==="logMore"){t.disabled=true;await loadLog();return}
   if(t.id==="auditX"){t.disabled=true;await auditExport().catch(()=>{$("exMsg").textContent=T("ดาวน์โหลดไม่สำเร็จ","Download failed")});t.disabled=false;return}
   if(t.id==="toRooms"){roomSheet();return}
   if(t.dataset.split){await splitRoom(t.dataset.split);return}
@@ -506,7 +527,7 @@ document.addEventListener("click",async e=>{
   if(t.id==="menu"){menuSheet();return}
   if(t.id?.startsWith("m-")){const m=t.id.slice(2);closeSheet();
     if(m==="home"){if(document.body.classList.contains("uopen"))unpick();setView("map");document.body.classList.remove("showmap");scrollTo({top:0})}
-    if(m==="jobs")sendSheet();if(m==="xlsx")exportSheet();if(m==="print")printSheet();if(m==="trade")trSetSheet();if(m==="rooms")roomSheet();if(m==="grp")grpSheet();
+    if(m==="jobs")sendSheet();if(m==="xlsx")exportSheet();if(m==="print")printSheet();if(m==="trade")trSetSheet();if(m==="rooms")roomSheet();if(m==="log")logSheet();if(m==="grp")grpSheet();
     if(m==="fix"){if(document.body.classList.contains("uopen"))unpick();setView("fix");scrollTo({top:0})}
     if(m==="map"){if(document.body.classList.contains("uopen"))unpick();setView("map");document.body.classList.add("showmap");renderMap()}
     if(m==="filter"){$("fMore").classList.add("open");$("fBtn").setAttribute("aria-expanded",true);scrollTo({top:$(".filters").offsetTop})}
@@ -547,7 +568,7 @@ document.addEventListener("submit",async e=>{
     $("exMsg").textContent=T(`ดาวน์โหลดแล้ว: ${x.file} · ห้องที่ตรวจ ${x.units} ห้อง`,`Downloaded ${x.file} · ${x.units} units`);return}
   if(e.target.classList.contains("pf")){e.preventDefault();saveQuick(e.target);return}
   if(e.target.id==="trF"){e.preventDefault();const map={};for(const el of e.target.querySelectorAll("[data-tri]")){const i=pI(el.dataset.tri),def=typeof i==="number"?DEFTR[i]:(CUST[i]?.tr||"ot");if(el.value!==def)map[el.dataset.tri]=el.value}
-    try{if(!ensureName())return;await db.collection("settings").doc("trades").set({map,by:me,at:Date.now()});TRMAP=map;closeSheet();render()}catch{$("trMsg").textContent=T("บันทึกไม่สำเร็จ","Not saved")}return}
+    try{if(!ensureName())return;await db.collection("settings").doc("trades").set({map,extra:TREX,by:me,at:Date.now()});TRMAP=map;closeSheet();render()}catch{$("trMsg").textContent=T("บันทึกไม่สำเร็จ","Not saved")}return}
   if(e.target.id==="mtF"){e.preventDefault();const u=byKey[sel],m=$("mtMsg"),doc={hn:$("mtHn").value.trim().slice(0,30),type:$("mtType").value.trim(),team:$("mtTeam").value.trim(),cs:$("mtCs").value.trim(),by:me,at:Date.now()};
     try{if(u.added)await db.collection(XCOL).doc(u.k).set({...EXTRA[u.k],...doc,u:u.u,f:u.f});else await db.collection("unit_meta").doc(u.k).set({...META[u.k],...doc});
       if(u.added)EXTRA[u.k]={...EXTRA[u.k],...doc};else META[u.k]={...META[u.k],...doc};rebuild();closeSheet();render()}catch{m.textContent=T("บันทึกไม่สำเร็จ","Not saved")}return}
@@ -613,7 +634,7 @@ const STORE={},SUBS=[];let LAST=0,SYNCED=false;
 const snapDoc=(c,id)=>{const v=STORE[c]?.[id];return{id,exists:!!v,data:()=>v?JSON.parse(JSON.stringify(v)):undefined}};
 const snapCol=c=>({docs:Object.keys(STORE[c]||{}).map(id=>snapDoc(c,id))});
 function emit(cols){for(const s of SUBS)if(!cols||cols.has(s.c))s.fn(s.id?snapDoc(s.c,s.id):snapCol(s.c))}
-async function api(m,path,b){const r=await fetch("/api/"+path,{method:m,headers:b?{"content-type":"application/json"}:{},body:b?JSON.stringify(b):undefined});if(!r.ok)throw new Error(r.status);return r.json()}
+async function api(m,path,b){const r=await fetch("/api/"+path,{method:m,headers:{...(b?{"content-type":"application/json"}:{}),...(me?{"x-by":encodeURIComponent(me)}:{})},body:b?JSON.stringify(b):undefined});if(!r.ok)throw new Error(r.status);return r.json()}
 async function pull(){
   const r=await api("GET","sync?since="+(LAST?LAST-15000:0));const ch=new Set();
   for(const d of r.docs){const c=(STORE[d.col]??={});ch.add(d.col);if(d.del)delete c[d.id];else c[d.id]=d.data}
@@ -775,7 +796,7 @@ function pRow(s,i,iss){const c=sOf(s,i),k=String(i),op=OPEN===k;
   <div class="seg">${q("1","✓ "+T("ผ่าน","Pass"),"q1")}${q("w","⏳ "+T("ยังไม่เสร็จ","Not finished"),"qw")}${q("x","🔧 "+T("ต้องแก้ไข","Needs fix"),"qx")}</div>
   ${its.map(([id,v])=>`<div class="pd">${v.src==="cu"?`<span class="cub">👤 ${T("ลูกค้าแจ้ง","customer")}${v.rnd?` ${T("รอบ","round")} ${v.rnd}`:""}</span> `:""}${v.t?`<b>${esc(v.t)}</b> `:""}${v.ph?.length?photos(v.ph):""}<span class="by">${T("จดโดย","by")} ${esc(nameOf(v.by))} · ${fmt(v.at)}${v.fat?` · ${T("แก้แล้วโดย","fixed by")} ${esc(nameOf(v.fb))}`:""}</span></div>`).join("")}
   ${bad&&!op?`<div class="pis">${sent?`<span class="sent">📤 ${T("ส่งช่างแล้ว","sent")} ${fmtD(sent)}</span>`:`<span class="by">${T("ยังไม่ได้ส่งช่าง","not sent to a trade yet")}</span>`}<button data-nf="${esc(k)}">✏️ 📷 ${T("จดเพิ่ม","Add note")}</button></div>`:""}
-  ${op?`<form class="pf" data-i="${esc(k)}"><input id="pfT" maxlength="300" placeholder="${T("เสียอะไร เช่น กระเบื้องแตก (ไม่ใส่ก็ได้)","What's wrong (optional)")}">${custOn(byKey[sel])?`<label class="cu"><input type="checkbox" id="pfC" checked> 👤 ${T("ลูกค้าแจ้ง","From customer")}</label>`:""}<label class="cam" title="${T("ถ่ายรูป","Photo")}">📷<input type="file" id="pfP" accept="image/*" multiple hidden></label><button class="pri">${T("บันทึก","Save")}</button><button type="button" data-nf="${esc(k)}" aria-label="${T("ปิด","Close")}">✕</button><p class="note" id="pfMsg"></p></form>`:""}</div>`}
+  ${op?`<form class="pf" data-i="${esc(k)}"><input id="pfT" maxlength="300" placeholder="${T("เสียอะไร เช่น กระเบื้องแตก (ไม่ใส่ก็ได้)","What's wrong (optional)")}">${custOn(byKey[sel])?`<label class="cu"><input type="checkbox" id="pfC" checked> 👤 ${T("ลูกค้าแจ้ง","From customer")}</label>`:""}${phIn("pfP",true)}<button class="pri">${T("บันทึก","Save")}</button><button type="button" data-nf="${esc(k)}" aria-label="${T("ปิด","Close")}">✕</button><p class="note" id="pfMsg"></p></form>`:""}</div>`}
 function renderUnitPhone(u){
   const s=st(u),p=Math.round(pct(s)*100),iss=issOf(u.k),all=allItems();
   const isBad=i=>["x","f"].includes(sOf(s,i))||iss.some(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed"));
@@ -817,6 +838,7 @@ function menuSheet(){
   openSheet(`<div class="uh"><h2 id="shT">${T("เมนู","Menu")}</h2>${xBtn}</div>
   <div class="mwork"><h4 class="mh">${T("งาน","Work")}</h4><div class="mgrid">
   ${it("m-map","🏢","แผนผังอาคาร","Building map")}${it("m-fix","📋","งานแก้ทั้งหมด","All defects")}${it("m-jobs","🛠","ใบงานส่งช่าง","Jobs for trades")}${it("m-filter","🔎","ตัวกรอง","Filters")}${it("m-print","🖨","พิมพ์","Print")}${it("m-xlsx","📊","ส่งออก Excel","Export Excel")}</div></div>
+  <h4 class="mh">${T("ประวัติ","History")}</h4><div class="mgrid">${it("m-log","📜","ใครทำอะไร (log)","Who did what (log)")}</div>
   <h4 class="mh">${T("ตั้งค่า","Settings")}</h4><div class="mgrid">
   ${it("m-rooms","🏗","จัดการห้อง","Rooms")}${it("m-grp","🗂","หมวดหมู่รายการ","Item categories")}${it("m-trade","⚙️","ช่างประจำรายการ","Trade per item")}</div>
   <p class="mlang"><button id="m-lang">🌐 ${T("English","ภาษาไทย")}</button></p>`);
@@ -921,7 +943,7 @@ const SIDX=k=>STG.findIndex(x=>x[0]===k);
 const custOn=u=>!!u&&SIDX(curStage(u).s)>=SIDX("sold")&&curStage(u).s!=="note";
 function logRow(a){const x=stOf(a.s);return `<div class="lg" style="--sc:${x[4]}"><b>${x[1]} ${esc(stName(a.s))}${a.s==="cust"&&a.r?` ${T("ครั้งที่","round")} ${a.r}`:""}</b>${a.res?` · ${esc(P(RES[a.res]))}`:""} <span class="by">${a.d?fmtD(a.d)+" · ":""}${T("บันทึกโดย","by")} ${esc(nameOf(a.by))} · ${fmt(a.at)} 🔒</span>${a.t?`<div>${esc(a.t)}</div>`:""}${photos(a.ph)}</div>`}
 function csBlock(u){const c=curStage(u),L=LOG[u.k]||[],n=custRounds(u.k);
-  return `<div class="csb">${stPill(c.s)}${c.auto&&c.s?`<span class="by">${T("(จากไฟล์ Excel / ผลตรวจ)","(from Excel / checks)")}</span>`:""}${n?`<span class="cub">👤 ${T(`ลูกค้าตรวจแล้ว ${n} ครั้ง`,`${n} customer visit(s)`)}</span>`:""}${u.sale?`<span class="by">${T("สถานะขาย","Sale")}: ${esc(u.sale)}</span>`:""}${u.of?`<span class="by">🔗 ${T("รวมจาก","combined from")} ${u.of.map(k=>esc(GONE.find(x=>x.k===k)?.u||k.slice(1))).join(" + ")}</span>`:""}<button id="csAdd">+ ${T("บันทึกขั้นตอน","Record step")}</button></div>
+  return `<div class="csb">${stPill(c.s)}${c.auto&&c.s?`<span class="by">${T("(จากไฟล์ Excel / ผลตรวจ)","(from Excel / checks)")}</span>`:""}${n?`<span class="cub">👤 ${T(`ลูกค้าตรวจแล้ว ${n} ครั้ง`,`${n} customer visit(s)`)}</span>`:""}${u.sale?`<span class="by">${T("สถานะขาย","Sale")}: ${esc(u.sale)}</span>`:""}${u.of?`<span class="by">🔗 ${T("รวมจาก","combined from")} ${u.of.map(k=>esc(GONE.find(x=>x.k===k)?.u||k.slice(1))).join(" + ")}</span>`:""}<button id="csAdd">+ ${T("บันทึกขั้นตอน","Record step")}</button></div><p style="margin:0 0 6px"><button id="unitLog" class="lnk">📜 ${T("ใครทำอะไรในห้องนี้","Who did what in this room")}</button></p>
   ${L.length?`<details class="ps"><summary><h3>📜 ${T("ประวัติห้องนี้","History")} <b>${L.length}</b></h3></summary>${L.slice().reverse().map(logRow).join("")}</details>`:""}`}
 function csSheet(){const u=byKey[sel];if(!u||!ensureName())return;const c=curStage(u),nx=STG[Math.min(SIDX(c.s)+1,STG.length-2)]?.[0]||"insp",n=custRounds(u.k);
   openSheet(`<div class="uh"><h2 id="shT">${T("บันทึกขั้นตอน ห้อง","Record a step, unit")} ${esc(u.u)}</h2>${xBtn}</div>
@@ -930,7 +952,7 @@ function csSheet(){const u=byKey[sel];if(!u||!ensureName())return;const c=curSta
    <p class="note">${T("จุดที่ลูกค้าแจ้ง: บันทึกในรายการของห้องด้วยปุ่ม 🔧 ต้องแก้ไข แล้วติ๊ก 👤 ลูกค้าแจ้ง","Items the customer raises: record them on the checklist with 🔧 and tick 👤 From customer")}</p></div>
   <label>${T("วันที่เกิดขึ้นจริง","Date it happened")}<input type="date" id="csD" value="${today()}" max="${today()}"></label>
   <label>${T("รายละเอียด","Details")}<textarea id="csT" maxlength="1000" rows="3" placeholder="${T("เช่น ผู้รับเหมาที่ส่ง, ใครมาด้วย, ตกลงอะไรไว้","e.g. which contractor, who came, what was agreed")}"></textarea></label>
-  <label>📷 ${T("รูป / เอกสารที่เซ็นแล้ว","Photos / signed form")}<input type="file" id="csP" accept="image/*" multiple></label>
+  <div class="phw"><span>${T("รูป / เอกสารที่เซ็นแล้ว","Photos / signed form")}</span>${phIn("csP")}</div>
   <button class="pri" type="submit">🔒 ${T("บันทึก","Save")}</button>
   <p class="note" id="csMsg">${T("บันทึกแล้วแก้ไขหรือลบไม่ได้ (เก็บเป็นหลักฐาน) ถ้าผิดให้บันทึกเพิ่มอีกรายการเพื่อแก้ข้อความ","Saved steps cannot be changed or deleted (kept as a record). To correct one, add another entry.")}</p></form>`);
   const sw=()=>{$("csCu").hidden=$("csS").value!=="cust"};$("csS").onchange=sw;sw()}
@@ -998,6 +1020,44 @@ function printCust(){const f=$("pF").value,t=$("pT").value,a=parseInt($("pA").va
     <p>${T("ทั้งสองฝ่ายได้ร่วมกันตรวจห้องชุดตามรายการข้างต้นแล้ว และรับทราบรายการที่ต้องแก้ไข","Both parties inspected the unit together as listed above and acknowledge the items to be fixed.")}</p>
     <div class="sig"><span><div>${T("ผู้ซื้อ / ผู้รับมอบอำนาจ","Buyer / authorised person")}<br>(.................................)</div></span><span><div>${T("เจ้าหน้าที่ CS","CS staff")}<br>(.................................)</div></span><span><div>${T("พยาน","Witness")}<br>(.................................)</div></span></div>
     <div class="ft">${T("เลขที่เอกสาร","Doc no.")} GS-${esc(u.u)}-R${n} · ${T("พิมพ์เมื่อ","Printed")} ${pd} · ${T("ทำ 2 ฉบับ ลูกค้า 1 ฉบับ บริษัท 1 ฉบับ · เมื่อเซ็นแล้ว ถ่ายรูปแนบในเว็บ (บันทึกขั้นตอน → ลูกค้าเข้าตรวจห้อง)","Make 2 copies (customer and company). After signing, photograph it and attach it in the app.")}</div></div>`}).join("")}
+
+// ===== activity log: who did what (from the server's audit table)
+let LOGROWS=[],LOGK=null,LOGEND=false;
+async function logSheet(k){LOGK=k||null;LOGROWS=[];LOGEND=false;const u=k?byKey[k]:null;
+  openSheet(`<div class="uh"><h2 id="shT">📜 ${u?T("ประวัติห้อง ","History of ")+esc(u.u):T("ใครทำอะไร","Who did what")}</h2>${xBtn}</div>
+  <div class="lgf"><label>${T("คน","Person")}<select id="lgW"><option value="">${T("ทุกคน","Everyone")}</option></select></label><label>${T("ห้อง","Unit")}<input id="lgU" value="${u?esc(u.u):""}" placeholder="${T("ทุกห้อง","All units")}"></label></div>
+  <div id="lgL"><p class="note">${T("กำลังโหลด…","Loading…")}</p></div>`);
+  $("lgW").onchange=drawLog;$("lgU").oninput=drawLog;await loadLog()}
+async function loadLog(){try{const b=LOGROWS.at(-1)?.n;const r=await(await fetch("/api/audit?latest=1"+(b?"&before="+b:""))).json();LOGROWS.push(...r.rows);if(r.rows.length<300)LOGEND=true}catch{if($("lgL"))$("lgL").innerHTML=`<p class="note">${T("โหลดไม่สำเร็จ","Could not load")}</p>`;return}
+  const w=$("lgW");if(!w)return;const v=w.value,ns=[...new Set(LOGROWS.map(r=>r.who||whoOf(r)).filter(Boolean))].sort();w.innerHTML=`<option value="">${T("ทุกคน","Everyone")}</option>`+ns.map(n=>`<option>${esc(n)}</option>`).join("");w.value=v;drawLog()}
+const pj=r=>{if(r._d)return r._d;try{r._d=JSON.parse(r.data)}catch{r._d={}}return r._d};
+const whoOf=r=>{if(r.who)return r.who;const d=pj(r);return nameOf(d.cb||d.fb||d.by||"")};
+const unitOf=r=>{const d=pj(r);const k=d.k||(["r2","unit_meta","units_extra"].includes(r.col)?r.id:"");return{k,u:d.u||byKey[k]?.u||GONE.find(x=>x.k===k)?.u||(k?k.slice(1):"")}};
+function descLog(r){const d=pj(r),i=LOGROWS.indexOf(r),pr=LOGROWS.slice(i+1).find(x=>x.col===r.col&&x.id===r.id),p=pr?pj(pr):null,del=r.op==="delete";
+  const itn=x=>x===-1||x==null?T("ทั้งห้อง","whole unit"):iName(x);
+  if(r.col==="r2"){if(!d.b)return T("บันทึกผลตรวจ","Saved checklist");const ch=[],seed=ALL.find(x=>x.k===r.id)?.s0||EMPTY;
+    for(let j=0;j<N;j++){const a=(p?.b||seed)[j]??"-",c=d.b[j];if((a==="0"?"x":a)===(c==="0"?"x":c))continue;if(a!==c)ch.push(`${iName(j)} → ${P(ST[c==="0"?"x":c])}`)}
+    for(const[k,c]of Object.entries(d.e||{}))if((p?.e||{})[k]!==c)ch.push(`${iName(k)} → ${P(ST[c])}`);
+    return ch.length?ch.slice(0,8).join(", ")+(ch.length>8?` (+${ch.length-8})`:""):""}
+  if(r.col==="issues"){const it=itn(d.i);if(del)return T("ลบงาน ","Deleted ")+it;
+    if(!p)return(d.st==="note"?"📝 "+T("จดบันทึก","Note")+": ":"🔧 "+T("ต้องแก้","Needs fix")+": ")+it+(d.t?" — "+d.t:"")+(d.src==="cu"?T(" (ลูกค้าแจ้ง)"," (customer)"):"");
+    if(p.st!==d.st)return({fixed:"🔨 "+T("แจ้งว่าแก้แล้ว","Reported fixed"),closed:"✅ "+T("ตรวจผ่าน ปิดงาน","Passed, closed"),open:"🔧 "+T("เปิดงานแก้อีกครั้ง","Reopened")}[d.st]||d.st)+": "+it;
+    if(d.sent&&d.sent!==p.sent)return"📤 "+T("ส่งช่างแล้ว","Sent to trade")+": "+it+` (${trName(d.tr||trOf(d.i))})`;
+    return"✏️ "+T("แก้รายละเอียดงาน","Edited defect")+": "+it+(d.t?" — "+d.t:"")}
+  if(r.col==="cs_log")return"🔒 "+stName(d.s)+(d.r?` ${T("ครั้งที่","no.")} ${d.r}`:"")+(d.res?` · ${P(RES[d.res])}`:"")+(d.t?" — "+d.t:"");
+  if(r.col==="unit_meta"){if((p?.gone||"")!==(d.gone||""))return d.gone==="x"?"🙈 "+T("ซ่อนห้อง","Hid room"):d.gone?"🔗 "+T("รวมเข้าห้อง ","Combined into ")+(byKey[d.gone]?.u||d.gone.slice(1)):"↩️ "+T("คืนห้อง","Restored room");
+    if((p?.hn||"")!==(d.hn||""))return"🏠 "+T("บ้านเลขที่","House no.")+" → "+(d.hn||"-");
+    return"✏️ "+T("แก้ข้อมูลห้อง","Edited room info")+`: ${d.type||"-"} / ${d.team||"-"}`}
+  if(r.col==="units_extra")return del?"🗑 "+T("ลบ/แยกห้อง","Removed or split room"):d.of?"🔗 "+T("รวมห้อง","Combined rooms")+" "+d.of.map(k=>k.slice(1)).join(" + "):p?"✏️ "+T("แก้ข้อมูลห้อง","Edited room"):"➕ "+T("เพิ่มห้อง","Added room");
+  if(r.col==="items_extra")return(del?"🗑 ":"➕ ")+T("รายการตรวจ: ","Checklist item: ")+(d.th||d.en||"");
+  if(r.col==="settings")return"⚙️ "+({trades:T("ตั้งค่างานช่าง","Trade settings"),groups:T("หมวดหมู่รายการ","Item categories"),hidden:T("ซ่อน/คืนรายการตรวจ","Hid or restored items")}[r.id]||r.id);
+  return r.col+" "+r.op}
+function drawLog(){const el=$("lgL");if(!el)return;const w=$("lgW").value,q=$("lgU").value.trim();
+  const rows=LOGROWS.filter(r=>descLog(r)&&(!w||whoOf(r)===w)&&(!q||(LOGK&&q===byKey[LOGK]?.u?unitOf(r).k===LOGK:String(unitOf(r).u).includes(q))));
+  let day="";el.innerHTML=(rows.length?rows.map(r=>{const d=new Date(r.at),dd=d.toLocaleDateString(loc(),{weekday:"short",day:"numeric",month:"short"}),u=unitOf(r);
+    const h=dd!==day?`<h4 class="mh">${dd}</h4>`:"";day=dd;
+    return h+`<div class="lgr"><span class="lt">${d.toLocaleTimeString(loc(),{hour:"2-digit",minute:"2-digit"})}</span><div><b>${esc(whoOf(r)||"?")}</b>${u.u?` · <button class="lnk" data-k="${esc(u.k)}">${T("ห้อง","Unit")} ${esc(u.u)}</button>`:""}<div>${esc(descLog(r))}</div></div></div>`}).join(""):`<p class="note">${T("ไม่พบรายการ","Nothing found")}</p>`)
+   +(LOGEND?`<p class="note">${T("หมดแล้ว (เริ่มบันทึกตั้งแต่ 9 ธ.ค. 2569)","That's all (logging started 9 Dec 2026)")}</p>`:`<p><button id="logMore">${T("โหลดเพิ่ม","Load more")}</button></p>`)}
 // ===== full change history, for records
 async function auditExport(){let after=0,rows=[];for(let i=0;i<40;i++){const r=await(await fetch("/api/audit?after="+after)).json();rows.push(...r.rows);if(r.rows.length<5000)break;after=r.rows.at(-1).n}
   const g=grid(),H=[T("ลำดับ","No."),T("เวลา","Time"),T("ข้อมูล","Data"),T("การกระทำ","Action"),T("ห้อง","Unit"),T("โดย","By"),T("รายละเอียด (ข้อมูลที่บันทึกตอนนั้น)","Details (saved data at that time)")];
@@ -1021,7 +1081,7 @@ async function start(){
     db=makeDB();assets=makeAssets();me=LS.get("gsName");showName();gate();
     if(db){
       const tm=setTimeout(()=>warn(T("กำลังโหลดข้อมูลล่าสุด ช้ากว่าปกติ","Live data is slow to load")),10000);
-      db.collection("settings").doc("trades").onSnapshot(d=>{const v=d.exists?d.data():null,n={};if(v&&v.map&&typeof v.map==="object")for(const[k,x]of Object.entries(v.map))if(TRADES.some(t=>t[0]===x))n[k]=x;TRMAP=n;render()},()=>{});
+      db.collection("settings").doc("trades").onSnapshot(d=>{const v=d.exists?d.data():null,n={};setTrExtra(v?.extra);fillTr();if(v&&v.map&&typeof v.map==="object")for(const[k,x]of Object.entries(v.map))if(TRADES.some(t=>t[0]===x))n[k]=x;TRMAP=n;render()},()=>{});
       db.collection("settings").doc("hidden").onSnapshot(d=>{const v=d.exists?d.data():null;HID=new Set(Array.isArray(v?.ids)?v.ids.filter(x=>typeof x==="string"&&(/^\d{1,2}$/.test(x)||/^c[0-9a-z]+$/.test(x))):[]);render()},()=>{});
       db.collection("settings").doc("groups").onSnapshot(d=>{const v=d.exists?d.data():null,ok=x=>typeof x==="string"&&x.length<=40;GSET={list:Array.isArray(v?.list)?v.list.filter(x=>x&&/^g[0-9a-z]{1,20}$/.test(x.k)&&ok(x.th)&&ok(x.en)):[],move:v?.move&&typeof v.move==="object"?v.move:{},names:v?.names&&typeof v.names==="object"?v.names:{}};render()},()=>{});
       db.collection("cs_log").onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.k==="string"&&STG.some(x=>x[0]===v.s))(n[v.k]??=[]).push({...v,id:d.id,ph:Array.isArray(v.ph)?v.ph.filter(x=>typeof x==="string"):[]})}for(const a of Object.values(n))a.sort((x,y)=>(x.at||0)-(y.at||0));LOG=n;render()},()=>{});
