@@ -212,6 +212,7 @@ details.ps summary{list-style:none}details.ps summary::-webkit-details-marker{di
 
 .ponly{display:none}
 .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.mh{margin:14px 0 0;font-size:13px;color:var(--mute);font-weight:600}.mlang{margin:14px 0 0;text-align:center}.mlang button{min-height:40px;font-size:14px}@media(min-width:901px){.mwork,.mlang{display:none}}
 .mi{min-height:64px;display:flex;align-items:center;gap:10px;text-align:left;font-size:16px}.mi span{font-size:22px}
 .pr{padding:10px 0;border-bottom:1px solid var(--line)}.pr.bad{background:color-mix(in srgb,var(--sx) 7%,transparent);border-radius:10px;padding:10px 8px;margin:6px -8px;border-bottom:0}
 .prh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}.prh .pn{font-weight:700;font-size:16px;margin-right:auto}
@@ -813,11 +814,14 @@ async function saveQuick(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("pfMsg"),
 }
 function menuSheet(){
   const it=(id,ic,th,en)=>`<button class="mi" id="${id}"><span>${ic}</span>${T(th,en)}</button>`;
-  openSheet(`<div class="uh"><h2 id="shT">${T("เมนู","Menu")}</h2>${xBtn}</div><div class="mgrid">
-  ${it("m-home","🏠","หน้าหลัก","Home")}${it("m-jobs","🛠","ใบงานช่าง","Jobs for trades")}${it("m-fix","📋","งานแก้ทั้งหมด","All defects")}${it("m-map","🏢","แผนผังอาคาร","Building map")}
-  ${it("m-filter","🔎","ตัวกรอง","Filters")}${it("m-print","🖨","พิมพ์","Print")}${it("m-xlsx","📊","ส่งออก Excel","Export Excel")}${it("m-add","➕","เพิ่มห้อง","Add rooms")}${it("m-trade","⚙️","ตั้งค่างานช่าง","Trade settings")}${it("m-rooms","🔗","รวม / ซ่อนห้อง","Combine / hide rooms")}${it("m-grp","🗂","หมวดหมู่รายการ","Item categories")}
-  ${it("m-name","👤",`เปลี่ยนชื่อ (${me||"-"})`,`Change name (${me||"-"})`)}${it("m-lang","🌐","English","ภาษาไทย")}</div>`);
+  openSheet(`<div class="uh"><h2 id="shT">${T("เมนู","Menu")}</h2>${xBtn}</div>
+  <div class="mwork"><h4 class="mh">${T("งาน","Work")}</h4><div class="mgrid">
+  ${it("m-map","🏢","แผนผังอาคาร","Building map")}${it("m-fix","📋","งานแก้ทั้งหมด","All defects")}${it("m-jobs","🛠","ใบงานส่งช่าง","Jobs for trades")}${it("m-filter","🔎","ตัวกรอง","Filters")}${it("m-print","🖨","พิมพ์","Print")}${it("m-xlsx","📊","ส่งออก Excel","Export Excel")}</div></div>
+  <h4 class="mh">${T("ตั้งค่า","Settings")}</h4><div class="mgrid">
+  ${it("m-rooms","🏗","จัดการห้อง","Rooms")}${it("m-grp","🗂","หมวดหมู่รายการ","Item categories")}${it("m-trade","⚙️","ช่างประจำรายการ","Trade per item")}</div>
+  <p class="mlang"><button id="m-lang">🌐 ${T("English","ภาษาไทย")}</button></p>`);
 }
+
 
 
 function metaSheet(){const u=byKey[sel];if(!u)return;
@@ -826,7 +830,7 @@ function metaSheet(){const u=byKey[sel];if(!u)return;
   <div class="two"><label>${T("ทีม","Team")}<input id="mtTeam" list="teamList" maxlength="20" value="${esc(u.team)}"></label><label class="cs-only">CS<input id="mtCs" list="csList" maxlength="20" value="${esc(u.cs)}"></label></div>
   <datalist id="teamList">${teamsAll().map(t=>`<option value="${esc(t)}">`).join("")}</datalist><datalist id="csList">${[...new Set(U.map(x=>x.cs).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join("")}</datalist>
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="mtMsg"></p></form>
-  <p><button type="button" id="toRooms">🔗 ${T("รวมห้อง / แยกห้อง / ซ่อนห้อง","Combine / split / hide rooms")}</button></p>`)}
+  <p><button type="button" id="toRooms">🏗 ${T("จัดการห้อง: รวม / แยก / ซ่อน / บ้านเลขที่","Rooms: combine / split / hide / house no.")}</button></p>`)}
 function gate(){if(me)return;$("gate").hidden=false;setTimeout(()=>$("gName").focus(),50)}
 document.addEventListener("submit",e=>{if(e.target.id!=="gateF")return;e.preventDefault();const n=$("gName").value.trim().slice(0,30);if(!n)return;me=n;LS.set("gsName",n);showName();$("gate").hidden=true;render()},true);
 
@@ -940,7 +944,8 @@ async function setGone(k,v){const u=byKey[k]||GONE.find(x=>x.k===k);if(!u)return
   if(u.added&&!v){}const doc={...base,gone:v,by:me,at:Date.now()};
   try{await db.collection("unit_meta").doc(k).set(doc);META[k]=doc;rebuild();render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
 function roomSheet(){const comb=U.filter(u=>u.of),gone=GONE;
-  openSheet(`<div class="uh"><h2 id="shT">🔗 ${T("รวม / แยก / ซ่อนห้อง","Combine / split / hide rooms")}</h2>${xBtn}</div>
+  openSheet(`<div class="uh"><h2 id="shT">🏗 ${T("จัดการห้อง","Rooms")}</h2>${xBtn}</div>
+  <p><button id="m-add" class="pri">➕ ${T("เพิ่มห้องใหม่","Add new rooms")}</button></p>
   <form class="form" id="cmF"><h3>${T("รวมห้อง","Combine rooms")}</h3><label>${T("ห้องที่จะรวม (คั่นด้วย , )","Rooms to combine (comma separated)")}<input id="cmU" placeholder="3808, 3809" value="${sel&&byKey[sel]&&!byKey[sel].of?esc(byKey[sel].u)+", ":""}"></label>
   <div class="two"><label>${T("ชื่อห้องใหม่","New room name")}<input id="cmN" maxlength="30" placeholder="3808-3809"></label><label>${T("แบบห้อง","Room type")}<input id="cmT" list="typeList" maxlength="20"></label></div>
   <button class="pri" type="submit">🔗 ${T("รวมห้อง","Combine")}</button><p class="note" id="cmMsg">${T("ห้องเดิมจะถูกซ่อน (ไม่ลบ) แยกกลับได้ทีหลัง","The original rooms are hidden, not deleted; you can split them back later")}</p></form>
