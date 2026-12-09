@@ -1238,7 +1238,7 @@ function resolveNames(){}
 const okI=i=>Number.isInteger(i)||(typeof i==="string"&&/^(\d+|c[0-9a-z]+)(~\d+)?$/.test(i));
 
 /* ---- Cloudflare backend: same shape as the old db API, kept in sync by polling ---- */
-const STORE={},SUBS=[],ATS={};let LAST=0,SYNCED=false;
+const STORE={},SUBS=[],ATS={};let LAST=0,SYNCED=false,SYNC0=null; // SYNC0: the first sync, already asked for by start()
 const snapDoc=(c,id)=>{const v=STORE[c]?.[id];return{id,exists:!!v,data:()=>v?JSON.parse(JSON.stringify(v)):undefined}};
 const snapCol=c=>({docs:Object.keys(STORE[c]||{}).map(id=>snapDoc(c,id))});
 // The render an emit asks for runs in the next task, so the code that awaited a write can finish its changes first; a render() before then covers it.
@@ -1248,7 +1248,7 @@ function emit(cols){if(cols&&!cols.size)return;EMITTING=true;try{for(const s of 
 const authed=r=>{if(r.status===401){location.reload();throw new Error(401)}return r};
 async function api(m,path,b,h){const r=authed(await fetch("/api/"+path,{method:m,headers:{...(b?{"content-type":"application/json"}:{}),...h},body:b?JSON.stringify(b):undefined}));if(!r.ok)throw Object.assign(new Error(r.status),{status:r.status,body:await r.json().catch(()=>null)});return r.json()}
 async function pull(){
-  const r=await api("GET","sync?since="+(LAST?LAST-15000:0));const ch=new Set();
+  const q=SYNC0||api("GET","sync?since="+(LAST?LAST-15000:0));SYNC0=null;const r=await q,ch=new Set();
   for(const d of r.docs){const c=(STORE[d.col]??={}),k=d.col+"/"+d.id;if(ATS[k]===d.at)continue;ATS[k]=d.at;ch.add(d.col);if(d.del)delete c[d.id];else c[d.id]=d.data}
   LAST=r.now;const first=!SYNCED;SYNCED=true;emit(first?null:ch);
 }
@@ -2229,10 +2229,12 @@ async function auditExport(){let after=0,rows=[];for(let i=0;i<40;i++){const r=a
 addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);fixSheet=shWrap(fixSheet);grpSheet=shWrap(grpSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);pwSheet=shWrap(pwSheet);usersSheet=shWrap(usersSheet);
 async function start(){
   $("map").innerHTML=`<p class="note">${T("กำลังโหลดห้อง…","Loading units…")}</p>`;
+  // Ask for the account, the unit list and the first sync at once. The server refuses the last two until a forced password change is done, so they are asked again after it.
+  const ask=()=>{const a=[fetch("units.json"),api("GET","sync?since=0")];for(const x of a)x.catch(()=>{});return a};let[uP,sP]=ask();
   try{ME=await(authed(await fetch("/api/me"))).json();me=ME.name}
   catch{$("map").innerHTML=`<p class="note">${T("โหลดบัญชีไม่สำเร็จ ลองรีโหลดหน้า","Could not load your account. Reload the page.")}</p>`;return}
-  if(ME.must)await new Promise(r=>{PWMUST=r;pwSheet(true)});
-  try{const raw=await (authed(await fetch("units.json"))).json();ALL=raw.map(a=>({u:a[0],f:a[1],view:a[2],type:a[3],sale:a[4],team:a[5],cs:a[6],bits:typeof a[7]==="string"&&a[7].length===N?a[7]:"-".repeat(N),ds:a[8]===1,dt:a[9]||"",row:a[10]||0,res:a[11]||"",sm:a[12]||"",con:a[13]||"",sqm:a[14]||"",fu:a[15]||"",pr:a[16]===1,own:a[17]||"",k:key(a[0])}));for(const x of ALL)x.s0=x.bits.replace(/1/g,"#").replace(/0/g,"w").replace(/#/g,"1");BASE=ALL.filter(x=>x.team||USET.noteam)}
+  if(ME.must){await new Promise(r=>{PWMUST=r;pwSheet(true)});[uP,sP]=ask()}
+  try{const raw=await (authed(await uP)).json();ALL=raw.map(a=>({u:a[0],f:a[1],view:a[2],type:a[3],sale:a[4],team:a[5],cs:a[6],bits:typeof a[7]==="string"&&a[7].length===N?a[7]:"-".repeat(N),ds:a[8]===1,dt:a[9]||"",row:a[10]||0,res:a[11]||"",sm:a[12]||"",con:a[13]||"",sqm:a[14]||"",fu:a[15]||"",pr:a[16]===1,own:a[17]||"",k:key(a[0])}));for(const x of ALL)x.s0=x.bits.replace(/1/g,"#").replace(/0/g,"w").replace(/#/g,"1");BASE=ALL.filter(x=>x.team||USET.noteam)}
   catch{$("map").innerHTML=`<p class="note">${T("โหลดรายชื่อห้องไม่สำเร็จ ลองรีโหลดหน้า","Units did not load. Reload the page.")}</p>`;return}
   applyLang();
   {const q=new URLSearchParams(location.search),tm=q.get("team");
@@ -2256,7 +2258,7 @@ async function start(){
       db.collection(ICOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.k==="string"&&typeof v.t==="string")n[d.id]={...v,i:okI(v.i)?v.i:-1,ph:Array.isArray(v.ph)?v.ph.filter(x=>typeof x==="string"):[],ph2:Array.isArray(v.ph2)?v.ph2.filter(x=>typeof x==="string"):[]}}issAll(n);render();resolveNames()},()=>{});
       db.collection(COL).onSnapshot(s=>{clearTimeout(tm);warn("");const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.b==="string"&&v.b.length===N)n[d.id]=v}live=n;render();resolveNames()},()=>{clearTimeout(tm);warn(T("โหลดข้อมูลล่าสุดไม่สำเร็จ ลองรีโหลดหน้า","Live data did not load. Reload the page."))});
     }else renderUnit();
-    loop();
+    SYNC0=sP;loop();
   }catch(err){console.error("start failed",err);renderUnit()}
 }
 start();
