@@ -88,5 +88,51 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.deepEqual(await page.evaluate(() => [window.__x3, window.__x4, window.__x5]), [undefined, undefined, undefined]);
   });
 
+  const needsFix = async (page, u, i, text) => {
+    await fresh(page); await openUnit(page, u); await openItem(page, i);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT");
+    await page.fill("#cmT", text); await page.setInputFiles("#cmP", PNG);
+  };
+  const defect = async (text) => (await docs("issues")).find((d) => d.data.t === text);
+
+  await check("a failed photo upload blocks the save with a visible error and keeps the photo for a retry", async () => {
+    const { page } = a, text = "crack by window, see photo " + Date.now();
+    await page.route("**/api/upload*", (r) => r.fulfill({ status: 502, contentType: "application/json", body: '{"error":"telegram upload failed: Bad Request: chat not found"}' }));
+    await needsFix(page, "508", 7, text);
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => /chat not found/.test(document.getElementById("cmMsg")?.textContent), null, { timeout: 60000 });
+    assert.equal(await defect(text), undefined, "nothing saved");
+    assert.equal(await page.$$eval('#sheet [data-phg="cmP"] .pht.bad', (x) => x.length), 1, "photo still picked, marked failed");
+    assert.equal(await page.inputValue("#cmT"), text);
+    await page.unroute("**/api/upload*");
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    const d = await defect(text);
+    assert.equal(d?.data.ph.length, 1, "saved with the photo on retry");
+  });
+
+  await check("a failed save keeps the uploaded photo, and the retry saves it without uploading again", async () => {
+    const { page } = a, text = "plaster patch " + Date.now();
+    let uploads = 0, failed = false;
+    page.on("request", (r) => { if (r.url().includes("/api/upload")) uploads++; });
+    await needsFix(page, "509", 7, text);
+    await page.route("**/api/doc/issues/*", (r) => { if (!failed && r.request().method() !== "GET") { failed = true; return r.abort("connectionreset"); } return r.continue(); });
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => /ไม่สำเร็จ|Not saved/.test(document.getElementById("cmMsg")?.textContent));
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    await page.unroute("**/api/doc/issues/*");
+    assert.deepEqual([(await defect(text))?.data.ph.length, uploads], [1, 1]);
+  });
+
+  await check("a sheet closed with a photo picked does not show that photo again when reopened", async () => {
+    const { page } = a;
+    page.once("dialog", (d) => d.accept());
+    await needsFix(page, "510", 7, "");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await openItem(page, 7);
+    assert.equal(await page.$$eval("#sheet .pht:not(.add)", (x) => x.length), 0);
+  });
+
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
 });

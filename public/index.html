@@ -915,17 +915,24 @@ function phIn(id){const fs=STASH[id]||[];return `<div class="phg" data-phg="${id
 document.addEventListener("click",e=>{const b=e.target.closest?.("[data-phrm]");if(!b)return;e.preventDefault();e.stopPropagation();const[id,j]=b.dataset.phrm.split("|");(STASH[id]||[]).splice(+j,1);phCount(id)},true);
 function phCount(id){const g=document.querySelector(`[data-phg="${id}"]`);if(g)g.outerHTML=phIn(id)}
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset?.cam){const id=t.dataset.cam;(STASH[id]??=[]).push(...t.files);t.value="";phCount(id)}else if(t.type==="file"&&t.id&&$(t.id+"N"))phCount(t.id)},true);
+// Uploads the photos picked in `input`. They stay picked (in STASH) until the caller has saved its record, so nothing is lost if the save fails.
+// Returns all their ids, or null if any photo failed: the failed ones stay on screen marked ! with the reason in msg, and the caller must not save.
+// A photo that already uploaded keeps its id (f._id) and is not sent again on the next try.
 async function uploadAll(input,msg,cap){
-  const ids=[];const fs=[...(STASH[input?.id]||[]),...(input?.files||[])];if(input)delete STASH[input.id];if(!fs.length)return ids;
-  if(!assets){msg.textContent=T("แนบรูปไม่ได้ตอนนี้","Photos can't be uploaded right now");return ids}
-  const th=[...document.querySelectorAll(`[data-phg="${input?.id}"] .pht:not(.add)`)];th.forEach(e=>e.classList.add("wait"));let bad=0;
+  const id=input?.id,fs=STASH[id]=[...(STASH[id]||[]),...(input?.files||[])];if(input?.files?.length)input.value="";if(!fs.length)return[];
+  if(!assets){msg.textContent=T("แนบรูปไม่ได้ตอนนี้ ลองใหม่ หรือเอารูปออกแล้วบันทึก","Photos can't be uploaded right now. Try again, or remove the photos to save without them.");return null}
+  const th=[...document.querySelectorAll(`[data-phg="${id}"] .pht:not(.add)`)];let bad=0,why="";
   const bar=n=>{msg.innerHTML=`<div class="upb"><i style="width:${Math.round(n/fs.length*100)}%"></i></div>${T("กำลังอัปโหลดรูป","Uploading photo")} ${Math.min(n+1,fs.length)}/${fs.length}${bad?` · ${T("ไม่สำเร็จ","failed")} ${bad}`:""}`};
-  for(let n=0;n<fs.length;n++){bar(n);th[n]?.classList.replace("wait","up");try{const r=await assets.upload(await shrink(fs[n]),cap||($("sheet").querySelector("h2")?.textContent||"").replace(/\s+/g," ").trim());ids.push(r.id);th[n]?.classList.replace("up","ok")}catch{bad++;th[n]?.classList.replace("up","bad")}}
-  bar(fs.length);if(bad)msg.append(" — "+T("รูปที่ขึ้น ! อัปโหลดไม่สำเร็จ","photos marked ! failed"));
-  return ids;
+  for(let n=0;n<fs.length;n++){const f=fs[n];bar(n);if(f._id){th[n]?.classList.add("ok");continue}th[n]?.classList.remove("bad","ok");th[n]?.classList.add("up");
+    try{f._id=(await assets.upload(await shrink(f),cap||($("sheet").querySelector("h2")?.textContent||"").replace(/\s+/g," ").trim())).id;th[n]?.classList.replace("up","ok")}catch(e){bad++;why=e.message;th[n]?.classList.replace("up","bad")}}
+  if(!bad){bar(fs.length);return fs.map(f=>f._id)}
+  msg.textContent=T(`รูปที่ขึ้น ! อัปโหลดไม่สำเร็จ ${bad} รูป ยังไม่ได้บันทึก กดบันทึกอีกครั้งเพื่อลองใหม่ หรือเอารูปนั้นออก`,`${bad} photo(s) marked ! did not upload, so nothing was saved. Press Save to try again, or remove the photo.`)+(why&&!/^\d+$/.test(why)?` (${why})`:"");
+  return null;
 }
 const teamOpts=v=>[...new Set(U.map(u=>u.team).filter(Boolean))].sort().map(t=>`<option${t===v?" selected":""}>${esc(t)}</option>`).join("");
-function openSheet(html){const wasOpen=!$("sheet").hidden;delete $("sheet").dataset.iss;for(const k of Object.keys(STASH))if(k!=="pfP")delete STASH[k];$("sheet").innerHTML=html;$("sheet").hidden=false;$("scrim").hidden=false;$("sheet").querySelector("button,textarea,input")?.focus({preventScroll:true});$("sheet").scrollTop=0;shTrack(wasOpen)}
+const dropPhotos=()=>{for(const k of Object.keys(STASH))if(k!=="pfP")delete STASH[k]};
+// A sheet's HTML is built before it opens, so its photo pickers may show the last sheet's photos: clear them and redraw the pickers empty.
+function openSheet(html){const wasOpen=!$("sheet").hidden;delete $("sheet").dataset.iss;dropPhotos();$("sheet").innerHTML=html;for(const g of $("sheet").querySelectorAll("[data-phg]"))phCount(g.dataset.phg);$("sheet").hidden=false;$("scrim").hidden=false;$("sheet").querySelector("button,textarea,input")?.focus({preventScroll:true});$("sheet").scrollTop=0;shTrack(wasOpen)}
 // sheet history: when a sheet opens from another sheet, show a back button
 let SHST=[],SHCUR=null,SHPEND=null,SHBACK=false,SHFORCE=false;
 const shWrap=f=>function(...a){const prev=SHPEND;SHPEND={f,a};try{return f.apply(this,a)}finally{SHPEND=prev}};
@@ -934,7 +941,7 @@ function shTrack(open){const nw=SHPEND;open=open||SHFORCE;SHFORCE=false;
   SHCUR=nw;if(SHST.length){const h=$("sheet").querySelector(".uh");h&&h.insertAdjacentHTML("afterbegin",`<button type="button" id="shB" aria-label="${T("กลับ","Back")}">${icon("left")}</button>`)}}
 function shBack(){const x=SHST.pop();if(!x)return closeSheet();SHBACK=true;try{x.f(...x.a)}finally{SHBACK=false}}
 let FXB=null;
-function closeSheet(){adFlush();if(FXB){sel=FXB.sel;FXB=null;setTimeout(()=>renderFix(),0)}if(BI.hk){BI.hk=BI.hb=BI.ids=null;setTimeout(()=>biCross(),0)}SHST=[];SHCUR=null;$("sheet").hidden=true;$("scrim").hidden=true;renderUnit()}
+function closeSheet(){adFlush();if(FXB){sel=FXB.sel;FXB=null;setTimeout(()=>renderFix(),0)}if(BI.hk){BI.hk=BI.hb=BI.ids=null;setTimeout(()=>biCross(),0)}SHST=[];SHCUR=null;dropPhotos();$("sheet").hidden=true;$("scrim").hidden=true;renderUnit()}
 const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:16px;height:16px"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function formHTML(u,i,kind){
   return `<form class="form" id="isF" data-i="${esc(i)}"><label>${kind==="note"?T("จดว่าทำอะไร / เห็นอะไร","What was done or seen"):T("ต้องแก้อะไร (ไม่ต้องจดก็ได้)","What needs fixing (optional)")}<textarea id="isT" maxlength="1000" placeholder="${kind==="note"?T("เช่น ติดตั้งแอร์เสร็จ เทสแล้วเย็นดี","e.g. AC installed and tested, cools fine"):T("เช่น กระเบื้องห้องน้ำแตก 2 แผ่น มุมซ้ายใกล้ประตู","e.g. 2 bathroom tiles cracked, left corner by the door")}"></textarea></label>
@@ -975,15 +982,16 @@ async function cmSubmit(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("cmMsg"),t
   const meta=opE&&tr!=null&&(tr!==(opE[1].tr||trOf(i))||due!==(opE[1].due||"")||(cu&&cu.checked!==(opE[1].src==="cu")));
   if(!t&&!hasPh&&!meta){msg.textContent=T("พิมพ์ข้อความหรือแนบรูปก่อน","Write something or add a photo");return}
   f.querySelectorAll("button").forEach(b=>b.disabled=true);f.classList.add("busy");const sb=f.querySelector("button.pri");sb.innerHTML=`<span class="spn"></span>${T("กำลังบันทึก…","Saving…")}`;
-  try{const ph=await uploadAll($("cmP"),msg,`${T("ห้อง","Unit")} ${u.u} · ${iName(i)}${t?" · "+t:""}`);
+  const idle=()=>{f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)};
+  try{const ph=await uploadAll($("cmP"),msg,`${T("ห้อง","Unit")} ${u.u} · ${iName(i)}${t?" · "+t:""}`);if(!ph){idle();return}
     const cuP=cu?(cu.checked?{src:"cu",rnd:custRounds(u.k)||1}:{src:""}):{};
     if(opE){const[id,v]=opE,p={};if(meta){p.tr=tr;p.due=due||"";Object.assign(p,cuP)}
       if(c==="x"&&!v.t&&!(v.ph||[]).length&&(t||ph.length)){p.t=t;p.ph=ph}else if(t||ph.length)await cmNote(u,i,t,ph);
-      if(Object.keys(p).length)await upd(id,x=>p.ph?{...p,t:[x.t,t].filter(Boolean).join(" / "),ph:[...(x.ph||[]),...ph]}:p)}
+      if(Object.keys(p).length&&!await upd(id,x=>p.ph?{...p,t:[x.t,t].filter(Boolean).join(" / "),ph:[...(x.ph||[]),...ph]}:p))throw 0}
     else if(c==="x"){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"open",t,team:u.team||"",tr:tr||trOf(i),due:due||"",ph,ph2:[],by:me,at:Date.now(),...cuP};await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc}
     else await cmNote(u,i,t,ph);
-    const sh=$("sheet"),here=!sh.hidden&&$("ntF")===f,sc=sh.scrollTop;render();
-    NTO=null;if(here){itemSheet(i);sh.scrollTop=sc}toastSaved()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)}}
+    delete STASH.cmP;const sh=$("sheet"),here=!sh.hidden&&$("ntF")===f,sc=sh.scrollTop;render();
+    NTO=null;if(here){itemSheet(i);sh.scrollTop=sc}toastSaved()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");idle()}}
 function toastSaved(msg){let t=$("svT");if(!t){t=document.createElement("div");t.id="svT";t.className="svT";document.body.append(t)}t.textContent=msg||"✓ "+T("บันทึกแล้ว","Saved");t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,2500)}
 async function cmNote(u,i,t,ph,ev){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"note",t,team:u.team||"",tr:trOf(i),due:"",ph:ph||[],ph2:[],by:me,at:Date.now(),...(ev?{ev}:{})};await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc}
 /* auto-saving defect editor: text, photos, trade, due */
@@ -997,7 +1005,7 @@ function adFlush(){document.querySelectorAll(".ad").forEach(a=>{if(a._t)adSave(a
 document.addEventListener("input",e=>{const a=e.target.closest?.(".ad");if(!a||!e.target.classList.contains("adT"))return;clearTimeout(a._t);a._t=setTimeout(()=>adSave(a),700)});
 document.addEventListener("focusout",e=>{if(e.target.classList?.contains("adT")){const a=e.target.closest(".ad");if(a?._t)adSave(a)}});
 document.addEventListener("change",async e=>{const x=e.target,a=x.closest?.(".ad");if(!a)return;const id=a.dataset.ad,v=ISS[id],m=a.querySelector(".adM");if(!v)return;
-  if(x.type==="file"){const ph=await uploadAll($("adP"),m,`${T("ห้อง","Unit")} ${v.u} · ${iName(v.i)}`);if(!ph.length)return;const ok=await upd(id,c=>({ph:[...(c.ph||[]),...ph]}));a.querySelector(".adPh").innerHTML=phEdit(id);phCount("adP");m.textContent=ok?T("บันทึกแล้ว ✓","Saved ✓"):T("บันทึกไม่สำเร็จ","Not saved");return}
+  if(x.type==="file"){const ph=await uploadAll($("adP"),m,`${T("ห้อง","Unit")} ${v.u} · ${iName(v.i)}`);if(!ph?.length)return;const ok=await upd(id,c=>({ph:[...(c.ph||[]),...ph]}));if(ok)delete STASH.adP;a.querySelector(".adPh").innerHTML=phEdit(id);phCount("adP");m.textContent=ok?T("บันทึกแล้ว ✓","Saved ✓"):T("บันทึกไม่สำเร็จ","Not saved");return}
   let patch=null;if(x.classList.contains("adTr"))patch={tr:x.value};else if(x.classList.contains("adDue"))patch={due:x.value};else if(x.classList.contains("adC"))patch=x.checked?{src:"cu",rnd:custRounds(v.k)||1}:{src:""};
   if(patch)m.textContent=await upd(id,patch)?T("บันทึกแล้ว ✓","Saved ✓"):T("บันทึกไม่สำเร็จ","Not saved")});
 function addItemSheet(g){
@@ -1013,7 +1021,7 @@ function showForm(kind,i){const u=byKey[sel];$("formBox").innerHTML=formHTML(u,i
 async function submitIssue(f){
   const u=byKey[sel],i=pI(f.dataset.i),msg=$("isMsg"),kind=$("isK").value;if(!db){msg.textContent=T("ต้องเข้าสู่ระบบก่อน","Sign in first");return}
   if(kind==="note"&&!$("isT").value.trim()&&!$("isP").files.length){msg.textContent=T("จดข้อความหรือแนบรูปก่อน","Write something or add a photo");return}
-  f.querySelector("button").disabled=true;const ph=await uploadAll($("isP"),msg);
+  f.querySelector("button").disabled=true;const ph=await uploadAll($("isP"),msg);if(!ph){f.querySelector("button").disabled=false;return}
   const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const doc={k:u.k,u:u.u,i,st:kind,t:$("isT").value.trim().slice(0,1000),team:u.team||"",tr:$("isTr")?.value||trOf(i),due:$("isDue")?.value||"",ph,ph2:[],by:me,at:Date.now(),...($("isC")?.checked?{src:"cu",rnd:custRounds(u.k)||1}:{})};
   try{await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc;if(kind==="open"&&i!==-1)await setItem(u,i,"x");msg.textContent=T("บันทึกแล้ว","Saved");
@@ -1157,13 +1165,14 @@ document.addEventListener("submit",async e=>{
     if(!h.startsWith("<")){$("pMsg").textContent=h;return}closeSheet();doPrint(h);return}
   if(e.target.id==="isF"){e.preventDefault();submitIssue(e.target)}
   if(e.target.id==="fxF"){e.preventDefault();const f=e.target,id=f.dataset.id;f.querySelector("button").disabled=true;
-    const ph2=await uploadAll($("fxP"),$("fxMsg"));const fn=$("fxT").value.trim().slice(0,500),fat=Date.now();if(await upd(id,c=>({st:"fixed",fn,ph2:[...(c.ph2||[]),...ph2],fb:me,fat}))){await itemAfter(ISS[id]);closeSheet()}else f.querySelector("button").disabled=false}
+    const ph2=await uploadAll($("fxP"),$("fxMsg"));if(!ph2){f.querySelector("button").disabled=false;return}const fn=$("fxT").value.trim().slice(0,500),fat=Date.now();if(await upd(id,c=>({st:"fixed",fn,ph2:[...(c.ph2||[]),...ph2],fb:me,fat}))){await itemAfter(ISS[id]);closeSheet()}else f.querySelector("button").disabled=false}
     if(e.target.id==="edF"){e.preventDefault();const f=e.target,id=f.dataset.id,sb=f.querySelector("button.pri");f.querySelectorAll("button").forEach(b=>b.disabled=true);f.classList.add("busy");sb.innerHTML=`<span class="spn"></span>${T("กำลังบันทึก…","Saving…")}`;
-    const ph=await uploadAll($("edP"),$("edMsg")),p={t:$("edT").value.trim().slice(0,1000)};if($("edTr")){p.tr=$("edTr").value;p.due=$("edDue").value}
-    if(await upd(id,c=>({...p,ph:[...(c.ph||[]),...ph]}))){render();const sh=$("sheet");if(sh.hidden||$("edF")!==f){toastSaved();return}const b=ED_BACK;
+    const idle=()=>{f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)};
+    const ph=await uploadAll($("edP"),$("edMsg"));if(!ph){idle();return}const p={t:$("edT").value.trim().slice(0,1000)};if($("edTr")){p.tr=$("edTr").value;p.due=$("edDue").value}
+    if(await upd(id,c=>({...p,ph:[...(c.ph||[]),...ph]}))){delete STASH.edP;render();const sh=$("sheet");if(sh.hidden||$("edF")!==f){toastSaved();return}const b=ED_BACK;
       if(b&&b.i!=null){itemSheet(b.i);sh.scrollTop=b.sc}else if(b&&b.u){unitSheet(UK);sh.scrollTop=b.sc}else{const sc=sh.scrollTop;editSheet(id,true);sh.scrollTop=sc}
       const m=$("cmMsg")||$("edMsg");if(m){m.innerHTML=`<span class="svd">✓ ${T("บันทึกแล้ว","Saved")}</span>`;setTimeout(()=>{if(m.isConnected)m.textContent=""},2500)}}
-    else{f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)}}
+    else idle()}
   if(e.target.id==="itF"){e.preventDefault();const th=$("itTh").value.trim(),en=$("itEn").value.trim(),g=$("itG").value,m=$("itMsg");
     if(!th&&!en){m.textContent=T("ใส่ชื่อรายการก่อน","Enter a name first");return}if(!db){m.textContent=T("ต้องเข้าสู่ระบบก่อน","Sign in first");return}
     const id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),doc={g,th:th||en,en:en||th,tr:$("itTr").value,by:me,at:Date.now()};
@@ -1444,7 +1453,7 @@ function makeDB(){
   return{collection:c=>({doc:id=>doc(c,id),onSnapshot:(fn,err)=>{SUBS.push({c,fn,err});if(SYNCED)fn(snapCol(c))}})};
 }
 function makeAssets(){return{upload:async(b,cap)=>{for(let n=0;;n++){try{return await upOnce(b,cap)}catch(e){if(n>=3)throw e;await new Promise(r=>setTimeout(r,[2000,5000,10000][n]))}}}}}
-async function upOnce(b,cap){{const r=authed(await fetch("/api/upload?cap="+encodeURIComponent((cap||"").slice(0,200)),{method:"POST",headers:{"content-type":b.type||"image/jpeg"},body:b}));if(!r.ok)throw new Error(r.status);return r.json()}}
+async function upOnce(b,cap){{const r=authed(await fetch("/api/upload?cap="+encodeURIComponent((cap||"").slice(0,200)),{method:"POST",headers:{"content-type":b.type||"image/jpeg"},body:b}));if(!r.ok)throw new Error((await r.json().catch(()=>null))?.error||r.status);return r.json()}}
 
 const teamsAll=()=>[...new Set([...U.map(u=>u.team),...Object.values(ISS).map(v=>v.team)].filter(Boolean))].sort();
 const teamLink=t=>location.origin+location.pathname+"?team="+encodeURIComponent(t)+"&view=fix";
@@ -1725,12 +1734,13 @@ let UK="note";
 async function unitSubmit(f){const u=byKey[sel],msg=$("cmMsg"),t=$("cmT").value.trim().slice(0,1000);if(!db){msg.textContent=T("ต้องเข้าสู่ระบบก่อน","Sign in first");return}
   const hasPh=(STASH.cmP||[]).length;if(!t&&!hasPh){msg.textContent=T("พิมพ์ข้อความหรือแนบรูปก่อน","Write something or add a photo");return}
   const tr=$("cmTr")?.value,due=$("cmDue")?.value;f.querySelectorAll("button").forEach(b=>b.disabled=true);f.classList.add("busy");const sb=f.querySelector("button.pri");sb.innerHTML=`<span class="spn"></span>${T("กำลังบันทึก…","Saving…")}`;
-  try{const ph=await uploadAll($("cmP"),msg,`${T("ห้อง","Unit")} ${u.u} · ${T("ทั้งห้อง","Whole unit")}${t?" · "+t:""}`);
+  const idle=()=>{f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)};
+  try{const ph=await uploadAll($("cmP"),msg,`${T("ห้อง","Unit")} ${u.u} · ${T("ทั้งห้อง","Whole unit")}${t?" · "+t:""}`);if(!ph){idle();return}
     if(UK==="open"){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i:-1,st:"open",t,team:u.team||"",tr:tr||"ot",due:due||"",ph,ph2:[],by:me,at:Date.now()};await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc}
     else await cmNote(u,-1,t,ph);
-    const sh=$("sheet"),here=!sh.hidden&&$("unF")===f,sc=sh.scrollTop;render();
+    delete STASH.cmP;const sh=$("sheet"),here=!sh.hidden&&$("unF")===f,sc=sh.scrollTop;render();
     if(here){unitSheet(UK);sh.scrollTop=sc;const m=$("cmMsg");if(m){m.innerHTML=`<span class="svd">✓ ${T("บันทึกแล้ว","Saved")}</span>`;setTimeout(()=>{if(m.isConnected)m.textContent=""},2500)}}else toastSaved()}
-  catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)}}
+  catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");idle()}}
 let UHO=false;document.addEventListener("toggle",e=>{if(e.target.classList?.contains("uhd"))UHO=e.target.open},true);
 function unitHist(u,iss){const h=iss.slice().sort((a,b)=>(b[1].at||0)-(a[1].at||0));if(!h.length)return"";
   return `<details class="grp uhd"${UHO?" open":""}><summary><h3>${T("ประวัติ","History")} <small class="note">(${h.length})</small></h3></summary><div class="cmL">${h.map(([id,v])=>{const lab=v.i===-1?T("ทั้งห้อง","Whole unit"):iName(v.i);
@@ -1764,12 +1774,13 @@ async function quick(i,c){const u=byKey[sel],k=String(i),cur=sOf(st(u),i);
 async function saveQuick(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("pfMsg"),t=$("pfT").value.trim();
   f.querySelectorAll("button").forEach(b=>b.disabled=true);
   const ph=await uploadAll($("pfP"),msg,`${T("ห้อง","Unit")} ${u.u} · ${iName(i)}${t?" · "+t:""}`);
+  if(!ph){f.querySelectorAll("button").forEach(b=>b.disabled=false);return}
   if(!t&&!ph.length){OPEN=null;renderUnit();return}
   const op=issOf(u.k).find(([,v])=>v.i===i&&v.st==="open");
   const cu=$("pfC")?.checked?{src:"cu",rnd:custRounds(u.k)||1}:{};
   try{if(op){const[id]=op;await upd(id,c=>({t:(c.t?c.t+" / ":"")+t,ph:[...(c.ph||[]),...ph],...cu}))}
     else{const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"open",t,team:u.team||"",tr:trOf(i),due:"",ph,ph2:[],by:me,at:Date.now(),...cu};await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc}
-    OPEN=null;renderUnit()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");f.querySelectorAll("button").forEach(b=>b.disabled=false)}
+    delete STASH.pfP;OPEN=null;renderUnit()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");f.querySelectorAll("button").forEach(b=>b.disabled=false)}
 }
 // One item (e.g. basin) across a whole floor: each room's status for it + what is written about it, like a contractor sheet
 let BI={i:"*",f:null,s:"",one:null};const biHI=()=>new Set(JSON.parse(localStorage.getItem("gsBiHideI")||"[]"));
@@ -2054,7 +2065,7 @@ function csSheet(){const u=byKey[sel];if(!u)return;const c=curStage(u),nx=STG[Ma
 async function saveCs(f){const u=byKey[sel],m=$("csMsg");if(!u||!db)return;f.querySelector("button.pri").disabled=true;
   const fx=f._cs||={id:"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),n:custRounds(u.k)+1};
   const s=$("csS").value,t=$("csT").value.trim().slice(0,1000),d=$("csD").value||today(),r=s==="cust"?fx.n:0;
-  const ph=await uploadAll($("csP"),m,`${T("ห้อง","Unit")} ${u.u} · ${stName(s)}${r?" "+r:""} · ${d}${t?" · "+t:""}`);
+  const ph=await uploadAll($("csP"),m,`${T("ห้อง","Unit")} ${u.u} · ${stName(s)}${r?" "+r:""} · ${d}${t?" · "+t:""}`);if(!ph){f.querySelector("button.pri").disabled=false;return}
   const id=fx.id,doc={k:u.k,u:u.u,s,d,t,ph,by:me,at:fx.at,...(s==="cust"?{r,res:$("csR").value}:{})};
   try{await db.collection("cs_log").doc(id).set(doc);closeSheet();render()}
   catch(e){if(e.status===409){await pull().catch(()=>{});closeSheet();warn(T("ขั้นตอนนี้บันทึกไปแล้วตอนลองครั้งก่อน ถ้าต้องแก้ ให้บันทึกเพิ่มอีกรายการ","This step was already saved by an earlier try. To correct it, add another entry."));return}
