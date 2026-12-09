@@ -1251,16 +1251,24 @@ function lpStart(e){const el=e.target.closest?.(LPSEL);if(!lpOk(el)||e.button>0|
 function lpCancel(){if(!LP)return;clearTimeout(LP.t);LP.el.classList.remove("pressing");LP=null}
 /* drag after hold: item -> another category; category heading -> new position */
 let DRAG=null;
-function flip(box,fn){const els=[...box.children],r0=new Map(els.map(e=>[e,e.getBoundingClientRect()]));fn();for(const e of els){const a=r0.get(e),b=e.getBoundingClientRect(),dx=a.left-b.left,dy=a.top-b.top;if(!dx&&!dy)continue;e.style.transition="none";e.style.transform=`translate(${dx}px,${dy}px)`;requestAnimationFrame(()=>{e.style.transition="transform .2s var(--ease)";e.style.transform=""})}}
+function flip(box,fn){const els=[...box.children].filter(e=>!e.classList.contains("dragSrc")),r0=new Map(els.map(e=>[e,e.getBoundingClientRect()]));fn();for(const e of els){e.style.transition="none";e.style.transform=""}const r1=new Map(els.map(e=>[e,e.getBoundingClientRect()]));for(const e of els){const a=r0.get(e),b=r1.get(e),dx=a.left-b.left,dy=a.top-b.top;if(!dx&&!dy)continue;e.style.transform=`translate(${dx}px,${dy}px)`;e.offsetWidth;e.style.transition="transform .22s cubic-bezier(.2,.8,.2,1)";e.style.transform=""}}
 function dragMove(x,y,ev){if(!DRAG)return;if(!DRAG.on){if(Math.hypot(x-DRAG.x,y-DRAG.y)<10)return;DRAG.on=true;$("ctx")?.remove();
     const r=DRAG.el.getBoundingClientRect(),g=DRAG.el.cloneNode(true);g.className+=" dragGhost";g.removeAttribute("data-i");g.removeAttribute("data-gk");g.style.width=r.width+"px";document.body.append(g);DRAG.g=g;DRAG.dx=DRAG.x-r.left;DRAG.dy=DRAG.y-r.top;
     (DRAG.item?DRAG.el:DRAG.el.closest(".grp")).classList.add("dragSrc");document.body.classList.add("dragging");navigator.vibrate?.(6)}
   ev?.preventDefault?.();DRAG.g.style.transform=`translate(${x-DRAG.dx}px,${y-DRAG.dy}px) scale(1.06)`;
   const t=document.elementFromPoint(x,y)?.closest(".grp");document.querySelectorAll(".dropT,.dropB,.dropIn").forEach(e=>e.classList.remove("dropT","dropB","dropIn"));DRAG.t=null;
   if(t){if(DRAG.item){const gk=t.querySelector(".gh")?.dataset.gk;if(gk!==itemGrp(pI(DRAG.el.dataset.i))){t.classList.add("dropIn");DRAG.t={k:gk}}
-      else if(t.contains(DRAG.el)){DRAG.t={reord:gk,g:t};const c=document.elementFromPoint(x,y)?.closest(".it[data-i]");if(c&&c!==DRAG.el&&c.parentNode===DRAG.el.parentNode&&Date.now()-(DRAG.mt||0)>140){const r=c.getBoundingClientRect(),aft=x>r.left+r.width/2;if((aft?c.nextElementSibling:c.previousElementSibling)!==DRAG.el){DRAG.mt=Date.now();flip(DRAG.el.parentNode,()=>c.parentNode.insertBefore(DRAG.el,aft?c.nextSibling:c))}}}}
+      else if(t.contains(DRAG.el)){DRAG.t={reord:gk,g:t};reordAt(x,y)}}
     else if(t!==DRAG.el.closest(".grp")){const rr=t.getBoundingClientRect(),after=y>rr.top+rr.height/2;t.classList.add(after?"dropB":"dropT");DRAG.t={k:t.querySelector(".gh").dataset.gk,after}}}
-  if(y<70)scrollBy(0,-12);else if(y>innerHeight-70)scrollBy(0,12)}
+  const sc=DRAG.sc||(DRAG.sc=scrollBox(DRAG.el));if(sc){const r=sc.getBoundingClientRect();if(y<r.top+50)sc.scrollTop-=12;else if(y>r.bottom-50)sc.scrollTop+=12}if(y<70)scrollBy(0,-12);else if(y>innerHeight-70)scrollBy(0,12)}
+function scrollBox(e){for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement){const o=getComputedStyle(p).overflowY;if((o==="auto"||o==="scroll")&&p.scrollHeight>p.clientHeight)return p}return null}
+/* stable position of an element: layout box, ignoring any running FLIP transform */
+function boxOf(e){const op=e.offsetParent||document.body,r=op.getBoundingClientRect(),l=r.left+op.clientLeft+e.offsetLeft-op.scrollLeft,t=r.top+op.clientTop+e.offsetTop-op.scrollTop;return{l,t,r:l+e.offsetWidth,b:t+e.offsetHeight}}
+function reordAt(x,y){const src=DRAG.el,box=src.parentNode,sib=[...box.children].filter(e=>e!==src&&e.matches(".it"));if(!sib.length)return;
+  const over=sib.find(e=>{const b=boxOf(e);return x>=b.l-3&&x<=b.r+3&&y>=b.t-3&&y<=b.b+3});if(!over)return;
+  const b=boxOf(over),aft=x>(b.l+b.r)/2,ref=aft?over.nextElementSibling:over;if(ref===src)return;
+  const cur=[...box.children].indexOf(src),want=[...box.children].indexOf(over)+(aft?1:0)-([...box.children].indexOf(over)>cur?1:0);if(want===cur)return;
+  navigator.vibrate?.(4);flip(box,()=>box.insertBefore(src,ref))}
 async function dragEnd(){const d=DRAG;DRAG=null;if(!d||!d.on)return;LPX=Date.now();d.g?.remove();document.body.classList.remove("dragging");
   document.querySelectorAll(".dragSrc,.dropT,.dropB,.dropIn").forEach(e=>e.classList.remove("dragSrc","dropT","dropB","dropIn"));if(!d.t){if(d.mt)renderUnit();return}navigator.vibrate?.(10);
   if(d.t.reord){const o=[...new Set([...d.t.g.querySelectorAll(".items .it[data-i]")].map(e=>String(baseOf(pI(e.dataset.i)))))];await saveGroups({iord:{...(GSET.iord||{}),[d.t.reord]:o}});return}
