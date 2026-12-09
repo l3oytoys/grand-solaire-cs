@@ -1052,12 +1052,12 @@ async function upd(id,patch){const v=ISS[id];ISS[id]={...v,...patch};render();tr
 async function itemAfter(v){const u=byKey[v.k];if(!u||v.i===-1)return;const rest=issOf(v.k).filter(([,x])=>x.i===v.i&&x.st!=="note");
   const c=rest.some(([,x])=>x.st==="open")?"x":rest.some(([,x])=>x.st==="fixed")?"f":"1";if(sOf(st(u),v.i)!==c)await setItem(u,v.i,c)}
 const phone=()=>matchMedia("(max-width:900px)").matches;
-function pick(k){if(sel!==k)OPEN=null;sel=k;BI.back=view==="item"&&phone();if(view!=="map"&&!(view==="item"&&!phone()))setView("map");const was=document.body.classList.contains("uopen");document.body.classList.add("uopen");render();
+function pick(k){if(sel!==k)OPEN=null;sel=k;BI.back=view==="item";if(view!=="map")setView("map");const was=document.body.classList.contains("uopen");document.body.classList.add("uopen");render();
   if(phone()){if(!was)history.pushState({u:1},"");scrollTo({top:0})}}
 function unpick(){document.body.classList.remove("uopen");if(BI.back){BI.back=false;setView("item")}if(!phone())sel=null;render();const c=document.querySelector(".c.sel");if(c&&phone())c.scrollIntoView({block:"center"})}
 addEventListener("popstate",()=>{if($("lb"))return;if(!$("sheet").hidden){closeSheet();if(document.body.classList.contains("uopen"))history.pushState({u:1},"");return}if(document.body.classList.contains("uopen"))unpick()});
 function placeUnit(){const on=view==="item"&&!phone()&&!!byKey[sel]&&document.body.classList.contains("uopen"),to=on?$("biSide"):document.querySelector("#vMap .side");$("vItem").classList.toggle("main",on);if($("unit").parentNode!==to)to.prepend($("unit"))}
-function setView(v){view=v;for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tItem","vItem","item"],["tDash","vDash","dash"]]){$(t).setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");document.body.classList.toggle("vitem",v==="item");document.body.classList.toggle("vfix",v==="fix");render()}
+function setView(v){view=v;if(v==="item"&&document.body.classList.contains("uopen")){document.body.classList.remove("uopen");if(!phone())sel=null}for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tItem","vItem","item"],["tDash","vDash","dash"]]){$(t).setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");document.body.classList.toggle("vitem",v==="item");document.body.classList.toggle("vfix",v==="fix");render()}
 $("tMap").onclick=()=>setView("map");$("tFix").onclick=()=>setView("fix");$("tDash").onclick=()=>setView("dash");$("tItem").onclick=()=>setView("item");
 $("scrim").onclick=closeSheet;document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden)closeSheet()});
 document.addEventListener("click",e=>{const r=e.target.closest(".bir[data-rk]");if(r&&!e.target.closest("a"))biCell(r.dataset.rk,r.dataset.ri)});
