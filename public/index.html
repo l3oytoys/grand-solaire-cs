@@ -947,7 +947,7 @@ function itemSheet(i){
   <p class="note">${T('กด "ต้องแก้" ได้เลย ไม่ต้องจด จะขึ้นในแท็บงานแก้ไขทันที ถ้าอยากเพิ่มรูปหรือรายละเอียด กดที่งานด้านล่าง','Tap "Needs fix" and it goes straight to the Defects tab. Add photos or details below if you want.')}</p>
   <div class="row"><button id="mkFix">+ ${T("งานต้องแก้","Defect")}</button><button id="mkNote">+ ${T("จดบันทึก","Note")}</button></div><div id="formBox"></div>
   ${iss.length?`<div class="grp"><h3>${T("ประวัติรายการนี้","History of this item")}</h3>${iss.map(([id,v])=>issueHTML(id,v)).join("")}</div>`:""}
-  <div class="row"><button id="rmItem" style="font-size:14px">${T("ลบรายการนี้ออกจากทุกห้อง","Remove this item from all units")}</button></div><p class="note">${T("ข้อมูลเดิมไม่หาย กดคืนได้ที่ท้ายการ์ดห้อง","Saved data is kept; you can bring it back at the bottom of the unit card.")}</p>`);
+  ${view==="item"?"":`<div class="row"><button id="rmItem" style="font-size:14px">${T("ลบรายการนี้ออกจากทุกห้อง","Remove this item from all units")}</button></div><p class="note">${T("ข้อมูลเดิมไม่หาย กดคืนได้ที่ท้ายการ์ดห้อง","Saved data is kept; you can bring it back at the bottom of the unit card.")}</p>`}`);
   $("sheet").dataset.i=i;
 }
 function addItemSheet(g){
@@ -1659,7 +1659,7 @@ function byItemSheet(b,f){
 }
 document.addEventListener("pointerdown",e=>{const d=document.querySelector(".bigd[open]");if(d&&!d.contains(e.target)){d.open=false;BI.gdo=false}});
 function biCell(k,b){const u=byKey[k];if(!u)return;const s=st(u),ids=allItems(s.ty).filter(i=>String(baseOf(i))===String(b));if(!ids.length)return;
-  const cur=ids.find(i=>["x","f"].includes(sOf(s,i)))??ids.find(i=>sOf(s,i)==="w")??ids[0];sel=k;BI.hk=k;BI.hb=String(b);itemSheet(cur);$("sheet").insertAdjacentHTML("beforeend",`<div class="row"><button data-k="${k}">${T("ดูทั้งห้อง","Whole unit")} ${esc(u.u)} →</button></div>`);biCross()}
+  const cur=ids.find(i=>["x","f"].includes(sOf(s,i)))??ids.find(i=>sOf(s,i)==="w")??ids[0];sel=k;BI.hk=k;BI.hb=String(b);itemSheet(cur);biCross()}
 function biCross(el){const box=document.querySelector("#vItem .bimx");if(!box)return;box.querySelectorAll(".ch,.cc").forEach(x=>x.classList.remove("ch","cc"));
   let k=BI.hk,b=BI.hb;if(el){k=el.dataset.bk||el.dataset.k;b=el.dataset.bi??el.dataset.bii}
   if(k){box.querySelectorAll(`[data-bk="${k}"],thead [data-k="${k}"]`).forEach(x=>x.parentNode.classList.add("cc"))}
