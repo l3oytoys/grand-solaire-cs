@@ -20,8 +20,23 @@ Live: https://cs.aehome.workers.dev
 ```bash
 npm install
 npm run db:init          # สร้างตาราง (รันซ้ำได้)
+npm run plans:upload     # อัปโหลดแปลนห้อง static/plans/*.webp ไป R2 (ทำเมื่อเพิ่ม/แก้แปลน)
 npx wrangler secret put TG_BOT_TOKEN   # token บอท Telegram สำหรับเก็บรูป (ไม่ใส่ = เก็บใน R2)
 npm run deploy
 ```
-ทดสอบในเครื่อง: `npm run dev` แล้วเปิด http://localhost:8787
-(ฐานข้อมูลในเครื่องต้องสร้างก่อน: `npx wrangler d1 execute gs-room-ready --local --file=schema.sql`)
+ทดสอบในเครื่อง:
+```bash
+npm run db:init:local
+npm run plans:upload -- --local
+npm run dev              # เปิด http://localhost:8787
+```
+
+## กู้คืนข้อมูล
+- **D1 Time Travel** ย้อนฐานข้อมูลกลับไปเวลาใดก็ได้ในช่วง 7 วันล่าสุด (แผนฟรี) หรือ 30 วัน (แผนเสียเงิน):
+  ```bash
+  npx wrangler d1 time-travel info gs-room-ready                              # ดู bookmark ปัจจุบัน
+  npx wrangler d1 time-travel restore gs-room-ready --timestamp=2026-12-09T08:00:00+07:00
+  ```
+  การ restore เขียนทับทั้งฐานข้อมูล ข้อมูลที่บันทึกหลังเวลานั้นจะหาย ให้ดาวน์โหลด 📊 Excel → ประวัติทั้งหมด เก็บไว้ก่อนทุกครั้ง
+- **เก่ากว่านั้น** ใช้ไฟล์ 📊 Excel → ประวัติทั้งหมด ที่ดาวน์โหลดเก็บไว้ (ตาราง `audit` มีข้อมูลทุกเวอร์ชันของทุกเรคคอร์ด) ควรดาวน์โหลดเก็บสัปดาห์ละครั้ง
+- **รูป** อยู่ใน Telegram หรือ R2 ไม่ได้อยู่ใน D1 การ restore ฐานข้อมูลไม่กระทบรูป
