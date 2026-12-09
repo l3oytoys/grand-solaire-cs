@@ -571,7 +571,8 @@ h3.ctxGhost{width:auto!important;background:var(--card);padding:4px 10px;border-
 .cr+.cr{border-top:1px solid var(--line)}
 .cr:hover,.cr:focus-visible{background:var(--s-)}
 .cr:active{transform:none;background:var(--s-)}
-.cr em{font-style:normal;color:var(--mute);font-size:13px;margin-left:4px}
+.cr em{display:block;font-style:normal;color:var(--mute);font-size:13px;margin:2px 0 0;line-height:1.3}
+.cr:has(em){padding-top:8px;padding-bottom:8px}
 .cr .ic{width:17px;height:17px;color:var(--mute)}
 .cr.dng,.cr.dng .ic{color:var(--sx)}
 .cr[aria-pressed=true]{font-weight:600}.cr[aria-pressed=true] .ic{color:var(--brand)}
