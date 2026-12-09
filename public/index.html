@@ -842,18 +842,22 @@ function filtered(u,noQ){
 }
 function renderTotals(){
   let chk=0,done=0;for(const u of U){const s=st(u);if(touched(s))chk++;if(pct(s)===1)done++}
-  const op=jobs(false).length;
+  const op=jobs(false,true).length;
   $("tot").innerHTML=`<div><b>${chk.toLocaleString()}<small> / ${U.length.toLocaleString()}</small></b><span>${T("ห้องที่ตรวจแล้ว","units checked")}</span></div><div><b>${done.toLocaleString()}</b><span>${T("ห้องผ่านครบ","units all passed")}</span></div><div class="x"><b>${op}</b><span>${T("งานต้องแก้ค้าง","open defects")}</span></div>`;
   $("fixN").textContent=op?`(${op})`:"";
 }
 // Same look for a unit everywhere: progress fill, defect / fixed ring, priority dot, team or stage colour
 function cellLook(u){const s=st(u),p=pct(s),x=openOf(u.k)||has(s,"x"),fx=!x&&(fixedOf(u.k)||has(s,"f"));return{p,tc:MODE==="stage"?sColor(curStage(u).s):tColor(u.team),cls:`${u.pr?" prio":""}${x?" x":fx?" f":""}`}}
 function renderMap(){
-  if(view!=="map")return;if(MODE==="stage")legend();const fl={};for(const u of U)(fl[u.f]??=[]).push(u);
-  $("map").innerHTML=Object.keys(fl).map(Number).sort((a,b)=>b-a).map(f=>{const us=fl[f];let tot=0;
+  if(view!=="map")return;if(MODE==="stage")legend();
+  if(phone()&&document.body.classList.contains("uopen"))return; // hidden behind the open unit; unpick() renders again
+  const fl={},m=$("map");for(const u of U)(fl[u.f]??=[]).push(u);const fs=Object.keys(fl).map(Number).sort((a,b)=>b-a);
+  const nw=fs.map(f=>{const us=fl[f];let tot=0;
     const cells=us.map((u,ix)=>{const L=cellLook(u),p=L.p;tot+=p;const gi=u.grp?u.grp.indexOf(u.k):-1,pre=gi===0&&us[ix+1]?.k===u.grp[1]?`<span class="pair" title="${T("ห้องรวม","Combined")} ${esc(u.gname)}">`:"",post=gi===1&&us[ix-1]?.k===u.grp[0]?"</span>":"";
       return `<button style="--tc:${L.tc}" class="c${filtered(u)?"":" dim"}${u.of?" wide":""}${L.cls}${sel===u.k?" sel":""}" data-k="${u.k}" title="${esc(u.u)}" aria-label="${T("ห้อง","Unit")} ${esc(u.u)} ${Math.round(p*100)}%"><i style="height:${p*100}%"></i></button>${post}`.replace(/^/,pre)}).join("");
-    return `<div class="fl" data-f="${f}"><em${fplanOf(f)?` class="flp" data-fplan="${f}" title="${T("ดูแปลนชั้น","Floor plan")}"`:""}>${T("ชั้น","Fl")} ${f}</em><em class="fpc">${Math.round(tot/us.length*100)}%</em><div class="cells">${cells}</div></div>`}).join("");
+    return `<div class="fl" data-f="${f}"><em${fplanOf(f)?` class="flp" data-fplan="${f}" title="${T("ดูแปลนชั้น","Floor plan")}"`:""}>${T("ชั้น","Fl")} ${f}</em><em class="fpc">${Math.round(tot/us.length*100)}%</em><div class="cells">${cells}</div></div>`});
+  // Same floors as last time: replace only the floors whose HTML changed (one changed unit redraws one floor, not 2,479 cells).
+  const old=m._fl;if(old&&old.fs===fs.join()&&m.children.length===nw.length)nw.forEach((h,j)=>{if(h!==old[j])m.children[j].outerHTML=h});else m.innerHTML=nw.join("");nw.fs=fs.join();m._fl=nw;
 }
 function photos(ids,label,iid,k){return ids&&ids.length?`<div class="ph">${label?`<span>${label}</span>`:""}${ids.map((x,j)=>{const[id,rf]=Array.isArray(x)?x:[x,iid?`${iid}|${k}|${x}`:""];return `<a href="/api/blob/${encodeURIComponent(id)}" target="_blank" rel="noopener"${ids.length>4&&j>3?' class="phx"':""}${ids.length>4&&j===3?` data-more="+${ids.length-3}"`:""}${rf?` data-ph="${esc(rf)}" draggable="false"`:""}><img src="/api/blob/${encodeURIComponent(id)}" alt="${T("รูป","photo")}" loading="lazy"></a>`}).join("")}</div>`:""}
 function issueHTML(id,v,withUnit){
@@ -1466,12 +1470,12 @@ async function upOnce(b,cap){{const r=authed(await fetch("/api/upload?cap="+enco
 const teamsAll=()=>[...new Set([...U.map(u=>u.team),...Object.values(ISS).map(v=>v.team)].filter(Boolean))].sort();
 const teamLink=t=>location.origin+location.pathname+"?team="+encodeURIComponent(t)+"&view=fix";
 // Every job a technician must do: open defects, plus items marked "needs fix" with no defect written yet.
-function jobs(withFixed){
+function jobs(withFixed,unsorted){
   const out=[],has=new Set();
   for(const [id,v] of Object.entries(ISS)){const u=byKey[v.k];if(!u)continue;
     if(v.st==="open"||(withFixed&&v.st==="fixed")){out.push({id,u,i:v.i,t:v.t||"",due:v.due||"",ph:v.ph?.length||0,st:v.st,team:u.team,tr:v.tr||trOf(v.i),sent:v.sent||""});has.add(u.k+"|"+v.i)}}
   for(const u of U){const s=st(u);for(const i of allItems(s.ty))if(sOf(s,i)==="x"&&!has.has(u.k+"|"+i))out.push({id:null,u,i,t:"",due:"",ph:0,st:"open",team:u.team,tr:trOf(i),sent:""})}
-  return out.sort((a,b)=>a.u.f-b.u.f||String(a.u.u).localeCompare(String(b.u.u),undefined,{numeric:true}));
+  return unsorted?out:out.sort((a,b)=>a.u.f-b.u.f||String(a.u.u).localeCompare(String(b.u.u),undefined,{numeric:true}));
 }
 function jobsFor(o){return jobs(o.fx).filter(j=>(!o.tr||j.tr===o.tr)&&(!o.team||j.team===o.team)&&(!o.unsent||!j.sent))}
 function tradeText(o){
