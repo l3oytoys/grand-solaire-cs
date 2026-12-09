@@ -662,6 +662,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 ::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 18%,transparent);border-radius:99px;border:3px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--ink) 34%,transparent)}::-webkit-scrollbar-corner{background:transparent}::-webkit-scrollbar-button{display:none}
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 22%,transparent) transparent}}
 .uhd>summary{list-style:none;cursor:pointer;display:flex;align-items:center}.uhd>summary::-webkit-details-marker{display:none}.uhd>summary h3{margin:0}.uhd>summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .2s}.uhd[open]>summary::after{transform:rotate(180deg)}
+.ntAdd{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:16px 0 4px;padding:0 14px;border:1px dashed color-mix(in srgb,var(--ink) 22%,transparent);border-radius:12px;background:transparent;color:var(--ink);font-size:15px;font-weight:600;text-align:left}.ntAdd .ic{width:18px;height:18px}.ntAdd span{flex:1}.ntAdd .ic:last-child{color:var(--mute)}.ntAdd:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}#ntF{margin-top:14px}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-types" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
@@ -953,13 +954,14 @@ function formHTML(u,i,kind){
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="isMsg"></p></form>`;
 }
 const STB={"-":["ยังไม่ตรวจ","Not checked"],"w":["ยังไม่ติดตั้ง","Not installed"],"x":["ติดตั้งแล้ว ต้องแก้ไข","Installed, needs fix"],"1":["เสร็จ","Done"]};
-function itemSheet(i){
+let NTO=null;
+function itemSheet(i){const ntOpen=NTO===sel+"|"+i;
   const u=byKey[sel],s=st(u),c=sOf(s,i),bs=String(baseOf(i)),iss=issOf(u.k).filter(([,v])=>v.i!==-1&&String(baseOf(v.i))===bs).sort((a,b)=>(b[1].at||0)-(a[1].at||0)),op=iss.find(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed"));
   openSheet(`<div class="uh"><h2 id="shT">${T("ห้อง","Unit")} ${esc(u.u)} · ${esc(iName(i))} <small class="note">${esc(iSub(i))}</small></h2>${xBtn}</div>
   <h3 class="ish">${T("สถานะ","Status")}</h3>
   <div class="stbtns">${ORD.map(k=>`<button class="${k==="-"?"":"st-"+k}" data-st="${k}" aria-pressed="${c===k}">${P(STB[k])}</button>`).join("")}</div>
-  <h3 class="ish">${T("บันทึก","Add a record")}</h3>
-  <form class="form cm" id="ntF" data-i="${esc(String(i))}"><label>${c==="x"?T("ต้องแก้อะไร","What needs fixing"):T("รายละเอียด","Details")}<textarea id="cmT" rows="3" maxlength="1000" placeholder="${c==="x"?T("เช่น กระเบื้องแตก 2 แผ่น มุมซ้าย","e.g. 2 cracked tiles, left corner"):T("เช่น ช่างนัดเข้าติดตั้งวันพฤหัส","e.g. installer booked for Thursday")}"></textarea></label>
+  ${ntOpen?"":`<button type="button" class="ntAdd" id="ntOpen">${icon("plus")}<span>${T("เพิ่มบันทึก / รูป","Add note / photo")}</span>${icon("camera")}</button>`}
+  <form class="form cm" id="ntF" data-i="${esc(String(i))}"${ntOpen?"":" hidden"}><label>${c==="x"?T("ต้องแก้อะไร","What needs fixing"):T("รายละเอียด","Details")}<textarea id="cmT" rows="3" maxlength="1000" placeholder="${c==="x"?T("เช่น กระเบื้องแตก 2 แผ่น มุมซ้าย","e.g. 2 cracked tiles, left corner"):T("เช่น ช่างนัดเข้าติดตั้งวันพฤหัส","e.g. installer booked for Thursday")}"></textarea></label>
   <div class="phw"><span>${T("แนบรูป","Photos")}</span>${phIn("cmP")}</div>
   ${c==="x"?`<div class="two"><label>${T("งาน","Job")}<select id="cmTr">${trOpts(op?.[1].tr||trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="cmDue" value="${esc(op?.[1].due||"")}"></label></div>${custOn(u)?`<label class="cu"><input type="checkbox" id="cmC"${op?.[1].src==="cu"?" checked":""}> 👤 ${T("ลูกค้าแจ้ง","Reported by customer")}</label>`:""}`:""}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="cmMsg"></p></form>
@@ -991,7 +993,7 @@ async function cmSubmit(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("cmMsg"),t
     else if(c==="x"){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"open",t,team:u.team||"",tr:tr||trOf(i),due:due||"",ph,ph2:[],by:me,at:Date.now(),...cuP};await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc}
     else await cmNote(u,i,t,ph);
     const sh=$("sheet"),here=!sh.hidden&&$("ntF")===f,sc=sh.scrollTop;render();
-    if(here){itemSheet(i);sh.scrollTop=sc;const m=$("cmMsg");if(m){m.innerHTML=`<span class="svd">✓ ${T("บันทึกแล้ว","Saved")}</span>`;setTimeout(()=>{if(m.isConnected)m.textContent=""},2500)}}else toastSaved()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)}}
+    NTO=null;if(here){itemSheet(i);sh.scrollTop=sc}toastSaved()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)}}
 function toastSaved(msg){let t=$("svT");if(!t){t=document.createElement("div");t.id="svT";t.className="svT";document.body.append(t)}t.textContent=msg||"✓ "+T("บันทึกแล้ว","Saved");t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,2500)}
 async function cmNote(u,i,t,ph,ev){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"note",t,team:u.team||"",tr:trOf(i),due:"",ph:ph||[],ph2:[],by:me,at:Date.now(),...(ev?{ev}:{})};await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc}
 /* auto-saving defect editor: text, photos, trade, due */
@@ -1114,7 +1116,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.no!=null&&sel){const i=pI(t.dataset.no);for(const[id,v]of issOf(sel))if(v.i===i&&v.st==="fixed")await upd(id,{st:"open",cat:0,fat:0});await setItem(byKey[sel],i,"x");itemSheet(i);showForm("note",i);return}
   if(t.id==="back"){if(history.state?.u)history.back();else unpick();return}
   if(t.id==="fBtn"){const o=t.getAttribute("aria-expanded")!=="true";t.setAttribute("aria-expanded",o);$("fMore").classList.toggle("open",o);return}
-  if(t.dataset.st!=null&&sel){const i=pI($("sheet").dataset.i),c0=sOf(st(byKey[sel]),i);if(c0===t.dataset.st&&t.dataset.st!=="x")return;if(view==="item"&&BI.hk===sel&&BI.ids?.some(x=>String(x)===String(i)))for(const x of BI.ids)await applyStatus(x,t.dataset.st);else await applyStatus(i,t.dataset.st);if(c0!==t.dataset.st&&t.dataset.st!=="x"&&db&&me)try{await cmNote(byKey[sel],i,`${T("สถานะ","Status")}: ${P(STB[t.dataset.st])}`,[],t.dataset.st)}catch{}itemSheet(i);render();if(t.dataset.st==="x")setTimeout(()=>$("cmT")?.focus(),30);return}
+  if(t.dataset.st!=null&&sel){const i=pI($("sheet").dataset.i),c0=sOf(st(byKey[sel]),i);if(c0===t.dataset.st&&t.dataset.st!=="x")return;if(view==="item"&&BI.hk===sel&&BI.ids?.some(x=>String(x)===String(i)))for(const x of BI.ids)await applyStatus(x,t.dataset.st);else await applyStatus(i,t.dataset.st);if(c0!==t.dataset.st&&t.dataset.st!=="x"&&db&&me)try{await cmNote(byKey[sel],i,`${T("สถานะ","Status")}: ${P(STB[t.dataset.st])}`,[],t.dataset.st)}catch{}if(t.dataset.st==="x")NTO=sel+"|"+i;itemSheet(i);render();if(t.dataset.st==="x")setTimeout(()=>$("cmT")?.focus(),30);return}
   if(t.dataset.pi!=null){OPEN=OPEN===t.dataset.pi?null:t.dataset.pi;renderUnit();return}
   if(t.dataset.st2!=null&&sel){const i=pI(t.dataset.i);t.closest(".pin")?.querySelectorAll("button").forEach(b=>b.disabled=true);await applyStatus(i,t.dataset.st2);OPEN=null;renderUnit();return}
   if(t.dataset.note!=null&&sel){itemSheet(pI(t.dataset.note));return}
@@ -1125,6 +1127,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.fst!=null){$("fSt").value=t.dataset.fst;renderFix();return}
   if(t.dataset.edit&&t.closest("#fixList")){const v=ISS[t.dataset.edit];if(v&&byKey[v.k]){FXB={sel};sel=v.k;if(v.i===-1)unitSheet("note");else itemSheet(v.i);return}}
   if(t.dataset.edit){editSheet(t.dataset.edit);return}
+  if(t.id==="ntOpen"){NTO=sel+"|"+$("sheet").dataset.i;t.remove();$("ntF").hidden=false;$("cmT")?.focus();return}
   if(t.id==="mkFix"){showForm("open",pI($("sheet").dataset.i));return}
   if(t.id==="mkNote"){showForm("note",pI($("sheet").dataset.i));return}
   if(t.id==="addNote"&&sel){unitSheet("note");return}
