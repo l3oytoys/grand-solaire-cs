@@ -1,0 +1,11 @@
+when	what	why	evidence	result
+2026-12-09	frame: audit first, fix in verified batches, product redesign only after team answers	scope is "everything" and the customer-service process is undefined	user request	framed
+2026-12-09	launch 4 read-only auditors (backend, frontend bugs, performance, UX/print/workflow)	seams are disjoint; reading is parallel-safe	baseline: index.html 105 KB gzip, units.json 35 KB gzip, no CI	running
+2026-12-09	backend audit back: 10 findings (1 high, 4 medium, 5 low), 8 reproduced	slice done	audit/backend.md + be-probe*.mjs	waiting on 3 more
+2026-12-09	UX audit back: 18 ranked changes, 12 product questions; contractor re-check path unreachable, locked step 1-tap, 104 taps/room	slice done	audit/ux.md + ux-shots/	waiting on frontend + perf
+2026-12-09	frontend audit back: 13 proven (6 high), incl. 2 stored XSS, silent photo loss, Bathroom 2 defects misfiled	slice done	audit/frontend.md + fe-tests/	start bug-fix batch now; perf still running
+2026-12-09	bug-fix batch = backend findings 1-10 + frontend 1-13 in one owner, serialized after it: UX quick wins, perf	all touch index.html or doc handler; parallel owners would conflict	file overlap	decided
+2026-12-09	team answered product Qs: warn fix deadline; no-show = round + next date or reason; contractor = trade, no login; anyone closes; CS+customer sign each round, added items need remark; sequential company doc numbers; void via long-press; minimal	unblocks customer round + print + void features	user reply	queued for UX batch after bug fixes
+2026-12-09	perf audit back: issOf O(units x issues) freezes phone 6-7 s per render at 3,500 issues; prototype index 7-9x faster, identical HTML; plus 4 renders per tap, full-size thumbnails, no ETag, serial startup fetches	slice done	audit/perf.md + harness, A/B 5 runs	perf batch queued after bug fixes (same file)
+2026-12-09	bug-fix agent hit 5h rate limit after 3 of 5 commits; resumed at 19:15 UTC with added unit: force password change on first sign-in (pwreset table, 403 pwchange gate)	user asked to retry and for the forced change	git log gs-fix	running
+2026-12-09	bug-fix batch reviewed: 6 commits + plan cache 1 day; all 5 suites pass on my rerun	server diff read line by line; immutable 1-year plan cache would strand re-uploads	npm test PASS x5	merged to PR branch
