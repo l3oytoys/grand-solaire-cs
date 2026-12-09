@@ -1763,11 +1763,12 @@ function biMatrix(box){const us=U.filter(u=>u.f===BI.f),its=allItems(null),G=GRP
 }
 function biTextAll(){const us=U.filter(u=>u.f===BI.f),HI=biHI(),td=today(),G=GRP(),its=allItems(null).filter(i=>!HI.has(String(i)));
   const L=[`🔎 ${T("ชั้น","Floor")} ${BI.f} · ${new Date().toLocaleDateString(loc(),{day:"numeric",month:"short"})}${HI.size?` · ${its.length} ${T("รายการ","items")}`:""}`];let n=0;
-  for(const g of G)for(const b of its.filter(i=>itemGrp(i)===g[3])){const bad=us.filter(u=>itemSt(u,b)==="x");if(!bad.length)continue;n++;
-    L.push("",`🔧 ${iName(b)} — ${bad.length} ${T("ห้อง","units")}`);
+  for(const g of G)for(const b of its.filter(i=>itemGrp(i)===g[3])){const bad=us.filter(u=>itemSt(u,b)==="x"),wt=us.filter(u=>itemSt(u,b)==="w");if(!bad.length&&!wt.length)continue;n++;
+    L.push("",`🔧 ${iName(b)}`);if(bad.length)L.push(`${P(ST.x)} ${bad.length} ${T("ห้อง","units")}:`);
     for(const u of bad){const iss=Object.values(ISS).filter(v=>v.k===u.k&&String(baseOf(v.i))===String(b)&&(v.st==="open"||v.st==="fixed"));const d=iss.map(v=>`${(v.t||"").replace(/\s+/g," ").slice(0,100)}${v.due?` (${T("กำหนด","due")} ${fmtD(v.due)}${v.due<td?T(" เลยกำหนด!"," overdue!"):""})`:""}`).filter(x=>x.trim()).join(" / ");
-      L.push(`▪ ${u.u}${d?` — ${d}`:""}`)}}
-  if(!n)L.push(T("ไม่มีห้องที่ต้องแก้ 👍","Nothing to fix 👍"));return L.join("\n")}
+      L.push(`▪ ${u.u}${d?` — ${d}`:""}`)}
+    if(wt.length)L.push(`${P(ST.w)} ${wt.length} ${T("ห้อง","units")}: ${wt.map(u=>u.u).join(", ")}`)}
+  if(!n)L.push(T("ไม่มีห้องที่ต้องแก้หรือยังไม่ติดตั้ง 👍","Nothing to fix or install 👍"));return L.join("\n")}
 function biText(){const b=BI.i,us=U.filter(u=>u.f===BI.f),td=today(),L=[`🔎 ${iName(b)} · ${T("ชั้น","Floor")} ${BI.f} · ${new Date().toLocaleDateString(loc(),{day:"numeric",month:"short"})}`];
   for(const c of["x","f","w"]){const r=us.filter(u=>itemSt(u,b)===c);if(r.length)L.push(`${P(ST[c])} ${r.length} ${T("ห้อง","units")}: ${r.map(u=>u.u).join(", ")}`)}
   const bad=us.filter(u=>["x","f"].includes(itemSt(u,b)));if(!bad.length)return L.concat(T("ไม่มีห้องที่ต้องแก้ 👍","Nothing to fix 👍")).join("\n");L.push("");
