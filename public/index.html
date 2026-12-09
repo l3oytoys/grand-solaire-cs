@@ -463,6 +463,7 @@ header.band{border-bottom:0}
 body,select,input,button,textarea{font-family:"DM Sans","IBM Plex Sans Thai",Sarabun,system-ui,sans-serif}
 h1,h2,.brand h1,.pu-top b,.uh b,.tot b,.gbox h2,.brand h1 .cs{font-family:"DM Sans",Prompt,"IBM Plex Sans Thai",sans-serif}
 .brand h1,.pu-top b,.tot b{letter-spacing:-.025em}
+.meta .mk{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-right:2px}
 @property --p{syntax:"<number>";inherits:false;initial-value:0}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -812,7 +813,9 @@ document.addEventListener("submit",async e=>{
   if(e.target.classList.contains("pf")){e.preventDefault();saveQuick(e.target);return}
   if(e.target.id==="trF"){e.preventDefault();const map={};for(const el of e.target.querySelectorAll("[data-tri]")){const i=pI(el.dataset.tri),def=typeof i==="number"?DEFTR[i]:(CUST[i]?.tr||"ot");if(el.value!==def)map[el.dataset.tri]=el.value}
     try{if(!ensureName())return;const ex=TREX.map(t=>{const v=document.querySelector(`[data-trn="${t.k}"]`)?.value.trim().slice(0,30);return v?{...t,th:v,en:v}:t});await db.collection("settings").doc("trades").set({map,extra:ex,by:me,at:Date.now()});setTrExtra(ex);TRMAP=map;closeSheet();render()}catch{$("trMsg").textContent=T("บันทึกไม่สำเร็จ","Not saved")}return}
-  if(e.target.id==="mtF"){e.preventDefault();const u=byKey[sel],m=$("mtMsg"),doc={hn:$("mtHn").value.trim().slice(0,30),type:$("mtType").value.trim(),team:$("mtTeam").value.trim(),cs:$("mtCs").value.trim(),by:me,at:Date.now()};
+  if(e.target.id==="mtF"){e.preventDefault();const u=byKey[sel],m=$("mtMsg"),doc={hn:$("mt-hn").value.trim().slice(0,30),by:me,at:Date.now()},b0=u.added?{}:(BASE.find(x=>x.k===u.k)||{}),m0=META[u.k]||{},prv=$("mt-pr").value;
+      for(const f of MSTR){const el=$("mt-"+f);if(!el)continue;const v=el.value.trim().slice(0,30);if(m0[f]!=null||String(b0[f]??"")!==v)doc[f]=v}
+      if(m0.pr!=null||(b0.pr?"y":"n")!==prv)doc.pr=prv;if(doc.sqm&&isNaN(+doc.sqm)){m.textContent=T("พื้นที่ต้องเป็นตัวเลข","Size must be a number");return}
     try{if(u.added)await db.collection(XCOL).doc(u.k).set({...EXTRA[u.k],...doc,u:u.u,f:u.f});else await db.collection("unit_meta").doc(u.k).set({...META[u.k],...doc});
       if(u.added)EXTRA[u.k]={...EXTRA[u.k],...doc};else META[u.k]={...META[u.k],...doc};rebuild();closeSheet();render()}catch{m.textContent=T("บันทึกไม่สำเร็จ","Not saved")}return}
   if(e.target.id==="prF"){e.preventDefault();const k=$("pK").value,h=k==="room"?printRoom():k==="floor"?printFloor():k==="cust"?printCust():k==="sum"?printSum():printFix();
@@ -837,10 +840,12 @@ for(const id of["fTeam","fCs","fShow","fSt","fType","fTr"])$(id).addEventListene
 matchMedia("(max-width:900px)").addEventListener("change",()=>render());
 $("fQ").addEventListener("input",()=>{const q=$("fQ").value.trim();renderMap();renderFix();const hit=U.find(u=>u.u===q)||(q.includes("/")?U.find(u=>u.hn===q):null);if(hit&&view==="map")pick(hit.k)});
 function fillTr(){const el=$("fTr"),v=el.value;el.innerHTML=`<option value="">${T("ทุกช่าง","All trades")}</option>`+trOpts("");el.value=v}
+const MSTR=["type","team","cs","view","sale","sqm","fu","own","sm","res","con"];
+const MLBL={type:["แบบห้อง (Type)","Type"],team:["ทีม","Team"],cs:["CS","CS"],view:["วิว","View"],sale:["สถานะขาย","Sale status"],sqm:["พื้นที่ (ตร.ม.)","Size (sqm)"],fu:["เฟอร์นิเจอร์","Furniture"],own:["โควตา","Ownership"],sm:["เซล","Salesman"],res:["วันจอง","Reservation date"],con:["วันทำสัญญา","Contract date"],pr:["Priority","Priority"],hn:["บ้านเลขที่","House no."]};
 function rebuild(){fillTr();
   const seen=new Set(BASE.map(u=>u.k));U=BASE.map(u=>({...u}));
   for(const[k,v]of Object.entries(EXTRA)){if(seen.has(k))continue;seen.add(k);U.push({u:v.u,f:v.f,type:v.type||"",team:v.team||"",cs:v.cs||"",k,added:true})}
-  for(const u of U){const m=META[u.k];if(m){for(const f of["type","team","cs"])if(typeof m[f]==="string")u[f]=m[f]}const x=EXTRA[u.k];if(x&&Array.isArray(x.of))u.of=x.of;u.hn=String((m&&m.hn)||(x&&x.hn)||"").slice(0,30)}
+  for(const u of U){const m=META[u.k];if(m){for(const f of MSTR)if(typeof m[f]==="string")u[f]=m[f];if(m.pr==="y"||m.pr==="n")u.pr=m.pr==="y"}const x=EXTRA[u.k];if(x&&Array.isArray(x.of))u.of=x.of;if(u.added&&x){for(const f of MSTR)if(typeof x[f]==="string"&&x[f])u[f]=x[f];if(x.pr==="y"||x.pr==="n")u.pr=x.pr==="y"}u.hn=String((m&&m.hn)||(x&&x.hn)||"").slice(0,30)}
   GONE=U.filter(u=>META[u.k]?.gone);U=U.filter(u=>!META[u.k]?.gone);
   U.sort((a,b)=>a.f-b.f||String(a.u).localeCompare(String(b.u),undefined,{numeric:true}));byKey={};for(const u of U)byKey[u.k]=u;
   for(const u of U){const m=/^(\d+)\s*-\s*(\d+)$/.exec(String(u.u).trim()),b=m&&byKey[key(m[2])];if(b&&!b.grp&&b!==u){u.grp=b.grp=[u.k,b.k];u.gname=b.gname=m[1]+" + "+m[2]}}
@@ -1077,8 +1082,8 @@ function renderUnitPhone(u){
   const list=U.filter(x=>x.k===u.k||filtered(x,true)),ix=list.findIndex(x=>x.k===u.k),prev=list[ix-1],next=list[ix+1];
   const grp=arr=>GRP().map((g,gi)=>{const its=groupItems(gi).filter(i=>arr.includes(i));return its.length?`<h4>${P(g)}</h4>${its.map(i=>pRow(s,i,iss)).join("")}`:""}).join("");
   const sec=(icon,lab,arr,cls,open=true)=>arr.length?`<details class="ps ${cls}"${open?" open":""}><summary><h3>${icon} ${lab} <b>${arr.length}</b></h3></summary>${grp(arr)}</details>`:"";
-  $("unit").innerHTML=`<div class="pu-top"><button class="pback" id="back" aria-label="${T("กลับ","Back")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:22px;height:22px"><path d="M15 18l-6-6 6-6"/></svg></button><span class="un"><b>${esc(u.u)}</b>${u.hn?`<small>${esc(u.hn)}</small>`:""}</span>${teamPill(u.team)}<span class="ring" style="--p:${p/100}" title="${p}%"><span>${p}%</span></span>${next?`<button class="pnext" data-k="${next.k}">${esc(next.u)} →</button>`:""}</div>
-  <div class="meta">${T("ชั้น","Floor")} ${u.f} · <b>${u.type?esc(u.type):T("ไม่ระบุแบบ","no type")}</b> <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${T("แก้ไข","Edit")}</button></div>
+  $("unit").innerHTML=`<div class="pu-top"><button class="pback" id="back" aria-label="${T("กลับ","Back")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:22px;height:22px"><path d="M15 18l-6-6 6-6"/></svg></button><span class="un"><b>${esc(u.u)}</b></span>${teamPill(u.team)}<span class="ring" style="--p:${p/100}" title="${p}%"><span>${p}%</span></span>${next?`<button class="pnext" data-k="${next.k}">${esc(next.u)} →</button>`:""}</div>
+  <div class="meta">${T("ชั้น","Floor")} ${u.f}${u.hn?` · ${esc(u.hn)}`:""} · <span class="mk">Type</span> <b>${u.type?esc(u.type):"-"}</b> <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${T("แก้ไข","Edit")}</button></div>
   ${combBar(u)}${infoLine(u)}${csBlock(u)}
   <div class="cnt"><span class="c-x" title="${T("ต้องแก้","Needs fix")}"><i></i>${bad.length+whole.length}<small>${T("ต้องแก้","Fix")}</small></span><span class="c-w" title="${T("ยังไม่เสร็จ","Not finished")}"><i></i>${wip.length}<small>${T("ไม่เสร็จ","WIP")}</small></span><span class="c-0" title="${T("ยังไม่ตรวจ","Not checked")}"><i></i>${un.length}<small>${T("ยังไม่ตรวจ","Unchecked")}</small></span><span class="c-1" title="${T("ผ่าน","Passed")}"><i></i>${done.length}<small>${T("ผ่าน","Passed")}</small></span></div>
   ${GRP().map((g,gi)=>{const its=groupItems(gi);return `<div class="grp"><h3>${P(g)}</h3><div class="items">${its.map(i=>chip(s,i)).join("")}<button class="addIt" data-g="${gi}">+</button></div></div>`}).join("")}
@@ -1118,10 +1123,17 @@ function menuSheet(){
 
 
 
+const P2=f=>T(MLBL[f][0],MLBL[f][1]);
 function metaSheet(){const u=byKey[sel];if(!u)return;
   openSheet(`<div class="uh"><h2 id="shT">${T("ข้อมูลห้อง","Unit info")} ${esc(u.u)}</h2>${xBtn}</div>
-  <form class="form" id="mtF"><div class="two"><label>${T("แบบห้อง","Room type")}<input id="mtType" list="typeList" maxlength="20" value="${esc(u.type)}"></label><label>${T("บ้านเลขที่","House no.")}<input id="mtHn" maxlength="30" value="${esc(u.hn||"")}" placeholder="99/123"></label></div>
-  <div class="two"><label>${T("ทีม","Team")}<input id="mtTeam" list="teamList" maxlength="20" value="${esc(u.team)}"></label><label class="cs-only">CS<input id="mtCs" list="csList" maxlength="20" value="${esc(u.cs)}"></label></div>
+  <form class="form" id="mtF"><p class="note">${T("ข้อมูลตั้งต้นมาจากไฟล์ GS CS แก้ในนี้ได้ ทุกการแก้ไขบันทึกในประวัติว่าใครแก้","Starting values come from the GS CS file. Edits are saved to the history with who made them.")}</p>
+  <div class="two"><label>${P2("type")}<input id="mt-type" list="typeList" maxlength="20" value="${esc(u.type||"")}"></label><label>${P2("hn")}<input id="mt-hn" maxlength="30" value="${esc(u.hn||"")}" placeholder="99/123"></label></div>
+  <div class="two"><label>${P2("team")}<input id="mt-team" list="teamList" maxlength="20" value="${esc(u.team||"")}"></label><label class="cs-only">CS<input id="mt-cs" list="csList" maxlength="20" value="${esc(u.cs||"")}"></label><label>${P2("pr")}<select id="mt-pr"><option value="n">${T("ไม่ใช่","No")}</option><option value="y"${u.pr?" selected":""}>⭐ Priority</option></select></label></div>
+  <div class="two"><label>${P2("sale")}<input id="mt-sale" list="saleList" maxlength="20" value="${esc(u.sale||"")}"></label><label>${P2("view")}<input id="mt-view" list="viewList" maxlength="20" value="${esc(u.view||"")}"></label></div>
+  <div class="two"><label>${P2("sqm")}<input id="mt-sqm" inputmode="decimal" maxlength="8" value="${esc(u.sqm??"")}"></label><label>${P2("fu")}<select id="mt-fu">${["","1BR","2BR","3BR","NO"].map(v=>`<option value="${v}"${(u.fu||"")===v?" selected":""}>${v===""?"-":v==="NO"?T("ไม่มี","None"):v}</option>`).join("")}</select></label></div>
+  <div class="two"><label>${P2("own")}<select id="mt-own">${[["","-"],["FR",T("ต่างชาติ (FR)","Foreign (FR)")],["THAI",T("ไทย (THAI)","Thai (THAI)")]].map(([v,l])=>`<option value="${v}"${(u.own||"")===v?" selected":""}>${l}</option>`).join("")}</select></label><label>${P2("sm")}<input id="mt-sm" list="smList" maxlength="30" value="${esc(u.sm||"")}"></label></div>
+  <div class="two"><label>${P2("res")}<input id="mt-res" type="date" value="${esc(u.res||"")}"></label><label>${P2("con")}<input id="mt-con" type="date" value="${esc(u.con||"")}"></label></div>
+  <datalist id="saleList">${[...new Set(U.map(x=>x.sale).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join("")}</datalist><datalist id="viewList">${[...new Set(U.map(x=>x.view).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join("")}</datalist><datalist id="smList">${[...new Set(U.map(x=>x.sm).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join("")}</datalist>
   <datalist id="teamList">${teamsAll().map(t=>`<option value="${esc(t)}">`).join("")}</datalist><datalist id="csList">${[...new Set(U.map(x=>x.cs).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join("")}</datalist>
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="mtMsg"></p></form>
   <p><button type="button" id="toRooms">🏗 ${T("จัดการห้อง: รวม / แยก / ซ่อน / บ้านเลขที่","Rooms: combine / split / hide / house no.")}</button></p>`)}
@@ -1203,7 +1215,7 @@ function exportSheet(){
 
 // Sale and room details from the boss's file (no customer personal data, no prices)
 const fmtY=d=>d?new Date(d+"T00:00").toLocaleDateString(loc(),{day:"numeric",month:"short",year:"2-digit"}):"";
-function infoLine(u){const a=[u.sqm?`${u.sqm} ${T("ตร.ม.","sqm")}`:"",u.view||"",u.fu?(u.fu==="NO"?"🛋 "+T("ไม่มีเฟอร์ฯ","No furniture"):"🛋 "+T("เฟอร์ฯ ","Furniture ")+u.fu):""].filter(Boolean),
+function infoLine(u){const a=[u.sqm?`${u.sqm} ${T("ตร.ม.","sqm")}`:"",u.view||"",u.fu?(u.fu==="NO"?T("ไม่มีเฟอร์ฯ","No furniture"):T("เฟอร์ฯ ","Furniture ")+u.fu):""].filter(Boolean),
   b=[u.sm?T("เซล ","Sales ")+esc(u.sm):"",u.res?T("จอง ","Reserved ")+fmtY(u.res):"",u.con?T("สัญญา ","Contract ")+fmtY(u.con):"",u.own?(u.own==="THAI"?T("โควตาไทย","Thai quota"):T("โควตาต่างชาติ","Foreign quota")):""].filter(Boolean);
   return (a.length||b.length||u.pr)?`<div class="inf">${u.pr?`<span class="pbadge">⭐ Priority</span>`:""}${a.map(esc).join(" · ")}${b.length?`<div>${b.join(" · ")}</div>`:""}</div>`:""}
 // ===== CS steps: inspection → contractor → ready → sold → customer inspections → handover (add-only log)
@@ -1220,7 +1232,7 @@ const SIDX=k=>STG.findIndex(x=>x[0]===k);
 const custOn=u=>!!u&&SIDX(curStage(u).s)>=SIDX("sold")&&curStage(u).s!=="note";
 function logRow(a){const x=stOf(a.s);return `<div class="lg" style="--sc:${x[4]}"><b>${x[1]} ${esc(stName(a.s))}${a.s==="cust"&&a.r?` ${T("ครั้งที่","round")} ${a.r}`:""}</b>${a.res?` · ${esc(P(RES[a.res]))}`:""} <span class="by">${a.d?fmtD(a.d)+" · ":""}${T("บันทึกโดย","by")} ${esc(nameOf(a.by))} · ${fmt(a.at)} 🔒</span>${a.t?`<div>${esc(a.t)}</div>`:""}${photos(a.ph)}</div>`}
 function csBlock(u){const c=curStage(u),L=LOG[u.k]||[],n=custRounds(u.k);
-  return `<div class="csb">${stPill(c.s)}${c.auto&&c.s?`<span class="by">${T("(จากไฟล์ Excel / ผลตรวจ)","(from Excel / checks)")}</span>`:""}${n?`<span class="cub">${T(`ลูกค้าตรวจแล้ว ${n} ครั้ง`,`${n} customer visit(s)`)}</span>`:""}${u.sale?`<span class="by">${T("สถานะขาย","Sale")}: ${esc(u.sale)}</span>`:""}${u.of?`<span class="by">${T("รวมจาก","combined from")} ${u.of.map(k=>esc(GONE.find(x=>x.k===k)?.u||k.slice(1))).join(" + ")}</span>`:""}<button id="csAdd">+ ${T("บันทึกขั้นตอน","Record step")}</button></div><p style="margin:0 0 6px"><button id="unitLog" class="lnk">${icon("log")} ${T("ใครทำอะไรในห้องนี้","Who did what in this room")}</button></p>
+  return `<div class="csb">${stPill(c.s)}${c.auto&&c.s?`<span class="by">${T("(จากไฟล์ Excel / ผลตรวจ)","(from Excel / checks)")}</span>`:""}${n?`<span class="cub">${T(`ลูกค้าตรวจแล้ว ${n} ครั้ง`,`${n} customer visit(s)`)}</span>`:""}${u.sale?`<span class="by">${T("สถานะขาย","Sale")}: ${esc(u.sale)}</span>`:""}${u.of?`<span class="by">${T("รวมจาก","combined from")} ${u.of.map(k=>esc(GONE.find(x=>x.k===k)?.u||k.slice(1))).join(" + ")}</span>`:""}<button id="csAdd">+ ${T("บันทึกขั้นตอน","Record step")}</button></div>
   ${L.length?`<details class="ps"><summary><h3>${T("ประวัติห้องนี้","History")} <b>${L.length}</b></h3></summary>${L.slice().reverse().map(logRow).join("")}</details>`:""}`}
 function csSheet(){const u=byKey[sel];if(!u||!ensureName())return;const c=curStage(u),nx=STG[Math.min(SIDX(c.s)+1,STG.length-2)]?.[0]||"insp",n=custRounds(u.k);
   openSheet(`<div class="uh"><h2 id="shT">${T("บันทึกขั้นตอน ห้อง","Record a step, unit")} ${esc(u.u)}</h2>${xBtn}</div>
@@ -1341,7 +1353,8 @@ function descLog(r){const d=pj(r),i=LOGROWS.indexOf(r),pr=LOGROWS.slice(i+1).fin
   if(r.col==="cs_log")return"🔒 "+stName(d.s)+(d.r?` ${T("ครั้งที่","no.")} ${d.r}`:"")+(d.res?` · ${P(RES[d.res])}`:"")+(d.t?" — "+d.t:"");
   if(r.col==="unit_meta"){if((p?.gone||"")!==(d.gone||""))return d.gone==="x"?"🙈 "+T("ซ่อนห้อง","Hid room"):d.gone?"🔗 "+T("รวมเข้าห้อง ","Combined into ")+(byKey[d.gone]?.u||d.gone.slice(1)):"↩️ "+T("คืนห้อง","Restored room");
     if((p?.hn||"")!==(d.hn||""))return"🏠 "+T("บ้านเลขที่","House no.")+" → "+(d.hn||"-");
-    return"✏️ "+T("แก้ข้อมูลห้อง","Edited room info")+`: ${d.type||"-"} / ${d.team||"-"}`}
+    const ch=[...MSTR,"pr"].filter(f=>d[f]!=null&&String(p?.[f]??(f==="pr"?(byKey[r.id]?.pr?"y":"n"):""))!==String(d[f])).map(f=>`${T(MLBL[f][0],MLBL[f][1])}: ${(f==="pr"?(d[f]==="y"?"⭐":T("ไม่ใช่","No")):d[f])||"-"}`);
+    return"✏️ "+T("แก้ข้อมูลห้อง","Edited room info")+(ch.length?": "+ch.join(", "):"")}
   if(r.col==="units_extra")return del?"🗑 "+T("ลบ/แยกห้อง","Removed or split room"):d.of?"🔗 "+T("รวมห้อง","Combined rooms")+" "+d.of.map(k=>k.slice(1)).join(" + "):p?"✏️ "+T("แก้ข้อมูลห้อง","Edited room"):"➕ "+T("เพิ่มห้อง","Added room");
   if(r.col==="items_extra")return(del?"🗑 ":"➕ ")+T("รายการตรวจ: ","Checklist item: ")+(d.th||d.en||"");
   if(r.col==="settings")return"⚙️ "+({trades:T("ตั้งค่างานช่าง","Trade settings"),groups:T("หมวดหมู่รายการ","Item categories"),hidden:T("ซ่อน/คืนรายการตรวจ","Hid or restored items")}[r.id]||r.id);
@@ -1380,7 +1393,7 @@ async function start(){
       db.collection("settings").doc("groups").onSnapshot(d=>{const v=d.exists?d.data():null,ok=x=>typeof x==="string"&&x.length<=40;GSET={list:Array.isArray(v?.list)?v.list.filter(x=>x&&/^g[0-9a-z]{1,20}$/.test(x.k)&&ok(x.th)&&ok(x.en)):[],move:v?.move&&typeof v.move==="object"?v.move:{},names:v?.names&&typeof v.names==="object"?v.names:{}};render()},()=>{});
       db.collection("cs_log").onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.k==="string"&&STG.some(x=>x[0]===v.s))(n[v.k]??=[]).push({...v,id:d.id,ph:Array.isArray(v.ph)?v.ph.filter(x=>typeof x==="string"):[]})}for(const a of Object.values(n))a.sort((x,y)=>(x.at||0)-(y.at||0));LOG=n;render()},()=>{});
       db.collection(CCOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&/^c[0-9a-z]+$/.test(d.id)&&/^(\d{1,2}|g[0-9a-z]{1,20})$/.test(String(v.g))&&(typeof v.th==="string"||typeof v.en==="string"))n[d.id]={g:String(v.g),th:String(v.th||v.en).slice(0,40),en:String(v.en||v.th).slice(0,40),tr:TRADES.some(t=>t[0]===v.tr)?v.tr:"ot",at:v.at||0}}CUST=n;render()},()=>{});
-      db.collection("unit_meta").onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v==="object")n[d.id]={type:String(v.type??"").slice(0,20),team:String(v.team??"").slice(0,20),cs:String(v.cs??"").slice(0,20),gone:typeof v.gone==="string"?v.gone.slice(0,64):"",hn:typeof v.hn==="string"?v.hn.slice(0,30):""}}META=n;rebuild();render()},()=>{});
+      db.collection("unit_meta").onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v==="object"){const o={gone:typeof v.gone==="string"?v.gone.slice(0,64):"",hn:typeof v.hn==="string"?v.hn.slice(0,30):""};for(const f of MSTR)if(typeof v[f]==="string")o[f]=v[f].slice(0,30);if(v.pr==="y"||v.pr==="n")o.pr=v.pr;n[d.id]=o}}META=n;rebuild();render()},()=>{});
       db.collection(XCOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.u==="string"&&Number.isFinite(v.f))n[d.id]=v}EXTRA=n;rebuild();render()},()=>{});
       db.collection(ICOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.k==="string"&&typeof v.t==="string")n[d.id]={...v,i:okI(v.i)?v.i:-1,ph:Array.isArray(v.ph)?v.ph.filter(x=>typeof x==="string"):[],ph2:Array.isArray(v.ph2)?v.ph2.filter(x=>typeof x==="string"):[]}}ISS=n;render();resolveNames()},()=>{});
       db.collection(COL).onSnapshot(s=>{clearTimeout(tm);warn("");const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.b==="string"&&v.b.length===N)n[d.id]=v}live=n;render();resolveNames()},()=>{clearTimeout(tm);warn(T("โหลดข้อมูลล่าสุดไม่สำเร็จ ลองรีโหลดหน้า","Live data did not load. Reload the page."))});
