@@ -1289,7 +1289,7 @@ function ctxOpen(el){ctxClose();$("ctx")?.remove();
   let dn=false;w.addEventListener("pointerdown",ev=>{dn=ev.target===w});w.addEventListener("click",ev=>{if(ev.target===w&&dn)ctxClose();dn=false})}
 const cRow=(act,ic,label,extra="")=>`<button class="cr${extra}" data-ca="${act}"><span>${label}</span>${icon(ic)}</button>`;
 function ctxItem(i){
-  return `<div class="ctxT">${esc(iName(i))}</div><div class="cg" data-ci="${esc(i)}">${cRow("byitem","byitem",T("ดูรายการนี้ทั้งชั้น","This item, whole floor"))}</div><div class="cg" data-ci="${esc(i)}">${cRow("rename","pen",T("แก้ชื่อ (Rename)","Rename"))}${cRow("move","grp",T("ย้ายหมวด (Move)","Move to category"))}${cRow("trade","jobs",T("ผู้รับเหมา (Contractor)","Contractor")+` <em>${esc(trName(trOf(i)))}</em>`)}</div>
+  return `<div class="ctxT">${esc(iName(i))}</div><div class="cg" data-ci="${esc(i)}">${cRow("byitem","byitem",T("ดูรายการนี้ทั้งชั้น","This item, whole floor"))}</div><div class="cg" data-ci="${esc(i)}">${cRow("rename","pen",T("แก้ชื่อ (Rename)","Rename"))}${cRow("move","grp",T("หมวด","Category")+` <em>${esc(P(GRP().find(g=>g[3]===itemGrp(i))||["",""]))}</em>`)}${cRow("trade","jobs",T("งาน / ช่าง","Job")+` <em>${esc(trName(trOf(i)))}</em>`)}</div>
   <div class="cg" data-ci="${esc(i)}">${cRow("types","map",T("ใช้กับแบบห้อง (Type)","Unit types")+` <em>${esc(tyLabel(i))}</em>`)}${CTXU&&byKey[sel]?.type?cRow("tyoff","minus",T(`ไม่มีในแบบ ${byKey[sel].type}`,`Not in type ${byKey[sel].type}`)):""}</div>
   <div class="cg" data-ci="${esc(i)}">${cRow("hide","trash",T("เอาออกทุกห้อง (Remove)","Remove from all units"),' dng')}</div>`}
 const tyLabel=i=>{const ts=allTypes(),on=ts.filter(t=>tyOk(i,t));return on.length===ts.length?T("ทุกแบบ","all"):on.length?`${on.length}/${ts.length}`:T("ไม่มี","none")};
@@ -1335,8 +1335,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest?.("#ctx [da
     if(a==="detail"){ctxClose();itemSheet(i);return}
     if(a==="byitem"){ctxClose();byItemSheet(baseOf(i),CTXU?byKey[sel]?.f:BI.f);return}
     if(a==="rename")return ctxInput2(T("แก้ชื่อรายการ","Rename item"),nm(i),[],async(th,en)=>{if(typeof i==="number"){await saveGroups({inames:{...(GSET.inames||{}),[String(i)]:[th,en]}})}else if(CUST[i]&&ensureName()){const d={...CUST[i],th,en,by:me};try{await db.collection(CCOL).doc(i).set(d);CUST[i]=d;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}}});
-    if(a==="move")return ctxList(T("ย้ายไปหมวด","Move to"),GRP().map(g=>[g[3],P(g)]),itemGrp(i),async k=>{const mv={...GSET.move};if(typeof i==="number")mv[String(i)]=k;else mv[i]=k;await saveGroups({move:mv})});
-    if(a==="trade")return ctxList(T("ผู้รับเหมา (Contractor)","Contractor"),TRADES.map(t=>[t[0],trName(t[0])]),trOf(i),async k=>{if(!ensureName())return;const map={...TRMAP,[String(i)]:k};try{await db.collection("settings").doc("trades").set(trDoc({map}));TRMAP=map;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}});
+    if(a==="move")return ctxList(T("หมวด","Category"),GRP().map(g=>[g[3],P(g)]),itemGrp(i),async k=>{const mv={...GSET.move};if(typeof i==="number")mv[String(i)]=k;else mv[i]=k;await saveGroups({move:mv})});
+    if(a==="trade")return ctxList(T("งาน / ช่าง","Job"),TRADES.map(t=>[t[0],trName(t[0])]),trOf(i),async k=>{if(!ensureName())return;const map={...TRMAP,[String(i)]:k};try{await db.collection("settings").doc("trades").set(trDoc({map}));TRMAP=map;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}});
     if(a==="types")return ctxTypes(i);
     if(a==="tyoff"){const ty=byKey[sel]?.type;if(!ty)return;ctxClose();await saveTyi({hide:{...TYI.hide,[ty]:[...new Set([...(TYI.hide[ty]||[]),String(i)])]}});return}
     if(a==="hide"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}ctxClose();await setHidden([...HID,String(i)]);return}}
