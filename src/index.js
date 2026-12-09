@@ -1,5 +1,9 @@
 import html from "../public/index.html";
 import units from "../public/units.json.txt";
+import logo from "../public/gs-logo.jpg";
+import fav from "../public/favicon.png";
+import touch from "../public/apple-touch-icon.png";
+const img = (b, t) => new Response(b, { headers: { "content-type": t, "cache-control": "public, max-age=604800" } });
 import { onRequestGet as sync } from "../functions/api/sync.js";
 import * as doc from "../functions/api/doc/[[path]].js";
 import { onRequestPost as upload } from "../functions/api/upload.js";
@@ -13,6 +17,9 @@ export default {
     const url = new URL(request.url), p = url.pathname, m = request.method;
     try {
       if (p === "/" || p === "/index.html") return page(html, "text/html; charset=utf-8");
+      if (p === "/gs-logo.jpg") return img(logo, "image/jpeg");
+      if (p === "/favicon.png" || p === "/favicon.ico") return img(fav, "image/png");
+      if (p === "/apple-touch-icon.png") return img(touch, "image/png");
       if (p === "/units.json") return page(units, "application/json");
       if (p === "/api/sync" && m === "GET") return await sync({ request, env });
       if (p === "/api/audit" && m === "GET") return await audit({ request, env });

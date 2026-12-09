@@ -2,8 +2,9 @@
 <html lang="th"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Grand Solaire CS</title>
+<link rel="icon" href="/favicon.png" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="claude:search" content="A shared room-readiness and defect (punch list) tracker for condo units, shown as a floor-by-floor building map. Each item in a unit moves through not started, work in, needs fix, fixed awaiting check and passed; defects get a description, responsible team, due date and before and after photos. A defects tab lists open fixes by team, and a button copies a progress summary for a group chat. Thai and English labels; similar to a snag list or handover inspection app.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#f7f7f5"><script>try{const t=localStorage.getItem("gsTheme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
 <style>
 /* VOICE: calm site-office tool, fast to tap on a phone while walking units
@@ -416,6 +417,38 @@ button.pri{background:var(--brand);border-color:var(--brand);color:light-dark(#f
 .lnk{display:inline-flex;align-items:center;gap:6px;border-style:solid;border-color:var(--line);background:transparent;color:var(--mute);border-radius:8px}
 .lnk .ic{width:15px;height:15px}
 .filters #fQ{flex-basis:250px}
+
+/* brand: Grand Solaire black + gold (grandsolaire.com: #A8885B / #222222, Prompt) */
+:root{
+ --gold:#a8885b;--brand:light-dark(#a8885b,#c2a477);--gold-ink:light-dark(#7d6440,#d3b88c);
+ --ink:light-dark(#1c1a17,#f2ede5);--mute:light-dark(#77706a,#a39b90);
+ --bg:light-dark(#f7f5f1,#0a0a0a);--card:light-dark(#ffffff,#151412);--line:light-dark(#e7e2d9,#2a2722);--s-:light-dark(#f0ece5,#201e1a);
+}
+h1,h2,.brand h1,.pu-top b,.uh b,.tot b,.gbox h2{font-family:Prompt,"IBM Plex Sans Thai",sans-serif;font-weight:500}
+.brand h1{letter-spacing:.01em}
+.brand h1 .cs{border-color:color-mix(in srgb,var(--brand) 55%,transparent);color:var(--gold-ink);font-family:Prompt,sans-serif}
+.brand .logo rect{fill:#0b0a09}
+.brand .tag{letter-spacing:.02em}
+button.pri{background:var(--brand);border-color:var(--brand);color:#14110d;font-weight:600}
+button.pri:hover{opacity:1;background:color-mix(in srgb,var(--brand) 88%,#000)}
+#who .av{background:#0b0a09;color:#d8c09a;border:1px solid var(--brand)}
+input:focus,select:focus,textarea:focus{border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 22%,transparent)}
+:focus-visible{outline-color:var(--brand)}
+::selection{background:color-mix(in srgb,var(--brand) 35%,transparent)}
+.tot>div:first-child::before{background:var(--brand)}
+.tabs button[aria-selected=true],.mode button[aria-pressed=true],.seg3 button[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -2px 0 var(--brand),0 1px 3px light-dark(#0000001a,#00000080)}
+#fBtn b{background:var(--brand);color:#14110d}
+#fBtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+.mh{color:var(--gold-ink)}
+.c.sel{outline-color:var(--brand)}
+.ring{background:conic-gradient(var(--brand) calc(var(--p)*1turn),var(--s-) 0)}
+header.band{border-bottom:0}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) header.band{background:radial-gradient(120% 140% at 50% -40%,#a8885b1f,transparent 60%)}}
+:root[data-theme=dark] header.band{background:radial-gradient(120% 140% at 50% -40%,#a8885b1f,transparent 60%)}
+.gbox .note:first-of-type{color:var(--gold-ink)}
+
+.brand .logo{object-fit:cover;background:#000;width:42px;height:42px;border-radius:11px}@media(max-width:900px){.brand .logo{width:36px;height:36px;border-radius:9px}}
+#print .qlogo{width:12mm;height:12mm;margin-right:3mm;align-self:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @property --p{syntax:"<number>";inherits:false;initial-value:0}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -435,7 +468,7 @@ button.pri{background:var(--brand);border-color:var(--brand);color:light-dark(#f
 <symbol id="i-auto" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="13" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol>
 </defs></svg>
 <header class="band" style="padding-bottom:0">
-  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--ink)"/><circle cx="20" cy="18" r="5.5" fill="none" stroke="var(--bg)" stroke-width="2.2"/><path d="M11 29h18" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round"/><path d="M20 7.5v2M11.5 11l1.4 1.4M28.5 11l-1.4 1.4M8 18h2M30 18h2" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round"/></svg>
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div class="brand"><img class="logo" src="/gs-logo.jpg" alt="Grand Solaire" width="40" height="40">
   <div><h1>Grand Solaire <span class="cs">CS</span></h1><div class="tag" data-en="Unit Inspection & Handover System">ระบบตรวจรับและส่งมอบห้องชุด</div></div></div><span style="display:flex;gap:6px;flex:none"><button id="who" aria-label="ชื่อของฉัน / My name"></button><button id="menu" class="hbtn" aria-label="เมนู / Menu"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="M4 8h16M4 16h16"/></svg></button><button id="lang" aria-label="Language / ภาษา">EN</button></span></div>
   <p class="sub" data-en="Tap a unit → tap an item → pick a status. Photos and notes are optional. Everyone with the link sees the same data and can update it.">แตะห้อง → แตะรายการ → เลือกสถานะ จะแนบรูปหรือจดเพิ่มก็ได้ ไม่บังคับ ทุกคนที่มีลิงก์เห็นข้อมูลเดียวกัน และแก้ไขได้</p>
   <div class="tot" id="tot"></div>
@@ -476,7 +509,7 @@ button.pri{background:var(--brand);border-color:var(--brand);color:light-dark(#f
 </main>
 <div id="print" aria-hidden="true"></div>
 <div id="gate" hidden role="dialog" aria-modal="true" aria-labelledby="gT"><form id="gateF" class="gbox">
-  <svg viewBox="0 0 40 40" width="48" height="48" style="justify-self:center" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--ink)"/><circle cx="20" cy="18" r="5.5" fill="none" stroke="var(--bg)" stroke-width="2.2"/><path d="M11 29h18M20 7.5v2M11.5 11l1.4 1.4M28.5 11l-1.4 1.4M8 18h2M30 18h2" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round"/></svg><p class="note" style="letter-spacing:.12em;text-transform:uppercase;font-size:11px">Grand Solaire · Customer Service</p><h2 id="gT" data-en="Sign in with your name">ลงชื่อผู้ใช้งาน</h2>
+  <img src="/gs-logo.jpg" alt="Grand Solaire" width="84" height="84" style="justify-self:center;border-radius:18px"><p class="note" style="letter-spacing:.12em;text-transform:uppercase;font-size:11px">Grand Solaire · Customer Service</p><h2 id="gT" data-en="Sign in with your name">ลงชื่อผู้ใช้งาน</h2>
   <p class="note" data-en="Your name is recorded on every status and note you save, for the audit trail. Required once per device.">ชื่อนี้จะถูกบันทึกในทุกรายการที่ท่านบันทึก เพื่อใช้เป็นหลักฐานการทำงาน ระบุเพียงครั้งเดียวต่ออุปกรณ์</p>
   <input id="gName" maxlength="30" required autocomplete="nickname" placeholder="ชื่อ - ทีม" data-en-ph="Name - team">
   <button class="pri" type="submit" data-en="Continue">เข้าสู่ระบบ</button></form></div>
@@ -955,7 +988,7 @@ function printRoom(){const us=pickRooms(),cur=$("pS").checked;if(!us.length)retu
     const note=i=>cur?iss.filter(([,v])=>v.i===i).map(([,v])=>`<span class="qcur">${esc(v.t||T("ต้องแก้","fix"))}</span>`).join("; "):"";
     const rows=GRP().map((g,gi)=>{const its=groupItems(gi);return its.length?`<tr class="qgh"><th colspan="6">${esc(P(g))}</th></tr>`+its.map(i=>`<tr><td>${esc(iName(i))}</td><td class="qbx">${mk(i,"1")}</td><td class="qbx">${mk(i,"x")||mk(i,"f")}</td><td class="qbx">${mk(i,"w")}</td><td class="qtr">${esc(trName(trOf(i)))}</td><td>${note(i)}</td></tr>`).join(""):""}).join("");
     const whole=cur?iss.filter(([,v])=>v.i===-1).map(([,v])=>`<tr><td>${T("ทั้งห้อง","Whole unit")}</td><td class="qbx"></td><td class="qbx"><span class="qcur">✗</span></td><td class="qbx"></td><td class="qtr"></td><td><span class="qcur">${esc(v.t)}</span></td></tr>`).join(""):"";
-    return `<div class="qpg qrm"><div class="qrh"><div><div class="qk">${T("ใบตรวจห้อง","Room checklist")} · Grand Solaire</div><div class="qi">${uInfo(u)}</div></div><div class="qun">${esc(u.u)}${u.hn?`<small>${esc(u.hn)}</small>`:""}</div></div>
+    return `<div class="qpg qrm"><div class="qrh"><img class="qlogo" src="/gs-logo.jpg" alt=""><div style="flex:1"><div class="qk">${T("ใบตรวจห้อง","Room checklist")} · Grand Solaire</div><div class="qi">${uInfo(u)}</div></div><div class="qun">${esc(u.u)}${u.hn?`<small>${esc(u.hn)}</small>`:""}</div></div>
     <div class="qfl"><span>${T("วันที่","Date")} ______________</span><span>${T("ผู้ตรวจ","Inspector")} ____________________</span><span>${T("ตรวจครั้งที่","Round")} ____</span></div>
     <table class="qct"><colgroup><col style="width:27%"><col class="qc1"><col class="qc1"><col class="qc1"><col style="width:13%"><col></colgroup>
     <thead><tr><th>${T("รายการ","Item")}</th><th class="qbx">✓<small>${T("ผ่าน","OK")}</small></th><th class="qbx">✗<small>${T("แก้","Fix")}</small></th><th class="qbx">…<small>${T("ไม่เสร็จ","WIP")}</small></th><th>${T("ช่าง","Trade")}</th><th>${T("ต้องแก้อะไร / หมายเหตุ","What to fix / notes")}</th></tr></thead>
@@ -967,7 +1000,7 @@ function printFloor(){const f=$("pF").value;if(!f)return T("เลือกช�
   const G=GRP().map((g,gi)=>[g,groupItems(gi)]).filter(x=>x[1].length),its=G.flatMap(x=>x[1]);
   const head=`<tr><th rowspan="2" class="qrn">${T("ห้อง","Room")}</th>${G.map(([g,a])=>`<th colspan="${a.length}" class="qgg">${esc(P(g))}</th>`).join("")}<th rowspan="2" class="qnt">${T("ต้องแก้อะไร / หมายเหตุ","What to fix / notes")}</th></tr><tr>${its.map(i=>`<th class="qvt"><span>${esc(iName(i))}</span></th>`).join("")}</tr>`;
   const body=us.map(u=>{const s=st(u),op=cur?issOf(u.k).filter(([,v])=>v.st==="open"||v.st==="fixed"):[];return `<tr><td class="qrn"><b>${esc(u.u)}</b><small>${esc(u.type||"")}${u.pr?" ⭐":""}</small></td>${its.map(i=>`<td class="qbx">${cur&&sOf(s,i)!=="-"?`<span class="qcur">${MK[sOf(s,i)]}</span>`:""}</td>`).join("")}<td class="qnt">${op.map(([,v])=>`<span class="qcur">${esc(iName(v.i))}${v.t?": "+esc(v.t):""}</span>`).join("; ")}</td></tr>`}).join("");
-  return `<div class="qland"><div class="qrh"><div><div class="qk">${T("ตารางเช็คทั้งชั้น","Whole-floor check table")} · Grand Solaire</div><div class="qi">${us.length} ${T("ห้อง","rooms")} · ✓ ${T("ผ่าน","OK")} · ✗ ${T("ต้องแก้","fix")} · … ${T("ยังไม่เสร็จ","not finished")} · ${T("พิมพ์","Printed")} ${pD()}</div></div><div class="qun">${T("ชั้น","Floor")} ${esc(f)}</div></div>
+  return `<div class="qland"><div class="qrh"><img class="qlogo" src="/gs-logo.jpg" alt=""><div style="flex:1"><div class="qk">${T("ตารางเช็คทั้งชั้น","Whole-floor check table")} · Grand Solaire</div><div class="qi">${us.length} ${T("ห้อง","rooms")} · ✓ ${T("ผ่าน","OK")} · ✗ ${T("ต้องแก้","fix")} · … ${T("ยังไม่เสร็จ","not finished")} · ${T("พิมพ์","Printed")} ${pD()}</div></div><div class="qun">${T("ชั้น","Floor")} ${esc(f)}</div></div>
   <div class="qfl"><span>${T("วันที่","Date")} ______________</span><span>${T("ผู้ตรวจ","Inspector")} ____________________</span><span>${T("ถ้าเขียนไม่พอ ใช้ใบเช็คห้อง","Need more room? Use the room checklist")}</span></div>
   <table class="qft"><thead>${head}</thead><tbody>${body}</tbody></table></div>`}
 function printSum(){
@@ -1243,7 +1276,7 @@ async function submitGroups(){const names={...GSET.names},list=GSET.list.map(x=>
 function printCust(){const us=pickRooms();if(!us.length)return T("เลือกห้องอย่างน้อย 1 ห้อง","Select at least one room");if(us.length>40)return T("เลือกได้ครั้งละไม่เกิน 40 ห้อง","At most 40 rooms at a time");
   return us.map(u=>{const n=custRounds(u.k)+1,prev=issOf(u.k).filter(([,v])=>v.src==="cu"&&(v.st==="open"||v.st==="fixed")),doc=`GS-${u.u}-R${n}`;
     const L=(n)=>`<tr><td></td><td class="qbx"></td><td class="qbx"></td><td></td></tr>`.repeat(n);
-    return `<div class="qpg qcu"><div class="qrh"><div><div class="qk">${T("บันทึกการตรวจรับห้องชุด","Unit inspection & handover record")}</div><div class="qi">Grand Solaire · ${T("เลขที่เอกสาร","Doc no.")} ${esc(doc)}</div></div><div class="qun">${esc(u.u)}${u.hn?`<small>${T("บ้านเลขที่","House no.")} ${esc(u.hn)}</small>`:""}</div></div>
+    return `<div class="qpg qcu"><div class="qrh"><img class="qlogo" src="/gs-logo.jpg" alt=""><div style="flex:1"><div class="qk">${T("บันทึกการตรวจรับห้องชุด","Unit inspection & handover record")}</div><div class="qi">Grand Solaire · ${T("เลขที่เอกสาร","Doc no.")} ${esc(doc)}</div></div><div class="qun">${esc(u.u)}${u.hn?`<small>${T("บ้านเลขที่","House no.")} ${esc(u.hn)}</small>`:""}</div></div>
     <table class="qkv"><tr><td>${T("ชั้น","Floor")} <b>${u.f}</b></td><td>${T("แบบห้อง","Type")} <b>${esc(u.type||"-")}</b></td><td>${T("พื้นที่","Area")} <b>${u.sqm||"____"}</b> ${T("ตร.ม.","sqm")}</td><td>${T("ตรวจครั้งที่","Visit no.")} <b>${n}</b></td></tr>
     <tr><td colspan="2">${T("วันที่","Date")} ____/____/________ ${T("เวลา","Time")} ________</td><td colspan="2">${T("เจ้าหน้าที่ CS","CS staff")} ______________________</td></tr>
     <tr><td colspan="4">${T("ผู้ซื้อ / ผู้รับมอบอำนาจ (ชื่อ-สกุล ตัวบรรจง)","Buyer / authorised person (print name)")} __________________________________________ ${T("โทร","Tel")} ________________</td></tr></table>
