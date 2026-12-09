@@ -1018,7 +1018,7 @@ document.addEventListener("submit",async e=>{
   if(e.target.id==="cmF"){e.preventDefault();await combineRooms();return}
   if(e.target.id==="hdF"){e.preventDefault();const m=$("hdMsg"),us=$("hdU").value.split(/[,\s]+/).filter(Boolean),bad=us.filter(x=>!byKey[key(x)]);if(!us.length||bad.length){m.textContent=T("ไม่พบห้อง: ","Not found: ")+bad.join(", ");return}if(!ensureName())return;for(const x of us)await setGone(key(x),"x");roomSheet();return}
   if(e.target.id==="grF"){e.preventDefault();await submitGroups();return}
-  if(e.target.id==="exF"){e.preventDefault();const all=$("exAll").checked,d=$("exD").value||today();const x=buildExport(d,all);const a=document.createElement("a");a.href=URL.createObjectURL(x.blob);a.download=x.file;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  if(e.target.id==="exF"){e.preventDefault();const all=$("exAll").checked,d=$("exD").value||today();const x=buildExport(d,all);x.blob.then(bl=>{const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=x.file;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)});
     $("exMsg").textContent=T(`ดาวน์โหลดแล้ว: ${x.file} · ห้องที่ตรวจ ${x.units} ห้อง`,`Downloaded ${x.file} · ${x.units} units`);return}
   if(e.target.classList.contains("pf")){e.preventDefault();saveQuick(e.target);return}
   if(e.target.id==="trF"){e.preventDefault();const map={};for(const el of e.target.querySelectorAll("[data-tri]")){const i=pI(el.dataset.tri),d0=typeof i==="number"?DEFTR[i]:(CUST[i]?.tr||"ot"),def=TRADES.some(t=>t[0]===d0)?d0:"ot";if(el.value!==def)map[el.dataset.tri]=el.value}
@@ -1572,11 +1572,12 @@ document.addEventListener("submit",e=>{if(e.target.id!=="gateF")return;e.prevent
 
 /* ---------- Excel export (no library: a small .xlsx writer) ---------- */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
-function zip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
-  for(const[name,txt]of files){const nb=enc.encode(name),data=enc.encode(txt),crc=CRC(data),h=new DataView(new ArrayBuffer(30));
-    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,nb.length,true);
+const deflate=async d=>{if(typeof CompressionStream!=="function")return null;try{return new Uint8Array(await new Response(new Blob([d]).stream().pipeThrough(new CompressionStream("deflate-raw"))).arrayBuffer())}catch{return null}};
+async function zip(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const[name,txt]of files){const nb=enc.encode(name),raw=enc.encode(txt),crc=CRC(raw),z=await deflate(raw),data=z||raw,m=z?8:0,h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,m,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,raw.length,true);h.setUint16(26,nb.length,true);
     parts.push(new Uint8Array(h.buffer),nb,data);const c=new DataView(new ArrayBuffer(46));
-    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,m,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,raw.length,true);c.setUint16(28,nb.length,true);c.setUint32(42,off,true);
     cen.push(new Uint8Array(c.buffer),nb);off+=30+nb.length+data.length}
   const csz=cen.reduce((a,b)=>a+b.length,0),e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,csz,true);e.setUint32(16,off,true);
   return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"})}
@@ -1602,14 +1603,30 @@ function grid(){const m=new Map();return{m,set(r,c,v){if(!m.has(r))m.set(r,new M
 function buildExport(day,allDays){
   const defects=k=>issOf(k).filter(([,v])=>v.st==="open"||v.st==="fixed").map(([,v])=>(v.i!==-1?iName(v.i):T("ทั้งห้อง","Whole unit"))+(v.t?": "+v.t:"")).join("; ");
   const active=(u)=>{const l=live[u.k];if(l&&(allDays||dOf(l.at)===day))return true;return issOf(u.k).some(([,v])=>allDays||[v.at,v.fat,v.cat].some(t=>t&&dOf(t)===day))};
+  const td=today(),URL0=location.origin+"/api/blob/",phs=a=>(a||[]).map(f=>URL0+encodeURIComponent(f)).join(" ");
+  // item columns: every item any of these units has (incl. added items and Bedroom 2, Bathroom 2 …)
+  const itemCols=us=>{const tys=[...new Set(us.map(u=>u.type||""))];return sections(null,gk=>Math.max(...tys.map(t=>countOf(gk,t)),0)).flatMap(x=>{const many=Math.max(...tys.map(t=>countOf(x.g[3],t)))>1;return x.its.filter(i=>tys.some(t=>tyOk(i,t))).map(i=>({i,h:many?`${P(nm(baseOf(i)))} · ${x.label}`:iName(i)}))})};
+  const UH=[T("ห้อง","Unit"),T("ชั้น","Floor"),T("บ้านเลขที่","House no."),T("แบบ","Type"),T("ทีม","Team"),T("สถานะขาย","Sale"),T("ขั้นตอน CS","CS stage"),"Priority",T("ผ่าน %","Passed %"),T("ผ่าน","Passed"),T("ยังไม่เสร็จ","Not finished"),T("ต้องแก้ไข","Needs fix"),T("ยังไม่ตรวจ","Not checked"),T("รายการทั้งหมด","Items"),T("งานแก้ค้าง","Open defects"),T("เลยกำหนด","Overdue"),T("รอ re-check","To re-check"),T("รายการที่ต้องแก้","Defect list"),T("อัปเดตโดย","Updated by"),T("อัปเดตล่าสุด","Last update")];
+  const unitRow=u=>{const s=st(u),a=allItems(s.ty),cnt=c=>a.filter(i=>sOf(s,i)===c).length,iss=issOf(u.k),op=iss.filter(([,v])=>v.st==="open");
+    return[u.u,u.f,u.hn||"",u.type||"",u.team||"",u.sale||"",stName(curStage(u).s),u.pr?"YES":"",Math.round(pct(s)*100),cnt("1"),cnt("w"),cnt("x")+cnt("f"),cnt("-"),a.length,op.length,op.filter(([,v])=>v.due&&v.due<td).length,iss.filter(([,v])=>v.st==="fixed").length,defects(u.k),s.by?nameOf(s.by):"",s.at?fmt(s.at):""]};
+  const unitSheet=(g,us,title)=>{const cols=itemCols(us);g.set(1,0,{b:title});[...UH,...cols.map(c=>c.h)].forEach((h,c)=>g.set(3,c,{b:h}));let r=4;
+    for(const u of us){const s=st(u);unitRow(u).forEach((v,c)=>g.set(r,c,v));cols.forEach((c,j)=>{const v=tyOk(c.i,s.ty)?sOf(s,c.i):"n";if(v!=="-")g.set(r,UH.length+j,v==="n"?"–":P(ST[v]))});r++}return r};
+  // 0) overview
+  const g0=grid();{let chk=0,rdy=0,sum=0;const fl={},tm={};for(const u of U){const s=st(u),p=pct(s),t=touched(s);sum+=p;if(t)chk++;if(p===1)rdy++;const f=(fl[u.f]??={n:0,c:0,r:0,p:0});f.n++;f.p+=p;if(t)f.c++;if(p===1)f.r++;const k=u.team||T("ไม่มีทีม","No team"),m=(tm[k]??={n:0,c:0,r:0,p:0,o:0,l:0});m.n++;m.p+=p;if(t)m.c++;if(p===1)m.r++}
+    const iv=Object.values(ISS).filter(v=>byKey[v.k]&&v.st!=="note"),op=iv.filter(v=>v.st==="open");for(const v of op){const m=tm[byKey[v.k].team||T("ไม่มีทีม","No team")];if(m){m.o++;if(v.due&&v.due<td)m.l++}}
+    let r=1;const row=a=>{a.forEach((v,c)=>g0.set(r,c,v));r++};
+    g0.set(r++,0,{b:T("สรุปภาพรวม Grand Solaire · ข้อมูล ณ ","Grand Solaire overview · as of ")+new Date().toLocaleString(loc())});r++;
+    for(const[k,v]of[[T("ห้องทั้งหมด","Units"),U.length],[T("ตรวจแล้ว","Checked"),chk],[T("Room Ready (ผ่านครบ)","Room ready"),rdy],[T("ความคืบหน้ารวม %","Overall progress %"),U.length?Math.round(sum/U.length*100):0],[T("งานแก้ค้าง","Open defects"),op.length],[T("เลยกำหนด","Overdue"),op.filter(v=>v.due&&v.due<td).length],[T("แก้แล้ว รอ re-check","Fixed, to re-check"),iv.filter(v=>v.st==="fixed").length],[T("ปิดแล้ว","Closed"),iv.filter(v=>v.st==="closed").length]])row([{b:k},v]);
+    r++;row([T("ทีม","Team"),T("ห้อง","Units"),T("ตรวจแล้ว","Checked"),"Ready",T("ความคืบหน้า %","Progress %"),T("ค้างแก้","Open"),T("เลยกำหนด","Overdue")].map(b=>({b})));for(const[k,m]of Object.entries(tm))row([k,m.n,m.c,m.r,Math.round(m.p/m.n*100),m.o,m.l]);
+    r++;row([T("ผู้รับเหมา","Contractor"),T("ค้างแก้","Open"),T("เลยกำหนด","Overdue"),T("รอ re-check","To re-check")].map(b=>({b})));for(const t of TRADES){const o=op.filter(v=>(v.tr||trOf(v.i))===t[0]),f=iv.filter(v=>v.st==="fixed"&&(v.tr||trOf(v.i))===t[0]);if(o.length||f.length)row([trName(t[0]),o.length,o.filter(v=>v.due&&v.due<td).length,f.length])}
+    r++;row([T("ขั้นตอน CS","CS stage"),T("ห้อง","Units")].map(b=>({b})));const sc={};for(const u of U){const k=curStage(u).s||"";sc[k]=(sc[k]||0)+1}row([T("ยังไม่เริ่ม","Not started"),sc[""]||0]);for(const x of STG)if(x[0]!=="note")row([stName(x[0]),sc[x[0]]||0]);
+    r++;row([T("ชั้น","Floor"),T("ห้อง","Units"),T("ตรวจแล้ว","Checked"),"Ready",T("ความคืบหน้า %","Progress %")].map(b=>({b})));for(const f of Object.keys(fl).map(Number).sort((a,b)=>a-b)){const m=fl[f];row([f,m.n,m.c,m.r,Math.round(m.p/m.n*100)])}}
   // 1) summary of the day
-  const g1=grid(),its=ITEMS.map((_,i)=>i),H=[T("ห้อง","Unit"),T("ชั้น","Floor"),T("แบบ","Type"),T("ทีม","Team"),T("ผ่าน %","Passed %"),T("ผ่าน","Passed"),T("ยังไม่เสร็จ","Not finished"),T("ต้องแก้ไข","Needs fix"),T("ยังไม่ตรวจ","Not checked"),T("งานต้องแก้","Defects"),T("ตรวจโดย","Checked by"),T("เวลา","Time"),...its.map(i=>ITEMS[i][1])];
-  g1.set(1,0,{b:(allDays?T("สรุปผลตรวจทั้งหมดในเว็บ","All inspections in the app"):T("สรุปผลตรวจวันที่ ","Inspections on ")+day)+" · GS room-ready"});H.forEach((h,c)=>g1.set(3,c,{b:h}));
-  let r=4;const units=U.filter(active);
-  for(const u of units){const s=st(u),cnt=c=>its.filter(i=>sOf(s,i)===c).length;
-    [u.u,u.f,u.type,u.team,Math.round(pct(s)*100),cnt("1"),cnt("w"),cnt("x")+cnt("f"),cnt("-"),defects(u.k),nameOf(s.by),s.at?fmt(s.at):""].forEach((v,c)=>g1.set(r,c,v));
-    its.forEach((i,j)=>g1.set(r,12+j,P(ST[sOf(s,i)])));r++}
+  const g1=grid(),units=U.filter(active);
+  unitSheet(g1,units,(allDays?T("สรุปผลตรวจทั้งหมดในเว็บ","All inspections in the app"):T("สรุปผลตรวจวันที่ ","Inspections on ")+day)+" · GS room-ready");
   if(!units.length)g1.set(4,0,T("ไม่มีห้องที่ตรวจในวันนี้","No units checked on this day"));
+  // 1b) every unit
+  const g5=grid();unitSheet(g5,U,T("ทุกห้องในระบบ ","All units in the app ")+`(${U.length})`);
   // 2) aligned with the boss's DATA sheet (same rows and columns)
   const g2=grid();
   g2.set(1,0,{b:T("ชีตนี้เรียงแถวและคอลัมน์ตรงกับชีต DATA ของไฟล์ GS_CS","Rows and columns match the DATA sheet of GS_CS")});
@@ -1621,19 +1638,24 @@ function buildExport(day,allDays){
   for(const a of ALL){if(!a.row)continue;const u=byK[a.k],l=u&&live[u.k],s=u?st(u):null;g2.set(a.row,"I",a.u);
     for(let i=0;i<N;i++){let v=a.bits[i]==="1"?"YES":a.bits[i]==="0"?"NO":"";if(l){const c=sOf(s,i);if(c==="1")v="YES";else if(c!=="-")v="NO"}g2.set(a.row,colL(colN("CI")+i),v)}
     if(u){const d=defects(u.k);if(d)g2.set(a.row,"CA",d)}
-    const ready=s&&ITEMS.every((_,i)=>sOf(s,i)==="1");if(ready){g2.set(a.row,"DP",1);if(l)g2.set(a.row,"DR",{d:dOf(l.at)})}
+    const ready=s&&pct(s)===1;if(ready){g2.set(a.row,"DP",1);if(l)g2.set(a.row,"DR",{d:dOf(l.at)})}
     if(a.ds||l)g2.set(a.row,"DS",1);const dt=a.dt||(l?dOf(l.at):"");if(dt)g2.set(a.row,"DT",{d:dt});if(l)changed++}
   // 3) open jobs
-  const g3=grid(),JH=[T("ห้อง","Unit"),T("ชั้น","Floor"),T("รายการ","Item"),T("รายละเอียด","Details"),T("ช่าง","Contractor"),T("ส่งช่างแล้ว","Sent"),T("จดโดย","Noted by"),T("วันที่จด","Noted on")];
-  JH.forEach((h,c)=>g3.set(1,c,{b:h}));r=2;
-  for(const j of jobs(true)){const v=j.id?ISS[j.id]:null;[j.u.u,j.u.f,j.i!==-1?iName(j.i):T("ทั้งห้อง","Whole unit"),j.t,trName(j.tr),j.sent?{d:j.sent}:"",v?nameOf(v.by):"",v?.at?{d:dOf(v.at)}:""].forEach((x,c)=>g3.set(r,c,x));r++}
+  const IH=[T("ห้อง","Unit"),T("ชั้น","Floor"),T("บ้านเลขที่","House no."),T("แบบ","Type"),T("ทีม","Team"),T("รายการ","Item"),T("รายละเอียด","Details"),T("ผู้รับเหมา","Contractor"),T("สถานะ","Status"),T("แจ้งโดย","Source"),T("ส่งช่างแล้ว","Sent"),T("กำหนดเสร็จ","Due"),T("เลยกำหนด","Overdue"),T("จดโดย","Noted by"),T("วันที่จด","Noted on"),T("แก้โดย","Fixed by"),T("วันที่แก้","Fixed on"),T("ตรวจผ่านโดย","Passed by"),T("วันที่ผ่าน","Passed on"),T("วิธีแก้","Fix note"),T("รูปก่อนแก้","Photos before"),T("รูปหลังแก้","Photos after")];
+  const issRow=(u,v,i,id)=>[u.u,u.f,u.hn||"",u.type||"",(v&&v.team)||u.team||"",i!==-1?iName(i):T("ทั้งห้อง","Whole unit"),v?.t||"",trName((v&&v.tr)||trOf(i)),P(IST[v?.st||"open"]),v?.src==="cu"?T("ลูกค้า","Customer")+(v.rnd?` R${v.rnd}`:""):"CS",v?.sent?{d:v.sent}:"",v?.due?{d:v.due}:"",v&&v.st==="open"&&v.due&&v.due<td?"YES":"",v?nameOf(v.by):"",v?.at?{d:dOf(v.at)}:"",v?.fb?nameOf(v.fb):"",v?.fat?{d:dOf(v.fat)}:"",v?.cb?nameOf(v.cb):"",v?.cat?{d:dOf(v.cat)}:"",v?.fn||"",phs(v?.ph),phs(v?.ph2)];
+  const g3=grid();IH.forEach((h,c)=>g3.set(1,c,{b:h}));let r=2;
+  for(const j of jobs(true)){issRow(j.u,j.id?ISS[j.id]:null,j.i,j.id).forEach((x,c)=>g3.set(r,c,x));r++}
+  // 3b) every defect and note ever recorded (for the record)
+  const g6=grid();IH.forEach((h,c)=>g6.set(1,c,{b:h}));let r6=2;
+  for(const[id,v]of Object.entries(ISS).sort((a,b)=>(a[1].at||0)-(b[1].at||0))){const u=byKey[v.k]||{u:v.u||"",f:"",k:v.k};issRow(u,v,v.i,id).forEach((x,c)=>g6.set(r6,c,x));r6++}
   // 4) CS steps (add-only log)
   const g4=grid(),LH=[T("วันที่","Date"),T("ห้อง","Unit"),T("ชั้น","Floor"),T("ขั้นตอน","Step"),T("ครั้งที่","Round"),T("ผล","Result"),T("รายละเอียด","Details"),T("รูป","Photos"),T("บันทึกโดย","Recorded by"),T("เวลาที่บันทึก","Recorded at")];
   LH.forEach((h,c)=>g4.set(1,c,{b:h}));let r4=2;
   for(const a of Object.values(LOG).flat().filter(x=>allDays||x.d===day||dOf(x.at)===day).sort((x,y)=>(x.d||"").localeCompare(y.d||"")||(x.at-y.at))){const u=byKey[a.k];
     [a.d?{d:a.d}:"",a.u,u?u.f:"",stName(a.s),a.r||"",a.res?P(RES[a.res]):"",a.t||"",a.ph.length||"",nameOf(a.by),new Date(a.at).toLocaleString("th-TH")].forEach((x,c)=>g4.set(r4,c,x));r4++}
   const name=allDays?T("ทั้งหมด","all"):day;
-  return{blob:xlsx([{name:T("สรุป ","Summary ")+name,cells:g1.m,freeze:3,widths:[[0,8],[9,40],[10,14],[11,16]]},{name:T("วางใน DATA","Paste into DATA"),cells:g2.m,freeze:10},{name:T("งานต้องแก้","Open defects"),cells:g3.m,freeze:1,widths:[[2,18],[3,40],[4,18]]},{name:T("ขั้นตอน CS","CS steps"),cells:g4.m,freeze:1,widths:[[3,22],[6,40],[8,14],[9,18]]}]),units:units.length,changed,file:`GS_CS_${allDays?"all":day}.xlsx`};
+  const UW=[[0,9],[2,11],[6,16],[17,40],[18,14],[19,16]];
+  return{blob:xlsx([{name:T("ภาพรวม","Overview"),cells:g0.m,widths:[[0,26]]},{name:T("สรุป ","Summary ")+name,cells:g1.m,freeze:3,widths:UW},{name:T("ทุกห้อง","All units"),cells:g5.m,freeze:3,widths:UW},{name:T("วางใน DATA","Paste into DATA"),cells:g2.m,freeze:10},{name:T("งานต้องแก้","Open defects"),cells:g3.m,freeze:1,widths:[[5,18],[6,40],[7,18],[19,30],[20,40],[21,40]]},{name:T("ประวัติงานแก้ทั้งหมด","Defect history"),cells:g6.m,freeze:1,widths:[[5,18],[6,40],[7,18],[19,30],[20,40],[21,40]]},{name:T("ขั้นตอน CS","CS steps"),cells:g4.m,freeze:1,widths:[[3,22],[6,40],[8,14],[9,18]]}]),units:units.length,changed,file:`GS_CS_${allDays?"all":day}.xlsx`};
 }
 function exportSheet(){
   openSheet(`<div class="uh"><h2 id="shT">${T("ส่งออก Excel","Export to Excel")}</h2>${xBtn}</div>
@@ -1641,7 +1663,7 @@ function exportSheet(){
   <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="exAll" style="width:20px;height:20px;min-height:0"> ${T("รวมทุกวันที่ตรวจในเว็บ","All days checked in the app")}</label>
   <button class="pri" type="submit">⬇️ ${T("ดาวน์โหลดไฟล์ Excel","Download Excel file")}</button>
   <button type="button" id="auditX">🔒 ${T("ประวัติการบันทึก/แก้ไขทั้งหมด (เก็บเป็นหลักฐาน)","Full change history (for records)")}</button>
-  <p class="note" id="exMsg">${T("ในไฟล์มี 4 ชีต: สรุปห้องที่ตรวจวันนั้น · \"วางใน DATA\" ที่แถวและคอลัมน์ตรงกับไฟล์ GS_CS ก๊อปไปวางทับได้เลย · รายการงานต้องแก้ · ขั้นตอน CS","4 sheets: that day's units · \"Paste into DATA\" laid out like GS_CS · open defects · CS steps")}</p></form>`)}
+  <p class="note" id="exMsg">${T("ช่องรายการที่ว่าง = ยังไม่ตรวจ · \"–\" = ไม่มีในแบบห้องนี้ · ","Blank item cell = not checked · \"–\" = not in this unit type · ")}${T("ในไฟล์มี 7 ชีต: ภาพรวม (ทีม/ผู้รับเหมา/ขั้นตอน/ชั้น) · ห้องที่ตรวจวันนั้น · ทุกห้อง · \"วางใน DATA\" ตรงกับไฟล์ GS_CS · งานต้องแก้ (มีกำหนดเสร็จ เลยกำหนด ลิงก์รูป) · ประวัติงานแก้ทั้งหมด · ขั้นตอน CS","7 sheets: overview (team/contractor/stage/floor) · that day's units · all units · \"Paste into DATA\" like GS_CS · open defects (due, overdue, photo links) · full defect history · CS steps")}</p></form>`)}
 
 // Sale and room details from the boss's file (no customer personal data, no prices)
 const fmtY=d=>d?new Date(d+"T00:00").toLocaleDateString(loc(),{day:"numeric",month:"short",year:"2-digit"}):"";
@@ -1814,7 +1836,7 @@ async function auditExport(){let after=0,rows=[];for(let i=0;i<40;i++){const r=a
   H.forEach((h,c)=>g.set(1,c,{b:h}));let r=2;
   for(const a of rows){let d={};try{d=JSON.parse(a.data)}catch{}const un=d.u||byKey[a.id]?.u||GONE.find(x=>x.k===a.id)?.u||(a.col==="r2"?a.id.slice(1):"");
     [a.n,new Date(a.at).toLocaleString("th-TH"),COLN[a.col]||a.col,OPN[a.op]||a.op,un,nameOf(d.cb||d.fb||d.by||""),a.data.slice(0,3000)].forEach((x,c)=>g.set(r,c,x));r++}
-  const blob=xlsx([{name:T("ประวัติทั้งหมด","History"),cells:g.m,freeze:1,widths:[[1,18],[2,14],[3,12],[6,80]]}]);
+  const blob=await xlsx([{name:T("ประวัติทั้งหมด","History"),cells:g.m,freeze:1,widths:[[1,18],[2,14],[3,12],[6,80]]}]);
   const el=document.createElement("a");el.href=URL.createObjectURL(blob);el.download=`GS_history_${today()}.xlsx`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},2000);$("exMsg").textContent=T(`ดาวน์โหลดแล้ว ${rows.length} รายการ`,`Downloaded ${rows.length} rows`)}
 async function start(){
   $("map").innerHTML=`<p class="note">${T("กำลังโหลดห้อง…","Loading units…")}</p>`;
