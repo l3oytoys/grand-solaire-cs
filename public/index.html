@@ -859,7 +859,7 @@ function renderMap(){
   // Same floors as last time: replace only the floors whose HTML changed (one changed unit redraws one floor, not 2,479 cells).
   const old=m._fl;if(old&&old.fs===fs.join()&&m.children.length===nw.length)nw.forEach((h,j)=>{if(h!==old[j])m.children[j].outerHTML=h});else m.innerHTML=nw.join("");nw.fs=fs.join();m._fl=nw;
 }
-function photos(ids,label,iid,k){return ids&&ids.length?`<div class="ph">${label?`<span>${label}</span>`:""}${ids.map((x,j)=>{const[id,rf]=Array.isArray(x)?x:[x,iid?`${iid}|${k}|${x}`:""];return `<a href="/api/blob/${encodeURIComponent(id)}" target="_blank" rel="noopener"${ids.length>4&&j>3?' class="phx"':""}${ids.length>4&&j===3?` data-more="+${ids.length-3}"`:""}${rf?` data-ph="${esc(rf)}" draggable="false"`:""}><img src="/api/blob/${encodeURIComponent(id)}" alt="${T("รูป","photo")}" loading="lazy"></a>`}).join("")}</div>`:""}
+function photos(ids,label,iid,k){return ids&&ids.length?`<div class="ph">${label?`<span>${label}</span>`:""}${ids.map((x,j)=>{const[id,rf]=Array.isArray(x)?x:[x,iid?`${iid}|${k}|${x}`:""];return `<a href="/api/blob/${encodeURIComponent(id)}" target="_blank" rel="noopener"${ids.length>4&&j>3?' class="phx"':""}${ids.length>4&&j===3?` data-more="+${ids.length-3}"`:""}${rf?` data-ph="${esc(rf)}" draggable="false"`:""}><img src="/api/thumb/${encodeURIComponent(id)}" alt="${T("รูป","photo")}" loading="lazy"></a>`}).join("")}</div>`:""}
 function issueHTML(id,v,withUnit){
   const u=byKey[v.k],late=v.st==="open"&&v.due&&v.due<today();
   return `<div class="log${withUnit?" card":""}" data-iss="${id}"><div class="h">${v.st==="note"?"":sPill(v.st==="closed"?"1":"x")}${withUnit?`<button data-k="${esc(v.k)}" style="min-height:32px;padding:0 10px">${T("ห้อง","Unit")} ${esc(u?u.u:v.u)}</button>`:""}${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}${v.rnd?` ${T("รอบ","round")} ${esc(v.rnd)}`:""}</span>`:""}<strong>${esc(iName(v.i))}</strong>${v.st!=="note"?trPill(v.tr||trOf(v.i)):""}${v.sent?`<span class="sent">📤 ${T("ส่งช่างแล้ว","sent")} ${fmtD(v.sent)}</span>`:""}${v.due?`<span class="${late?"over":""}">${T("กำหนด","Due")} ${fmtD(v.due)}${late?T(" (เลยกำหนด)"," (overdue)"):""}</span>`:""}</div>
@@ -891,7 +891,7 @@ function renderRecent(){
 }
 function fxRow(id,v){const late=v.st==="open"&&v.due&&v.due<today(),ph=[...(v.ph||[]).map(f=>["ph",f]),...(v.ph2||[]).map(f=>["ph2",f])];
   const act=v.st==="open"||v.st==="fixed"?`<button class="fxa ok" data-fdone="${id}">${T("เสร็จ","Done")}</button>`:"";
-  return `<div class="fxi st-${esc(v.st)}" data-iss="${id}"><i class="fxd"></i><button class="fxb" data-edit="${id}"><span class="fxt"><b>${esc(iName(v.i))}</b>${v.st==="note"?"":sPill(v.st==="closed"?"1":"x")}${v.st!=="note"?`<span class="fxtr">${esc(trName(v.tr||trOf(v.i)))}</span>`:""}${v.src==="cu"?`<span class="fxtr cu">${T("ลูกค้า","Customer")}${v.rnd?` R${esc(v.rnd)}`:""}</span>`:""}</span>${v.t?`<span class="fxn">${esc(v.t)}</span>`:""}<span class="fxm">${esc(nameOf(v.by))} · ${fmt(v.at)}${v.sent?` · ${T("ส่งช่าง ","sent ")}${fmtD(v.sent)}`:""}${v.due?` · <span class="${late?"over":""}">${T("กำหนด ","due ")}${fmtD(v.due)}</span>`:""}</span></button>${ph.length?`<div class="fxps">${ph.map(([k,f],n)=>`<a class="fxp${ph.length>4&&n>3?" fxh":""}" href="/api/blob/${encodeURIComponent(f)}" data-ph="${id}|${k}|${esc(f)}" draggable="false"><img src="/api/blob/${encodeURIComponent(f)}" alt="" loading="lazy">${n===3&&ph.length>4?`<span>+${ph.length-3}</span>`:""}</a>`).join("")}</div>`:""}${act}</div>`}
+  return `<div class="fxi st-${esc(v.st)}" data-iss="${id}"><i class="fxd"></i><button class="fxb" data-edit="${id}"><span class="fxt"><b>${esc(iName(v.i))}</b>${v.st==="note"?"":sPill(v.st==="closed"?"1":"x")}${v.st!=="note"?`<span class="fxtr">${esc(trName(v.tr||trOf(v.i)))}</span>`:""}${v.src==="cu"?`<span class="fxtr cu">${T("ลูกค้า","Customer")}${v.rnd?` R${esc(v.rnd)}`:""}</span>`:""}</span>${v.t?`<span class="fxn">${esc(v.t)}</span>`:""}<span class="fxm">${esc(nameOf(v.by))} · ${fmt(v.at)}${v.sent?` · ${T("ส่งช่าง ","sent ")}${fmtD(v.sent)}`:""}${v.due?` · <span class="${late?"over":""}">${T("กำหนด ","due ")}${fmtD(v.due)}</span>`:""}</span></button>${ph.length?`<div class="fxps">${ph.map(([k,f],n)=>`<a class="fxp${ph.length>4&&n>3?" fxh":""}" href="/api/blob/${encodeURIComponent(f)}" data-ph="${id}|${k}|${esc(f)}" draggable="false"><img src="/api/thumb/${encodeURIComponent(f)}" alt="" loading="lazy">${n===3&&ph.length>4?`<span>+${ph.length-3}</span>`:""}</a>`).join("")}</div>`:""}${act}</div>`}
 function renderFix(){
   if(view!=="fix")return;const f=$("fSt").value,t=$("fTeam").value,c=$("fCs").value,q=$("fQ").value.trim();
   const r=Object.entries(ISS).filter(([,v])=>{const u=byKey[v.k];if(!u)return false;if(f&&!(f==="open"?v.st==="open"||v.st==="fixed":v.st===f))return false;{const tr=$("fTr").value;if(tr&&(v.tr||trOf(v.i))!==tr)return false}if(t&&(v.team||u.team)!==t)return false;if(c&&u.cs!==c)return false;if(q&&!u.u.includes(q))return false;return true})
@@ -911,9 +911,10 @@ async function save(u,fn){
   catch{emit(new Set([COL]));warn(T("บันทึกไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่","Not saved. Check the connection and try again."));return false}
 }
 const setItem=(u,i,c)=>save(u,s=>typeof i==="number"?{b:s.b.slice(0,i)+c+s.b.slice(i+1)}:{e:{...s.e,[i]:c}});
+// The photo at 1400 px for upload, with a 240 px copy for the photo grids in ._th (none if the browser cannot decode it).
 async function shrink(file){
-  try{const bm=await createImageBitmap(file);const s=Math.min(1,1400/Math.max(bm.width,bm.height));const cv=document.createElement("canvas");cv.width=Math.round(bm.width*s);cv.height=Math.round(bm.height*s);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);
-    return await new Promise(r=>cv.toBlob(b=>r(b||file),"image/jpeg",.78))}catch{return file}
+  try{const bm=await createImageBitmap(file),jpg=(n,q)=>{const s=Math.min(1,n/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");cv.width=Math.round(bm.width*s);cv.height=Math.round(bm.height*s);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);return new Promise(r=>cv.toBlob(r,"image/jpeg",q))};
+    const b=await jpg(1400,.78)||file;b._th=await jpg(240,.7);return b}catch{return file}
 }
 // Photo picker: a camera button (opens the camera directly; each shot is kept) and a gallery button (pick several).
 let STASH={};
@@ -930,7 +931,7 @@ async function uploadAll(input,msg,cap){
   const th=[...document.querySelectorAll(`[data-phg="${id}"] .pht:not(.add)`)];let bad=0,why="";
   const bar=n=>{msg.innerHTML=`<div class="upb"><i style="width:${Math.round(n/fs.length*100)}%"></i></div>${T("กำลังอัปโหลดรูป","Uploading photo")} ${Math.min(n+1,fs.length)}/${fs.length}${bad?` · ${T("ไม่สำเร็จ","failed")} ${bad}`:""}`};
   for(let n=0;n<fs.length;n++){const f=fs[n];bar(n);if(f._id){th[n]?.classList.add("ok");continue}th[n]?.classList.remove("bad","ok");th[n]?.classList.add("up");
-    try{f._id=(await assets.upload(await shrink(f),cap||($("sheet").querySelector("h2")?.textContent||"").replace(/\s+/g," ").trim())).id;th[n]?.classList.replace("up","ok")}catch(e){bad++;why=e.message;th[n]?.classList.replace("up","bad")}}
+    try{const b=await shrink(f);f._id=(await assets.upload(b,cap||($("sheet").querySelector("h2")?.textContent||"").replace(/\s+/g," ").trim())).id;if(b._th)await assets.thumb(f._id,b._th);th[n]?.classList.replace("up","ok")}catch(e){bad++;why=e.message;th[n]?.classList.replace("up","bad")}}
   if(!bad){bar(fs.length);return fs.map(f=>f._id)}
   msg.textContent=T(`รูปที่ขึ้น ! อัปโหลดไม่สำเร็จ ${bad} รูป ยังไม่ได้บันทึก กดบันทึกอีกครั้งเพื่อลองใหม่ หรือเอารูปนั้นออก`,`${bad} photo(s) marked ! did not upload, so nothing was saved. Press Save to try again, or remove the photo.`)+(why&&!/^\d+$/.test(why)?` (${why})`:"");
   return null;
@@ -1048,7 +1049,7 @@ function editSheet(id,stay){
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="edMsg"></p></form>
   <div class="row"><button type="button" class="dngb" data-deliss="${id}">${icon("trash")}${T("ลบรายการงานแก้นี้","Delete this defect")}</button></div><p class="note">${T("ลบแล้วยังเก็บไว้ในประวัติ (log) ตามหลักฐาน","Deleted records stay in the history log")}</p>`);
 }
-function phEdit(id){const v=ISS[id],g=(k,l)=>(v[k]||[]).length?`<div class="phe"><span>${l}</span><div>${v[k].map(f=>`<span class="phx"><a href="/api/blob/${encodeURIComponent(f)}" data-ph="${id}|${k}|${esc(f)}" draggable="false"><img src="/api/blob/${encodeURIComponent(f)}" alt="" loading="lazy" draggable="false"></a></span>`).join("")}</div></div>`:"";
+function phEdit(id){const v=ISS[id],g=(k,l)=>(v[k]||[]).length?`<div class="phe"><span>${l}</span><div>${v[k].map(f=>`<span class="phx"><a href="/api/blob/${encodeURIComponent(f)}" data-ph="${id}|${k}|${esc(f)}" draggable="false"><img src="/api/thumb/${encodeURIComponent(f)}" alt="" loading="lazy" draggable="false"></a></span>`).join("")}</div></div>`:"";
   const h=g("ph",T("รูปก่อนแก้","Before"))+g("ph2",T("รูปหลังแก้","After"));return h?h+`<p class="note">${T("กดค้างที่รูปเพื่อบันทึกหรือลบ","Press and hold a photo to save or delete it")}</p>`:""}
 async function setHidden(ids){if(!db){warn(T("ต้องเข้าสู่ระบบก่อน","Sign in first"));return}const old=HID;HID=new Set(ids);render();
   try{await db.collection("settings").doc("hidden").set({ids:[...HID],by:me,at:Date.now()})}catch{HID=old;render();warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
@@ -1389,7 +1390,7 @@ document.addEventListener("click",e=>{const pa=e.target.closest?.("a.planImg");i
   const refs=[];for(const x of as){const h=x.getAttribute("href");list.push(h);refs.push(x.dataset.ph||"");const e=x.closest(".chb");const iv=ISS[(x.dataset.ph||"").split("|")[0]];caps.push([ttl,e?[...e.querySelectorAll(".cmh>b,.cmh>span:first-of-type")].map(y=>y.textContent).join(" · "):iv?`${nameOf(iv.by)} · ${fmt(iv.at)}`:""])}
   lbOpen(list,Math.max(0,as.indexOf(a)),null,false,caps);if(LB)LB.refs=refs},true);
 function lbOpen(list,i,mir,plan,caps){lbClose(true);const w=document.createElement("div");w.id="lb";w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");w.setAttribute("aria-label",T("ดูรูป","Photo viewer"));
-  w.innerHTML=`<div class="lbt"><div class="lbc"><span id="lbN"></span><b id="lbT"></b><small id="lbW"></small></div><button id="lbK" class="lbb" hidden>${T("ยกเลิก","Cancel")}</button><button id="lbS" class="lbb">${icon("save")}<span>${T("บันทึกรูป","Save")}</span></button><button id="lbX" class="lbb" aria-label="${T("ปิด","Close")}">${icon("x")}</button></div><div class="lbs" id="lbS2"></div>${list.length>1?`<div class="lbf" id="lbFs">${list.map((u,j)=>`<button type="button" data-lbj="${j}" aria-label="${j+1}"><img src="${u}" alt="" loading="lazy" draggable="false"${(mir||[])[j]?' class="mir"':""}></button>`).join("")}</div>`:""}${list.length>1?`<button class="lbn p" id="lbP" aria-label="${T("ก่อนหน้า","Previous")}">${icon("left")}</button><button class="lbn n" id="lbF" aria-label="${T("ถัดไป","Next")}">${icon("right")}</button>`:""}`;
+  w.innerHTML=`<div class="lbt"><div class="lbc"><span id="lbN"></span><b id="lbT"></b><small id="lbW"></small></div><button id="lbK" class="lbb" hidden>${T("ยกเลิก","Cancel")}</button><button id="lbS" class="lbb">${icon("save")}<span>${T("บันทึกรูป","Save")}</span></button><button id="lbX" class="lbb" aria-label="${T("ปิด","Close")}">${icon("x")}</button></div><div class="lbs" id="lbS2"></div>${list.length>1?`<div class="lbf" id="lbFs">${list.map((u,j)=>`<button type="button" data-lbj="${j}" aria-label="${j+1}"><img src="${u.replace("/api/blob/","/api/thumb/")}" alt="" loading="lazy" draggable="false"${(mir||[])[j]?' class="mir"':""}></button>`).join("")}</div>`:""}${list.length>1?`<button class="lbn p" id="lbP" aria-label="${T("ก่อนหน้า","Previous")}">${icon("left")}</button><button class="lbn n" id="lbF" aria-label="${T("ถัดไป","Next")}">${icon("right")}</button>`:""}`;
   document.body.append(w);document.body.style.overflow="hidden";LB={list,i,w,mir:mir||[],plan,caps:caps||[]};lbShow();
   const st=$("lbS2");let sx=0,sy=0,dx=0,dy=0,on=false,lastTap=0;const P=new Map();let pin=null;
   const zw=()=>st.querySelector(".lbz"),Z=()=>LB.z,apply=(anim)=>{const el=zw();if(!el)return;el.style.transition=anim?"transform .2s":"";el.style.transform=`translate(${LB.x}px,${LB.y}px) scale(${LB.z})`;w.classList.toggle("zoomed",LB.z>1.01)};
@@ -1464,7 +1465,9 @@ function makeDB(){
   });
   return{collection:c=>({doc:id=>doc(c,id),onSnapshot:(fn,err)=>{SUBS.push({c,fn,err});if(SYNCED)fn(snapCol(c))}})};
 }
-function makeAssets(){return{upload:async(b,cap)=>{for(let n=0;;n++){try{return await upOnce(b,cap)}catch(e){if(n>=3)throw e;await new Promise(r=>setTimeout(r,[2000,5000,10000][n]))}}}}}
+// thumb: best effort; a photo without its thumbnail shows full size in the grids.
+function makeAssets(){return{upload:async(b,cap)=>{for(let n=0;;n++){try{return await upOnce(b,cap)}catch(e){if(n>=3)throw e;await new Promise(r=>setTimeout(r,[2000,5000,10000][n]))}}},
+  thumb:(id,b)=>fetch("/api/thumb/"+encodeURIComponent(id),{method:"PUT",headers:{"content-type":"image/jpeg"},body:b}).catch(()=>{})}}
 async function upOnce(b,cap){{const r=authed(await fetch("/api/upload?cap="+encodeURIComponent((cap||"").slice(0,200)),{method:"POST",headers:{"content-type":b.type||"image/jpeg"},body:b}));if(!r.ok)throw new Error((await r.json().catch(()=>null))?.error||r.status);return r.json()}}
 
 const teamsAll=()=>[...new Set([...U.map(u=>u.team),...Object.values(ISS).map(v=>v.team)].filter(Boolean))].sort();

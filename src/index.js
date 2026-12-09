@@ -10,6 +10,7 @@ import * as doc from "../functions/api/doc/[[path]].js";
 import { onRequestPost as upload } from "../functions/api/upload.js";
 import { onRequestGet as audit } from "../functions/api/audit.js";
 import { onRequestGet as blob } from "../functions/api/blob/[id].js";
+import * as thumb from "../functions/api/thumb/[id].js";
 import { json } from "../functions/api/_shared.js";
 import { authenticate, login, logout, me, changePassword } from "../functions/api/auth.js";
 import * as users from "../functions/api/users.js";
@@ -51,6 +52,7 @@ export default {
       if (p === "/api/audit" && m === "GET") return await audit({ request, env });
       if (p === "/api/upload" && m === "POST") return await upload({ request, env });
       if (p.startsWith("/api/blob/") && m === "GET") return await blob({ request, env, params: { id: p.slice(10) } });
+      if (p.startsWith("/api/thumb/") && (m === "GET" || m === "PUT")) return await (m === "GET" ? thumb.onRequestGet : thumb.onRequestPut)({ request, env, params: { id: p.slice(11) } });
       if (p.startsWith("/api/doc/")) {
         const path = p.slice(9).split("/").map(decodeURIComponent);
         const h = { PUT: doc.onRequestPut, PATCH: doc.onRequestPatch, DELETE: doc.onRequestDelete }[m];

@@ -102,6 +102,20 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await fetch(base + "/", { headers: { "if-none-match": out.headers.get("etag") } })).status, 304, "login page has its own ETag");
   });
 
+  await check("a photo's thumbnail is stored once and served for grids; a photo without one is served full size", async () => {
+    const { id } = (await A("POST", "/api/upload", new Uint8Array([137, 80, 78, 71]), { "content-type": "image/png" })).body;
+    const t = (p) => A("GET", "/api/thumb/" + p).then((r) => [r.status, r.headers.get("content-type"), r.headers.get("cache-control")]);
+    assert.deepEqual(await t(id), [200, "image/png", "private, max-age=31536000, immutable"], "no thumbnail yet: the photo itself");
+    const jpg = new Uint8Array([255, 216, 255, 224, 1, 2, 3]), put = (p, h = { "content-type": "image/jpeg" }, b = jpg) => A("PUT", "/api/thumb/" + p, b, h).then((r) => r.status);
+    assert.equal(await put(id, { "content-type": "image/png" }), 415, "jpeg only");
+    assert.equal(await put("p" + "0".repeat(12)), 404, "no such photo");
+    assert.equal(await put("bad!id"), 400, "bad id");
+    assert.equal(await put(id), 200);
+    assert.deepEqual(await t(id), [200, "image/jpeg", "private, max-age=31536000, immutable"], "the thumbnail");
+    assert.equal(await put(id), 409, "never replaced");
+    assert.equal((await A("GET", "/api/blob/" + id)).headers.get("content-type"), "image/png", "the photo itself is unchanged");
+  });
+
   await check("add-user: needs --local or --remote, and a rerun to reset a password keeps the admin right", async () => {
     const r = spawnSync("node", ["scripts/add-user.mjs", "carol", "Carol"], { cwd: root, input: "carol-secret\n", encoding: "utf8" });
     assert.notEqual(r.status, 0, "no --local/--remote refused");

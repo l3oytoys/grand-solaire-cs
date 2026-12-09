@@ -112,6 +112,18 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.equal(d?.data.ph.length, 1, "saved with the photo on retry");
   });
 
+  await check("a new photo also uploads a thumbnail, and the defect's photo grid shows the thumbnail and opens the full photo", async () => {
+    const { page } = a, text = "thumb check " + Date.now();
+    await needsFix(page, "520", 7, text);
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    const id = (await defect(text))?.data.ph[0];
+    assert.ok(id, "saved with the photo");
+    assert.equal((await A("PUT", "/api/thumb/" + id, new Uint8Array([255, 216, 255]), { "content-type": "image/jpeg" })).status, 409, "a thumbnail is stored");
+    const enc = encodeURIComponent(id);
+    await page.waitForSelector(`#sheet a[href="/api/blob/${enc}"] img[src="/api/thumb/${enc}"]`);
+  });
+
   await check("a failed save keeps the uploaded photo, and the retry saves it without uploading again", async () => {
     const { page } = a, text = "plaster patch " + Date.now();
     let uploads = 0, failed = false;
