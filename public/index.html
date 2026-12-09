@@ -898,12 +898,19 @@ function renderFix(){
 const typing=()=>document.activeElement?.tagName==="TEXTAREA"||!!document.activeElement?.closest?.(".pf,.ad")||!!$("pfP")?.files?.length||Object.values(STASH).some(a=>a.length);
 function render(){if(EMITTING){RPEND=true;return}MC.clear();placeUnit();renderTotals();renderMap();if($("sheet").hidden&&!typing())renderUnit();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView()}
 function warn(m){$("warn").textContent=m;$("warn").hidden=!m}
-async function save(u,patch){
+// fn(state) returns the patch. Saved only if nobody else saved this unit since we last saw it (x-base); otherwise pull the newer copy, rebuild the patch from it and try again.
+async function save(u,fn){
   if(!db){warn(T("ยังเชื่อมต่อไม่ได้ ลองรีโหลดหน้า","Not connected. Reload the page."));return false}
-  const s=st(u),prev=live[u.k];const doc={b:s.b,e:{...s.e},c:s.c,d:s.d,...patch,by:me,at:Date.now()};live[u.k]=doc;render();
-  try{await db.collection(COL).doc(u.k).set(doc);warn("");return true}catch{if(prev)live[u.k]=prev;else delete live[u.k];render();warn(T("บันทึกไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่","Not saved. Check the connection and try again."));return false}
+  for(let n=0;;n++){
+    const s=st(u),prev=live[u.k],doc={b:s.b,e:{...s.e},c:s.c,d:s.d,...fn(s),by:me,at:Date.now()};live[u.k]=doc;render();
+    try{await db.collection(COL).doc(u.k).set(doc,ATS[COL+"/"+u.k]||0);warn("");return true}
+    catch(err){
+      if(prev)live[u.k]=prev;else delete live[u.k];render();
+      if(err.status===409&&n<3)try{await pull();continue}catch{}
+      warn(T("บันทึกไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่","Not saved. Check the connection and try again."));return false}
+  }
 }
-const setItem=(u,i,c)=>{const s=st(u);if(typeof i==="number")return save(u,{b:s.b.slice(0,i)+c+s.b.slice(i+1)});return save(u,{e:{...s.e,[i]:c}})};
+const setItem=(u,i,c)=>save(u,s=>typeof i==="number"?{b:s.b.slice(0,i)+c+s.b.slice(i+1)}:{e:{...s.e,[i]:c}});
 async function shrink(file){
   try{const bm=await createImageBitmap(file);const s=Math.min(1,1400/Math.max(bm.width,bm.height));const cv=document.createElement("canvas");cv.width=Math.round(bm.width*s);cv.height=Math.round(bm.height*s);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);
     return await new Promise(r=>cv.toBlob(b=>r(b||file),"image/jpeg",.78))}catch{return file}
@@ -1169,8 +1176,8 @@ document.addEventListener("submit",async e=>{
 });
 document.addEventListener("change",e=>{
   if(!sel)return;const u=byKey[sel];
-  if(e.target.id==="csC"){const c=e.target.checked;save(u,{c,d:c&&!st(u).d?today():st(u).d})}
-  if(e.target.id==="csD")save(u,{d:e.target.value});
+  if(e.target.id==="csC"){const c=e.target.checked;save(u,s=>({c,d:c&&!s.d?today():s.d}))}
+  if(e.target.id==="csD")save(u,()=>({d:e.target.value}));
 });
 const fCount=()=>{const n=["fTeam","fShow","fType"].filter(id=>$(id).value).length;$("fN").textContent=n||"";$("fN").hidden=!n};
 for(const id of["fTeam","fCs","fShow","fSt","fType","fTr"])$(id).addEventListener("change",()=>{fCount();renderMap();renderFix()});
@@ -1223,7 +1230,7 @@ let EMITTING=false,RPEND=false;
 function emit(cols){if(cols&&!cols.size)return;EMITTING=true;try{for(const s of SUBS)if(!cols||cols.has(s.c))s.fn(s.id?snapDoc(s.c,s.id):snapCol(s.c))}finally{EMITTING=false;if(RPEND){RPEND=false;render()}}}
 // A 401 means the session ended (or the user was disabled): reload, and the server shows the login page.
 const authed=r=>{if(r.status===401){location.reload();throw new Error(401)}return r};
-async function api(m,path,b){const r=authed(await fetch("/api/"+path,{method:m,headers:b?{"content-type":"application/json"}:{},body:b?JSON.stringify(b):undefined}));if(!r.ok)throw new Error(r.status);return r.json()}
+async function api(m,path,b,h){const r=authed(await fetch("/api/"+path,{method:m,headers:{...(b?{"content-type":"application/json"}:{}),...h},body:b?JSON.stringify(b):undefined}));if(!r.ok)throw Object.assign(new Error(r.status),{status:r.status});return r.json()}
 async function pull(){
   const r=await api("GET","sync?since="+(LAST?LAST-15000:0));const ch=new Set();
   for(const d of r.docs){const c=(STORE[d.col]??={}),k=d.col+"/"+d.id;if(ATS[k]===d.at)continue;ATS[k]=d.at;ch.add(d.col);if(d.del)delete c[d.id];else c[d.id]=d.data}
@@ -1429,9 +1436,10 @@ $("who").onclick=()=>menuSheet();
 const fillMe=v=>{v={...v};for(const k of["by","fb","cb"])if(k in v&&!v[k])v[k]=me;return v};
 function makeDB(){
   const doc=(c,id)=>({
-    set:async v=>{v=fillMe(v);await api("PUT",`doc/${c}/${encodeURIComponent(id)}`,v);(STORE[c]??={})[id]=v;emit(new Set([c]))},
-    update:async v=>{v=fillMe(v);await api("PATCH",`doc/${c}/${encodeURIComponent(id)}`,v);const s=(STORE[c]??={});s[id]={...(s[id]||{}),...v};emit(new Set([c]))},
-    delete:async()=>{await api("DELETE",`doc/${c}/${encodeURIComponent(id)}`);delete STORE[c]?.[id];emit(new Set([c]))},
+    // base (optional): the doc's `at` this edit is based on; the server answers 409 if the doc has changed since.
+    set:async(v,base)=>{v=fillMe(v);const r=await api("PUT",`doc/${c}/${encodeURIComponent(id)}`,v,base==null?undefined:{"x-base":String(base)});ATS[c+"/"+id]=r.at;(STORE[c]??={})[id]=v;emit(new Set([c]))},
+    update:async v=>{v=fillMe(v);const r=await api("PATCH",`doc/${c}/${encodeURIComponent(id)}`,v);ATS[c+"/"+id]=r.at;(STORE[c]??={})[id]=r.data;emit(new Set([c]))},
+    delete:async()=>{const r=await api("DELETE",`doc/${c}/${encodeURIComponent(id)}`);ATS[c+"/"+id]=r.at;delete STORE[c]?.[id];emit(new Set([c]))},
     onSnapshot:(fn,err)=>{SUBS.push({c,id,fn,err});if(SYNCED)fn(snapDoc(c,id))}
   });
   return{collection:c=>({doc:id=>doc(c,id),onSnapshot:(fn,err)=>{SUBS.push({c,fn,err});if(SYNCED)fn(snapCol(c))}})};
