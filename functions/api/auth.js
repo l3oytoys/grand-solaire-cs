@@ -1,0 +1,91 @@
+import { json } from "./_shared.js";
+// Login: PBKDF2 password hashes, session cookies, lockout. The hashing half is also imported by scripts/add-user.mjs.
+export const ID_RE = /^[a-z0-9._-]{2,32}$/;
+export const PW_MIN = 6, PW_MAX = 200;
+const ITER = 100000; // the Workers maximum
+const COOKIE = "gs_s", SESSION_MS = 60 * 864e5, LOCK_AFTER = 5, LOCK_MS = 15 * 60e3;
+const enc = new TextEncoder();
+const b64 = (u8) => btoa(String.fromCharCode(...u8));
+const unb64 = (s) => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const hex = (u8) => [...u8].map(b => b.toString(16).padStart(2, "0")).join("");
+const rand = (n) => crypto.getRandomValues(new Uint8Array(n));
+async function derive(pw, salt, iter) {
+  const key = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: iter }, key, 256));
+}
+export async function hashPassword(pw) {
+  const salt = rand(16);
+  return `pbkdf2$${ITER}$${b64(salt)}$${b64(await derive(pw, salt, ITER))}`;
+}
+export async function verifyPassword(pw, stored) {
+  const [alg, iter, salt, hash] = String(stored).split("$");
+  if (alg !== "pbkdf2" || !(iter > 0 && iter <= ITER) || !salt || !hash) return false;
+  const want = unb64(hash), got = await derive(pw, unb64(salt), +iter);
+  let diff = want.length ^ got.length;
+  for (let i = 0; i < got.length; i++) diff |= got[i] ^ (want[i] ?? 0);
+  return diff === 0;
+}
+// Checked for an unknown login id so that it costs the same as a wrong password.
+const NOBODY = `pbkdf2$${ITER}$${b64(new Uint8Array(16))}$${b64(new Uint8Array(32))}`;
+const sha256 = async (s) => hex(new Uint8Array(await crypto.subtle.digest("SHA-256", enc.encode(s))));
+const cookieOf = (request) => (request.headers.get("cookie") || "").split(";").map(c => c.trim().split("=")).find(([k]) => k === COOKIE)?.[1] || "";
+const setCookie = (v, age) => `${COOKIE}=${v}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${age}`;
+
+// The signed-in user for this request, or null: session row exists, is unexpired, and its user is not off.
+export async function authenticate(request, env) {
+  const t = cookieOf(request); if (!t) return null;
+  const h = await sha256(t);
+  const r = await env.DB.prepare("SELECT u.id, u.name, u.admin FROM sessions s JOIN users u ON u.id = s.user WHERE s.h = ? AND s.exp > ? AND u.off = 0").bind(h, Date.now()).first();
+  return r ? { id: r.id, name: r.name, admin: !!r.admin, h } : null;
+}
+
+// Counts the attempt before checking the password, so a burst of parallel guesses cannot get past the limit.
+// Returns "ok", "bad" or "locked".
+async function tryPassword(env, u, pw) {
+  const now = Date.now();
+  if (!u) { await verifyPassword(pw, NOBODY); return "bad"; }
+  if (u.lock > now) return "locked";
+  if (u.lock) await env.DB.prepare("UPDATE users SET fails = 0, lock = 0 WHERE id = ?").bind(u.id).run();
+  const n = (await env.DB.prepare("UPDATE users SET fails = fails + 1 WHERE id = ? RETURNING fails").bind(u.id).first()).fails;
+  if (n > LOCK_AFTER) return "locked";
+  if (await verifyPassword(pw, u.pw)) { await env.DB.prepare("UPDATE users SET fails = 0, lock = 0 WHERE id = ?").bind(u.id).run(); return "ok"; }
+  if (n >= LOCK_AFTER) await env.DB.prepare("UPDATE users SET lock = ? WHERE id = ?").bind(now + LOCK_MS, u.id).run();
+  return "bad";
+}
+const body = async (request) => { try { const v = await request.json(); return v && typeof v === "object" ? v : {}; } catch { return {}; } };
+const str = (v) => typeof v === "string" ? v : "";
+
+export async function login(request, env) {
+  const b = await body(request), id = str(b.id).trim().toLowerCase(), pw = str(b.pw);
+  const u = ID_RE.test(id) && pw.length <= PW_MAX ? await env.DB.prepare("SELECT id, pw, off, lock FROM users WHERE id = ?").bind(id).first() : null;
+  const r = await tryPassword(env, u, pw);
+  if (r === "locked") return json({ error: "locked" }, 429);
+  if (r !== "ok" || u.off) return json({ error: "invalid" }, 401);
+  const token = hex(rand(32)), now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO sessions (h, user, exp) VALUES (?, ?, ?)").bind(await sha256(token), u.id, now + SESSION_MS),
+    env.DB.prepare("DELETE FROM sessions WHERE exp < ?").bind(now)]);
+  const res = json({ ok: true });
+  res.headers.set("set-cookie", setCookie(token, SESSION_MS / 1000));
+  return res;
+}
+export async function logout(request, env) {
+  const t = cookieOf(request);
+  if (t) await env.DB.prepare("DELETE FROM sessions WHERE h = ?").bind(await sha256(t)).run();
+  const res = json({ ok: true });
+  res.headers.set("set-cookie", setCookie("", 0));
+  return res;
+}
+export const me = ({ user }) => json({ id: user.id, name: user.name, admin: user.admin });
+export async function changePassword({ request, env, user }) {
+  const b = await body(request), old = str(b.old), nw = str(b.new);
+  if (nw.length < PW_MIN || nw.length > PW_MAX) return json({ error: "short" }, 400);
+  const u = await env.DB.prepare("SELECT id, pw, off, lock FROM users WHERE id = ?").bind(user.id).first();
+  const r = await tryPassword(env, u, old.slice(0, PW_MAX));
+  if (r === "locked") return json({ error: "locked" }, 429);
+  if (r !== "ok") return json({ error: "invalid" }, 403);
+  await env.DB.batch([
+    env.DB.prepare("UPDATE users SET pw = ? WHERE id = ?").bind(await hashPassword(nw), user.id),
+    env.DB.prepare("DELETE FROM sessions WHERE user = ? AND h != ?").bind(user.id, user.h)]);
+  return json({ ok: true });
+}

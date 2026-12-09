@@ -1,7 +1,6 @@
 node_modules/
 .wrangler/
 .dev.vars
-public/units.json.txt
 *.png
 *.zip
 *.bundle
