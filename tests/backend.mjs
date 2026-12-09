@@ -79,13 +79,13 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await login(BOB.id, BOB.pw))[0], 200, "unlocked by the reset");
   });
 
-  await check("photos and floor plans are cached privately", async () => {
+  await check("photos (a year) and floor plans (a day, re-uploads can change them) are cached privately", async () => {
     const { id } = (await A("POST", "/api/upload", new Uint8Array([137, 80, 78, 71]), { "content-type": "image/png" })).body;
     const g = await A("GET", "/api/blob/" + id);
     assert.equal(g.headers.get("cache-control"), "private, max-age=31536000, immutable");
     run("npx", ["wrangler", "r2", "object", "put", "gs-room-ready-photos/plans/f-5.webp", "--file", "static/plans/f-5.webp", "--content-type", "image/webp", "--local", "--persist-to", persist]);
     const plan = await A("GET", "/plans/f-5.webp");
-    assert.deepEqual([plan.status, plan.headers.get("cache-control")], [200, "private, max-age=31536000, immutable"]);
+    assert.deepEqual([plan.status, plan.headers.get("cache-control")], [200, "private, max-age=86400"]);
   });
 
   await check("add-user: needs --local or --remote, and a rerun to reset a password keeps the admin right", async () => {

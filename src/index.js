@@ -31,7 +31,7 @@ export default {
       // Until a new password is chosen, only /api/me and /api/password answer (logout is handled above).
       if (user.must && p !== "/api/me" && p !== "/api/password") return json({ error: "pwchange" }, 403);
       if (p === "/units.json") return page(units, "application/json");
-      if (p.startsWith("/plans/") && m === "GET") { const k = p.slice(7); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 }); const o = await env.PHOTOS.get("plans/" + k); return o ? new Response(o.body, { headers: { "content-type": "image/webp", "cache-control": "private, max-age=31536000, immutable" } }) : new Response("Not found", { status: 404 }); }
+      if (p.startsWith("/plans/") && m === "GET") { const k = p.slice(7); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 }); const o = await env.PHOTOS.get("plans/" + k); return o ? new Response(o.body, { headers: { "content-type": "image/webp", "cache-control": "private, max-age=86400" } }) : new Response("Not found", { status: 404 }); }
       if (p === "/api/me" && m === "GET") return me({ user });
       if (p === "/api/password" && m === "POST") return await changePassword({ request, env, user });
       if (p === "/api/users" || p.startsWith("/api/users/")) {
