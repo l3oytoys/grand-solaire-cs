@@ -1378,7 +1378,7 @@ async function lbSave(idx){if(!LB)return;idx=idx||[LB.i];const b=$("lbS"),lab=b.
     lbPick(false)}
   catch{warn(T("บันทึกรูปไม่สำเร็จ","Could not save the photo"))}finally{b.disabled=false;lab.textContent=old;lbPickUI()}}
 function lbMenu(){const m=$("lbM");if(m){m.remove();return}if(LB.list.length<2)return lbSave();
-  const d=document.createElement("div");d.id="lbM";d.className="lbm";d.innerHTML=`<button data-lbs="one">${T("บันทึกรูปนี้","Save this photo")}</button><button data-lbs="pick">${T("เลือกบางรูป…","Select photos…")}</button><button data-lbs="all">${T("บันทึกทั้งหมด","Save all")} (${LB.list.length})</button>`;
+  const d=document.createElement("div");d.id="lbM";d.className="lbm";d.innerHTML=`<button data-lbs="one">${T("บันทึกรูปนี้","Save this photo")}</button><button data-lbs="all">${T("บันทึกทั้งหมด","Save all")} (${LB.list.length})</button>`;
   LB.w.append(d);d.onclick=e=>{const k=e.target.closest("[data-lbs]")?.dataset.lbs;d.remove();if(k==="one")lbSave();if(k==="all")lbSave(LB.list.map((_,j)=>j));if(k==="pick")lbPick(true)}}
 function lbPick(on){if(!LB)return;LB.pick=on;LB.sel=new Set(on?[LB.i]:[]);LB.w.classList.toggle("pick",on);lbPickUI()}
 function lbPickUI(){if(!LB)return;const lab=$("lbS")?.querySelector("span");$("lbFs")?.querySelectorAll("[data-lbj]").forEach(b=>b.classList.toggle("sel",!!LB.pick&&LB.sel.has(+b.dataset.lbj)));
