@@ -1,8 +1,9 @@
-// API-level regression checks for the doc write rules and the audit trail. Run by `npm test`.
+// API-level regression checks for the doc write rules, login lockout, caching and the user script. Run by `npm test`.
 import assert from "node:assert/strict";
-import { suite, check, ALICE, BOB, who } from "./harness.mjs";
+import { spawnSync } from "node:child_process";
+import { suite, check, run, root, ALICE, BOB, who } from "./harness.mjs";
 
-suite("backend: doc writes and audit", async ({ session }) => {
+suite("backend: doc writes, audit, login, caching, scripts", async ({ base, persist, session }) => {
   const A = await session(ALICE), B = await session(BOB);
   const audit = async (id) => (await A("GET", "/api/audit?after=0")).body.rows.filter((r) => r.id === id);
   const doc = async (col, id) => (await A("GET", "/api/sync?since=0")).body.docs.find((d) => d.col === col && d.id === id);
@@ -67,5 +68,33 @@ suite("backend: doc writes and audit", async ({ session }) => {
     assert.equal((await audit(id))[0].who, `${ALICE.name} (bob)`);
     assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name })).status, 200);
     assert.equal((await audit("bob")).at(-1).who, who(ALICE));
+  });
+
+  await check("a locked account answers exactly like a wrong password", async () => {
+    const login = async (id, pw) => { const r = await fetch(base + "/api/login", { method: "POST", body: JSON.stringify({ id, pw }) }); return [r.status, await r.text()]; };
+    const nobody = await login("nosuchuser", "wrong-wrong");
+    for (let n = 0; n < 7; n++) assert.deepEqual(await login(BOB.id, "wrong-wrong"), nobody, "wrong try " + n);
+    assert.deepEqual(await login(BOB.id, BOB.pw), nobody, "locked, right password");
+    assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, pw: BOB.pw })).status, 200, "admin reset");
+    assert.equal((await login(BOB.id, BOB.pw))[0], 200, "unlocked by the reset");
+  });
+
+  await check("photos and floor plans are cached privately", async () => {
+    const { id } = (await A("POST", "/api/upload", new Uint8Array([137, 80, 78, 71]), { "content-type": "image/png" })).body;
+    const g = await A("GET", "/api/blob/" + id);
+    assert.equal(g.headers.get("cache-control"), "private, max-age=31536000, immutable");
+    run("npx", ["wrangler", "r2", "object", "put", "gs-room-ready-photos/plans/f-5.webp", "--file", "static/plans/f-5.webp", "--content-type", "image/webp", "--local", "--persist-to", persist]);
+    const plan = await A("GET", "/plans/f-5.webp");
+    assert.deepEqual([plan.status, plan.headers.get("cache-control")], [200, "private, max-age=31536000, immutable"]);
+  });
+
+  await check("add-user: needs --local or --remote, and a rerun to reset a password keeps the admin right", async () => {
+    const r = spawnSync("node", ["scripts/add-user.mjs", "carol", "Carol"], { cwd: root, input: "carol-secret\n", encoding: "utf8" });
+    assert.notEqual(r.status, 0, "no --local/--remote refused");
+    run("node", ["scripts/add-user.mjs", ALICE.id, ALICE.name, "--local", "--persist-to", persist], ALICE.pw + "\n");
+    const A2 = await session(ALICE);
+    assert.equal((await A2("GET", "/api/me")).body.admin, true, "still admin after a plain reset");
+    assert.equal((await A2("GET", "/api/audit?after=0")).body.rows.filter((x) => x.col === "users" && x.id === ALICE.id).map((x) => JSON.parse(x.data).admin).at(-1), true);
+    run("node", ["scripts/add-user.mjs", BOB.id, BOB.name, "--no-admin", "--local", "--persist-to", persist], BOB.pw + "\n");
   });
 });

@@ -1874,7 +1874,7 @@ function pwSheet(){
 document.addEventListener("submit",async e=>{if(e.target.id!=="pwF")return;e.preventDefault();const m=$("pwMsg"),n=$("pwN").value;
   if(n!==$("pwN2").value){m.textContent=T("รหัสผ่านใหม่ไม่ตรงกัน","The new passwords do not match");return}
   try{await api("POST","password",{old:$("pwO").value,new:n});e.target.reset();m.textContent=T("เปลี่ยนรหัสผ่านแล้ว","Password changed")}
-  catch(err){m.textContent=err.message==="403"?T("รหัสผ่านเดิมไม่ถูกต้อง","The current password is wrong"):err.message==="429"?T("ใส่ผิดหลายครั้ง ลองใหม่ใน 15 นาที","Too many wrong attempts. Try again in 15 minutes"):T("บันทึกไม่สำเร็จ","Not saved")}});
+  catch(err){m.textContent=err.message==="403"?T("รหัสผ่านเดิมไม่ถูกต้อง หรือใส่ผิดหลายครั้ง: รอ 15 นาที","The current password is wrong, or too many tries: wait 15 minutes"):T("บันทึกไม่สำเร็จ","Not saved")}});
 let USERS=[];
 async function usersSheet(){
   openSheet(`<div class="uh"><h2 id="shT">${T("ผู้ใช้งาน","Users")}</h2>${xBtn}</div><div id="usL"><p class="note">${T("กำลังโหลด…","Loading…")}</p></div><p class="note" id="usErr" role="alert"></p>

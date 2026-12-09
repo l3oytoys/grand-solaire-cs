@@ -29,7 +29,7 @@ export default {
       if (p === "/" || p === "/index.html") return page(user ? html : loginHtml, "text/html; charset=utf-8");
       if (!user) return json({ error: "auth" }, 401);
       if (p === "/units.json") return page(units, "application/json");
-      if (p.startsWith("/plans/") && m === "GET") { const k = p.slice(7); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 }); const o = await env.PHOTOS.get("plans/" + k); return o ? img(o.body, "image/webp") : new Response("Not found", { status: 404 }); }
+      if (p.startsWith("/plans/") && m === "GET") { const k = p.slice(7); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 }); const o = await env.PHOTOS.get("plans/" + k); return o ? new Response(o.body, { headers: { "content-type": "image/webp", "cache-control": "private, max-age=31536000, immutable" } }) : new Response("Not found", { status: 404 }); }
       if (p === "/api/me" && m === "GET") return me({ user });
       if (p === "/api/password" && m === "POST") return await changePassword({ request, env, user });
       if (p === "/api/users" || p.startsWith("/api/users/")) {

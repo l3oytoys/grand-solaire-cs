@@ -47,7 +47,8 @@ $("f").onsubmit=async e=>{
   try{
     const r=await fetch("/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:$("id").value.trim(),pw:$("pw").value})});
     if(r.ok){location.replace("/");return}
-    $("msg").textContent=r.status===429?T("ใส่รหัสผิดหลายครั้ง ล็อกไว้ 15 นาที แล้วลองใหม่","Too many wrong attempts. Locked for 15 minutes, then try again."):T("รหัสผู้ใช้หรือรหัสผ่านไม่ถูกต้อง","Wrong user ID or password");
+    // The server answers a locked account exactly like a wrong password (401), so as not to show which ids exist.
+    $("msg").textContent=r.status>=500?T("ระบบขัดข้อง ลองใหม่อีกครั้ง","Server error. Try again."):T("รหัสผู้ใช้หรือรหัสผ่านไม่ถูกต้อง หรือใส่ผิดหลายครั้ง: รอ 15 นาที","Wrong user ID or password, or too many tries: wait 15 minutes");
     $("pw").value="";$("pw").focus();
   }catch{$("msg").textContent=T("เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง","Could not connect. Try again.")}
   b.disabled=false;

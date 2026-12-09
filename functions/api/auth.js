@@ -41,7 +41,7 @@ export async function authenticate(request, env) {
 }
 
 // Counts the attempt before checking the password, so a burst of parallel guesses cannot get past the limit.
-// Returns "ok", "bad" or "locked".
+// Returns "ok", "bad" or "locked". Callers answer "locked" exactly like "bad", so the answer never shows which login ids exist.
 async function tryPassword(env, u, pw) {
   const now = Date.now();
   if (!u) { await verifyPassword(pw, NOBODY); return "bad"; }
@@ -61,9 +61,7 @@ const str = (v) => typeof v === "string" ? v : "";
 export async function login(request, env) {
   const b = await body(request), id = str(b.id).trim().toLowerCase(), pw = str(b.pw);
   const u = ID_RE.test(id) && pw.length <= PW_MAX ? await env.DB.prepare("SELECT id, pw, off, lock FROM users WHERE id = ?").bind(id).first() : null;
-  const r = await tryPassword(env, u, pw);
-  if (r === "locked") return json({ error: "locked" }, 429);
-  if (r !== "ok" || u.off) return json({ error: "invalid" }, 401);
+  if (await tryPassword(env, u, pw) !== "ok" || u.off) return json({ error: "invalid" }, 401);
   const token = hex(rand(32)), now = Date.now();
   await env.DB.batch([
     env.DB.prepare("INSERT INTO sessions (h, user, exp) VALUES (?, ?, ?)").bind(await sha256(token), u.id, now + SESSION_MS),
@@ -84,9 +82,7 @@ export async function changePassword({ request, env, user }) {
   const b = await body(request), old = str(b.old), nw = str(b.new);
   if (nw.length < PW_MIN || nw.length > PW_MAX) return json({ error: "short" }, 400);
   const u = await env.DB.prepare("SELECT id, pw, off, lock FROM users WHERE id = ?").bind(user.id).first();
-  const r = await tryPassword(env, u, old.slice(0, PW_MAX));
-  if (r === "locked") return json({ error: "locked" }, 429);
-  if (r !== "ok") return json({ error: "invalid" }, 403);
+  if (await tryPassword(env, u, old.slice(0, PW_MAX)) !== "ok") return json({ error: "invalid" }, 403);
   const now = Date.now();
   await env.DB.batch([
     env.DB.prepare("UPDATE users SET pw = ? WHERE id = ?").bind(await hashPassword(nw), user.id),
