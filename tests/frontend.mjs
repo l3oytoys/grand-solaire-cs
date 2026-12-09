@@ -48,5 +48,45 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 1);
   });
 
+  await check("a contractor name with script in it shows as text", async () => {
+    const { page } = a; await fresh(page);
+    page.once("dialog", (d) => d.accept("<img src=x onerror=__xss=1>"));
+    await openUnit(page, "504"); await page.click("#unit button.it >> nth=0");
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmTr");
+    await page.selectOption("#cmTr", "__new");
+    await page.waitForFunction(() => [...document.querySelectorAll("#cmTr option")].some((o) => o.selected && o.textContent.includes("<img")));
+    const saved = page.waitForResponse((r) => r.url().includes("/api/doc/issues/") && r.request().method() === "PATCH");
+    await page.fill("#cmT", "tile cracked"); await page.click("#ntF button.pri"); await saved;
+    await page.waitForFunction(() => [...document.querySelectorAll("#sheet .cmL .note")].some((e) => e.textContent.includes("<img src=x onerror=__xss=1>")));
+    assert.equal(await page.evaluate(() => window.__xss), undefined);
+    assert.equal(await page.$$eval("#sheet .cmL img[onerror]", (x) => x.length), 0);
+  });
+
+  await check("a category name with script in it shows as text in Contractor per item", async () => {
+    const { page } = a; await fresh(page);
+    await openUnit(page, "505");
+    await page.click("#unit h3.gh >> nth=0", { button: "right" }); await page.click('#ctx [data-ca="gnew"]');
+    await page.fill("#ctx input[name=th]", "<img src=x onerror=__xss2=1>"); await page.click("#ctx form.cin button.pri");
+    await page.waitForFunction(() => [...document.querySelectorAll("#unit h3.gh")].some((h) => h.textContent.includes("<img")));
+    await page.click("#unit button.it >> nth=0", { button: "right" }); await page.click('#ctx [data-ca="move"]');
+    await page.$$eval("#ctx [data-pick]", (bs) => bs.find((x) => x.textContent.includes("<img")).click());
+    await page.waitForResponse((r) => r.url().includes("/api/doc/settings/groups"));
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-trade", (x) => x.click());
+    await page.waitForFunction(() => [...document.querySelectorAll("#sheet h3")].some((h) => h.textContent.includes("<img src=x onerror=__xss2=1>")));
+    assert.equal(await page.evaluate(() => window.__xss2), undefined);
+  });
+
+  await check("unit type and furniture with script in them show as text in the item menu and the room checklist print", async () => {
+    const { page } = a;
+    await A("PUT", "/api/doc/unit_meta/u507", { type: "<img src onerror=__x3=1>", fu: "<img src onerror=__x4=1>", sqm: "<img src onerror=__x5=1>", by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "507");
+    await page.click("#unit button.it >> nth=0", { button: "right" }); await page.waitForSelector("#ctx [data-ca]");
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => { window.print = () => {}; });
+    await page.$eval("#prt", (x) => x.click()); await page.waitForSelector("#prF"); await page.click("#prF button.pri");
+    await page.waitForFunction(() => document.body.textContent.includes("<img src onerror=__x4=1>"));
+    assert.deepEqual(await page.evaluate(() => [window.__x3, window.__x4, window.__x5]), [undefined, undefined, undefined]);
+  });
+
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
 });
