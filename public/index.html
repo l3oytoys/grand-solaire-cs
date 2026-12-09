@@ -131,6 +131,8 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 }
 
 #print{display:none}
+.prh{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);margin-top:6px}.prh span{flex:1}.prh button{min-height:34px;padding:0 10px;font-size:13px}
+.rchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;max-height:220px;overflow:auto}.rc{display:inline-flex!important;flex-direction:row!important;align-items:center}.rc input{position:absolute;opacity:0;width:0;height:0}.rc span{min-width:52px;text-align:center;padding:7px 8px;border:1.5px solid var(--line);border-radius:10px;font-weight:600;font-size:14px;color:var(--ink);background:var(--card)}.rc input:checked+span{background:var(--ink);color:var(--card);border-color:var(--ink)}
 .inf{font-size:13px;color:var(--mute);margin:4px 0 2px;line-height:1.5}.inf div{margin-top:1px}.pbadge{display:inline-block;font-size:12px;font-weight:700;padding:0 8px;margin-right:6px;border-radius:999px;background:#fef3c7;color:#92400e;border:1px solid #f59e0b}
 .csb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .stp{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-weight:600;font-size:14px;background:color-mix(in srgb,var(--sc) 18%,transparent);color:var(--ink);border:1.5px solid var(--sc)}
@@ -751,25 +753,22 @@ function printSheet(){
     <option value="cust">✍️ ${T("ใบตรวจรับห้องกับลูกค้า (มีช่องเซ็น)","Customer inspection & handover record (signatures)")}</option>
     <option value="fix">🛠 ${T("ใบงานช่าง แยกตามช่าง","Jobs by trade")}</option>
     <option value="sum">📊 ${T("สรุปงานทั้งโครงการ","Project summary")}</option></select></label>
-  <div id="pSel"><div class="two"><label>${T("ชั้น","Floor")}<select id="pF"><option value="">—</option>${fls.map(f=>`<option${u0&&u0.f===f?" selected":""}>${f}</option>`).join("")}</select></label>
-    <label id="pRw">${T("ห้อง (เว้นว่าง = ทั้งชั้น)","Rooms (blank = whole floor)")}<input id="pR" value="${u0?esc(u0.u):""}" placeholder="501-510, 515"></label></div>
-    <label class="chk"><input type="checkbox" id="pS"> ${T("ใส่สถานะปัจจุบัน + งานค้าง (สำหรับตรวจซ้ำ)","Fill in current status and open defects (re-check)")}</label></div>
+  <div id="pSel"><label>${T("ชั้น","Floor")}<select id="pF">${fls.map(f=>`<option${(u0?u0.f:fls[0])===f?" selected":""}>${f}</option>`).join("")}</select></label>
+    <div id="pRw"><div class="prh"><span>${T("ห้อง (แตะเพื่อเลือก/ไม่เลือก)","Rooms (tap to select)")}</span><button type="button" id="pAll">${T("ทั้งชั้น","All")}</button><button type="button" id="pNone">${T("ล้าง","None")}</button></div><div id="pRooms" class="rchips"></div></div>
+    <label style="flex-direction:row;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="pS" style="width:20px;height:20px;min-height:0;flex:none"> ${T("ใส่สถานะปัจจุบัน + งานค้าง (สำหรับตรวจซ้ำ)","Fill in current status and open defects (re-check)")}</label></div>
   <div id="pFix" hidden><label>${T("ช่าง","Trade")}<select id="pT2"><option value="">${T("ทุกช่าง (ขึ้นหน้าใหม่ทีละช่าง)","All trades (new page each)")}</option>${trOpts("")}</select></label></div>
   <button class="pri" type="submit">🖨 ${T("พิมพ์","Print")}</button><p class="note" id="pMsg">${T("เลือก \"บันทึกเป็น PDF\" ในหน้าพิมพ์ได้ ถ้าจะส่งเป็นไฟล์","Choose \"Save as PDF\" in the print dialog to send a file.")}</p></form>`);
+  const fillR=(only)=>{const f=$("pF").value;$("pRooms").innerHTML=U.filter(u=>String(u.f)===f).map(u=>`<label class="rc"><input type="checkbox" value="${u.k}"${!only||only===u.k?" checked":""}><span>${esc(u.u)}</span></label>`).join("")};
+  $("pF").onchange=()=>fillR();fillR(u0?u0.k:null);$("pAll").onclick=()=>$("pRooms").querySelectorAll("input").forEach(x=>x.checked=true);$("pNone").onclick=()=>$("pRooms").querySelectorAll("input").forEach(x=>x.checked=false);
   const sw=()=>{const k=$("pK").value;$("pSel").hidden=!["room","floor","cust"].includes(k);$("pFix").hidden=k!=="fix";$("pRw").hidden=k==="floor";$("pS").closest("label").hidden=k==="cust"};$("pK").onchange=sw;sw();
 }
 // Pick rooms: floor + optional list like "501-510, 515" (blank = whole floor)
-function pickRooms(){const f=$("pF").value,q=$("pR").value.trim(),k=$("pK").value;let us=f?U.filter(u=>String(u.f)===f):[];
-  if(q&&k!=="floor"){const want=[];for(const tok of q.split(/[,\s]+/).filter(Boolean)){const m=tok.match(/^(\d+)-(\d+)$/);
-      if(m){const a=+m[1],b=+m[2];want.push(...U.filter(u=>{const n=parseInt(u.u,10);return n>=Math.min(a,b)&&n<=Math.max(a,b)&&String(n)===String(u.u).trim()}))}
-      else{const u=byKey[key(tok)];if(u)want.push(u)}}
-    us=f?want.filter(u=>String(u.f)===f||!f):want;if(!us.length)us=want}
-  return [...new Set(us)]}
+function pickRooms(){return[...$("pRooms").querySelectorAll("input:checked")].map(x=>byKey[x.value]).filter(Boolean)}
 const MK={"-":"","w":"…","x":"✗","f":"!","1":"✓"};
 const pD=()=>new Date().toLocaleDateString("th-TH",{day:"numeric",month:"short",year:"numeric"});
 const uInfo=u=>[`${T("ชั้น","Floor")} ${u.f}`,u.type?`${T("แบบ","Type")} ${esc(u.type)}`:"",u.sqm?`${u.sqm} ${T("ตร.ม.","sqm")}`:"",u.view?esc(u.view):"",u.fu&&u.fu!=="NO"?`🛋 ${u.fu}`:"",u.pr?"⭐ Priority":""].filter(Boolean).join(" · ");
 // One A4 page per room: check table with a "what to fix / notes" column on every line
-function printRoom(){const us=pickRooms(),cur=$("pS").checked;if(!us.length)return T("เลือกชั้น หรือใส่เลขห้อง","Pick a floor or type room numbers");if(us.length>80)return T("เลือกได้ครั้งละไม่เกิน 80 ห้อง","At most 80 rooms at a time");
+function printRoom(){const us=pickRooms(),cur=$("pS").checked;if(!us.length)return T("เลือกห้องอย่างน้อย 1 ห้อง","Select at least one room");if(us.length>80)return T("เลือกได้ครั้งละไม่เกิน 80 ห้อง","At most 80 rooms at a time");
   return us.map(u=>{const s=st(u),iss=issOf(u.k).filter(([,v])=>v.st==="open"||v.st==="fixed");
     const mk=(i,c)=>cur&&sOf(s,i)===c?`<span class="qcur">${MK[c]}</span>`:"";
     const note=i=>cur?iss.filter(([,v])=>v.i===i).map(([,v])=>`<span class="qcur">${esc(v.t||T("ต้องแก้","fix"))}</span>`).join("; "):"";
@@ -1060,7 +1059,7 @@ async function submitGroups(){const names={...GSET.names},list=GSET.list.map(x=>
   if(ni){const id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),doc={g:ng,th:ni,en:ni,tr:"ot",by:me,at:Date.now()};try{await db.collection(CCOL).doc(id).set(doc);CUST[id]=doc}catch{m.textContent=T("เพิ่มรายการไม่สำเร็จ","Item not added");return}}
   closeSheet();render()}
 // ===== customer inspection & handover record (printed, signed on paper, photo attached back in the app)
-function printCust(){const us=pickRooms();if(!us.length)return T("เลือกชั้น หรือใส่เลขห้อง","Pick a floor or type room numbers");if(us.length>40)return T("เลือกได้ครั้งละไม่เกิน 40 ห้อง","At most 40 rooms at a time");
+function printCust(){const us=pickRooms();if(!us.length)return T("เลือกห้องอย่างน้อย 1 ห้อง","Select at least one room");if(us.length>40)return T("เลือกได้ครั้งละไม่เกิน 40 ห้อง","At most 40 rooms at a time");
   return us.map(u=>{const n=custRounds(u.k)+1,prev=issOf(u.k).filter(([,v])=>v.src==="cu"&&(v.st==="open"||v.st==="fixed")),doc=`GS-${u.u}-R${n}`;
     const L=(n)=>`<tr><td></td><td class="qbx"></td><td class="qbx"></td><td></td></tr>`.repeat(n);
     return `<div class="qpg qcu"><div class="qrh"><div><div class="qk">${T("บันทึกการตรวจรับห้องชุด","Unit inspection & handover record")}</div><div class="qi">Grand Solaire · ${T("เลขที่เอกสาร","Doc no.")} ${esc(doc)}</div></div><div class="qun">${esc(u.u)}${u.hn?`<small>${T("บ้านเลขที่","House no.")} ${esc(u.hn)}</small>`:""}</div></div>
