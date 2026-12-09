@@ -949,7 +949,7 @@ const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="
 function formHTML(u,i,kind){
   return `<form class="form" id="isF" data-i="${esc(i)}"><label>${kind==="note"?T("จดว่าทำอะไร / เห็นอะไร","What was done or seen"):T("ต้องแก้อะไร (ไม่ต้องจดก็ได้)","What needs fixing (optional)")}<textarea id="isT" maxlength="1000" placeholder="${kind==="note"?T("เช่น ติดตั้งแอร์เสร็จ เทสแล้วเย็นดี","e.g. AC installed and tested, cools fine"):T("เช่น กระเบื้องห้องน้ำแตก 2 แผ่น มุมซ้ายใกล้ประตู","e.g. 2 bathroom tiles cracked, left corner by the door")}"></textarea></label>
   <div class="phw"><span>${T("แนบรูป","Photos")}</span>${phIn("isP")}</div>
-  ${kind==="note"?`<input type="hidden" id="isK" value="note">`:`<div class="two"><label>${T("งาน","Job")}<select id="isTr">${trOpts(trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="isDue"></label></div><input type="hidden" id="isK" value="open">`}
+  ${kind==="note"?`<input type="hidden" id="isK" value="note">`:`<div class="two"><label>${T("ผรม.","Job")}<select id="isTr">${trOpts(trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="isDue"></label></div><input type="hidden" id="isK" value="open">`}
   ${custOn(byKey[sel])?`<label class="cu"><input type="checkbox" id="isC" ${kind==="note"?"":"checked"}> 👤 ${T("ลูกค้าแจ้ง","From customer")}</label>`:""}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="isMsg"></p></form>`;
 }
@@ -963,7 +963,7 @@ function itemSheet(i){const ntOpen=NTO===sel+"|"+i;
   ${ntOpen?"":`<button type="button" class="ntAdd" id="ntOpen">${icon("plus")}<span>${T("เพิ่มบันทึก / รูป","Add note / photo")}</span>${icon("camera")}</button>`}
   <form class="form cm" id="ntF" data-i="${esc(String(i))}"${ntOpen?"":" hidden"}><label>${c==="x"?T("ต้องแก้อะไร","What needs fixing"):T("รายละเอียด","Details")}<textarea id="cmT" rows="3" maxlength="1000" placeholder="${c==="x"?T("เช่น กระเบื้องแตก 2 แผ่น มุมซ้าย","e.g. 2 cracked tiles, left corner"):T("เช่น ช่างนัดเข้าติดตั้งวันพฤหัส","e.g. installer booked for Thursday")}"></textarea></label>
   <div class="phw"><span>${T("แนบรูป","Photos")}</span>${phIn("cmP")}</div>
-  ${c==="x"?`<div class="two"><label>${T("งาน","Job")}<select id="cmTr">${trOpts(op?.[1].tr||trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="cmDue" value="${esc(op?.[1].due||"")}"></label></div>${custOn(u)?`<label class="cu"><input type="checkbox" id="cmC"${op?.[1].src==="cu"?" checked":""}> 👤 ${T("ลูกค้าแจ้ง","Reported by customer")}</label>`:""}`:""}
+  ${c==="x"?`<div class="two"><label>${T("ผรม.","Job")}<select id="cmTr">${trOpts(op?.[1].tr||trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="cmDue" value="${esc(op?.[1].due||"")}"></label></div>${custOn(u)?`<label class="cu"><input type="checkbox" id="cmC"${op?.[1].src==="cu"?" checked":""}> 👤 ${T("ลูกค้าแจ้ง","Reported by customer")}</label>`:""}`:""}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="cmMsg"></p></form>
   <h3 class="ish">${T("ประวัติ","History")} <small class="note">(${iss.length})</small></h3>
   <div class="cmL">${iss.length?iss.map(([id,v])=>cmBubble(id,v)).join(""):`<p class="note">${T("ยังไม่มีประวัติ","No history yet")}</p>`}</div>
@@ -999,7 +999,7 @@ async function cmNote(u,i,t,ph,ev){const id="i"+Date.now().toString(36)+Math.ran
 /* auto-saving defect editor: text, photos, trade, due */
 function adHTML(id,close){const v=ISS[id];if(!v)return"";const u=byKey[v.k];
   return `<div class="ad" data-ad="${id}">${v.st==="fixed"?`<span class="sent">${T("ช่างแจ้งแก้แล้ว รอตรวจ","Fixed, to check")}</span>`:""}<textarea class="adT" maxlength="1000" rows="2" placeholder="${T("เสียอะไร เช่น กระเบื้องแตก (ไม่ใส่ก็ได้)","What's wrong (optional)")}">${esc(v.t||"")}</textarea>
-  <div class="adPh">${phEdit(id)}</div><div class="adR">${phIn("adP",true)}<select class="adTr" aria-label="${T("งาน","Job")}">${trOpts(v.tr||trOf(v.i))}</select><input type="date" class="adDue" value="${esc(v.due||"")}" aria-label="${T("กำหนดเสร็จ","Due date")}">${custOn(u)?`<label class="cu"><input type="checkbox" class="adC"${v.src==="cu"?" checked":""}> 👤 ${T("ลูกค้าแจ้ง","Customer")}</label>`:""}${close?`<button type="button" data-nf="${esc(close)}" aria-label="${T("ปิด","Close")}">✕</button>`:""}</div>
+  <div class="adPh">${phEdit(id)}</div><div class="adR">${phIn("adP",true)}<select class="adTr" aria-label="${T("ผรม.","Job")}">${trOpts(v.tr||trOf(v.i))}</select><input type="date" class="adDue" value="${esc(v.due||"")}" aria-label="${T("กำหนดเสร็จ","Due date")}">${custOn(u)?`<label class="cu"><input type="checkbox" class="adC"${v.src==="cu"?" checked":""}> 👤 ${T("ลูกค้าแจ้ง","Customer")}</label>`:""}${close?`<button type="button" data-nf="${esc(close)}" aria-label="${T("ปิด","Close")}">✕</button>`:""}</div>
   <p class="note adM">${T("บันทึกอัตโนมัติ","Saves automatically")}</p></div>`}
 async function adSave(a){clearTimeout(a._t);a._t=null;const id=a.dataset.ad,v=ISS[id];if(!v)return;const t=a.querySelector(".adT").value.trim().slice(0,1000);if(v.t===t)return;if(!ensureName())return;
   const m=a.querySelector(".adM");m.textContent=T("กำลังบันทึก…","Saving…");m.textContent=await upd(id,{t})?T("บันทึกแล้ว ✓","Saved ✓"):T("บันทึกไม่สำเร็จ","Not saved")}
@@ -1015,7 +1015,7 @@ function addItemSheet(g){
   <p class="note">${T("รายการใหม่จะขึ้นในทุกห้อง","The new item shows in every unit.")}</p>
   <form class="form" id="itF"><label>${T("ชื่อภาษาไทย","Thai name")}<input id="itTh" maxlength="40" placeholder="${T("เช่น ยาแนว","e.g. ยาแนว")}"></label>
   <label>${T("ชื่อภาษาอังกฤษ (ถ้ามี)","English name")}<input id="itEn" maxlength="40" placeholder="${T("เช่น Grout","e.g. Grout")}"></label>
-  <label>${T("งานของช่าง","Contractor")}<select id="itTr">${trOpts("ot")}</select></label>
+  <label>${T("ผรม.","Job")}<select id="itTr">${trOpts("ot")}</select></label>
   <label>${T("หมวด","Group")}<select id="itG">${GRP().map((x,gi)=>`<option value="${x[3]}"${gi===g?" selected":""}>${P(x)}</option>`).join("")}<option value="__newg">➕ ${T("เพิ่มหมวดใหม่…","New category…")}</option></select></label>
   <button class="pri" type="submit">${T("เพิ่มรายการ","Add item")}</button><p class="note" id="itMsg"></p></form>`);
 }
@@ -1040,7 +1040,7 @@ function editSheet(id,stay){
   <form class="form" id="edF" data-id="${id}"><label>${nt?T("รายละเอียด","Details"):T("ต้องแก้อะไร","What needs fixing")}<textarea id="edT" maxlength="1000">${esc(v.t)}</textarea></label>
   ${phEdit(id)}
   <div class="phw"><span>${T("เพิ่มรูป","Add photos")}</span>${phIn("edP")}</div>
-  ${nt?"":`<div class="two"><label>${T("งาน","Job")}<select id="edTr">${trOpts(v.tr||trOf(v.i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="edDue" value="${esc(v.due||"")}"></label></div>`}
+  ${nt?"":`<div class="two"><label>${T("ผรม.","Job")}<select id="edTr">${trOpts(v.tr||trOf(v.i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="edDue" value="${esc(v.due||"")}"></label></div>`}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="edMsg"></p></form>
   <div class="row"><button type="button" class="dngb" data-deliss="${id}">${icon("trash")}${T("ลบรายการงานแก้นี้","Delete this defect")}</button></div><p class="note">${T("ลบแล้วยังเก็บไว้ในประวัติ (log) ตามหลักฐาน","Deleted records stay in the history log")}</p>`);
 }
@@ -1301,7 +1301,7 @@ function ctxOpen(el){ctxClose();$("ctx")?.remove();
   let dn=false;w.addEventListener("pointerdown",ev=>{dn=ev.target===w});w.addEventListener("click",ev=>{if(ev.target===w&&dn)ctxClose();dn=false})}
 const cRow=(act,ic,label,extra="")=>`<button class="cr${extra}" data-ca="${act}"><span>${label}</span>${icon(ic)}</button>`;
 function ctxItem(i){
-  return `<div class="ctxT">${esc(iName(i))}</div><div class="cg" data-ci="${esc(i)}">${cRow("byitem","byitem",T("ดูรายการนี้ทั้งชั้น","This item, whole floor"))}</div><div class="cg" data-ci="${esc(i)}">${cRow("rename","pen",T("แก้ชื่อ (Rename)","Rename"))}${cRow("move","grp",T("หมวด","Category")+` <em>${esc(P(GRP().find(g=>g[3]===itemGrp(i))||["",""]))}</em>`)}${cRow("trade","jobs",T("งาน / ช่าง","Job")+` <em>${esc(trName(trOf(i)))}</em>`)}</div>
+  return `<div class="ctxT">${esc(iName(i))}</div><div class="cg" data-ci="${esc(i)}">${cRow("byitem","byitem",T("ดูรายการนี้ทั้งชั้น","This item, whole floor"))}</div><div class="cg" data-ci="${esc(i)}">${cRow("rename","pen",T("แก้ชื่อ (Rename)","Rename"))}${cRow("move","grp",T("หมวด","Category")+` <em>${esc(P(GRP().find(g=>g[3]===itemGrp(i))||["",""]))}</em>`)}${cRow("trade","jobs",T("ผรม.","Job")+` <em>${esc(trName(trOf(i)))}</em>`)}</div>
   <div class="cg" data-ci="${esc(i)}">${cRow("types","map",T("ใช้กับแบบห้อง (Type)","Unit types")+` <em>${esc(tyLabel(i))}</em>`)}${CTXU&&byKey[sel]?.type?cRow("tyoff","minus",T(`ไม่มีในแบบ ${byKey[sel].type}`,`Not in type ${byKey[sel].type}`)):""}</div>
   <div class="cg" data-ci="${esc(i)}">${cRow("hide","trash",T("เอาออกทุกห้อง (Remove)","Remove from all units"),' dng')}</div>`}
 const tyLabel=i=>{const ts=allTypes(),on=ts.filter(t=>tyOk(i,t));return on.length===ts.length?T("ทุกแบบ","all"):on.length?`${on.length}/${ts.length}`:T("ไม่มี","none")};
@@ -1348,7 +1348,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest?.("#ctx [da
     if(a==="byitem"){ctxClose();byItemSheet(baseOf(i),CTXU?byKey[sel]?.f:BI.f);return}
     if(a==="rename")return ctxInput2(T("แก้ชื่อรายการ","Rename item"),nm(i),[],async(th,en)=>{if(typeof i==="number"){await saveGroups({inames:{...(GSET.inames||{}),[String(i)]:[th,en]}})}else if(CUST[i]&&ensureName()){const d={...CUST[i],th,en,by:me};try{await db.collection(CCOL).doc(i).set(d);CUST[i]=d;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}}});
     if(a==="move")return ctxList(T("หมวด","Category"),GRP().map(g=>[g[3],P(g)]),itemGrp(i),async k=>{const mv={...GSET.move};if(typeof i==="number")mv[String(i)]=k;else mv[i]=k;await saveGroups({move:mv})});
-    if(a==="trade")return ctxList(T("งาน / ช่าง","Job"),TRADES.map(t=>[t[0],trName(t[0])]),trOf(i),async k=>{if(!ensureName())return;const map={...TRMAP,[String(i)]:k};try{await db.collection("settings").doc("trades").set(trDoc({map}));TRMAP=map;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}});
+    if(a==="trade")return ctxList(T("ผรม.","Job"),TRADES.map(t=>[t[0],trName(t[0])]),trOf(i),async k=>{if(!ensureName())return;const map={...TRMAP,[String(i)]:k};try{await db.collection("settings").doc("trades").set(trDoc({map}));TRMAP=map;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}});
     if(a==="types")return ctxTypes(i);
     if(a==="tyoff"){const ty=byKey[sel]?.type;if(!ty)return;ctxClose();await saveTyi({hide:{...TYI.hide,[ty]:[...new Set([...(TYI.hide[ty]||[]),String(i)])]}});return}
     if(a==="hide"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}ctxClose();await setHidden([...HID,String(i)]);return}}
@@ -1719,7 +1719,7 @@ function unitSheet(kind,keep){const u=byKey[sel],sh=$("sheet"),sc=sh.scrollTop,t
   <h3 class="ish">${T("บันทึก","Add a record")}</h3>
   <form class="form cm" id="unF"><label>${kind==="open"?T("ต้องแก้อะไร","What needs fixing"):T("รายละเอียด","Details")}<textarea id="cmT" rows="3" maxlength="1000" placeholder="${kind==="open"?T("เช่น ห้องมีกลิ่นอับ ต้องทำความสะอาดทั้งห้อง","e.g. musty smell, needs a full clean"):T("เช่น ลูกค้านัดเข้าตรวจวันเสาร์","e.g. customer visiting Saturday")}"></textarea></label>
   <div class="phw"><span>${T("แนบรูป","Photos")}</span>${phIn("cmP")}</div>
-  ${kind==="open"?`<div class="two"><label>${T("งาน","Job")}<select id="cmTr">${trOpts("ot")}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="cmDue"></label></div>`:""}
+  ${kind==="open"?`<div class="two"><label>${T("ผรม.","Job")}<select id="cmTr">${trOpts("ot")}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="cmDue"></label></div>`:""}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="cmMsg"></p></form>
   <h3 class="ish">${T("ประวัติ","History")} <small class="note">(${iss.length})</small></h3>
   <div class="cmL">${iss.length?iss.map(([id,v])=>cmBubble(id,v)).join(""):`<p class="note">${T("ยังไม่มีประวัติ","No history yet")}</p>`}</div>`);
