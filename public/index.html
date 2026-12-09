@@ -962,9 +962,9 @@ function itemSheet(i){
   $("sheet").dataset.i=i;
 }
 function cmBubble(id,v){
-  if(v.ev)return `<div class="cmE" data-iss="${id}"><span class="cmEp st-${v.ev==="-"?"0":v.ev}">${P(STB[v.ev]||STB["-"])}</span><span>${esc(nameOf(v.by))} · ${fmt(v.at)}</span><button type="button" class="cmx" data-cmx="1" aria-label="${T("ตัวเลือก","Options")}">⋯</button></div>`;
+  if(v.ev)return `<div class="cmE" data-iss="${id}"><span class="cmEp st-${v.ev==="-"?"0":v.ev}">${P(STB[v.ev]||STB["-"])}</span><span>${esc(nameOf(v.by))} · ${fmt(v.at)}</span></div>`;
   const late=v.st==="open"&&v.due&&v.due<today();
-  return `<div class="chb${v.st!=="note"?" cm-df":""}" data-iss="${id}"><div class="cmh"><b>${esc(nameOf(v.by))}</b><span>${fmt(v.at)}</span><button type="button" class="cmx" data-cmx="1" aria-label="${T("ตัวเลือก","Options")}">⋯</button>${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}</span>`:""}</div>
+  return `<div class="chb${v.st!=="note"?" cm-df":""}" data-iss="${id}"><div class="cmh"><b>${esc(nameOf(v.by))}</b><span>${fmt(v.at)}</span>${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}</span>`:""}</div>
   ${v.t?`<div class="cmt">${esc(v.t)}</div>`:v.st==="note"?"":`<div class="note">${T("(ไม่มีรายละเอียด)","(no details)")}</div>`}${photos(v.ph,"",id,"ph")}${photos(v.ph2,T("หลังแก้","After"),id,"ph2")}${v.fn?`<div class="note">${T("แก้","Fix")}: ${esc(v.fn)}</div>`:""}
   ${v.st!=="note"&&(v.due||v.tr)?`<div class="note">${trName(v.tr||trOf(v.i))}${v.due?` · ${T("กำหนด","Due")} ${fmtD(v.due)}`:""}</div>`:""}</div>`}
 document.addEventListener("input",e=>{if(e.target.id==="cmT"){const t=e.target;t.style.height="auto";t.style.height=Math.min(t.scrollHeight+2,140)+"px"}});
