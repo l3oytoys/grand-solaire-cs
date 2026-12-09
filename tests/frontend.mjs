@@ -1,6 +1,7 @@
 // UI regression checks, driven in Chromium with the iPhone 13 profile. Run by `npm test`.
 import assert from "node:assert/strict";
-import { suite, check, ALICE, BOB } from "./harness.mjs";
+import { suite, check, pw, ALICE, BOB } from "./harness.mjs";
+const pwDevice = (({ defaultBrowserType, ...d }) => d)(pw.devices["iPhone 13"]);
 // A 40x30 red PNG, inline so the test needs no image file (the repo ignores *.png).
 const PNG = { name: "red.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAKUlEQVR4nO3NoQ0AAAwCMP5/ensBh2lS31wysVnFYrFYLBaLxWKxWFx5Pp2rjeB5c/4AAAAASUVORK5CYII=", "base64") };
 
@@ -127,7 +128,7 @@ suite("frontend: phone UI", async ({ session, login }) => {
 
   await check("a sheet closed with a photo picked does not show that photo again when reopened", async () => {
     const { page } = a;
-    page.once("dialog", (d) => d.accept());
+    page.once("dialog", (d) => d.accept().catch(() => {}));
     await needsFix(page, "510", 7, "");
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
     await openItem(page, 7);
@@ -153,11 +154,11 @@ suite("frontend: phone UI", async ({ session, login }) => {
     const { page } = a;
     await fresh(page); await openUnit(page, "508"); await openItem(page, 3);
     await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT"); await page.fill("#cmT", "half-written defect");
-    page.once("dialog", (d) => d.dismiss());
+    page.once("dialog", (d) => d.dismiss().catch(() => {}));
     await page.click("#scrim", { position: { x: 5, y: 5 } });
     assert.equal(await page.isVisible("#sheet"), true);
     assert.equal(await page.inputValue("#cmT"), "half-written defect");
-    page.once("dialog", (d) => d.accept());
+    page.once("dialog", (d) => d.accept().catch(() => {}));
     await page.keyboard.press("Escape"); await page.waitForSelector("#sheet", { state: "hidden" });
   });
 
@@ -176,6 +177,33 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await fresh(page); await openUnit(page, "512");
     const pill = await page.textContent("#unit .csb .stp");
     assert.match(pill, /ส่งมอบ|Handed/);
+  });
+
+  await check("a new user must set their own password before using the app, and an admin reset asks again", async () => {
+    const CAROL = { id: "carol", name: "Carol", pw: "temp-pass-1" }, mine = "carol-own-pw";
+    assert.equal((await A("PUT", "/api/users/carol", { name: CAROL.name, pw: CAROL.pw })).status, 200);
+    const signIn = async (pw) => {
+      const ctx = await a.ctx.browser().newContext({ ...pwDevice }), page = await ctx.newPage();
+      await page.goto(new URL("/", a.page.url()).href); await page.fill("#id", CAROL.id); await page.fill("#pw", pw); await page.click("button[type=submit]");
+      return { ctx, page };
+    };
+    const status = (page, p) => page.evaluate(async (p) => (await fetch(p)).status, p);
+    let { ctx, page } = await signIn(CAROL.pw);
+    await page.waitForSelector("#pwF");
+    assert.deepEqual([await status(page, "/api/sync"), await status(page, "/units.json"), await status(page, "/api/me")], [403, 403, 200]);
+    await page.click("#scrim", { position: { x: 5, y: 5 } }).catch(() => {}); await page.keyboard.press("Escape");
+    assert.equal(await page.isVisible("#pwF"), true, "cannot be closed");
+    await page.fill("#pwO", CAROL.pw); await page.fill("#pwN", CAROL.pw); await page.fill("#pwN2", CAROL.pw); await page.click("#pwF button.pri");
+    await page.waitForFunction(() => /ไม่ซ้ำ|differ/.test(document.getElementById("pwMsg").textContent));
+    await page.fill("#pwN", mine); await page.fill("#pwN2", mine); await page.click("#pwF button.pri");
+    await page.waitForFunction(() => document.querySelector("#map .fl"), null, { timeout: 30000 });
+    assert.equal(await status(page, "/api/sync"), 200, "in without signing in again");
+    await ctx.close();
+    assert.equal((await A("PUT", "/api/users/carol", { name: CAROL.name, pw: "temp-pass-2" })).status, 200);
+    ({ ctx, page } = await signIn("temp-pass-2"));
+    await page.waitForSelector("#pwF");
+    assert.equal(await status(page, "/api/sync"), 403);
+    await ctx.close();
   });
 
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");

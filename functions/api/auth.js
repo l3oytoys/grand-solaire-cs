@@ -32,12 +32,13 @@ const cookieOf = (request) => (request.headers.get("cookie") || "").split(";").m
 const setCookie = (v, age) => `${COOKIE}=${v}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${age}`;
 
 // The signed-in user for this request, or null: session row exists, is unexpired, and its user is not off.
+// `must` is true while the user has to choose a new password (a pwreset row); the router then allows only /api/me and /api/password.
 // `who` is what the audit table records: the display name plus the login id, because names can be renamed or shared.
 export async function authenticate(request, env) {
   const t = cookieOf(request); if (!t) return null;
   const h = await sha256(t);
-  const r = await env.DB.prepare("SELECT u.id, u.name, u.admin FROM sessions s JOIN users u ON u.id = s.user WHERE s.h = ? AND s.exp > ? AND u.off = 0").bind(h, Date.now()).first();
-  return r ? { id: r.id, name: r.name, who: `${r.name} (${r.id})`, admin: !!r.admin, h } : null;
+  const r = await env.DB.prepare("SELECT u.id, u.name, u.admin, EXISTS(SELECT 1 FROM pwreset p WHERE p.id = u.id) AS must FROM sessions s JOIN users u ON u.id = s.user WHERE s.h = ? AND s.exp > ? AND u.off = 0").bind(h, Date.now()).first();
+  return r ? { id: r.id, name: r.name, who: `${r.name} (${r.id})`, admin: !!r.admin, must: !!r.must, h } : null;
 }
 
 // Counts the attempt before checking the password, so a burst of parallel guesses cannot get past the limit.
@@ -77,16 +78,18 @@ export async function logout(request, env) {
   res.headers.set("set-cookie", setCookie("", 0));
   return res;
 }
-export const me = ({ user }) => json({ id: user.id, name: user.name, admin: user.admin });
+export const me = ({ user }) => json({ id: user.id, name: user.name, admin: user.admin, must: user.must });
 export async function changePassword({ request, env, user }) {
   const b = await body(request), old = str(b.old), nw = str(b.new);
   if (nw.length < PW_MIN || nw.length > PW_MAX) return json({ error: "short" }, 400);
+  if (nw === old) return json({ error: "same" }, 400);
   const u = await env.DB.prepare("SELECT id, pw, off, lock FROM users WHERE id = ?").bind(user.id).first();
   if (await tryPassword(env, u, old.slice(0, PW_MAX)) !== "ok") return json({ error: "invalid" }, 403);
   const now = Date.now();
   await env.DB.batch([
     env.DB.prepare("UPDATE users SET pw = ? WHERE id = ?").bind(await hashPassword(nw), user.id),
     auditUser(env, user.id, "edit", { name: user.name, did: ["password"] }, now, user.who),
-    env.DB.prepare("DELETE FROM sessions WHERE user = ? AND h != ?").bind(user.id, user.h)]);
+    env.DB.prepare("DELETE FROM sessions WHERE user = ? AND h != ?").bind(user.id, user.h),
+    env.DB.prepare("DELETE FROM pwreset WHERE id = ?").bind(user.id)]);
   return json({ ok: true });
 }

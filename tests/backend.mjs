@@ -93,8 +93,9 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.notEqual(r.status, 0, "no --local/--remote refused");
     run("node", ["scripts/add-user.mjs", ALICE.id, ALICE.name, "--local", "--persist-to", persist], ALICE.pw + "\n");
     const A2 = await session(ALICE);
-    assert.equal((await A2("GET", "/api/me")).body.admin, true, "still admin after a plain reset");
-    assert.equal((await A2("GET", "/api/audit?after=0")).body.rows.filter((x) => x.col === "users" && x.id === ALICE.id).map((x) => JSON.parse(x.data).admin).at(-1), true);
+    assert.deepEqual((({ admin, must }) => ({ admin, must }))((await A2("GET", "/api/me")).body), { admin: true, must: true }, "still admin after a plain reset, and must pick a new password");
+    assert.equal((await A2("POST", "/api/password", { old: ALICE.pw, new: "alice-secret-2" })).status, 200);
+    assert.equal((await A2("GET", "/api/audit?after=0")).body.rows.filter((x) => x.col === "users" && x.id === ALICE.id && x.data.includes("script")).map((x) => JSON.parse(x.data).admin).at(-1), true);
     run("node", ["scripts/add-user.mjs", BOB.id, BOB.name, "--no-admin", "--local", "--persist-to", persist], BOB.pw + "\n");
   });
 });

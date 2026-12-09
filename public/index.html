@@ -831,7 +831,7 @@ function applyLang(){
   for(const el of document.querySelectorAll("[data-en-ph]")){if(el.dataset.thPh==null)el.dataset.thPh=el.placeholder;el.placeholder=LANG==="en"?el.dataset.enPh:el.dataset.thPh}
   rebuild();render();if(!$("sheet").hidden)closeSheet();showName();
 }
-$("lang").onclick=()=>{LANG=LANG==="en"?"th":"en";LS.set("gsLang",LANG);applyLang()};
+$("lang").onclick=()=>{LANG=LANG==="en"?"th":"en";LS.set("gsLang",LANG);if(PWMUST)pwSheet(true);else applyLang()};
 function filtered(u,noQ){
   const t=$("fTeam").value,c=$("fCs").value,q=noQ?"":$("fQ").value.trim(),o=$("fShow").value,s=st(u);
   if(t&&(t==="__none"?!!u.team:u.team!==t))return false;{const ty=$("fType").value;if(ty&&u.type!==ty)return false}if(c&&u.cs!==c)return false;if(q&&!u.u.includes(q))return false;
@@ -1066,7 +1066,7 @@ function setView(v){view=v;if(v==="item"&&document.body.classList.contains("uope
 $("tMap").onclick=()=>setView("map");$("tFix").onclick=()=>setView("fix");$("tDash").onclick=()=>setView("dash");$("tItem").onclick=()=>setView("item");
 // Typed text or picked photos that are not saved yet: a tap on the backdrop, Esc, ✕, ‹ or the back gesture asks before throwing them away.
 const sheetDirty=()=>[...$("sheet").querySelectorAll("textarea")].some(t=>t.value.trim()!==t.defaultValue.trim())||Object.entries(STASH).some(([k,a])=>k!=="pfP"&&a.length);
-const mayClose=()=>!sheetDirty()||confirm(T("ยังไม่ได้บันทึก ถ้าปิด ข้อความและรูปที่ใส่ไว้จะหาย ปิดเลยไหม?","Not saved yet. Closing loses the text and photos you added. Close anyway?"));
+const mayClose=()=>!PWMUST&&(!sheetDirty()||confirm(T("ยังไม่ได้บันทึก ถ้าปิด ข้อความและรูปที่ใส่ไว้จะหาย ปิดเลยไหม?","Not saved yet. Closing loses the text and photos you added. Close anyway?")));
 $("scrim").onclick=()=>{if(mayClose())closeSheet()};document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden&&!$("ctx")&&mayClose())closeSheet()});
 document.addEventListener("click",e=>{const r=e.target.closest(".bir[data-rk]");if(r&&!e.target.closest("a"))biCell(r.dataset.rk,r.dataset.ri)});
 document.addEventListener("keydown",e=>{const r=e.target.closest?.(".bir[data-rk]");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();biCell(r.dataset.rk,r.dataset.ri)}});
@@ -1077,6 +1077,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.k){if(!$("sheet").hidden)closeSheet();pick(t.dataset.k);return}
   if(t.classList.contains("it")&&sel){itemSheet(pI(t.dataset.i));return}
   if(t.classList.contains("addIt")){addItemSheet(+t.dataset.g);return}
+  if(t.id==="pwL"){$("lang").click();return}
   if(t.id==="shX"){if(mayClose())closeSheet();return}if(t.id==="shB"){if(mayClose())shBack();return}
   if(t.id==="editMeta"||t.dataset.meta){metaSheet();if(t.dataset.meta)setTimeout(()=>$("mt-hn")?.focus(),250);return}
   if(t.id==="csAdd"){csSheet();return}
@@ -1880,16 +1881,20 @@ function menuSheet(){
 
 // ===== account: change my password, sign out, and (admins) manage users
 async function logout(){try{await fetch("/api/logout",{method:"POST"})}catch{}location.reload()}
-function pwSheet(){
-  openSheet(`<div class="uh"><h2 id="shT">${T("เปลี่ยนรหัสผ่าน","Change password")}</h2>${xBtn}</div>
+// must: the account was just created or reset by an admin, so the app stays closed until a new password is set (PWMUST resolves then).
+let PWMUST=null;
+function pwSheet(must){
+  openSheet(`<div class="uh"><h2 id="shT">${must?T("ตั้งรหัสผ่านใหม่ก่อนเริ่มใช้งาน","Set a new password to start"):T("เปลี่ยนรหัสผ่าน","Change password")}</h2>${must?`<button type="button" id="pwL">${LANG==="en"?"ไทย":"EN"}</button>`:xBtn}</div>
+  ${must?`<p class="note">${T("บัญชีนี้เพิ่งสร้างหรือแอดมินเพิ่งตั้งรหัสให้ ตั้งรหัสผ่านของคุณเองก่อน","This account was just created or its password was reset by an admin. Choose your own password first.")}</p>`:""}
   <form class="form" id="pwF"><label>${T("รหัสผ่านเดิม","Current password")}<input id="pwO" type="password" autocomplete="current-password" maxlength="200" required></label>
   <label>${T("รหัสผ่านใหม่ (อย่างน้อย 6 ตัว)","New password (at least 6 characters)")}<input id="pwN" type="password" autocomplete="new-password" minlength="6" maxlength="200" required></label>
   <label>${T("ยืนยันรหัสผ่านใหม่","Repeat new password")}<input id="pwN2" type="password" autocomplete="new-password" minlength="6" maxlength="200" required></label>
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="pwMsg" role="alert"></p></form>`)}
 document.addEventListener("submit",async e=>{if(e.target.id!=="pwF")return;e.preventDefault();const m=$("pwMsg"),n=$("pwN").value;
   if(n!==$("pwN2").value){m.textContent=T("รหัสผ่านใหม่ไม่ตรงกัน","The new passwords do not match");return}
-  try{await api("POST","password",{old:$("pwO").value,new:n});e.target.reset();m.textContent=T("เปลี่ยนรหัสผ่านแล้ว","Password changed")}
-  catch(err){m.textContent=err.message==="403"?T("รหัสผ่านเดิมไม่ถูกต้อง หรือใส่ผิดหลายครั้ง: รอ 15 นาที","The current password is wrong, or too many tries: wait 15 minutes"):T("บันทึกไม่สำเร็จ","Not saved")}});
+  if(n===$("pwO").value){m.textContent=T("รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม","The new password must differ from the current one");return}
+  try{await api("POST","password",{old:$("pwO").value,new:n});e.target.reset();m.textContent=T("เปลี่ยนรหัสผ่านแล้ว","Password changed");if(PWMUST){const go=PWMUST;PWMUST=null;closeSheet();go()}}
+  catch(err){m.textContent=err.body?.error==="same"?T("รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม","The new password must differ from the current one"):err.message==="403"?T("รหัสผ่านเดิมไม่ถูกต้อง หรือใส่ผิดหลายครั้ง: รอ 15 นาที","The current password is wrong, or too many tries: wait 15 minutes"):T("บันทึกไม่สำเร็จ","Not saved")}});
 let USERS=[];
 async function usersSheet(){
   openSheet(`<div class="uh"><h2 id="shT">${T("ผู้ใช้งาน","Users")}</h2>${xBtn}</div><div id="usL"><p class="note">${T("กำลังโหลด…","Loading…")}</p></div><p class="note" id="usErr" role="alert"></p>
@@ -2219,6 +2224,7 @@ async function start(){
   $("map").innerHTML=`<p class="note">${T("กำลังโหลดห้อง…","Loading units…")}</p>`;
   try{ME=await(authed(await fetch("/api/me"))).json();me=ME.name}
   catch{$("map").innerHTML=`<p class="note">${T("โหลดบัญชีไม่สำเร็จ ลองรีโหลดหน้า","Could not load your account. Reload the page.")}</p>`;return}
+  if(ME.must)await new Promise(r=>{PWMUST=r;pwSheet(true)});
   try{const raw=await (authed(await fetch("units.json"))).json();ALL=raw.map(a=>({u:a[0],f:a[1],view:a[2],type:a[3],sale:a[4],team:a[5],cs:a[6],bits:typeof a[7]==="string"&&a[7].length===N?a[7]:"-".repeat(N),ds:a[8]===1,dt:a[9]||"",row:a[10]||0,res:a[11]||"",sm:a[12]||"",con:a[13]||"",sqm:a[14]||"",fu:a[15]||"",pr:a[16]===1,own:a[17]||"",k:key(a[0])}));for(const x of ALL)x.s0=x.bits.replace(/1/g,"#").replace(/0/g,"w").replace(/#/g,"1");BASE=ALL.filter(x=>x.team||USET.noteam)}
   catch{$("map").innerHTML=`<p class="note">${T("โหลดรายชื่อห้องไม่สำเร็จ ลองรีโหลดหน้า","Units did not load. Reload the page.")}</p>`;return}
   applyLang();

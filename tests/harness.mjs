@@ -37,6 +37,8 @@ export async function suite(name, body) {
     run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--file=schema.sql"]);
     run("node", ["scripts/add-user.mjs", ALICE.id, ALICE.name, "--admin", "--local", "--persist-to", persist], ALICE.pw + "\n");
     run("node", ["scripts/add-user.mjs", BOB.id, BOB.name, "--local", "--persist-to", persist], BOB.pw + "\n");
+    // add-user makes each user choose a new password at first sign-in; the test users skip that (tests/frontend.mjs covers it)
+    run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command", "DELETE FROM pwreset"]);
     const port = await freePort(), base = `http://localhost:${port}`;
     dev = spawn("npx", ["wrangler", "dev", "--local", "--port", String(port), "--persist-to", persist], { cwd: root, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     let log = "";

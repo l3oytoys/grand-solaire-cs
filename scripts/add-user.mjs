@@ -1,6 +1,7 @@
 // Creates or resets a user straight in D1 (the only way to make the first admin; there is no sign-up).
 // Usage: npm run user:add -- <id> "<display name>" (--local | --remote) [--admin | --no-admin] [--persist-to <dir>]
 // The password is read from stdin without echo (piped input works too). --local or --remote must be given, so a test run never writes to the live database by accident.
+// The user must choose their own password at the next sign-in.
 // Rerunning it for an existing user resets the name and password, signs them out and unlocks them; their admin right stays as it is unless --admin or --no-admin is given.
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -46,7 +47,7 @@ const q = (s) => `'${s.replaceAll("'", "''")}'`;
 const now = Date.now(), uid = q(id);
 // A new user is an admin only with --admin. An existing one keeps their admin value unless a flag says otherwise.
 // The audit row reads the stored result, so it shows the admin value the user really has.
-const sql = `DELETE FROM sessions WHERE user = ${uid}; INSERT INTO users (id, name, pw, admin, off, fails, lock, at) VALUES (${uid}, ${q(name.trim())}, ${q(await hashPassword(pw))}, ${admin ?? 0}, 0, 0, 0, ${now}) ON CONFLICT(id) DO UPDATE SET name = excluded.name, pw = excluded.pw, off = 0, fails = 0, lock = 0${admin === null ? "" : ", admin = excluded.admin"}; INSERT INTO audit (col, id, op, data, at, who) SELECT 'users', id, 'set', json_object('name', name, 'admin', json(CASE admin WHEN 1 THEN 'true' ELSE 'false' END), 'off', json('false'), 'did', json('["script"]')), ${now}, '(command line)' FROM users WHERE id = ${uid};`;
+const sql = `DELETE FROM sessions WHERE user = ${uid}; INSERT INTO users (id, name, pw, admin, off, fails, lock, at) VALUES (${uid}, ${q(name.trim())}, ${q(await hashPassword(pw))}, ${admin ?? 0}, 0, 0, 0, ${now}) ON CONFLICT(id) DO UPDATE SET name = excluded.name, pw = excluded.pw, off = 0, fails = 0, lock = 0${admin === null ? "" : ", admin = excluded.admin"}; INSERT OR IGNORE INTO pwreset (id) VALUES (${uid}); INSERT INTO audit (col, id, op, data, at, who) SELECT 'users', id, 'set', json_object('name', name, 'admin', json(CASE admin WHEN 1 THEN 'true' ELSE 'false' END), 'off', json('false'), 'did', json('["script"]')), ${now}, '(command line)' FROM users WHERE id = ${uid};`;
 const cmd = ["d1", "execute", "gs-room-ready", where[0], ...(persist ? ["--persist-to", persist] : []), "--command", sql];
 execFileSync(process.execPath, [WRANGLER, ...cmd], { stdio: ["ignore", "inherit", "inherit"] });
 console.log(`${id} saved${admin === null ? "" : admin ? " as admin" : " as user"}`);

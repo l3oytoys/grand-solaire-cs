@@ -28,6 +28,8 @@ export default {
       const user = await authenticate(request, env);
       if (p === "/" || p === "/index.html") return page(user ? html : loginHtml, "text/html; charset=utf-8");
       if (!user) return json({ error: "auth" }, 401);
+      // Until a new password is chosen, only /api/me and /api/password answer (logout is handled above).
+      if (user.must && p !== "/api/me" && p !== "/api/password") return json({ error: "pwchange" }, 403);
       if (p === "/units.json") return page(units, "application/json");
       if (p.startsWith("/plans/") && m === "GET") { const k = p.slice(7); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 }); const o = await env.PHOTOS.get("plans/" + k); return o ? new Response(o.body, { headers: { "content-type": "image/webp", "cache-control": "private, max-age=31536000, immutable" } }) : new Response("Not found", { status: 404 }); }
       if (p === "/api/me" && m === "GET") return me({ user });

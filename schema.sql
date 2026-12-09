@@ -5,3 +5,5 @@ CREATE INDEX IF NOT EXISTS audit_id ON audit(col,id);
 CREATE TABLE IF NOT EXISTS users (id TEXT PRIMARY KEY, name TEXT NOT NULL, pw TEXT NOT NULL, admin INTEGER NOT NULL DEFAULT 0, off INTEGER NOT NULL DEFAULT 0, fails INTEGER NOT NULL DEFAULT 0, lock INTEGER NOT NULL DEFAULT 0, at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, user TEXT NOT NULL, exp INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user);
+-- A row means the user must choose a new password before using the app (set when an admin creates or resets the account).
+CREATE TABLE IF NOT EXISTS pwreset (id TEXT PRIMARY KEY);
