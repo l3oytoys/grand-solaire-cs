@@ -294,9 +294,11 @@ details.ps summary{list-style:none}details.ps summary::-webkit-details-marker{di
 .pnext{margin-left:6px;min-height:36px;font-size:14px;padding:0 10px}
 @media(max-width:900px){
   .ponly{display:inline-flex;align-items:center;justify-content:center;font-size:20px;min-width:44px}
-  .sub,.tabs,#fBtn,#copy,#prt,#xls,.filters .long,#lang{display:none!important}
-  .filters{padding-top:6px;padding-bottom:6px;border-bottom:0}
-  .filters #fQ{flex:1 1 100%}
+  .sub,#copy,#prt,#xls,.filters .long,#lang{display:none!important}
+  .filters{padding-top:6px;padding-bottom:6px;border-bottom:0;flex-wrap:wrap}
+  .filters #fQ{flex:1 1 0;min-width:0}
+  #fBtn{flex:none;min-width:48px;justify-content:center;padding:0 12px}#fBtn::after{display:none}
+  .tabs{display:flex;width:100%;margin-top:12px}.tabs button{flex:1;padding:0 6px}
   h1{font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#who{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.brand{gap:9px}.brand .logo{width:36px;height:36px;border-radius:10px}.brand .tag{font-size:11.5px}
   .side>details{margin-top:14px}
   body:not(.showadd) .side>details{display:none}
@@ -625,7 +627,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 <symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
 <symbol id="i-fix" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></symbol>
 <symbol id="i-jobs" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></symbol>
-<symbol id="i-filter" viewBox="0 0 24 24"><path d="M21 5h-7M10 5H3M21 12h-9M8 12H3M21 19h-5M12 19H3M14 3v4M8 10v4M16 17v4"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 4.5h17l-6.5 8v6l-4 2v-8z"/></symbol>
 <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></symbol>
 <symbol id="i-xlsx" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol>
 <symbol id="i-log" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3.5 2"/></symbol>
@@ -663,7 +665,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 </header>
 <div class="band filters">
   <input id="fQ" type="search" placeholder="พิมพ์เลขห้อง เช่น 1205" data-en-ph="Unit number, e.g. 1205" aria-label="ค้นหาห้อง" inputmode="numeric">
-  <button id="fBtn" aria-expanded="false" aria-controls="fMore"><span data-en="Filter">ตัวกรอง</span><b id="fN" hidden></b></button>
+  <button id="fBtn" aria-expanded="false" aria-controls="fMore" aria-label="ตัวกรอง / Filter"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-filter"/></svg><span class="long" data-en="Filter">ตัวกรอง</span><b id="fN" hidden></b></button>
   <button class="pri" id="copy"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-jobs"/></svg><span class="long" data-en="Jobs for trades">ใบงานช่าง</span><span class="short" data-en="Jobs">ใบงานช่าง</span></button>
   <button id="xls" aria-label="Excel"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-xlsx"/></svg><span class="long">Excel</span></button><button id="prt" aria-label="พิมพ์ / Print"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-print"/></svg><span class="long" data-en="Print">พิมพ์</span></button>
   <div class="more" id="fMore"><button id="fClr" type="button" data-en="Clear filters">ล้างตัวกรอง</button><select id="fTeam" aria-label="ทีม"></select><select id="fType" aria-label="แบบห้อง"></select><select id="fCs" class="cs-only" aria-label="CS"></select><select id="fShow" aria-label="แสดง"><option value="" data-en="All units">ทุกห้อง</option><option value="un" data-en="Not checked yet">ยังไม่ได้ตรวจ</option><option value="open" data-en="Not all passed">ยังไม่ผ่านครบ</option><option value="x" data-en="Has defects">มีงานต้องแก้</option><option value="f" data-en="Awaiting check">รอตรวจหลังแก้</option><option value="pr" data-en="⭐ Priority rooms">⭐ ห้อง priority</option><option value="sold" data-en="Sold">ขายแล้ว (SOLD)</option><option value="fu" data-en="Has furniture package">มีเฟอร์นิเจอร์</option><option value="cb" data-en="Combined rooms">ห้องรวม (combine)</option></select></div>
@@ -1135,11 +1137,9 @@ function ctxOpen(el){ctxClose();$("ctx")?.remove();
   m.style.left=Math.min(Math.max(10,r.left),innerWidth-m.offsetWidth-10)+"px";m.style.transformOrigin=below?"top left":"bottom left";
   let dn=false;w.addEventListener("pointerdown",ev=>{dn=ev.target===w});w.addEventListener("click",ev=>{if(ev.target===w&&dn)ctxClose();dn=false})}
 const cRow=(act,ic,label,extra="")=>`<button class="cr${extra}" data-ca="${act}"><span>${label}</span>${icon(ic)}</button>`;
-function ctxItem(i){const u=byKey[sel],c=sOf(st(u),i),cur=k=>c===k?' aria-pressed="true"':"";
-  return `<div class="cst" data-ci="${esc(i)}"><button data-cs="1"${cur("1")} class="q1">${icon("check")}<small>Pass</small></button><button data-cs="w"${cur("w")} class="qw">${icon("clock")}<small>WIP</small></button><button data-cs="x"${cur("x")} class="qx">${icon("alert")}<small>Defect</small></button><button data-cs="-"${cur("-")}>${icon("minus")}<small>Reset</small></button></div>
-  <div class="cg" data-ci="${esc(i)}">${cRow("detail","camera",T("Defect + รูป / รายละเอียด","Defect + photos / details"))}</div>
-  <div class="cg" data-ci="${esc(i)}">${cRow("rename","pen",T("แก้ชื่อรายการ","Rename item"))}${cRow("move","grp",T("ย้ายหมวด","Move to category"))}${cRow("trade","jobs",T("ช่าง (Trade)","Trade")+` <em>${esc(trName(trOf(i)))}</em>`)}</div>
-  <div class="cg" data-ci="${esc(i)}">${cRow("hide","trash",T("เอาออกจาก checklist","Remove from checklist"),' dng')}</div>`}
+function ctxItem(i){
+  return `<div class="ctxT">${esc(iName(i))}</div><div class="cg" data-ci="${esc(i)}">${cRow("rename","pen",T("แก้ชื่อ (Rename)","Rename"))}${cRow("move","grp",T("ย้ายหมวด (Move)","Move to category"))}${cRow("trade","jobs",T("ช่าง (Trade)","Trade")+` <em>${esc(trName(trOf(i)))}</em>`)}</div>
+  <div class="cg" data-ci="${esc(i)}">${cRow("hide","trash",T("เอาออก (Remove)","Remove from checklist"),' dng')}</div>`}
 function ctxPhoto(ref,el){const id=ref.split("|")[0],v=ISS[id];if(!v)return"";
   return `<div class="ctxT">${esc(iName(v.i))} · ${ref.split("|")[1]==="ph2"?T("รูปหลังแก้","After photo"):T("รูปก่อนแก้","Before photo")}</div><div class="cg" data-cp="${esc(ref)}">${cRow("pview","camera",T("ดูรูป","View"))}${cRow("psave","save",T("บันทึกรูป","Save photo"))}</div><div class="cg" data-cp="${esc(ref)}">${cRow("pdel","trash",T("ลบรูปนี้","Delete photo"),' dng')}</div>`}
 function ctxIss(id){const v=ISS[id];if(!v)return"";const u=byKey[v.k];
@@ -1485,7 +1485,7 @@ function menuSheet(){
   openSheet(`<div class="uh"><h2 id="shT">${T("เมนู","Menu")}</h2>${xBtn}</div>
   <h4 class="mh">${T("หน้าตา","Appearance")}</h4><div class="seg3" role="group" aria-label="${T("ธีม","Theme")}">${tb("light","sun","สว่าง","Light")}${tb("dark","moon","มืด","Dark")}${tb("auto","auto","ตามเครื่อง","System")}</div>
   <div class="mwork"><h4 class="mh">${T("งาน","Work")}</h4><div class="mgrid">
-  ${it("m-dash","📊","สรุป Dashboard","Dashboard")}${it("m-map","🏢","แผนผังอาคาร","Building map")}${it("m-fix","📋","งานแก้ทั้งหมด","All defects")}${it("m-jobs","🛠","ใบงานส่งช่าง","Jobs for trades")}${it("m-filter","🔎","ตัวกรอง","Filters")}${it("m-print","🖨","พิมพ์","Print")}${it("m-xlsx","📊","ส่งออก Excel","Export Excel")}</div></div>
+  ${it("m-jobs","🛠","ใบงานส่งช่าง","Jobs for trades")}${it("m-print","🖨","พิมพ์","Print")}${it("m-xlsx","📊","ส่งออก Excel","Export Excel")}</div></div>
   <h4 class="mh">${T("ประวัติ","History")}</h4><div class="mgrid">${it("m-log","📜","ใครทำอะไร (log)","Who did what (log)")}</div>
   <h4 class="mh">${T("ตั้งค่า","Settings")}</h4><div class="mgrid">
   ${it("m-rooms","🏗","จัดการห้อง","Rooms")}${it("m-trade","⚙️","ช่างประจำรายการ","Trade per item")}</div>
