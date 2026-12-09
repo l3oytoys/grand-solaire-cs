@@ -917,7 +917,7 @@ function phIn(id,compact){const n=(STASH[id]||[]).length;return `<span class="ph
 function phCount(id){const el=$(id+"N"),n=(STASH[id]||[]).length+($(id)?.files.length||0);if(el)el.textContent=n?`📎 ${n}`:""}
 document.addEventListener("change",e=>{const t=e.target;if(t.dataset?.cam){const id=t.dataset.cam;(STASH[id]??=[]).push(...t.files);t.value="";phCount(id)}else if(t.type==="file"&&t.id&&$(t.id+"N"))phCount(t.id)},true);
 async function uploadAll(input,msg,cap){
-  const ids=[];const fs=[...(STASH[input?.id]||[]),...(input?.files||[])].slice(0,6);if(input)delete STASH[input.id];if(!fs.length)return ids;
+  const ids=[];const fs=[...(STASH[input?.id]||[]),...(input?.files||[])].slice(0,20);if(input)delete STASH[input.id];if(!fs.length)return ids;
   if(!assets){msg.textContent=T("แนบรูปไม่ได้ตอนนี้","Photos can't be uploaded right now");return ids}
   for(let n=0;n<fs.length;n++){msg.textContent=`${T("กำลังอัปโหลดรูป","Uploading photo")} ${n+1}/${fs.length}…`;try{const r=await assets.upload(await shrink(fs[n]),cap||($("sheet").querySelector("h2")?.textContent||"").replace(/\s+/g," ").trim());ids.push(r.id)}catch{msg.textContent=T("อัปโหลดรูปไม่สำเร็จบางรูป","Some photos failed to upload")}}
   return ids;
@@ -935,7 +935,7 @@ function closeSheet(){adFlush();if(BI.hk){BI.hk=BI.hb=BI.ids=null;setTimeout(()=
 const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:16px;height:16px"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function formHTML(u,i,kind){
   return `<form class="form" id="isF" data-i="${esc(i)}"><label>${kind==="note"?T("จดว่าทำอะไร / เห็นอะไร","What was done or seen"):T("ต้องแก้อะไร (ไม่ต้องจดก็ได้)","What needs fixing (optional)")}<textarea id="isT" maxlength="1000" placeholder="${kind==="note"?T("เช่น ติดตั้งแอร์เสร็จ เทสแล้วเย็นดี","e.g. AC installed and tested, cools fine"):T("เช่น กระเบื้องห้องน้ำแตก 2 แผ่น มุมซ้ายใกล้ประตู","e.g. 2 bathroom tiles cracked, left corner by the door")}"></textarea></label>
-  <div class="phw"><span>${T("แนบรูป (ไม่เกิน 6 รูป)","Photos (up to 6)")}</span>${phIn("isP")}</div>
+  <div class="phw"><span>${T("แนบรูป (ไม่เกิน 20 รูป)","Photos (up to 20)")}</span>${phIn("isP")}</div>
   ${kind==="note"?`<input type="hidden" id="isK" value="note">`:`<div class="two"><label>${T("งาน","Trade")}<select id="isTr">${trOpts(trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="isDue"></label></div><input type="hidden" id="isK" value="open">`}
   ${custOn(byKey[sel])?`<label class="cu"><input type="checkbox" id="isC" ${kind==="note"?"":"checked"}> 👤 ${T("ลูกค้าแจ้ง","From customer")}</label>`:""}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="isMsg"></p></form>`;
@@ -948,7 +948,7 @@ function itemSheet(i){
   <div class="stbtns">${ORD.map(k=>`<button class="${k==="-"?"":"st-"+k}" data-st="${k}" aria-pressed="${c===k}">${P(STB[k])}</button>`).join("")}</div>
   <h3 class="ish">${T("บันทึก","Add a record")}</h3>
   <form class="form cm" id="ntF" data-i="${esc(String(i))}"><label>${c==="x"?T("ต้องแก้อะไร","What needs fixing"):T("รายละเอียด","Details")}<textarea id="cmT" rows="3" maxlength="1000" placeholder="${c==="x"?T("เช่น กระเบื้องแตก 2 แผ่น มุมซ้าย","e.g. 2 cracked tiles, left corner"):T("เช่น ช่างนัดเข้าติดตั้งวันพฤหัส","e.g. installer booked for Thursday")}"></textarea></label>
-  <div class="phw"><span>${T("แนบรูป (ไม่เกิน 6 รูป)","Photos (up to 6)")}</span>${phIn("cmP")}</div>
+  <div class="phw"><span>${T("แนบรูป (ไม่เกิน 20 รูป)","Photos (up to 20)")}</span>${phIn("cmP")}</div>
   ${c==="x"?`<div class="two"><label>${T("งาน","Trade")}<select id="cmTr">${trOpts(op?.[1].tr||trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="cmDue" value="${esc(op?.[1].due||"")}"></label></div>${custOn(u)?`<label class="cu"><input type="checkbox" id="cmC"${op?.[1].src==="cu"?" checked":""}> 👤 ${T("ลูกค้าแจ้ง","Reported by customer")}</label>`:""}`:""}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="cmMsg"></p></form>
   <h3 class="ish">${T("ประวัติ","History")} <small class="note">(${iss.length})</small></h3>
