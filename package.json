@@ -1,13 +1,15 @@
 {
   "name": "grand-solaire-cs",
   "version": "1.0.0",
+  "type": "module",
   "description": "Grand Solaire CS: room inspection, contractor jobs and customer handover tracker (Cloudflare Worker + D1)",
   "scripts": {
     "dev": "wrangler dev --local --port 8787",
     "deploy": "wrangler deploy",
     "db:init": "wrangler d1 execute gs-room-ready --remote --file=schema.sql",
     "db:init:local": "wrangler d1 execute gs-room-ready --local --file=schema.sql",
-    "plans:upload": "node scripts/upload-plans.mjs"
+    "plans:upload": "node scripts/upload-plans.mjs",
+    "user:add": "node scripts/add-user.mjs"
   },
   "author": "",
   "license": "ISC",

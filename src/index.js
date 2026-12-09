@@ -1,4 +1,5 @@
 import html from "../public/index.html";
+import loginHtml from "../public/login.html";
 import units from "../public/units.json";
 import logo from "../public/gs-logo.jpg";
 import fav from "../public/favicon.png";
@@ -9,6 +10,9 @@ import * as doc from "../functions/api/doc/[[path]].js";
 import { onRequestPost as upload } from "../functions/api/upload.js";
 import { onRequestGet as audit } from "../functions/api/audit.js";
 import { onRequestGet as blob } from "../functions/api/blob/[id].js";
+import { json } from "../functions/api/_shared.js";
+import { authenticate, login, logout, me, changePassword } from "../functions/api/auth.js";
+import * as users from "../functions/api/users.js";
 
 const page = (body, type) => new Response(body, { headers: { "content-type": type, "cache-control": "no-cache", "x-content-type-options": "nosniff" } });
 
@@ -16,12 +20,23 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url), p = url.pathname, m = request.method;
     try {
-      if (p === "/" || p === "/index.html") return page(html, "text/html; charset=utf-8");
       if (p === "/gs-logo.jpg") return img(logo, "image/jpeg");
       if (p === "/favicon.png" || p === "/favicon.ico") return img(fav, "image/png");
       if (p === "/apple-touch-icon.png") return img(touch, "image/png");
+      if (p === "/api/login" && m === "POST") return await login(request, env);
+      if (p === "/api/logout" && m === "POST") return await logout(request, env);
+      const user = await authenticate(request, env);
+      if (p === "/" || p === "/index.html") return page(user ? html : loginHtml, "text/html; charset=utf-8");
+      if (!user) return json({ error: "auth" }, 401);
       if (p === "/units.json") return page(units, "application/json");
       if (p.startsWith("/plans/") && m === "GET") { const k = p.slice(7); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 }); const o = await env.PHOTOS.get("plans/" + k); return o ? img(o.body, "image/webp") : new Response("Not found", { status: 404 }); }
+      if (p === "/api/me" && m === "GET") return me({ user });
+      if (p === "/api/password" && m === "POST") return await changePassword({ request, env, user });
+      if (p === "/api/users" || p.startsWith("/api/users/")) {
+        if (!user.admin) return json({ error: "admin only" }, 403);
+        if (p === "/api/users" && m === "GET") return await users.onRequestGet({ env });
+        if (m === "PUT" && p.length > 11) return await users.onRequestPut({ request, env, user, params: { id: decodeURIComponent(p.slice(11)) } });
+      }
       if (p === "/api/sync" && m === "GET") return await sync({ request, env });
       if (p === "/api/audit" && m === "GET") return await audit({ request, env });
       if (p === "/api/upload" && m === "POST") return await upload({ request, env });
@@ -29,7 +44,7 @@ export default {
       if (p.startsWith("/api/doc/")) {
         const path = p.slice(9).split("/").map(decodeURIComponent);
         const h = { PUT: doc.onRequestPut, PATCH: doc.onRequestPatch, DELETE: doc.onRequestDelete }[m];
-        if (h) return await h({ request, env, params: { path } });
+        if (h) return await h({ request, env, user, params: { path } });
       }
       return new Response("Not found", { status: 404 });
     } catch (e) {
