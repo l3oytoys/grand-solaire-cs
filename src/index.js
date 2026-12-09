@@ -21,6 +21,7 @@ export default {
       if (p === "/favicon.png" || p === "/favicon.ico") return img(fav, "image/png");
       if (p === "/apple-touch-icon.png") return img(touch, "image/png");
       if (p === "/units.json") return page(units, "application/json");
+      if (p.startsWith("/plans/") && m === "GET") { const k = p.slice(7); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 }); const o = await env.PHOTOS.get("plans/" + k); return o ? img(o.body, "image/webp") : new Response("Not found", { status: 404 }); }
       if (p === "/api/sync" && m === "GET") return await sync({ request, env });
       if (p === "/api/audit" && m === "GET") return await audit({ request, env });
       if (p === "/api/upload" && m === "POST") return await upload({ request, env });

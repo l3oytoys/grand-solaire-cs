@@ -405,6 +405,7 @@ header.band{padding-top:clamp(14px,2.4vw,28px)}
 @keyframes upd{from{transform:translate(-50%,16px);opacity:0}}
 @keyframes fade{from{opacity:0}}
 #shB{min-width:36px;min-height:36px;border-radius:50%;border:0;background:var(--s-);padding:0;display:grid;place-items:center;flex:none;align-self:center}#shB+h2{flex:1}
+.planImg{display:block;margin:8px 0;border-radius:12px;overflow:hidden;background:#111}.planImg img{display:block;width:100%;height:auto}.flp{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.typlan{display:flex;gap:10px;align-items:center;margin:6px 0 10px}.typlan img{width:120px;border-radius:8px;flex:none}
 #shX{min-width:36px;min-height:36px;border-radius:50%;border:0;background:var(--s-);font-size:14px;padding:0}
 
 /* menu */
@@ -754,6 +755,13 @@ async function addGroup(sel){const old=sel.dataset.prev||String(GROUPS.length-1)
 let BASE=[],EXTRA={},U=[],byKey={},live={},ISS={},CUST={},sel=null,db=null,user=null,assets=null,me="",names={},view="map";
 const custIds=()=>Object.keys(CUST).sort((a,b)=>(CUST[a].at||0)-(CUST[b].at||0));
 const vis=i=>!HID.has(String(baseOf(i)));
+// official plans from grandsolaire.com (unit-plans / floor-plan pages): type -> [sqm, bathrooms, balcony, extras]
+const PLAN={"S-A":[20,1,0],"S-B":[20.5,1,0],"S-C":[20,1,0],"1B-A":[29,1,1],"1B-AA":[29,1,1],"1B-B":[40,1,1],"1B-BB":[45,1,1],"1B-D":[25.5,1,1],"1B-E":[28.5,1,1],"1B-F":[27.5,1,1],"2B-A":[60.5,2,1],"2B-D":[41,1,1],"2B-F":[73,2,1],"2B-G":[62.5,1,1],"2B-H":[58,2,1],"3B-B":[150,3,1],"3B-C":[145,3,1],"V-2B-A":[148,2,1,"pool"],"V-2B-C":[137,1,1,"pool"],"V-2B-D":[147,2,1,"pool"],"V-3B-A":[213,3,1,"garden"],"V-3B-B":[225,3,1,"garden"],"V-4B-A":[267,3,1,"pool"]};
+const FPLAN=[[5,5,"5"],[6,6,"6"],[7,7,"7"],[8,35,"8-35"],[36,36,"36"],[37,37,"37"],[38,42,"38-42"],[43,43,"43"],[45,48,"45-48"],[49,49,"49"],[50,50,"50"],[51,55,"51-55"],[56,56,"56"],[57,61,"57-61"],[62,62,"62"],[63,64,"63-64"],[65,65,"65"],[66,66,"66"],[67,67,"67"]];
+// combined units: room X + studio X-S (sizes add up in our data: 28.5+20.5≈50, 25.5+20≈47, 27.5+20≈48)
+const PAIRT={"2B-B":["1B-E","S-B"],"2B-C":["1B-D","S-A"],"2B-E":["1B-F","S-C"]};
+const fplanOf=f=>FPLAN.find(x=>f>=x[0]&&f<=x[1]),planOf=t=>PLAN[t]||PAIRT[t]?t:null;
+const BALC=["15","17"];
 let TYI={hide:{},only:{},cnt:{}},USET={noteam:false};
 const tyOk=(i,ty)=>{const r=repOf(i);i=baseOf(i);if(r>1&&ty==null)return false;if(ty==null)return true;if(r>countOf(itemGrp(i),ty))return false;const h=TYI.hide[ty];if(h&&h.includes(String(i)))return false;const o=TYI.only[String(i)];return !Array.isArray(o)||!o.length||o.includes(ty)};
 const allItems=ty=>mc("a|"+ty,()=>_allItems(ty)).slice(),_allItems=ty=>{const a=[...ITEMS.map((_,i)=>i),...custIds()].filter(i=>vis(i)&&tyOk(i,ty));if(ty==null)return a;const v=[],cc={};for(const i of a){const g=itemGrp(i),n=cc[g]??=countOf(g,ty);for(let k=2;k<=n;k++)v.push(`${i}~${k}`)}return[...a,...v]};
@@ -802,7 +810,7 @@ function renderMap(){
   $("map").innerHTML=Object.keys(fl).map(Number).sort((a,b)=>b-a).map(f=>{const us=fl[f];let tot=0;
     const cells=us.map((u,ix)=>{const s=st(u),p=pct(s);tot+=p;const gi=u.grp?u.grp.indexOf(u.k):-1,pre=gi===0&&us[ix+1]?.k===u.grp[1]?`<span class="pair" title="${T("ห้องรวม","Combined")} ${esc(u.gname)}">`:"",post=gi===1&&us[ix-1]?.k===u.grp[0]?"</span>":"";const x=openOf(u.k)||has(s,"x"),fx=!x&&(fixedOf(u.k)||has(s,"f"));
       return `<button style="--tc:${MODE==="stage"?sColor(curStage(u).s):tColor(u.team)}" class="c${filtered(u)?"":" dim"}${u.of?" wide":""}${u.pr?" prio":""}${x?" x":fx?" f":""}${sel===u.k?" sel":""}" data-k="${u.k}" title="${esc(u.u)}" aria-label="${T("ห้อง","Unit")} ${esc(u.u)} ${Math.round(p*100)}%"><i style="height:${p*100}%"></i></button>${post}`.replace(/^/,pre)}).join("");
-    return `<div class="fl" data-f="${f}"><em>${T("ชั้น","Fl")} ${f}</em><em class="fpc">${Math.round(tot/us.length*100)}%</em><div class="cells">${cells}</div></div>`}).join("");
+    return `<div class="fl" data-f="${f}"><em${fplanOf(f)?` class="flp" data-fplan="${f}" title="${T("ดูแปลนชั้น","Floor plan")}"`:""}>${T("ชั้น","Fl")} ${f}</em><em class="fpc">${Math.round(tot/us.length*100)}%</em><div class="cells">${cells}</div></div>`}).join("");
 }
 function photos(ids,label,iid,k){return ids&&ids.length?`<div class="ph">${label?`<span>${label}</span>`:""}${ids.map(id=>`<a href="/api/blob/${encodeURIComponent(id)}" target="_blank" rel="noopener"${iid?` data-ph="${iid}|${k}|${esc(id)}" draggable="false"`:""}><img src="/api/blob/${encodeURIComponent(id)}" alt="${T("รูป","photo")}" loading="lazy"></a>`).join("")}</div>`:""}
 function issueHTML(id,v,withUnit){
@@ -876,7 +884,7 @@ function openSheet(html){const wasOpen=!$("sheet").hidden;delete $("sheet").data
 let SHST=[],SHCUR=null,SHPEND=null,SHBACK=false,SHFORCE=false;
 const shWrap=f=>function(...a){const prev=SHPEND;SHPEND={f,a};try{return f.apply(this,a)}finally{SHPEND=prev}};
 function shTrack(open){const nw=SHPEND;open=open||SHFORCE;SHFORCE=false;
-  if(!open)SHST=[];else if(!SHBACK&&SHCUR&&nw&&SHCUR.f!==nw.f){const j=SHST.findIndex(x=>x.f===nw.f);if(j>=0)SHST=SHST.slice(0,j);else SHST.push(SHCUR)}
+  const same=(x,y)=>x.f===y.f&&x.a[0]===y.a[0]&&x.a[1]===y.a[1];if(!open)SHST=[];else if(!SHBACK&&SHCUR&&nw&&!same(SHCUR,nw)){const j=SHST.findIndex(x=>same(x,nw));if(j>=0)SHST=SHST.slice(0,j);else SHST.push(SHCUR)}
   SHCUR=nw;if(SHST.length){const h=$("sheet").querySelector(".uh");h&&h.insertAdjacentHTML("afterbegin",`<button type="button" id="shB" aria-label="${T("กลับ","Back")}">${icon("left")}</button>`)}}
 function shBack(){const x=SHST.pop();if(!x)return closeSheet();SHBACK=true;try{x.f(...x.a)}finally{SHBACK=false}}
 function closeSheet(){SHST=[];SHCUR=null;$("sheet").hidden=true;$("scrim").hidden=true;renderUnit()}
@@ -1481,13 +1489,33 @@ function pRow(s,i,iss){const c=sOf(s,i),k=String(i),op=OPEN===k;
   ${bad&&!op?`<div class="pis">${sent?`<span class="sent">📤 ${T("ส่งช่างแล้ว","sent")} ${fmtD(sent)}</span>`:`<span class="by">${T("ยังไม่ได้ส่งช่าง","not sent to a contractor yet")}</span>`}<button data-nf="${esc(k)}">✏️ 📷 ${T("จดเพิ่ม","Add note")}</button></div>`:""}
   ${op?`<form class="pf" data-i="${esc(k)}"><input id="pfT" maxlength="300" placeholder="${T("เสียอะไร เช่น กระเบื้องแตก (ไม่ใส่ก็ได้)","What's wrong (optional)")}">${custOn(byKey[sel])?`<label class="cu"><input type="checkbox" id="pfC" checked> 👤 ${T("ลูกค้าแจ้ง","From customer")}</label>`:""}${phIn("pfP",true)}<button class="pri">${T("บันทึก","Save")}</button><button type="button" data-nf="${esc(k)}" aria-label="${T("ปิด","Close")}">✕</button><p class="note" id="pfMsg"></p></form>`:""}</div>`}
 /* ===== unit types: list + editor ===== */
+function planSheet(kind,key,u){if(kind==="u"&&PAIRT[key]){const[a,b]=PAIRT[key],im=k=>`<h3>${esc(k)} · ${PLAN[k][0]} ${T("ตร.ม.","sqm")}</h3><a href="/plans/u-${k}.webp" target="_blank" rel="noopener" class="planImg"><img src="/plans/u-${k}.webp" alt="" loading="lazy"></a>`;
+    openSheet(`<div class="uh"><h2 id="shT">${T("แปลนห้อง ","Unit plan ")}${esc(key)}</h2>${xBtn}</div><p class="note">${esc(key)} = ${a} + ${b} ${T("(ห้องหลัก + ห้อง -S ที่ติดกัน รวมเป็นห้องเดียว) ไม่มีแปลนรวมบนเว็บโครงการ จึงแสดงสองแปลนนี้แทน","(main room + the -S studio next door, combined). The project site has no combined plan, so both plans are shown")}</p>${im(a)}${im(b)}
+    ${u&&fplanOf(u.f)?`<div class="row"><button type="button" data-fplan="${u.f}" data-fu="${esc(u.k)}">🏢 ${T("ดูแปลนชั้น ","Floor plan ")}${u.f}</button></div>`:""}`);return}
+  const isU=kind==="u",pl=isU?PLAN[key]:null,fp=isU?null:fplanOf(+key);
+  const src=isU?`/plans/u-${key}.webp`:`/plans/f-${fp[2]}.webp`,alt=isU&&key==="1B-A"?`<a class="lnk" href="/plans/u-1B-A-Rev.webp" target="_blank" rel="noopener">${T("แบบกลับด้าน","Mirrored version")}</a>`:"";
+  const info=isU?`<p class="note">${pl[0]} ${T("ตร.ม.","sqm")} · ${T("ห้องน้ำ","Bathrooms")} ${pl[1]} · ${pl[2]?T("มีระเบียง","Balcony"):T("ไม่มีระเบียง","No balcony")}${pl[3]==="pool"?T(" · สระส่วนตัว + สวน"," · Private pool + garden"):pl[3]==="garden"?T(" · สวน"," · Garden"):""}${u?.sqm?` · ${T("ในข้อมูล","In our data")} ${esc(u.sqm)} ${T("ตร.ม.","sqm")}`:""}</p>`
+    :`<p class="note">${T("ชั้น","Floors")} ${fp[2]}${u?` · ${T("ห้องนี้คือเลข","this unit is no.")} <b>${esc(String(u.u).slice(String(u.f).length))}</b>`:""}</p>`;
+  openSheet(`<div class="uh"><h2 id="shT">${isU?T("แปลนห้อง ","Unit plan ")+esc(key):T("แปลนชั้น ","Floor plan ")+fp[2]}</h2>${xBtn}</div>${info}
+  <a href="${src}" target="_blank" rel="noopener" class="planImg"><img src="${src}" alt="" loading="lazy"></a>
+  <p class="note">${T("แตะรูปเพื่อเปิดเต็มจอ ซูมได้ · ที่มา: แปลนจากเว็บไซต์โครงการ grandsolaire.com","Tap to open full size · Source: grandsolaire.com")} ${alt}</p>
+  ${isU&&u?(fplanOf(u.f)?`<div class="row"><button type="button" data-fplan="${u.f}" data-fu="${esc(u.k)}">🏢 ${T("ดูแปลนชั้น ","Floor plan ")}${u.f}</button></div>`:""):(!isU&&u&&planOf(u.type)?`<div class="row"><button type="button" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}">📐 ${T("ดูแปลนห้อง ","Unit plan ")}${esc(u.type)}</button></div>`:"")}`)}
+document.addEventListener("click",async e=>{if(e.target.closest?.("#tyPlanB")){const d=planDefaults();if(await saveTyi({cnt:d.cnt,hide:d.hide}))typesSheet();return}const b=e.target.closest?.("[data-uplan],[data-fplan]");if(!b)return;e.preventDefault();e.stopPropagation();const u=b.dataset.fu?byKey[b.dataset.fu]:null;b.dataset.uplan?planSheet("u",b.dataset.uplan,u):planSheet("f",b.dataset.fplan,u)},true);
+// apply bathroom counts and studio balconies from the official plans
+function planDefaults(){const cnt=JSON.parse(JSON.stringify(TYI.cnt||{})),hide=JSON.parse(JSON.stringify(TYI.hide||{})),ch=[];
+  for(const t of allTypes()){const pl=PLAN[t];if(!pl)continue;
+    if(pl[1]!==countOf("0",t)){(cnt[t]??={})["0"]=pl[1];ch.push(`${t}: ${T("ห้องน้ำ","bathrooms")} ${pl[1]}`)}
+    if(!pl[2]){const h=new Set(hide[t]||[]),add=BALC.filter(i=>!h.has(i));if(add.length){hide[t]=[...h,...add];ch.push(`${t}: ${T("ไม่มีระเบียง","no balcony")}`)}}}
+  return{cnt,hide,ch}}
 function typesSheet(){const ts=allTypes(),cnt=t=>U.filter(u=>(u.type||"")===t).length,G=GRP();
   const sum=t=>G.map(g=>[g,countOf(g[3],t)]).filter(([g,n])=>n!==1).map(([g,n])=>`${esc(P(g))} ${n}`).join(" · ");
   const off=t=>(TYI.hide[t]||[]).length;
   openSheet(`<div class="uh"><h2 id="shT">${T("แบบห้อง (Type)","Unit types")}</h2>${xBtn}</div><p class="note">${T("แตะแบบห้องเพื่อตั้งจำนวนห้องนอน/ห้องน้ำ และรายการที่มีในแบบนั้น","Tap a type to set how many of each category it has and which items it includes")}</p>
+  ${(()=>{const d=planDefaults();return d.ch.length?`<div class="card" style="padding:10px 12px;margin:8px 0"><b>📐 ${T("ปรับตามแปลนจากเว็บโครงการ","Match the official unit plans")}</b><p class="note">${esc(d.ch.join(" · "))}</p><button type="button" id="tyPlanB" class="pri">${T("ใช้ค่าตามแปลน","Apply")}</button></div>`:`<p class="note">📐 ${T("จำนวนห้องน้ำและระเบียงตรงกับแปลนโครงการแล้ว","Bathrooms and balconies already match the official plans")}</p>`})()}
   <div class="tylist">${ts.map(t=>`<button class="tyrow" data-tyed="${esc(t)}"><b>${esc(t)}</b><span class="tyn">${cnt(t)} ${T("ห้อง","units")}</span><small>${sum(t)||T("ค่าปกติ","default")}${off(t)?` · ${off(t)} ${T("รายการไม่มี","items off")}`:""}</small>${icon("right")}</button>`).join("")}</div>`);$("sheet").scrollTop=0}
 function typeSheet(t){const G=GRP(),us=U.filter(u=>(u.type||"")===t),base=[...ITEMS.map((_,i)=>i),...custIds()].filter(vis),h=new Set(TYI.hide[t]||[]);
   openSheet(`<div class="uh"><h2 id="shT">${T("แบบห้อง","Type")} ${esc(t)}</h2>${xBtn}</div><p class="note">${us.length} ${T("ห้อง","units")} · ${T("เช่น","e.g.")} ${esc(us.slice(0,6).map(u=>u.u).join(", "))}</p>
+  ${PLAN[t]?`<div class="typlan"><button type="button" class="lnk" data-uplan="${esc(t)}" style="padding:0"><img src="/plans/u-${esc(t)}.webp" alt=""></button><p class="note">${PLAN[t][0]} ${T("ตร.ม.","sqm")} · ${T("ห้องน้ำ","bathrooms")} ${PLAN[t][1]} · ${PLAN[t][2]?T("มีระเบียง","balcony"):T("ไม่มีระเบียง","no balcony")}<br>${T("แตะรูปเพื่อดูแปลนเต็ม","Tap for the full plan")}</p></div>`:`<p class="note">${T("ไม่มีแปลนแบบนี้บนเว็บโครงการ","No official plan for this type")}</p>`}
   <form class="form" id="tyF" data-ty="${esc(t)}">
   <h3>${T("จำนวนต่อห้อง","How many in this type")}</h3><p class="note">${T("0 = ไม่มีหมวดนี้ · 2 ขึ้นไป = แยกเป็น ห้องนอน 1, ห้องนอน 2 …","0 = none · 2 or more = listed as Bedroom 1, Bedroom 2 …")}</p>
   <div class="tycnt">${G.map(g=>{const n=countOf(g[3],t);return `<div class="tyg"><span>${esc(P(g))}</span><div class="stp"><button type="button" data-tyd="-1" aria-label="-">−</button><input type="number" min="0" max="6" inputmode="numeric" data-tyg="${g[3]}" value="${n}"><button type="button" data-tyd="1" aria-label="+">+</button></div></div>`}).join("")}</div>
@@ -1521,7 +1549,7 @@ function renderUnitPhone(u){
   const grp=arr=>sections(s.ty).map(x=>{const its=x.its.filter(i=>arr.includes(i));return its.length?`<h4>${esc(x.label)}</h4>${its.map(i=>pRow(s,i,iss)).join("")}`:""}).join("");
   const sec=(icon,lab,arr,cls,open=true)=>arr.length?`<details class="ps ${cls}"${open?" open":""}><summary><h3>${icon} ${lab} <b>${arr.length}</b></h3></summary>${grp(arr)}</details>`:"";
   $("unit").innerHTML=`<div class="pu-top"><button class="pback" id="back" aria-label="${T("กลับ","Back")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:22px;height:22px"><path d="M15 18l-6-6 6-6"/></svg></button><span class="un"><b>${esc(u.u)}</b></span>${teamPill(u.team)}<span class="ring" style="--p:${p/100}" title="${p}%"><span>${p}%</span></span>${next?`<button class="pnext" data-k="${next.k}">${esc(next.u)} →</button>`:""}</div>
-  <div class="meta">${T("ชั้น","Floor")} ${u.f}${u.hn?` · <span class="mk">${T("บ้านเลขที่","House no.")}</span> <b>${esc(u.hn)}</b>`:""} · <span class="mk">Type</span> ${u.type?`<button class="lnk tylnk" data-tyed2="${esc(u.type)}">${esc(u.type)}</button>`:"<b>-</b>"} <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${T("แก้ไข","Edit")}</button></div>
+  <div class="meta">${T("ชั้น","Floor")} ${u.f}${u.hn?` · <span class="mk">${T("บ้านเลขที่","House no.")}</span> <b>${esc(u.hn)}</b>`:""} · <span class="mk">Type</span> ${u.type?`<button class="lnk tylnk" data-tyed2="${esc(u.type)}">${esc(u.type)}</button>`:"<b>-</b>"}${planOf(u.type)?` <button class="lnk" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}">📐 ${T("แปลนห้อง","Plan")}</button>`:""}${fplanOf(u.f)?` <button class="lnk" data-fplan="${u.f}" data-fu="${esc(u.k)}">🏢 ${T("แปลนชั้น","Floor plan")}</button>`:""} <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${T("แก้ไข","Edit")}</button></div>
   ${combBar(u)}${infoLine(u)}${csBlock(u)}
   <div class="cnt"><span class="c-x" title="${T("ต้องแก้","Needs fix")}"><i></i>${bad.length+whole.length}<small>${T("ต้องแก้","Fix")}</small></span><span class="c-w" title="${T("ยังไม่เสร็จ","Not finished")}"><i></i>${wip.length}<small>${T("ไม่เสร็จ","WIP")}</small></span><span class="c-0" title="${T("ยังไม่ตรวจ","Not checked")}"><i></i>${un.length}<small>${T("ยังไม่ตรวจ","Unchecked")}</small></span><span class="c-1" title="${T("ผ่าน","Passed")}"><i></i>${done.length}<small>${T("ผ่าน","Passed")}</small></span></div>
   ${sections(s.ty).map(x=>`<div class="grp"><h3 class="gh" data-gk="${x.g[3]}">${esc(x.label)}${x.k===1&&isRep(x.g[3])&&bedN(s.ty)>1?"":""}</h3><div class="items">${x.its.map(i=>chip(s,i)).join("")}</div></div>`).join("")}${offList(u)}<p class="lphint">${icon("hand")}<span>${matchMedia("(pointer:fine)").matches?T("กดค้าง (หรือคลิกขวา) ที่รายการหรือชื่อหมวดเพื่อเปิดเมนู กดค้างแล้วลากเพื่อย้ายหมวด หรือสลับลำดับหมวด","Press and hold (or right-click) an item or category for options; hold and drag to move it"):T("กดค้างที่รายการหรือชื่อหมวดเพื่อเปิดเมนู: แก้ชื่อ ย้ายหมวด เลื่อนขึ้น/ลง ลบ","Press and hold an item or category for options: rename, move, reorder, delete")}</span></p>
@@ -1846,7 +1874,7 @@ async function auditExport(){let after=0,rows=[];for(let i=0;i<40;i++){const r=a
     [a.n,new Date(a.at).toLocaleString("th-TH"),COLN[a.col]||a.col,OPN[a.op]||a.op,un,nameOf(d.cb||d.fb||d.by||""),a.data.slice(0,3000)].forEach((x,c)=>g.set(r,c,x));r++}
   const blob=await xlsx([{name:T("ประวัติทั้งหมด","History"),cells:g.m,freeze:1,widths:[[1,18],[2,14],[3,12],[6,80]]}]);
   const el=document.createElement("a");el.href=URL.createObjectURL(blob);el.download=`GS_history_${today()}.xlsx`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},2000);$("exMsg").textContent=T(`ดาวน์โหลดแล้ว ${rows.length} รายการ`,`Downloaded ${rows.length} rows`)}
-addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);fixSheet=shWrap(fixSheet);grpSheet=shWrap(grpSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);
+addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);fixSheet=shWrap(fixSheet);grpSheet=shWrap(grpSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);
 async function start(){
   $("map").innerHTML=`<p class="note">${T("กำลังโหลดห้อง…","Loading units…")}</p>`;
   try{const raw=await (await fetch("units.json")).json();ALL=raw.map(a=>({u:a[0],f:a[1],view:a[2],type:a[3],sale:a[4],team:a[5],cs:a[6],bits:typeof a[7]==="string"&&a[7].length===N?a[7]:"-".repeat(N),ds:a[8]===1,dt:a[9]||"",row:a[10]||0,res:a[11]||"",sm:a[12]||"",con:a[13]||"",sqm:a[14]||"",fu:a[15]||"",pr:a[16]===1,own:a[17]||"",k:key(a[0])}));for(const x of ALL)x.s0=x.bits.replace(/1/g,"#").replace(/0/g,"w").replace(/#/g,"1");BASE=ALL.filter(x=>x.team||USET.noteam)}
