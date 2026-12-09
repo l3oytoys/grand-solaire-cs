@@ -913,12 +913,12 @@ async function shrink(file){
 }
 // Photo picker: a camera button (opens the camera directly; each shot is kept) and a gallery button (pick several).
 let STASH={};
-function phIn(id){const fs=STASH[id]||[];return `<div class="phg" data-phg="${id}">${fs.map((f,j)=>`<span class="pht"><img src="${f._u||=URL.createObjectURL(f)}" alt=""><button type="button" data-phrm="${id}|${j}" aria-label="${T("เอารูปออก","Remove photo")}">✕</button></span>`).join("")}${fs.length<20?`<label class="pht add" title="${T("เพิ่มรูป","Add photos")}">${icon("camera")}<span>${T("เพิ่มรูป","Add photo")}</span><input type="file" id="${id}" data-cam="${id}" accept="image/*" multiple hidden></label>`:""}<span class="phn" id="${id}N" hidden></span></div>`}
+function phIn(id){const fs=STASH[id]||[];return `<div class="phg" data-phg="${id}">${fs.map((f,j)=>`<span class="pht"><img src="${f._u||=URL.createObjectURL(f)}" alt=""><button type="button" data-phrm="${id}|${j}" aria-label="${T("เอารูปออก","Remove photo")}">✕</button></span>`).join("")}${1?`<label class="pht add" title="${T("เพิ่มรูป","Add photos")}">${icon("camera")}<span>${T("เพิ่มรูป","Add photo")}</span><input type="file" id="${id}" data-cam="${id}" accept="image/*" multiple hidden></label>`:""}<span class="phn" id="${id}N" hidden></span></div>`}
 document.addEventListener("click",e=>{const b=e.target.closest?.("[data-phrm]");if(!b)return;e.preventDefault();e.stopPropagation();const[id,j]=b.dataset.phrm.split("|");(STASH[id]||[]).splice(+j,1);phCount(id)},true);
 function phCount(id){const g=document.querySelector(`[data-phg="${id}"]`);if(g)g.outerHTML=phIn(id)}
-document.addEventListener("change",e=>{const t=e.target;if(t.dataset?.cam){const id=t.dataset.cam;(STASH[id]??=[]).push(...t.files);STASH[id].splice(20);t.value="";phCount(id)}else if(t.type==="file"&&t.id&&$(t.id+"N"))phCount(t.id)},true);
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset?.cam){const id=t.dataset.cam;(STASH[id]??=[]).push(...t.files);t.value="";phCount(id)}else if(t.type==="file"&&t.id&&$(t.id+"N"))phCount(t.id)},true);
 async function uploadAll(input,msg,cap){
-  const ids=[];const fs=[...(STASH[input?.id]||[]),...(input?.files||[])].slice(0,20);if(input)delete STASH[input.id];if(!fs.length)return ids;
+  const ids=[];const fs=[...(STASH[input?.id]||[]),...(input?.files||[])];if(input)delete STASH[input.id];if(!fs.length)return ids;
   if(!assets){msg.textContent=T("แนบรูปไม่ได้ตอนนี้","Photos can't be uploaded right now");return ids}
   for(let n=0;n<fs.length;n++){msg.textContent=`${T("กำลังอัปโหลดรูป","Uploading photo")} ${n+1}/${fs.length}…`;try{const r=await assets.upload(await shrink(fs[n]),cap||($("sheet").querySelector("h2")?.textContent||"").replace(/\s+/g," ").trim());ids.push(r.id)}catch{msg.textContent=T("อัปโหลดรูปไม่สำเร็จบางรูป","Some photos failed to upload")}}
   return ids;
@@ -936,7 +936,7 @@ function closeSheet(){adFlush();if(BI.hk){BI.hk=BI.hb=BI.ids=null;setTimeout(()=
 const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:16px;height:16px"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function formHTML(u,i,kind){
   return `<form class="form" id="isF" data-i="${esc(i)}"><label>${kind==="note"?T("จดว่าทำอะไร / เห็นอะไร","What was done or seen"):T("ต้องแก้อะไร (ไม่ต้องจดก็ได้)","What needs fixing (optional)")}<textarea id="isT" maxlength="1000" placeholder="${kind==="note"?T("เช่น ติดตั้งแอร์เสร็จ เทสแล้วเย็นดี","e.g. AC installed and tested, cools fine"):T("เช่น กระเบื้องห้องน้ำแตก 2 แผ่น มุมซ้ายใกล้ประตู","e.g. 2 bathroom tiles cracked, left corner by the door")}"></textarea></label>
-  <div class="phw"><span>${T("แนบรูป (ไม่เกิน 20 รูป)","Photos (up to 20)")}</span>${phIn("isP")}</div>
+  <div class="phw"><span>${T("แนบรูป","Photos")}</span>${phIn("isP")}</div>
   ${kind==="note"?`<input type="hidden" id="isK" value="note">`:`<div class="two"><label>${T("งาน","Trade")}<select id="isTr">${trOpts(trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="isDue"></label></div><input type="hidden" id="isK" value="open">`}
   ${custOn(byKey[sel])?`<label class="cu"><input type="checkbox" id="isC" ${kind==="note"?"":"checked"}> 👤 ${T("ลูกค้าแจ้ง","From customer")}</label>`:""}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="isMsg"></p></form>`;
@@ -949,7 +949,7 @@ function itemSheet(i){
   <div class="stbtns">${ORD.map(k=>`<button class="${k==="-"?"":"st-"+k}" data-st="${k}" aria-pressed="${c===k}">${P(STB[k])}</button>`).join("")}</div>
   <h3 class="ish">${T("บันทึก","Add a record")}</h3>
   <form class="form cm" id="ntF" data-i="${esc(String(i))}"><label>${c==="x"?T("ต้องแก้อะไร","What needs fixing"):T("รายละเอียด","Details")}<textarea id="cmT" rows="3" maxlength="1000" placeholder="${c==="x"?T("เช่น กระเบื้องแตก 2 แผ่น มุมซ้าย","e.g. 2 cracked tiles, left corner"):T("เช่น ช่างนัดเข้าติดตั้งวันพฤหัส","e.g. installer booked for Thursday")}"></textarea></label>
-  <div class="phw"><span>${T("แนบรูป (ไม่เกิน 20 รูป)","Photos (up to 20)")}</span>${phIn("cmP")}</div>
+  <div class="phw"><span>${T("แนบรูป","Photos")}</span>${phIn("cmP")}</div>
   ${c==="x"?`<div class="two"><label>${T("งาน","Trade")}<select id="cmTr">${trOpts(op?.[1].tr||trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="cmDue" value="${esc(op?.[1].due||"")}"></label></div>${custOn(u)?`<label class="cu"><input type="checkbox" id="cmC"${op?.[1].src==="cu"?" checked":""}> 👤 ${T("ลูกค้าแจ้ง","Reported by customer")}</label>`:""}`:""}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="cmMsg"></p></form>
   <h3 class="ish">${T("ประวัติ","History")} <small class="note">(${iss.length})</small></h3>
@@ -1389,7 +1389,8 @@ function makeDB(){
   });
   return{collection:c=>({doc:id=>doc(c,id),onSnapshot:(fn,err)=>{SUBS.push({c,fn,err});if(SYNCED)fn(snapCol(c))}})};
 }
-function makeAssets(){return{upload:async(b,cap)=>{const r=await fetch("/api/upload?cap="+encodeURIComponent((cap||"").slice(0,200)),{method:"POST",headers:{"content-type":b.type||"image/jpeg"},body:b});if(!r.ok)throw new Error(r.status);return r.json()}}}
+function makeAssets(){return{upload:async(b,cap)=>{for(let n=0;;n++){try{return await upOnce(b,cap)}catch(e){if(n>=3)throw e;await new Promise(r=>setTimeout(r,[2000,5000,10000][n]))}}}}}
+async function upOnce(b,cap){{const r=await fetch("/api/upload?cap="+encodeURIComponent((cap||"").slice(0,200)),{method:"POST",headers:{"content-type":b.type||"image/jpeg"},body:b});if(!r.ok)throw new Error(r.status);return r.json()}}
 
 const teamsAll=()=>[...new Set([...U.map(u=>u.team),...Object.values(ISS).map(v=>v.team)].filter(Boolean))].sort();
 const teamLink=t=>location.origin+location.pathname+"?team="+encodeURIComponent(t)+"&view=fix";

@@ -10,14 +10,21 @@ export async function onRequestPost({ request, env }) {
   if (env.TG_BOT_TOKEN) {
     const chat = await tgChat(env);
     if (!chat) return json({ error: "telegram chat not found: add the bot to the group and send a message there" }, 503);
-    const fd = new FormData();
-    fd.append("chat_id", chat);
-    if (cap) fd.append("caption", cap);
-    fd.append("photo", new Blob([buf], { type }), "photo.jpg");
-    const r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendPhoto`, { method: "POST", body: fd });
-    const d = await r.json().catch(() => ({}));
+    // Telegram rate-limits bursts (429 with retry_after): wait and resend instead of failing
+    let d = {};
+    for (let n = 0; n < 6; n++) {
+      const fd = new FormData();
+      fd.append("chat_id", chat);
+      if (cap) fd.append("caption", cap);
+      fd.append("photo", new Blob([buf], { type }), "photo.jpg");
+      const r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendPhoto`, { method: "POST", body: fd });
+      d = await r.json().catch(() => ({}));
+      if (d.ok || r.status !== 429) break;
+      const wait = Math.min(Number(d?.parameters?.retry_after) || 2, 30);
+      await new Promise(res => setTimeout(res, wait * 1000 + 300));
+    }
     const sizes = d?.result?.photo;
-    if (!d.ok || !sizes?.length) return json({ error: "telegram upload failed" }, 502);
+    if (!d.ok || !sizes?.length) return json({ error: "telegram upload failed" }, d?.error_code === 429 ? 429 : 502);
     return json({ id: "t_" + sizes[sizes.length - 1].file_id });
   }
   const id = "p" + Date.now().toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 10);
