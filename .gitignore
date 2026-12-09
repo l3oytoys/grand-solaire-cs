@@ -5,3 +5,4 @@ public/units.json.txt
 *.png
 *.zip
 *.bundle
+ex-*.pdf
