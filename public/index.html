@@ -725,7 +725,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
       </form></details>
   </aside>
 </main>
-<main class="band" id="vItem" hidden></main>
+<main class="band" id="vItem" hidden><section id="biMain"></section><aside class="side" id="biSide"></aside></main>
 <main class="band" id="vDash" hidden><div class="dash" id="dash"></div></main>
 <main class="band" id="vFix" hidden>
   <div class="fxbar"><div class="fxseg" id="fxSeg" role="tablist"></div><div class="fxr"><select id="fTr" aria-label="ช่าง"></select><span class="note" id="fixCount"></span><button id="sendTeam" class="fxj"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-jobs"/></svg><span data-en="Send to contractors">ใบงานช่าง</span></button></div></div><div hidden><select id="fSt" aria-label="สถานะ"><option value="open" data-en="Needs fix (open)">ต้องแก้ (ค้าง)</option><option value="fixed" data-en="Fixed, awaiting check">แก้แล้ว รอตรวจ</option><option value="closed" data-en="Passed, closed">ตรวจผ่าน ปิดงาน</option><option value="note" data-en="Notes">บันทึกทั่วไป</option><option value="" data-en="All">ทั้งหมด</option></select></div>
@@ -899,7 +899,7 @@ function renderFix(){
   $("fixList").innerHTML=r.length?Object.entries(by).map(([k,list])=>{const u=byKey[k];return `<section class="fxu"><button class="fxh" data-k="${esc(k)}"><b>${esc(u.u)}</b><span>${T("ชั้น","Fl")} ${u.f}${u.type?` · ${esc(u.type)}`:""}</span>${teamPill(u.team)}<em>${list.length}</em>${icon("down")}</button>${list.map(([id,v])=>fxRow(id,v)).join("")}</section>`}).join(""):`<div class="empty">${icon("check")}<p>${T("ไม่มีรายการ","Nothing here")}</p></div>`;
 }
 const typing=()=>document.activeElement?.tagName==="TEXTAREA"||!!document.activeElement?.closest?.(".pf")||!!$("pfP")?.files?.length||Object.values(STASH).some(a=>a.length);
-function render(){if(EMITTING){RPEND=true;return}MC.clear();renderTotals();renderMap();if($("sheet").hidden&&!typing())renderUnit();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView()}
+function render(){if(EMITTING){RPEND=true;return}MC.clear();placeUnit();renderTotals();renderMap();if($("sheet").hidden&&!typing())renderUnit();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView()}
 function warn(m){$("warn").textContent=m;$("warn").hidden=!m}
 async function save(u,patch){
   if(!db){warn(T("ยังเชื่อมต่อไม่ได้ ลองรีโหลดหน้า","Not connected. Reload the page."));return false}
@@ -996,10 +996,11 @@ async function upd(id,patch){const v=ISS[id];ISS[id]={...v,...patch};render();tr
 async function itemAfter(v){const u=byKey[v.k];if(!u||v.i===-1)return;const rest=issOf(v.k).filter(([,x])=>x.i===v.i&&x.st!=="note");
   const c=rest.some(([,x])=>x.st==="open")?"x":rest.some(([,x])=>x.st==="fixed")?"f":"1";if(sOf(st(u),v.i)!==c)await setItem(u,v.i,c)}
 const phone=()=>matchMedia("(max-width:900px)").matches;
-function pick(k){if(sel!==k)OPEN=null;sel=k;BI.back=view==="item";if(view!=="map")setView("map");const was=document.body.classList.contains("uopen");document.body.classList.add("uopen");render();
+function pick(k){if(sel!==k)OPEN=null;sel=k;BI.back=view==="item"&&phone();if(view!=="map"&&!(view==="item"&&!phone()))setView("map");const was=document.body.classList.contains("uopen");document.body.classList.add("uopen");render();
   if(phone()){if(!was)history.pushState({u:1},"");scrollTo({top:0})}}
 function unpick(){document.body.classList.remove("uopen");if(BI.back){BI.back=false;setView("item")}if(!phone())sel=null;render();const c=document.querySelector(".c.sel");if(c&&phone())c.scrollIntoView({block:"center"})}
 addEventListener("popstate",()=>{if($("lb"))return;if(!$("sheet").hidden){closeSheet();if(document.body.classList.contains("uopen"))history.pushState({u:1},"");return}if(document.body.classList.contains("uopen"))unpick()});
+function placeUnit(){const on=view==="item"&&!phone()&&!!byKey[sel],to=on?$("biSide"):document.querySelector("#vMap .side");$("vItem").classList.toggle("main",on);if($("unit").parentNode!==to)to.prepend($("unit"))}
 function setView(v){view=v;for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tItem","vItem","item"],["tDash","vDash","dash"]]){$(t).setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");document.body.classList.toggle("vitem",v==="item");render()}
 $("tMap").onclick=()=>setView("map");$("tFix").onclick=()=>setView("fix");$("tDash").onclick=()=>setView("dash");$("tItem").onclick=()=>setView("item");
 $("scrim").onclick=closeSheet;document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden)closeSheet()});
@@ -1655,15 +1656,15 @@ function itemSt(u,b){const s=st(u),ids=allItems(s.ty).filter(i=>String(baseOf(i)
 function byItemSheet(b,f){
   if(b!=null)BI.i=b;if(f!=null)BI.f=+f;BI.s="";if(!$("sheet").hidden)closeSheet();if(document.body.classList.contains("uopen"))unpick();setView("item");scrollTo({top:0});
 }
-function biView(){const box=$("vItem");if(!box||box.contains(document.activeElement)&&document.activeElement.tagName==="SELECT")return;
+function biView(force){const box=$("biMain");if(!box||!force&&box.contains(document.activeElement)&&document.activeElement.tagName==="SELECT")return;
   const fls=[...new Set(U.map(u=>u.f))].sort((a,c)=>a-c);if(!fls.includes(BI.f))BI.f=byKey[sel]?.f??fls[0];
   const its=allItems(null),G=GRP();if(BI.i!=="*"&&!its.some(i=>String(i)===String(BI.i)))BI.i="*";
   const nF=f=>BI.i==="*"?U.filter(u=>u.f===f&&(openOf(u.k)||has(st(u),"x"))).length:U.filter(u=>u.f===f&&["x","f"].includes(itemSt(u,BI.i))).length;
   box.innerHTML=`<div class="bitop"><label class="lb">${T("รายการ","Item")}<select id="biI"><option value="*"${BI.i==="*"?" selected":""}>▦ ${T("ทุกรายการ","All items")}</option>${G.map(g=>{const a=its.filter(i=>itemGrp(i)===g[3]);return a.length?`<optgroup label="${esc(P(g))}">${a.map(i=>`<option value="${esc(i)}"${String(i)===String(BI.i)?" selected":""}>${esc(iName(i))}</option>`).join("")}</optgroup>`:""}).join("")}</select></label>
   <label class="lb">${T("ชั้น","Floor")}<select id="biF">${fls.map(f=>{const n=nF(f);return `<option value="${f}"${f===BI.f?" selected":""}>${f}${n?` · ✗${n}`:""}</option>`}).join("")}</select></label>
   <div class="bifl"><button type="button" data-bistep="-1" aria-label="${T("ชั้นล่าง","Floor down")}">↓</button><button type="button" data-bistep="1" aria-label="${T("ชั้นบน","Floor up")}">↑</button></div></div><div id="biB"></div>`;
-  $("biI").onchange=e=>{BI.i=e.target.value==="*"?"*":pI(e.target.value);BI.s="";biView()};$("biF").onchange=e=>{BI.f=+e.target.value;BI.s="";biView()};
-  box.querySelectorAll("[data-bistep]").forEach(x=>x.onclick=()=>{const ix=fls.indexOf(BI.f)+ +x.dataset.bistep;if(ix>=0&&ix<fls.length){BI.f=fls[ix];BI.s="";biView()}});
+  $("biI").onchange=e=>{BI.i=e.target.value==="*"?"*":pI(e.target.value);BI.s="";biView(1)};$("biF").onchange=e=>{BI.f=+e.target.value;BI.s="";biView(1)};
+  box.querySelectorAll("[data-bistep]").forEach(x=>x.onclick=()=>{const ix=fls.indexOf(BI.f)+ +x.dataset.bistep;if(ix>=0&&ix<fls.length){BI.f=fls[ix];BI.s="";biView(1)}});
   BI.go=i=>{BI.i=i;BI.s="";biView();scrollTo({top:0})};biRender();
 }
 function biMatrix(box){const us=U.filter(u=>u.f===BI.f),its=allItems(null),G=GRP(),rn=u=>{const r=roomNo(u);return r.length>3?r.replace(/^0/,""):r};
