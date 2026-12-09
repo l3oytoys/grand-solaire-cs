@@ -898,12 +898,12 @@ function renderFix(){
   $("fixList").innerHTML=r.length?Object.entries(by).map(([k,list])=>{const u=byKey[k];return `<section class="fxu"><button class="fxh" data-k="${esc(k)}"><b>${esc(u.u)}</b><span>${T("ชั้น","Fl")} ${u.f}${u.type?` · ${esc(u.type)}`:""}</span>${teamPill(u.team)}<em>${list.length}</em>${icon("down")}</button>${list.map(([id,v])=>fxRow(id,v)).join("")}</section>`}).join(""):`<div class="empty">${icon("check")}<p>${T("ไม่มีรายการ","Nothing here")}</p></div>`;
 }
 const typing=()=>document.activeElement?.tagName==="TEXTAREA"||!!document.activeElement?.closest?.(".pf,.ad")||!!$("pfP")?.files?.length||Object.values(STASH).some(a=>a.length);
-function render(){if(EMITTING){RPEND=true;return}MC.clear();placeUnit();renderTotals();renderMap();if($("sheet").hidden&&!typing())renderUnit();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView()}
+function render(){if(EMITTING){RPEND=true;return}clearTimeout(RLATER);RLATER=0;MC.clear();placeUnit();renderTotals();renderMap();if($("sheet").hidden&&!typing())renderUnit();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView()}
 function warn(m){$("warn").textContent=m;$("warn").hidden=!m}
 // fn(state) returns the patch. If someone else saved this unit since we last saw it, set() gets the newer copy and runs this again, so the patch is rebuilt from it.
 async function save(u,fn){
   if(!db){warn(T("ยังเชื่อมต่อไม่ได้ ลองรีโหลดหน้า","Not connected. Reload the page."));return false}
-  try{await db.collection(COL).doc(u.k).set(()=>{const s=st(u),doc={b:s.b,e:{...s.e},c:s.c,d:s.d,...fn(s),by:me,at:Date.now()};live[u.k]=doc;render();return doc});warn("");return true}
+  let doc;try{await db.collection(COL).doc(u.k).set(()=>{const s=st(u);doc={b:s.b,e:{...s.e},c:s.c,d:s.d,...fn(s),by:me,at:Date.now()};live[u.k]=doc;render();return doc},()=>live[u.k]===doc);warn("");return true}
   catch{emit(new Set([COL]));warn(T("บันทึกไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่","Not saved. Check the connection and try again."));return false}
 }
 const setItem=(u,i,c)=>save(u,s=>typeof i==="number"?{b:s.b.slice(0,i)+c+s.b.slice(i+1)}:{e:{...s.e,[i]:c}});
@@ -1237,8 +1237,9 @@ const okI=i=>Number.isInteger(i)||(typeof i==="string"&&/^(\d+|c[0-9a-z]+)(~\d+)
 const STORE={},SUBS=[],ATS={};let LAST=0,SYNCED=false;
 const snapDoc=(c,id)=>{const v=STORE[c]?.[id];return{id,exists:!!v,data:()=>v?JSON.parse(JSON.stringify(v)):undefined}};
 const snapCol=c=>({docs:Object.keys(STORE[c]||{}).map(id=>snapDoc(c,id))});
-let EMITTING=false,RPEND=false;
-function emit(cols){if(cols&&!cols.size)return;EMITTING=true;try{for(const s of SUBS)if(!cols||cols.has(s.c))s.fn(s.id?snapDoc(s.c,s.id):snapCol(s.c))}finally{EMITTING=false;if(RPEND){RPEND=false;render()}}}
+// The render an emit asks for runs in the next task, so the code that awaited a write can finish its changes first; a render() before then covers it.
+let EMITTING=false,RPEND=false,RLATER=0;
+function emit(cols){if(cols&&!cols.size)return;EMITTING=true;try{for(const s of SUBS)if(!cols||cols.has(s.c))s.fn(s.id?snapDoc(s.c,s.id):snapCol(s.c))}finally{EMITTING=false;if(RPEND){RPEND=false;RLATER||=setTimeout(render)}}}
 // A 401 means the session ended (or the user was disabled): reload, and the server shows the login page.
 const authed=r=>{if(r.status===401){location.reload();throw new Error(401)}return r};
 async function api(m,path,b,h){const r=authed(await fetch("/api/"+path,{method:m,headers:{...(b?{"content-type":"application/json"}:{}),...h},body:b?JSON.stringify(b):undefined}));if(!r.ok)throw Object.assign(new Error(r.status),{status:r.status,body:await r.json().catch(()=>null)});return r.json()}
@@ -1446,13 +1447,13 @@ setTimeout(themeMeta,0);
 $("who").onclick=()=>menuSheet();
 const fillMe=v=>{v={...v};for(const k of["by","fb","cb"])if(k in v&&!v[k])v[k]=me;return v};
 function makeDB(){
-  // set/update take a value, or a function of the stored doc (a copy, undefined if none) that returns it. Every write sends x-base, the doc's `at` as this phone last saw it;
+  // set/update take a value, or a function of the stored doc (a copy, undefined if none) that returns it. shown() true: the screen already shows the value sent, so the ack needs no emit. Every write sends x-base, the doc's `at` as this phone last saw it;
   // if someone else saved since, the server answers 409 with its copy, which is stored here, and the write is rebuilt from it (up to 3 times). A plain value is sent again as is.
-  const write=async(c,id,m,v)=>{const k=c+"/"+id;for(let n=0;;n++){const cur=STORE[c]?.[id],x=fillMe(typeof v==="function"?v(cur&&JSON.parse(JSON.stringify(cur))):v);
-    try{const r=await api(m,`doc/${c}/${encodeURIComponent(id)}`,x,{"x-base":String(ATS[k]||0)});ATS[k]=r.at;(STORE[c]??={})[id]=r.data||x;emit(new Set([c]));return}
+  const write=async(c,id,m,v,shown)=>{const k=c+"/"+id;for(let n=0;;n++){const cur=STORE[c]?.[id],x=fillMe(typeof v==="function"?v(cur&&JSON.parse(JSON.stringify(cur))):v);
+    try{const r=await api(m,`doc/${c}/${encodeURIComponent(id)}`,x,{"x-base":String(ATS[k]||0)});ATS[k]=r.at;(STORE[c]??={})[id]=r.data||x;if(r.data||!shown?.())emit(new Set([c]));return}
     catch(e){if(e.status!==409||e.body?.error!=="stale"||n>=3)throw e;ATS[k]=e.body.at;if(e.body.data)(STORE[c]??={})[id]=e.body.data;else delete STORE[c]?.[id];emit(new Set([c]))}}};
   const doc=(c,id)=>({
-    set:v=>write(c,id,"PUT",v),
+    set:(v,shown)=>write(c,id,"PUT",v,shown),
     update:v=>write(c,id,"PATCH",v),
     delete:async()=>{const r=await api("DELETE",`doc/${c}/${encodeURIComponent(id)}`);ATS[c+"/"+id]=r.at;delete STORE[c]?.[id];emit(new Set([c]))},
     onSnapshot:(fn,err)=>{SUBS.push({c,id,fn,err});if(SYNCED)fn(snapDoc(c,id))}
