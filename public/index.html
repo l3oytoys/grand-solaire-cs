@@ -3,7 +3,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Grand Solaire CS</title>
 <meta name="claude:search" content="A shared room-readiness and defect (punch list) tracker for condo units, shown as a floor-by-floor building map. Each item in a unit moves through not started, work in, needs fix, fixed awaiting check and passed; defects get a description, responsible team, due date and before and after photos. A defects tab lists open fixes by team, and a button copies a progress summary for a group chat. Thai and English labels; similar to a snag list or handover inspection app.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Thai:wght@400;500;600;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#f7f7f5"><script>try{const t=localStorage.getItem("gsTheme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
 <style>
 /* VOICE: calm site-office tool, fast to tap on a phone while walking units
    IDEA: the building's elevation drawing plus a punch-list book: every defect is a ticket with photos
@@ -261,26 +262,197 @@ details.ps summary{list-style:none}details.ps summary::-webkit-details-marker{di
   body:not(.showadd) .side>details{display:none}
 }
 @media(min-width:901px){.side .pu-top{margin:-16px -16px 8px;padding:10px 16px;border-radius:12px 12px 0 0}.side{max-height:calc(100vh - 90px);overflow:auto}.side .pu-top{top:0}}
+
+/* ============ MINIMAL REDESIGN ============ */
+:root{
+ --bg:light-dark(#f7f7f5,#0c0c0d);--card:light-dark(#ffffff,#161618);--ink:light-dark(#18181b,#f2f2f3);--mute:light-dark(#76767e,#9a9aa3);--mut:var(--mute);
+ --line:light-dark(#e8e8e4,#262629);--s-:light-dark(#efefeb,#222225);
+ --sw:light-dark(#6e56cf,#9d8cf2);--sx:light-dark(#e5541b,#ff8a5c);--sf:light-dark(#c28a00,#f0bf3c);--s1:light-dark(#11917f,#35c8b0);
+ --r:14px;--ease:cubic-bezier(.2,.8,.2,1);--shadow:0 1px 2px light-dark(#0000000a,#0000004d),0 8px 24px light-dark(#0000000d,#00000059);
+}
+body{font:15.5px/1.55 Inter,"IBM Plex Sans Thai",Sarabun,system-ui,sans-serif;-webkit-font-smoothing:antialiased;letter-spacing:-.005em}
+h1,h2,.uh b,.pu-top b,.tot b{letter-spacing:-.02em}
+::selection{background:color-mix(in srgb,var(--s1) 30%,transparent)}
+.ic{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:-3px}
+
+/* controls */
+select,input,button,textarea{border-radius:10px;border:1px solid var(--line);background:var(--card);transition:background .15s,border-color .15s,transform .12s var(--ease),box-shadow .15s}
+button{font-weight:500}
+button:hover{border-color:color-mix(in srgb,var(--ink) 22%,var(--line))}
+button:active{transform:scale(.97)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px color-mix(in srgb,var(--ink) 10%,transparent)}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button.pri:hover{opacity:.9}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r)}
+
+/* header */
+header.band{padding-top:clamp(14px,2.4vw,28px)}
+.brand .logo{width:34px;height:34px;border-radius:10px;box-shadow:none}
+.brand h1{font-size:clamp(19px,2vw,22px);font-weight:700}
+.brand h1 .cs{font-size:.62em;font-weight:600;vertical-align:.2em;padding:1px 7px;border-radius:6px;background:transparent;border:1px solid var(--line);color:var(--mute);letter-spacing:.06em}
+.brand .tag{font-size:12.5px;color:var(--mute);margin-top:1px}
+.band>.sub{display:none}
+.hbtn{display:inline-grid;place-items:center;min-width:40px;min-height:40px;padding:0;border-radius:12px;background:transparent;border:1px solid transparent;color:var(--ink)}
+.hbtn:hover{background:var(--s-);border-color:transparent}
+.hbtn .ic{width:20px;height:20px}
+#who{min-height:40px;border-radius:999px;padding:0 12px 0 4px;display:inline-flex;align-items:center;gap:8px;background:transparent;border:1px solid var(--line);font-size:14px;font-weight:500}
+#who .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600}
+#lang{display:none!important}
+.tot{margin-top:20px;gap:10px clamp(20px,4vw,56px)}
+.tot b{font-size:clamp(22px,2.6vw,28px);font-weight:600;font-variant-numeric:tabular-nums}
+.tot span{font-size:12.5px}
+.tot .x b,.tot .f b{color:var(--ink)}
+.tot>div{position:relative;padding-left:12px}
+.tot>div::before{content:"";position:absolute;left:0;top:7px;bottom:6px;width:3px;border-radius:2px;background:var(--line)}
+.tot>div:nth-child(2)::before{background:var(--s1)}.tot .x::before{background:var(--sx)!important}.tot .f::before{background:var(--sf)!important}
+
+/* tabs as segmented */
+.tabs{display:inline-flex;gap:2px;padding:3px;border-radius:12px;background:var(--s-);margin-top:18px}
+.tabs button{flex:none;max-width:none;min-height:36px;padding:0 18px;border:0;border-radius:9px;background:transparent;color:var(--mute);font-weight:500}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);border:0;box-shadow:0 1px 3px light-dark(#0000001a,#00000080)}
+
+/* sticky filter bar with glass */
+.filters{background:color-mix(in srgb,var(--bg) 78%,transparent);-webkit-backdrop-filter:saturate(1.6) blur(14px);backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid var(--line)}
+#fQ{padding-left:38px;background:var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238a8a92' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-3.5-3.5'/%3E%3C/svg%3E") no-repeat 12px 50%/18px}
+.filters button{display:inline-flex;align-items:center;gap:7px}
+#xls,#prt{background:transparent}
+#fBtn b{background:var(--ink);color:var(--bg)}
+#fBtn[aria-expanded=true]{background:var(--ink);color:var(--bg)}
+
+/* map */
+.c{border-radius:4px;transition:transform .15s var(--ease)}
+.c:hover{transform:scale(1.35);z-index:2}
+.c.sel{outline:2px solid var(--ink);outline-offset:2px}
+.mode{border-radius:10px;background:var(--s-);border:0;padding:2px;gap:2px}
+.mode button{background:transparent;border-radius:8px!important;color:var(--mute);min-height:30px}
+.mode button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px light-dark(#0000001a,#00000080)}
+.fl em{font-variant-numeric:tabular-nums}
+
+/* unit panel */
+.side>.card,#unit{box-shadow:var(--shadow)}
+.pu-top{background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+.pu-top b{font-weight:700}
+.pu-top .pp{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
+.ring{--p:0;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;margin-left:auto;background:conic-gradient(var(--s1) calc(var(--p)*1turn),var(--s-) 0);transition:--p .6s var(--ease)}
+.ring::before{content:"";grid-area:1/1;width:30px;height:30px;border-radius:50%;background:var(--card)}
+.ring span{grid-area:1/1;position:relative;font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums}
+.bar{height:4px;border-radius:2px}
+.grp h3,.ps h3,h3{letter-spacing:.01em}
+.it{border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;transition:transform .12s var(--ease),background .2s,border-color .2s}
+.it small{opacity:.75}
+.it.st-w,.it.st-x,.it.st-f,.it.st-1{--c:var(--sw);background:color-mix(in srgb,var(--c) 11%,var(--card));border-color:color-mix(in srgb,var(--c) 38%,transparent);color:color-mix(in srgb,var(--c) 78%,var(--ink))}
+.it.st-x{--c:var(--sx)}.it.st-f{--c:var(--sf)}.it.st-1{--c:var(--s1)}
+.it.pop{animation:pop .35s var(--ease)}
+@keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
+.cnt span{border-radius:10px;font-weight:600;font-size:13px;background:var(--s-)}
+.cnt .c-x,.cnt .c-w,.cnt .c-1{background:var(--s-)}
+.cnt .c-x{box-shadow:inset 3px 0 0 var(--sx)}.cnt .c-w{box-shadow:inset 3px 0 0 var(--sw)}.cnt .c-1{box-shadow:inset 3px 0 0 var(--s1)}
+.csb{background:transparent;border-radius:12px}
+.stp{font-weight:500}
+.pbadge{background:light-dark(#fef3c7,#3a2e0a);color:light-dark(#92400e,#fcd34d);border-color:light-dark(#f59e0b,#a16207)}
+.tp{border-radius:6px;font-weight:600}
+.pill{font-weight:600;border-radius:999px}
+
+/* sheet */
+.scrim{background:light-dark(#0000002e,#00000080);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fade .25s ease}
+.sheet{background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px #00000026;animation:up .38s var(--ease)}
+.sheet::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--line);margin:-6px auto 6px}
+.sheet>.uh:first-child{background:var(--card)}
+@media(min-width:700px){.sheet{border-radius:22px;bottom:24px;animation:upd .35s var(--ease)}.sheet::before{display:none}}
+@keyframes up{from{transform:translateY(40%);opacity:0}}
+@keyframes upd{from{transform:translate(-50%,16px);opacity:0}}
+@keyframes fade{from{opacity:0}}
+#shX{min-width:36px;min-height:36px;border-radius:50%;border:0;background:var(--s-);font-size:14px;padding:0}
+
+/* menu */
+.mh{font-size:11.5px;text-transform:uppercase;letter-spacing:.08em;margin:18px 4px 6px}
+.mgrid{display:flex;flex-direction:column;gap:0;margin-top:0;background:var(--bg);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.mi{min-height:52px;border:0;border-radius:0;background:transparent;font-size:15px;font-weight:500;gap:12px;padding:0 14px}
+.mi+.mi{border-top:1px solid var(--line)}
+.mi:hover{background:var(--s-)}
+.mi:active{transform:none;background:var(--s-)}
+.mi span{font-size:0;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+.mi span .ic{width:16px;height:16px}
+.mi::after{content:"";margin-left:auto;width:7px;height:7px;border-right:1.6px solid var(--mute);border-top:1.6px solid var(--mute);transform:rotate(45deg);opacity:.6}
+.mwork{display:block}
+@media(min-width:901px){.mwork{display:none}.mlang{display:block!important}}
+.mlang{text-align:left}.mlang button{width:100%}
+.seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;padding:3px;border-radius:12px;background:var(--s-)}
+.seg3 button{min-height:40px;border:0;border-radius:9px;background:transparent;color:var(--mute);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:14px}
+.seg3 button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px light-dark(#0000001a,#00000080)}
+
+/* lists & misc */
+.list .card{transition:transform .2s var(--ease),box-shadow .2s}
+.list .card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.chips .ch,#recent button{border-radius:10px}
+.warn{border:1px solid color-mix(in srgb,var(--sf) 40%,transparent);background:color-mix(in srgb,var(--sf) 10%,var(--card))}
+details summary{list-style:none}details summary::-webkit-details-marker{display:none}
+#gate{background:var(--bg)}
+.gbox input{border-radius:14px}
+@media(max-width:900px){
+ header.band{padding-top:12px}
+ .brand .logo{width:32px;height:32px}
+ .tot{margin-top:14px}
+ .tot>div{padding-left:9px}
+ .mapT{border-radius:12px;background:var(--card)}
+ body.uopen .side>.card{border:0;box-shadow:none}
+}
+@media(prefers-reduced-motion:reduce){*,*::before{animation:none!important;transition:none!important}}
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+
+/* corporate tone */
+:root{--ink:light-dark(#0f1c2e,#eef1f5);--brand:light-dark(#12305a,#9fb8dc);--mute:light-dark(#6b7280,#98a1ae);--bg:light-dark(#f6f7f9,#0b0e13);--card:light-dark(#fff,#141922);--line:light-dark(#e3e6eb,#252c37);--s-:light-dark(#eef0f3,#1e2530)}
+button.pri{background:var(--brand);border-color:var(--brand);color:light-dark(#fff,#0b0e13)}
+.brand .logo rect{fill:var(--brand)}
+.brand h1{font-weight:600}
+.cnt span{display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 0;background:var(--s-)!important;box-shadow:none!important;font-variant-numeric:tabular-nums}
+.cnt span i{width:7px;height:7px;border-radius:50%;background:var(--mute)}.cnt .c-x i{background:var(--sx)}.cnt .c-w i{background:var(--sw)}.cnt .c-1 i{background:var(--s1)}
+.cnt span small{font-weight:400;color:var(--mute);font-size:11.5px}
+.pback{display:grid;place-items:center;color:var(--ink)}
+.gbox h2{font-weight:600}
+
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--sc);flex:none}
+.stp{background:transparent;border:1px solid var(--line);color:var(--ink);gap:7px}
+.lnk{display:inline-flex;align-items:center;gap:6px;border-style:solid;border-color:var(--line);background:transparent;color:var(--mute);border-radius:8px}
+.lnk .ic{width:15px;height:15px}
+.filters #fQ{flex-basis:250px}
+@property --p{syntax:"<number>";inherits:false;initial-value:0}
 </style></head><body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
+<symbol id="i-fix" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></symbol>
+<symbol id="i-jobs" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94z"/></symbol>
+<symbol id="i-filter" viewBox="0 0 24 24"><path d="M21 5h-7M10 5H3M21 12h-9M8 12H3M21 19h-5M12 19H3M14 3v4M8 10v4M16 17v4"/></symbol>
+<symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="7" rx="1"/></symbol>
+<symbol id="i-xlsx" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/></symbol>
+<symbol id="i-log" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3.5 2"/></symbol>
+<symbol id="i-rooms" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></symbol>
+<symbol id="i-grp" viewBox="0 0 24 24"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></symbol>
+<symbol id="i-trade" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></symbol>
+<symbol id="i-lang" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M2.5 12h19M12 2.5a14.5 14.5 0 0 1 0 19M12 2.5a14.5 14.5 0 0 0 0 19"/></symbol>
+<symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+<symbol id="i-moon" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></symbol>
+<symbol id="i-auto" viewBox="0 0 24 24"><rect x="2" y="3.5" width="20" height="13" rx="2"/><path d="M8 20.5h8M12 16.5v4"/></symbol>
+</defs></svg>
 <header class="band" style="padding-bottom:0">
-  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f59e0b"/><stop offset="1" stop-color="#f97316"/></linearGradient></defs><rect width="40" height="40" rx="11" fill="#0f2a3d"/><circle cx="20" cy="17" r="7" fill="url(#lg1)"/><g stroke="#f59e0b" stroke-width="2" stroke-linecap="round"><path d="M20 5v2.5M9 10.5l1.8 1.8M31 10.5l-1.8 1.8M5.5 17H8M32 17h2.5"/></g><path d="M6 31h28" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round"/><path d="M10 35.5h20" stroke="#7dd3fc" stroke-width="2.2" stroke-linecap="round" opacity=".6"/></svg>
-  <div><h1>Grand Solaire <span class="cs">CS</span></h1><div class="tag" data-en="Inspection · Contractor jobs · Customer handover">ตรวจห้อง · งานช่าง · ส่งมอบลูกค้า</div></div></div><span style="display:flex;gap:6px;flex:none"><button id="who" aria-label="ชื่อของฉัน / My name"></button><button id="menu" aria-label="เมนู / Menu">☰</button><button id="lang" aria-label="Language / ภาษา">EN</button></span></div>
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div class="brand"><svg class="logo" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--ink)"/><circle cx="20" cy="18" r="5.5" fill="none" stroke="var(--bg)" stroke-width="2.2"/><path d="M11 29h18" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round"/><path d="M20 7.5v2M11.5 11l1.4 1.4M28.5 11l-1.4 1.4M8 18h2M30 18h2" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round"/></svg>
+  <div><h1>Grand Solaire <span class="cs">CS</span></h1><div class="tag" data-en="Unit Inspection & Handover System">ระบบตรวจรับและส่งมอบห้องชุด</div></div></div><span style="display:flex;gap:6px;flex:none"><button id="who" aria-label="ชื่อของฉัน / My name"></button><button id="menu" class="hbtn" aria-label="เมนู / Menu"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="M4 8h16M4 16h16"/></svg></button><button id="lang" aria-label="Language / ภาษา">EN</button></span></div>
   <p class="sub" data-en="Tap a unit → tap an item → pick a status. Photos and notes are optional. Everyone with the link sees the same data and can update it.">แตะห้อง → แตะรายการ → เลือกสถานะ จะแนบรูปหรือจดเพิ่มก็ได้ ไม่บังคับ ทุกคนที่มีลิงก์เห็นข้อมูลเดียวกัน และแก้ไขได้</p>
   <div class="tot" id="tot"></div>
   <div id="warn" class="warn" hidden></div>
   <div class="tabs" role="tablist"><button role="tab" id="tMap" aria-selected="true" data-en="Unit map">แผนผังห้อง</button><button role="tab" id="tFix" aria-selected="false"><span data-en="Defects">งานแก้ไข</span> <span id="fixN"></span></button></div>
 </header>
 <div class="band filters">
-  <input id="fQ" type="search" placeholder="🔍 พิมพ์เลขห้อง เช่น 1205" data-en-ph="🔍 Unit number, e.g. 1205" aria-label="ค้นหาห้อง" inputmode="numeric">
+  <input id="fQ" type="search" placeholder="พิมพ์เลขห้อง เช่น 1205" data-en-ph="Unit number, e.g. 1205" aria-label="ค้นหาห้อง" inputmode="numeric">
   <button id="fBtn" aria-expanded="false" aria-controls="fMore"><span data-en="Filter">ตัวกรอง</span><b id="fN" hidden></b></button>
-  <button class="pri" id="copy"><span class="long" data-en="Jobs for trades">🛠 ใบงานช่าง</span><span class="short" data-en="Jobs">ใบงานช่าง</span></button>
-  <button id="xls" aria-label="Excel">📊 <span class="long">Excel</span></button><button id="prt" aria-label="พิมพ์ / Print">🖨 <span class="long" data-en="Print">พิมพ์</span></button>
+  <button class="pri" id="copy"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-jobs"/></svg><span class="long" data-en="Jobs for trades">ใบงานช่าง</span><span class="short" data-en="Jobs">ใบงานช่าง</span></button>
+  <button id="xls" aria-label="Excel"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-xlsx"/></svg><span class="long">Excel</span></button><button id="prt" aria-label="พิมพ์ / Print"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-print"/></svg><span class="long" data-en="Print">พิมพ์</span></button>
   <div class="more" id="fMore"><button id="fClr" type="button" data-en="Clear filters">ล้างตัวกรอง</button><select id="fTeam" aria-label="ทีม"></select><select id="fType" aria-label="แบบห้อง"></select><select id="fCs" class="cs-only" aria-label="CS"></select><select id="fShow" aria-label="แสดง"><option value="" data-en="All units">ทุกห้อง</option><option value="un" data-en="Not checked yet">ยังไม่ได้ตรวจ</option><option value="open" data-en="Not all passed">ยังไม่ผ่านครบ</option><option value="x" data-en="Has defects">มีงานต้องแก้</option><option value="f" data-en="Awaiting check">รอตรวจหลังแก้</option><option value="pr" data-en="⭐ Priority rooms">⭐ ห้อง priority</option><option value="sold" data-en="Sold">ขายแล้ว (SOLD)</option><option value="fu" data-en="Has furniture package">มีเฟอร์นิเจอร์</option></select></div>
 </div>
 <div id="sum" class="band" hidden style="padding-bottom:0"><p class="note" id="sumMsg"></p><textarea id="sumTxt" readonly style="min-height:200px;font:14px/1.45 ui-monospace,monospace"></textarea></div>
 <main class="band main" id="vMap">
   <section>
-    <button id="mapT" class="mapT" aria-expanded="false">🏢 <span data-en="Building map">แผนผังอาคาร</span></button>
+    <button id="mapT" class="mapT" aria-expanded="false"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-map"/></svg> <span data-en="Building map">แผนผังอาคาร</span></button>
     <div class="key" id="key"><span class="slegend" style="display:contents"><span><i class="dot" style="background:var(--s1)"></i><span data-en="Green fill = % passed">สีเขียวเติมขึ้น = ผ่านแล้วกี่ %</span></span><span><i class="dot" style="box-shadow:inset 0 0 0 2px var(--sx)"></i><span data-en="Has defects">มีงานต้องแก้</span></span><span><i class="dot" style="box-shadow:inset 0 0 0 2px var(--sf)"></i><span data-en="Fixed, awaiting check">แก้แล้ว รอตรวจ</span></span></span><span class="tlegend" id="tleg"></span><span class="mode"><button id="mP" aria-pressed="true" data-en="Progress">ความคืบหน้า</button><button id="mT" aria-pressed="false" data-en="Team">ทีม</button><button id="mS" aria-pressed="false" data-en="Stage">ขั้นตอน</button></span></div>
     <div class="map" id="map"></div>
     <p class="note" style="margin-top:14px" data-en="Units come from the GS CS file (DATA sheet, 2,024 units with a team). No client names, phone numbers or prices.">รายชื่อห้องมาจากไฟล์ GS CS (DATA, 2,024 ห้องที่มีทีม) ไม่มีชื่อลูกค้า เบอร์โทร หรือราคา</p>
@@ -299,15 +471,15 @@ details.ps summary{list-style:none}details.ps summary::-webkit-details-marker{di
   </aside>
 </main>
 <main class="band" id="vFix" hidden>
-  <div class="row" style="margin-top:0"><select id="fTr" aria-label="ช่าง"></select><select id="fSt" aria-label="สถานะ"><option value="open" data-en="Needs fix (open)">ต้องแก้ (ค้าง)</option><option value="fixed" data-en="Fixed, awaiting check">แก้แล้ว รอตรวจ</option><option value="closed" data-en="Passed, closed">ตรวจผ่าน ปิดงาน</option><option value="note" data-en="Notes">บันทึกทั่วไป</option><option value="" data-en="All">ทั้งหมด</option></select><span class="note" id="fixCount"></span><button class="pri" id="sendTeam" style="margin-left:auto">🛠 <span data-en="Jobs for trades">ใบงานช่าง</span></button></div>
+  <div class="row" style="margin-top:0"><select id="fTr" aria-label="ช่าง"></select><select id="fSt" aria-label="สถานะ"><option value="open" data-en="Needs fix (open)">ต้องแก้ (ค้าง)</option><option value="fixed" data-en="Fixed, awaiting check">แก้แล้ว รอตรวจ</option><option value="closed" data-en="Passed, closed">ตรวจผ่าน ปิดงาน</option><option value="note" data-en="Notes">บันทึกทั่วไป</option><option value="" data-en="All">ทั้งหมด</option></select><span class="note" id="fixCount"></span><button class="pri" id="sendTeam" style="margin-left:auto;display:inline-flex;align-items:center;gap:7px"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-jobs"/></svg><span data-en="Jobs for trades">ใบงานช่าง</span></button></div>
   <div class="list" id="fixList" style="margin-top:12px"></div>
 </main>
 <div id="print" aria-hidden="true"></div>
 <div id="gate" hidden role="dialog" aria-modal="true" aria-labelledby="gT"><form id="gateF" class="gbox">
-  <div style="font-size:40px">👋</div><h2 id="gT" data-en="Welcome! What's your name?">ยินดีต้อนรับ ใส่ชื่อของคุณก่อนนะ</h2>
-  <p class="note" data-en="Your name shows on every note and status you save. You only do this once on this device.">ชื่อนี้จะแสดงในทุกงานที่คุณจด ใส่ครั้งเดียว เครื่องนี้จะจำไว้</p>
-  <input id="gName" maxlength="30" required autocomplete="nickname" placeholder="ชื่อเล่น หรือ ชื่อ-ทีม" data-en-ph="Nickname or name-team">
-  <button class="pri" type="submit" data-en="Start">เริ่มใช้งาน</button></form></div>
+  <svg viewBox="0 0 40 40" width="48" height="48" style="justify-self:center" aria-hidden="true"><rect width="40" height="40" rx="11" fill="var(--ink)"/><circle cx="20" cy="18" r="5.5" fill="none" stroke="var(--bg)" stroke-width="2.2"/><path d="M11 29h18M20 7.5v2M11.5 11l1.4 1.4M28.5 11l-1.4 1.4M8 18h2M30 18h2" stroke="var(--bg)" stroke-width="2.2" stroke-linecap="round"/></svg><p class="note" style="letter-spacing:.12em;text-transform:uppercase;font-size:11px">Grand Solaire · Customer Service</p><h2 id="gT" data-en="Sign in with your name">ลงชื่อผู้ใช้งาน</h2>
+  <p class="note" data-en="Your name is recorded on every status and note you save, for the audit trail. Required once per device.">ชื่อนี้จะถูกบันทึกในทุกรายการที่ท่านบันทึก เพื่อใช้เป็นหลักฐานการทำงาน ระบุเพียงครั้งเดียวต่ออุปกรณ์</p>
+  <input id="gName" maxlength="30" required autocomplete="nickname" placeholder="ชื่อ - ทีม" data-en-ph="Name - team">
+  <button class="pri" type="submit" data-en="Continue">เข้าสู่ระบบ</button></form></div>
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shT"></div>
 <script>
@@ -399,7 +571,7 @@ function renderMap(){
 function photos(ids,label){return ids&&ids.length?`<div class="ph">${label?`<span>${label}</span>`:""}${ids.map(id=>`<a href="/api/blob/${encodeURIComponent(id)}" target="_blank" rel="noopener"><img src="/api/blob/${encodeURIComponent(id)}" alt="${T("รูป","photo")}" loading="lazy"></a>`).join("")}</div>`:""}
 function issueHTML(id,v,withUnit){
   const u=byKey[v.k],late=v.st==="open"&&v.due&&v.due<today();
-  return `<div class="log${withUnit?" card":""}"><div class="h"><span class="pill p-${v.st}">${P(IST[v.st])}</span>${withUnit?`<button data-k="${esc(v.k)}" style="min-height:32px;padding:0 10px">${T("ห้อง","Unit")} ${esc(u?u.u:v.u)}</button>`:""}${v.src==="cu"?`<span class="cub">👤 ${T("ลูกค้าแจ้ง","customer")}${v.rnd?` ${T("รอบ","round")} ${v.rnd}`:""}</span>`:""}<strong>${esc(iName(v.i))}</strong>${v.st!=="note"?trPill(v.tr||trOf(v.i)):""}${v.sent?`<span class="sent">📤 ${T("ส่งช่างแล้ว","sent")} ${fmtD(v.sent)}</span>`:""}${v.due?`<span class="${late?"over":""}">${T("กำหนด","Due")} ${fmtD(v.due)}${late?T(" (เลยกำหนด)"," (overdue)"):""}</span>`:""}</div>
+  return `<div class="log${withUnit?" card":""}"><div class="h"><span class="pill p-${v.st}">${P(IST[v.st])}</span>${withUnit?`<button data-k="${esc(v.k)}" style="min-height:32px;padding:0 10px">${T("ห้อง","Unit")} ${esc(u?u.u:v.u)}</button>`:""}${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}${v.rnd?` ${T("รอบ","round")} ${v.rnd}`:""}</span>`:""}<strong>${esc(iName(v.i))}</strong>${v.st!=="note"?trPill(v.tr||trOf(v.i)):""}${v.sent?`<span class="sent">📤 ${T("ส่งช่างแล้ว","sent")} ${fmtD(v.sent)}</span>`:""}${v.due?`<span class="${late?"over":""}">${T("กำหนด","Due")} ${fmtD(v.due)}${late?T(" (เลยกำหนด)"," (overdue)"):""}</span>`:""}</div>
   <div>${v.t?esc(v.t):`<span class="note">${T("(ไม่มีรายละเอียด)","(no details)")}</span>`}</div>${photos(v.ph,T("ก่อน","Before"))}${photos(v.ph2,T("หลังแก้","After"))}${v.fn?`<div class="note">${T("แก้","Fix")}: ${esc(v.fn)}</div>`:""}
   <div class="note">${T("จดโดย","By")} ${esc(nameOf(v.by))} ${fmt(v.at)}${v.fat?` · ${T("แก้แล้วโดย","fixed by")} ${esc(nameOf(v.fb))} ${fmt(v.fat)}`:""}${v.cat?` · ${T("ตรวจผ่านโดย","passed by")} ${esc(nameOf(v.cb))} ${fmt(v.cat)}`:""}</div>
   <div class="row" style="margin-top:2px">${v.st==="open"?`<button data-fix="${id}">${T("แก้แล้ว","Fixed")}</button><button data-edit="${id}">+ ${T("รูป / รายละเอียด","Photo / details")}</button>`:""}${v.st==="fixed"?`<button data-close="${id}">${T("ตรวจผ่าน","Pass")}</button><button data-reopen="${id}">${T("ยังไม่ผ่าน","Not passed")}</button>`:""}${v.st==="closed"?`<button data-reopen="${id}">${T("เปิดใหม่","Reopen")}</button>`:""}</div></div>`;
@@ -424,7 +596,7 @@ function renderUnit(){
 function renderRecent(){
   const r=Object.entries(live).filter(([k])=>byKey[k]).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,12);
   const fx=[...new Set(Object.values(ISS).filter(v=>(v.st==="open"||v.st==="fixed")&&byKey[v.k]&&filtered(byKey[v.k])).map(v=>v.k))].sort((a,b)=>String(byKey[a].u).localeCompare(String(byKey[b].u),undefined,{numeric:true}));
-  $("recent").innerHTML=(fx.length?`<h3>🔧 ${T("ห้องที่มีงานต้องแก้","Units with defects")} (${fx.length})</h3><div class="chips">`+fx.slice(0,60).map(k=>{const n=openOf(k),f=fixedOf(k);return `<button data-k="${k}" class="ch">${esc(byKey[k].u)}${n?` <b class="cx">${n}</b>`:""}${f?` <b class="cf">${f}</b>`:""}</button>`}).join("")+"</div>":"")+(r.length?`<h3>${T("อัปเดตล่าสุด","Recently updated")}</h3>`:"")+r.map(([k])=>`<button data-k="${k}" style="min-height:36px;margin:0 6px 6px 0;font-size:14px">${esc(byKey[k].u)}</button>`).join("");
+  $("recent").innerHTML=(fx.length?`<h3>${T("ห้องที่มีงานต้องแก้","Units with defects")} (${fx.length})</h3><div class="chips">`+fx.slice(0,60).map(k=>{const n=openOf(k),f=fixedOf(k);return `<button data-k="${k}" class="ch">${esc(byKey[k].u)}${n?` <b class="cx">${n}</b>`:""}${f?` <b class="cf">${f}</b>`:""}</button>`}).join("")+"</div>":"")+(r.length?`<h3>${T("อัปเดตล่าสุด","Recently updated")}</h3>`:"")+r.map(([k])=>`<button data-k="${k}" style="min-height:36px;margin:0 6px 6px 0;font-size:14px">${esc(byKey[k].u)}</button>`).join("");
 }
 function renderFix(){
   if(view!=="fix")return;const f=$("fSt").value,t=$("fTeam").value,c=$("fCs").value,q=$("fQ").value.trim();
@@ -460,7 +632,7 @@ async function uploadAll(input,msg,cap){
 const teamOpts=v=>[...new Set(U.map(u=>u.team).filter(Boolean))].sort().map(t=>`<option${t===v?" selected":""}>${esc(t)}</option>`).join("");
 function openSheet(html){for(const k of Object.keys(STASH))if(k!=="pfP")delete STASH[k];$("sheet").innerHTML=html;$("sheet").hidden=false;$("scrim").hidden=false;$("sheet").querySelector("button,textarea,input")?.focus()}
 function closeSheet(){$("sheet").hidden=true;$("scrim").hidden=true;renderUnit()}
-const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}">✕</button>`;
+const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:16px;height:16px"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function formHTML(u,i,kind){
   return `<form class="form" id="isF" data-i="${esc(i)}"><label>${kind==="note"?T("จดว่าทำอะไร / เห็นอะไร","What was done or seen"):T("ต้องแก้อะไร (ไม่ต้องจดก็ได้)","What needs fixing (optional)")}<textarea id="isT" maxlength="1000" placeholder="${kind==="note"?T("เช่น ติดตั้งแอร์เสร็จ เทสแล้วเย็นดี","e.g. AC installed and tested, cools fine"):T("เช่น กระเบื้องห้องน้ำแตก 2 แผ่น มุมซ้ายใกล้ประตู","e.g. 2 bathroom tiles cracked, left corner by the door")}"></textarea></label>
   <div class="phw"><span>${T("แนบรูป (ไม่เกิน 6 รูป)","Photos (up to 6)")}</span>${phIn("isP")}</div>
@@ -670,7 +842,19 @@ function loop(){clearTimeout(LT);LT=null;if(document.hidden||LBUSY)return;LBUSY=
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)loop()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull().catch(()=>{})});
 function ensureName(){if(me)return true;if(!$("gate").hidden)return false;const n=(prompt(T("ใส่ชื่อของคุณ (จะแสดงว่าใครเป็นคนอัปเดต)","Your name (shows who made each update)"))||"").trim().slice(0,30);if(!n)return false;me=n;LS.set("gsName",n);showName();return true}
-function showName(){$("who").textContent=me?"👤 "+me:T("ใส่ชื่อ","Set name")}
+function showName(){$("who").innerHTML=me?`<span class="av">${esc([...me][0].toUpperCase())}</span>${esc(me)}`:T("ใส่ชื่อ","Set name")}
+const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="pointer-events:none"><use href="#i-${k}"/></svg>`;
+function themeMeta(){const m=document.querySelector('meta[name=theme-color]');if(m)m.content=getComputedStyle(document.body).backgroundColor}
+function setTheme(t,ev){
+  const go=()=>{if(t==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=t;LS.set("gsTheme",t==="auto"?"":t);
+    document.querySelectorAll("[data-theme-set]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.themeSet===t));themeMeta()};
+  if(!document.startViewTransition||matchMedia("(prefers-reduced-motion: reduce)").matches)return go();
+  const x=ev?.clientX??innerWidth/2,y=ev?.clientY??0,r=Math.hypot(Math.max(x,innerWidth-x),Math.max(y,innerHeight-y));
+  document.startViewTransition(go).ready.then(()=>document.documentElement.animate({clipPath:[`circle(0px at ${x}px ${y}px)`,`circle(${r}px at ${x}px ${y}px)`]},{duration:520,easing:"cubic-bezier(.2,.8,.2,1)",pseudoElement:"::view-transition-new(root)"})).catch(()=>{});
+}
+document.addEventListener("click",e=>{const b=e.target.closest?.("[data-theme-set]");if(b)setTheme(b.dataset.themeSet,e)});
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>setTimeout(themeMeta,50));
+setTimeout(themeMeta,0);
 $("who").onclick=()=>{const n=(prompt(T("ชื่อของคุณ","Your name"),me)||"").trim().slice(0,30);if(n){me=n;LS.set("gsName",n);showName()}};
 const fillMe=v=>{v={...v};for(const k of["by","fb","cb"])if(k in v&&!v[k])v[k]=me;return v};
 function makeDB(){
@@ -721,7 +905,7 @@ async function markSent(o,msg){
 }
 function sendSheet(){
   const J=jobs(false),cnt=k=>J.filter(j=>j.tr===k).length,ts=teamsAll();
-  openSheet(`<div class="uh"><h2 id="shT">🛠 ${T("ใบงานช่าง","Jobs for trades")}</h2>${xBtn}</div>
+  openSheet(`<div class="uh"><h2 id="shT">${T("ใบงานช่าง","Jobs for trades")}</h2>${xBtn}</div>
   <div class="two" style="margin-top:6px"><label class="lb">${T("ช่าง","Trade")}<select id="sTr"><option value="">${T("ทุกช่าง (แยกเป็นส่วน)","All trades")} (${J.length})</option>${TRADES.filter(t=>cnt(t[0])).map(t=>`<option value="${t[0]}">${esc(trName(t[0]))} (${cnt(t[0])})</option>`).join("")}</select></label>
   <label class="lb">${T("ทีม","Team")}<select id="sTeam"><option value="">${T("ทุกทีม","All teams")}</option>${ts.map(t=>`<option${t===$("fTeam").value?" selected":""}>${esc(t)}</option>`).join("")}</select></label></div>
   <div class="row" style="margin-top:4px"><label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="sUn" style="width:20px;height:20px;min-height:0;accent-color:var(--s1)"> ${T("เฉพาะงานที่ยังไม่ได้ส่ง","Only jobs not sent yet")}</label></div>
@@ -734,7 +918,7 @@ function sendSheet(){
 }
 const sOpt=()=>({tr:$("sTr").value,team:$("sTeam").value,unsent:$("sUn").checked,fx:false});
 function trSetSheet(){
-  openSheet(`<div class="uh"><h2 id="shT">⚙️ ${T("รายการไหนเป็นงานช่างอะไร","Which trade handles each item")}</h2>${xBtn}</div>
+  openSheet(`<div class="uh"><h2 id="shT">${T("รายการไหนเป็นงานช่างอะไร","Which trade handles each item")}</h2>${xBtn}</div>
   <form class="form" id="trF">${TREX.length?`<h3>${T("ช่างที่เพิ่มเอง (แก้ชื่อ / ลบได้)","Trades you added (rename / delete)")}</h3>${TREX.map(t=>`<div class="rmL"><input data-trn="${t.k}" maxlength="30" value="${esc(t.th)}" style="flex:1;min-width:0"><button type="button" data-trdel="${t.k}" aria-label="${T("ลบ","Delete")}">🗑</button></div>`).join("")}`:""}<p class="note">${T("เพิ่มช่างใหม่: เลือก \"➕ เพิ่มช่างใหม่…\" ในช่องเลือกช่างช่องไหนก็ได้","To add a trade, pick \"➕ Add a trade…\" in any trade box")}</p>${GRP().map((g,gi)=>{const its=groupItems(gi);return its.length?`<h3 style="margin-top:8px">${P(g)}</h3>`+its.map(i=>`<label style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px"><span style="color:var(--ink)">${esc(iName(i))}</span><select data-tri="${esc(i)}" style="max-width:55%">${trOpts(trOf(i))}</select></label>`).join(""):""}).join("")}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="trMsg"></p></form>`);
 }
@@ -742,7 +926,7 @@ async function copyText(t,msg){try{await navigator.clipboard.writeText(t);msg.te
 
 function printSheet(){
   const fls=[...new Set(U.map(u=>u.f))].sort((a,b)=>a-b),u0=byKey[sel];
-  openSheet(`<div class="uh"><h2 id="shT">🖨 ${T("พิมพ์","Print")}</h2>${xBtn}</div>
+  openSheet(`<div class="uh"><h2 id="shT">${T("พิมพ์","Print")}</h2>${xBtn}</div>
   <form class="form" id="prF">
   <label>${T("จะพิมพ์อะไร","What to print")}<select id="pK">
     <option value="room">📄 ${T("ใบเช็คห้อง (ห้องละ 1 แผ่น)","Room checklist (one page per room)")}</option>
@@ -834,7 +1018,7 @@ function pRow(s,i,iss){const c=sOf(s,i),k=String(i),op=OPEN===k;
   const sent=its.map(([,v])=>v.sent).filter(Boolean).sort().pop(),q=(x,lab,cls)=>`<button data-q="${x}" data-i="${esc(k)}" class="${cls}" aria-pressed="${c===x||(x==="x"&&bad)}">${lab}</button>`;
   return `<div class="pr${bad?" bad":""}"><div class="prh"><span class="pn">${esc(iName(i))}</span>${bad?`<span class="trp">🛠 ${esc(trName(its[0]?.[1].tr||trOf(i)))}</span>`:""}${c==="f"?`<span class="sent">${T("ช่างแจ้งแก้แล้ว รอตรวจ","fixed, to check")}</span>`:""}</div>
   <div class="seg">${q("1","✓ "+T("ผ่าน","Pass"),"q1")}${q("w","⏳ "+T("ยังไม่เสร็จ","Not finished"),"qw")}${q("x","🔧 "+T("ต้องแก้ไข","Needs fix"),"qx")}</div>
-  ${its.map(([id,v])=>`<div class="pd">${v.src==="cu"?`<span class="cub">👤 ${T("ลูกค้าแจ้ง","customer")}${v.rnd?` ${T("รอบ","round")} ${v.rnd}`:""}</span> `:""}${v.t?`<b>${esc(v.t)}</b> `:""}${v.ph?.length?photos(v.ph):""}<span class="by">${T("จดโดย","by")} ${esc(nameOf(v.by))} · ${fmt(v.at)}${v.fat?` · ${T("แก้แล้วโดย","fixed by")} ${esc(nameOf(v.fb))}`:""}</span></div>`).join("")}
+  ${its.map(([id,v])=>`<div class="pd">${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}${v.rnd?` ${T("รอบ","round")} ${v.rnd}`:""}</span> `:""}${v.t?`<b>${esc(v.t)}</b> `:""}${v.ph?.length?photos(v.ph):""}<span class="by">${T("จดโดย","by")} ${esc(nameOf(v.by))} · ${fmt(v.at)}${v.fat?` · ${T("แก้แล้วโดย","fixed by")} ${esc(nameOf(v.fb))}`:""}</span></div>`).join("")}
   ${bad&&!op?`<div class="pis">${sent?`<span class="sent">📤 ${T("ส่งช่างแล้ว","sent")} ${fmtD(sent)}</span>`:`<span class="by">${T("ยังไม่ได้ส่งช่าง","not sent to a trade yet")}</span>`}<button data-nf="${esc(k)}">✏️ 📷 ${T("จดเพิ่ม","Add note")}</button></div>`:""}
   ${op?`<form class="pf" data-i="${esc(k)}"><input id="pfT" maxlength="300" placeholder="${T("เสียอะไร เช่น กระเบื้องแตก (ไม่ใส่ก็ได้)","What's wrong (optional)")}">${custOn(byKey[sel])?`<label class="cu"><input type="checkbox" id="pfC" checked> 👤 ${T("ลูกค้าแจ้ง","From customer")}</label>`:""}${phIn("pfP",true)}<button class="pri">${T("บันทึก","Save")}</button><button type="button" data-nf="${esc(k)}" aria-label="${T("ปิด","Close")}">✕</button><p class="note" id="pfMsg"></p></form>`:""}</div>`}
 function renderUnitPhone(u){
@@ -845,11 +1029,10 @@ function renderUnitPhone(u){
   const list=U.filter(x=>x.k===u.k||filtered(x,true)),ix=list.findIndex(x=>x.k===u.k),prev=list[ix-1],next=list[ix+1];
   const grp=arr=>GRP().map((g,gi)=>{const its=groupItems(gi).filter(i=>arr.includes(i));return its.length?`<h4>${P(g)}</h4>${its.map(i=>pRow(s,i,iss)).join("")}`:""}).join("");
   const sec=(icon,lab,arr,cls,open=true)=>arr.length?`<details class="ps ${cls}"${open?" open":""}><summary><h3>${icon} ${lab} <b>${arr.length}</b></h3></summary>${grp(arr)}</details>`:"";
-  $("unit").innerHTML=`<div class="pu-top"><button class="pback" id="back" aria-label="${T("กลับ","Back")}">←</button><span class="un"><b>${esc(u.u)}</b>${u.hn?`<small>${esc(u.hn)}</small>`:""}</span>${teamPill(u.team)}<span class="pp">${p}%</span>${next?`<button class="pnext" data-k="${next.k}">${esc(next.u)} →</button>`:""}</div>
-  <div class="bar"><i style="width:${p}%"></i></div>
-  <div class="meta">${T("ชั้น","Floor")} ${u.f} · <b>${u.type?esc(u.type):T("ไม่ระบุแบบ","no type")}</b> <button id="editMeta" class="lnk">✏️</button></div>
+  $("unit").innerHTML=`<div class="pu-top"><button class="pback" id="back" aria-label="${T("กลับ","Back")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:22px;height:22px"><path d="M15 18l-6-6 6-6"/></svg></button><span class="un"><b>${esc(u.u)}</b>${u.hn?`<small>${esc(u.hn)}</small>`:""}</span>${teamPill(u.team)}<span class="ring" style="--p:${p/100}" title="${p}%"><span>${p}%</span></span>${next?`<button class="pnext" data-k="${next.k}">${esc(next.u)} →</button>`:""}</div>
+  <div class="meta">${T("ชั้น","Floor")} ${u.f} · <b>${u.type?esc(u.type):T("ไม่ระบุแบบ","no type")}</b> <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${T("แก้ไข","Edit")}</button></div>
   ${infoLine(u)}${csBlock(u)}
-  <div class="cnt"><span class="c-x">🔧 ${bad.length+whole.length}</span><span class="c-w">⏳ ${wip.length}</span><span class="c-0">◻️ ${un.length}</span><span class="c-1">✓ ${done.length}</span></div>
+  <div class="cnt"><span class="c-x" title="${T("ต้องแก้","Needs fix")}"><i></i>${bad.length+whole.length}<small>${T("ต้องแก้","Fix")}</small></span><span class="c-w" title="${T("ยังไม่เสร็จ","Not finished")}"><i></i>${wip.length}<small>${T("ไม่เสร็จ","WIP")}</small></span><span class="c-0" title="${T("ยังไม่ตรวจ","Not checked")}"><i></i>${un.length}<small>${T("ยังไม่ตรวจ","Unchecked")}</small></span><span class="c-1" title="${T("ผ่าน","Passed")}"><i></i>${done.length}<small>${T("ผ่าน","Passed")}</small></span></div>
   ${GRP().map((g,gi)=>{const its=groupItems(gi);return `<div class="grp"><h3>${P(g)}</h3><div class="items">${its.map(i=>chip(s,i)).join("")}<button class="addIt" data-g="${gi}">+</button></div></div>`}).join("")}
   <div class="legend">${ORD.map(k=>`<span><i class="dot" style="background:var(--s${k})"></i>${P(ST[k])}</span>`).join("")}</div>
   ${opn.length?`<div class="grp"><h3>🔧 ${T("งานต้องแก้ / รอตรวจ","Open defects")} (${opn.length})</h3>${opn.map(([id,v])=>issueHTML(id,v)).join("")}</div>`:""}
@@ -874,14 +1057,15 @@ async function saveQuick(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("pfMsg"),
     OPEN=null;renderUnit()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");f.querySelectorAll("button").forEach(b=>b.disabled=false)}
 }
 function menuSheet(){
-  const it=(id,ic,th,en)=>`<button class="mi" id="${id}"><span>${ic}</span>${T(th,en)}</button>`;
+  const it=(id,ic,th,en)=>`<button class="mi" id="${id}"><span>${icon(id.slice(2))}</span>${T(th,en)}</button>`,th=LS.get("gsTheme")||"auto",tb=(k,i,a,b)=>`<button data-theme-set="${k}" aria-pressed="${th===k}">${icon(i)}${T(a,b)}</button>`;
   openSheet(`<div class="uh"><h2 id="shT">${T("เมนู","Menu")}</h2>${xBtn}</div>
+  <h4 class="mh">${T("หน้าตา","Appearance")}</h4><div class="seg3" role="group" aria-label="${T("ธีม","Theme")}">${tb("light","sun","สว่าง","Light")}${tb("dark","moon","มืด","Dark")}${tb("auto","auto","ตามเครื่อง","System")}</div>
   <div class="mwork"><h4 class="mh">${T("งาน","Work")}</h4><div class="mgrid">
   ${it("m-map","🏢","แผนผังอาคาร","Building map")}${it("m-fix","📋","งานแก้ทั้งหมด","All defects")}${it("m-jobs","🛠","ใบงานส่งช่าง","Jobs for trades")}${it("m-filter","🔎","ตัวกรอง","Filters")}${it("m-print","🖨","พิมพ์","Print")}${it("m-xlsx","📊","ส่งออก Excel","Export Excel")}</div></div>
   <h4 class="mh">${T("ประวัติ","History")}</h4><div class="mgrid">${it("m-log","📜","ใครทำอะไร (log)","Who did what (log)")}</div>
   <h4 class="mh">${T("ตั้งค่า","Settings")}</h4><div class="mgrid">
   ${it("m-rooms","🏗","จัดการห้อง","Rooms")}${it("m-grp","🗂","หมวดหมู่รายการ","Item categories")}${it("m-trade","⚙️","ช่างประจำรายการ","Trade per item")}</div>
-  <p class="mlang"><button id="m-lang">🌐 ${T("English","ภาษาไทย")}</button></p>`);
+  <h4 class="mh mlang">${T("ภาษา","Language")}</h4><div class="mgrid mlang"><button class="mi" id="m-lang"><span>${icon("lang")}</span>${T("English","ภาษาไทย")}</button></div><div style="height:8px"></div>`);
 }
 
 
@@ -962,7 +1146,7 @@ function buildExport(day,allDays){
   return{blob:xlsx([{name:T("สรุป ","Summary ")+name,cells:g1.m,freeze:3,widths:[[0,8],[9,40],[10,14],[11,16]]},{name:T("วางใน DATA","Paste into DATA"),cells:g2.m,freeze:10},{name:T("งานต้องแก้","Open defects"),cells:g3.m,freeze:1,widths:[[2,18],[3,40],[4,18]]},{name:T("ขั้นตอน CS","CS steps"),cells:g4.m,freeze:1,widths:[[3,22],[6,40],[8,14],[9,18]]}]),units:units.length,changed,file:`GS_CS_${allDays?"all":day}.xlsx`};
 }
 function exportSheet(){
-  openSheet(`<div class="uh"><h2 id="shT">📊 ${T("ส่งออก Excel","Export to Excel")}</h2>${xBtn}</div>
+  openSheet(`<div class="uh"><h2 id="shT">${T("ส่งออก Excel","Export to Excel")}</h2>${xBtn}</div>
   <form class="form" id="exF"><label>${T("วันที่ตรวจ","Inspection day")}<input type="date" id="exD" value="${today()}"></label>
   <label style="flex-direction:row;align-items:center;gap:8px"><input type="checkbox" id="exAll" style="width:20px;height:20px;min-height:0"> ${T("รวมทุกวันที่ตรวจในเว็บ","All days checked in the app")}</label>
   <button class="pri" type="submit">⬇️ ${T("ดาวน์โหลดไฟล์ Excel","Download Excel file")}</button>
@@ -980,7 +1164,7 @@ const RES={ok:["ลูกค้ารับห้อง","Customer accepted"],fi
 const stOf=k=>STG.find(x=>x[0]===k);
 const stName=k=>{const x=stOf(k);return x?(LANG==="en"?x[3]:x[2]):T("ยังไม่เริ่ม","Not started")};
 const sColor=k=>stOf(k)?.[4]||"#cbd5e1";
-const stPill=k=>`<span class="stp" style="--sc:${sColor(k)}">${stOf(k)?.[1]||"◻️"} ${esc(stName(k))}</span>`;
+const stPill=k=>`<span class="stp" style="--sc:${sColor(k)}"><i class="sdot"></i>${esc(stName(k))}</span>`;
 const custRounds=k=>(LOG[k]||[]).filter(x=>x.s==="cust").length;
 function curStage(u){const l=(LOG[u.k]||[]).filter(x=>x.s!=="note").at(-1);if(l)return{s:l.s,auto:false,l};
   if(u.sale==="SOLD")return{s:"sold",auto:true};const s=st(u);if(pct(s)===1)return{s:"ready",auto:true};if(u.ds||touched(s))return{s:"insp",auto:true};return{s:"",auto:true}}
@@ -988,8 +1172,8 @@ const SIDX=k=>STG.findIndex(x=>x[0]===k);
 const custOn=u=>!!u&&SIDX(curStage(u).s)>=SIDX("sold")&&curStage(u).s!=="note";
 function logRow(a){const x=stOf(a.s);return `<div class="lg" style="--sc:${x[4]}"><b>${x[1]} ${esc(stName(a.s))}${a.s==="cust"&&a.r?` ${T("ครั้งที่","round")} ${a.r}`:""}</b>${a.res?` · ${esc(P(RES[a.res]))}`:""} <span class="by">${a.d?fmtD(a.d)+" · ":""}${T("บันทึกโดย","by")} ${esc(nameOf(a.by))} · ${fmt(a.at)} 🔒</span>${a.t?`<div>${esc(a.t)}</div>`:""}${photos(a.ph)}</div>`}
 function csBlock(u){const c=curStage(u),L=LOG[u.k]||[],n=custRounds(u.k);
-  return `<div class="csb">${stPill(c.s)}${c.auto&&c.s?`<span class="by">${T("(จากไฟล์ Excel / ผลตรวจ)","(from Excel / checks)")}</span>`:""}${n?`<span class="cub">👤 ${T(`ลูกค้าตรวจแล้ว ${n} ครั้ง`,`${n} customer visit(s)`)}</span>`:""}${u.sale?`<span class="by">${T("สถานะขาย","Sale")}: ${esc(u.sale)}</span>`:""}${u.of?`<span class="by">🔗 ${T("รวมจาก","combined from")} ${u.of.map(k=>esc(GONE.find(x=>x.k===k)?.u||k.slice(1))).join(" + ")}</span>`:""}<button id="csAdd">+ ${T("บันทึกขั้นตอน","Record step")}</button></div><p style="margin:0 0 6px"><button id="unitLog" class="lnk">📜 ${T("ใครทำอะไรในห้องนี้","Who did what in this room")}</button></p>
-  ${L.length?`<details class="ps"><summary><h3>📜 ${T("ประวัติห้องนี้","History")} <b>${L.length}</b></h3></summary>${L.slice().reverse().map(logRow).join("")}</details>`:""}`}
+  return `<div class="csb">${stPill(c.s)}${c.auto&&c.s?`<span class="by">${T("(จากไฟล์ Excel / ผลตรวจ)","(from Excel / checks)")}</span>`:""}${n?`<span class="cub">${T(`ลูกค้าตรวจแล้ว ${n} ครั้ง`,`${n} customer visit(s)`)}</span>`:""}${u.sale?`<span class="by">${T("สถานะขาย","Sale")}: ${esc(u.sale)}</span>`:""}${u.of?`<span class="by">${T("รวมจาก","combined from")} ${u.of.map(k=>esc(GONE.find(x=>x.k===k)?.u||k.slice(1))).join(" + ")}</span>`:""}<button id="csAdd">+ ${T("บันทึกขั้นตอน","Record step")}</button></div><p style="margin:0 0 6px"><button id="unitLog" class="lnk">${icon("log")} ${T("ใครทำอะไรในห้องนี้","Who did what in this room")}</button></p>
+  ${L.length?`<details class="ps"><summary><h3>${T("ประวัติห้องนี้","History")} <b>${L.length}</b></h3></summary>${L.slice().reverse().map(logRow).join("")}</details>`:""}`}
 function csSheet(){const u=byKey[sel];if(!u||!ensureName())return;const c=curStage(u),nx=STG[Math.min(SIDX(c.s)+1,STG.length-2)]?.[0]||"insp",n=custRounds(u.k);
   openSheet(`<div class="uh"><h2 id="shT">${T("บันทึกขั้นตอน ห้อง","Record a step, unit")} ${esc(u.u)}</h2>${xBtn}</div>
   <form class="form" id="csF"><label>${T("ขั้นตอน","Step")}<select id="csS">${STG.map(x=>`<option value="${x[0]}"${x[0]===nx?" selected":""}>${x[1]} ${esc(LANG==="en"?x[3]:x[2])}</option>`).join("")}</select></label>
@@ -1011,7 +1195,7 @@ async function setGone(k,v){const u=byKey[k]||GONE.find(x=>x.k===k);if(!u)return
   if(u.added&&!v){}const doc={...base,gone:v,by:me,at:Date.now()};
   try{await db.collection("unit_meta").doc(k).set(doc);META[k]=doc;rebuild();render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
 function roomSheet(){const comb=U.filter(u=>u.of),gone=GONE;
-  openSheet(`<div class="uh"><h2 id="shT">🏗 ${T("จัดการห้อง","Rooms")}</h2>${xBtn}</div>
+  openSheet(`<div class="uh"><h2 id="shT">${T("จัดการห้อง","Rooms")}</h2>${xBtn}</div>
   <p><button id="m-add" class="pri">➕ ${T("เพิ่มห้องใหม่","Add new rooms")}</button></p>
   <form class="form" id="cmF"><h3>${T("รวมห้อง","Combine rooms")}</h3><label>${T("ห้องที่จะรวม (คั่นด้วย , )","Rooms to combine (comma separated)")}<input id="cmU" placeholder="3808, 3809" value="${sel&&byKey[sel]&&!byKey[sel].of?esc(byKey[sel].u)+", ":""}"></label>
   <div class="two"><label>${T("ชื่อห้องใหม่","New room name")}<input id="cmN" maxlength="30" placeholder="3808-3809"></label><label>${T("แบบห้อง","Room type")}<input id="cmT" list="typeList" maxlength="20"></label></div>
@@ -1038,7 +1222,7 @@ async function saveHn(){const m=$("hnMsg");if(!db||!ensureName())return;const ro
 const defGrp=i=>{const sv=GSET.move;GSET.move={};const g=itemGrp(i);GSET.move=sv;return g};
 async function saveGroups(v){if(!db||!ensureName())return false;try{await db.collection("settings").doc("groups").set({...v,by:me,at:Date.now()});GSET={list:v.list,move:v.move,names:v.names};render();return true}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"));return false}}
 function grpSheet(){const G=GRP(),its=[...ITEMS.map((_,i)=>i),...custIds()].filter(vis);
-  openSheet(`<div class="uh"><h2 id="shT">🗂 ${T("หมวดหมู่รายการ","Item categories")}</h2>${xBtn}</div>
+  openSheet(`<div class="uh"><h2 id="shT">${T("หมวดหมู่รายการ","Item categories")}</h2>${xBtn}</div>
   <form class="form" id="grF"><h3>${T("ชื่อหมวด","Category names")}</h3>${G.map(g=>`<div class="rmL"><input data-gn="${g[3]}" maxlength="40" value="${esc(g[0])}" style="flex:1">${/^g/.test(g[3])?`<button type="button" data-delg="${g[3]}" aria-label="${T("ลบหมวด","Delete")}">🗑</button>`:""}</div>`).join("")}
   <label>+ ${T("เพิ่มหมวดใหม่","New category")}<input id="grNew" maxlength="40" placeholder="${T("เช่น ระเบียง","e.g. Balcony")}"></label>
   <h3>${T("รายการอยู่หมวดไหน","Which category each item is in")}</h3><p class="note">${T("รายการที่เพิ่มเอง แก้ชื่อได้ในช่องเลย","Items you added can be renamed right here")}</p>${its.map(i=>`<label style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px">${typeof i==="string"?`<input data-cn="${esc(i)}" maxlength="40" value="${esc(CUST[i].th)}" style="flex:1;min-width:0">`:`<span style="color:var(--ink)">${esc(iName(i))}</span>`}<select data-mv="${esc(String(i))}" style="max-width:55%">${G.map(g=>`<option value="${g[3]}"${itemGrp(i)===g[3]?" selected":""}>${esc(P(g))}</option>`).join("")}</select></label>`).join("")}
@@ -1081,7 +1265,7 @@ function printCust(){const us=pickRooms();if(!us.length)return T("เลือ�
 // ===== activity log: who did what (from the server's audit table)
 let LOGROWS=[],LOGK=null,LOGEND=false;
 async function logSheet(k){LOGK=k||null;LOGROWS=[];LOGEND=false;const u=k?byKey[k]:null;
-  openSheet(`<div class="uh"><h2 id="shT">📜 ${u?T("ประวัติห้อง ","History of ")+esc(u.u):T("ใครทำอะไร","Who did what")}</h2>${xBtn}</div>
+  openSheet(`<div class="uh"><h2 id="shT">${u?T("ประวัติห้อง ","History of ")+esc(u.u):T("ใครทำอะไร","Who did what")}</h2>${xBtn}</div>
   <div class="lgf"><label>${T("คน","Person")}<select id="lgW"><option value="">${T("ทุกคน","Everyone")}</option></select></label><label>${T("ห้อง","Unit")}<input id="lgU" value="${u?esc(u.u):""}" placeholder="${T("ทุกห้อง","All units")}"></label></div>
   <div id="lgL"><p class="note">${T("กำลังโหลด…","Loading…")}</p></div>`);
   $("lgW").onchange=drawLog;$("lgU").oninput=drawLog;await loadLog()}
