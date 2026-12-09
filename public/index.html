@@ -405,7 +405,7 @@ header.band{padding-top:clamp(14px,2.4vw,28px)}
 @keyframes upd{from{transform:translate(-50%,16px);opacity:0}}
 @keyframes fade{from{opacity:0}}
 #shB{min-width:36px;min-height:36px;border-radius:50%;border:0;background:var(--s-);padding:0;display:grid;place-items:center;flex:none;align-self:center}#shB+h2{flex:1}
-.planImg{display:block;margin:8px 0;border-radius:12px;overflow:hidden;background:#111}.planImg img{display:block;width:100%;height:auto}.flp{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.typlan{display:flex;gap:10px;align-items:center;margin:6px 0 10px}.typlan img{width:120px;border-radius:8px;flex:none}
+.planImg{display:block;margin:8px 0;border-radius:12px;overflow:hidden;background:#111}.planImg img{display:block;width:100%;height:auto;transition:transform .35s ease}.planImg img.mir{transform:scaleX(-1)}.mirB.on{background:var(--ink,#222);color:var(--bg,#fff)}.flp{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.typlan{display:flex;gap:10px;align-items:center;margin:6px 0 10px}.typlan img{width:120px;border-radius:8px;flex:none}
 #shX{min-width:36px;min-height:36px;border-radius:50%;border:0;background:var(--s-);font-size:14px;padding:0}
 
 /* menu */
@@ -1489,18 +1489,22 @@ function pRow(s,i,iss){const c=sOf(s,i),k=String(i),op=OPEN===k;
   ${bad&&!op?`<div class="pis">${sent?`<span class="sent">📤 ${T("ส่งช่างแล้ว","sent")} ${fmtD(sent)}</span>`:`<span class="by">${T("ยังไม่ได้ส่งช่าง","not sent to a contractor yet")}</span>`}<button data-nf="${esc(k)}">✏️ 📷 ${T("จดเพิ่ม","Add note")}</button></div>`:""}
   ${op?`<form class="pf" data-i="${esc(k)}"><input id="pfT" maxlength="300" placeholder="${T("เสียอะไร เช่น กระเบื้องแตก (ไม่ใส่ก็ได้)","What's wrong (optional)")}">${custOn(byKey[sel])?`<label class="cu"><input type="checkbox" id="pfC" checked> 👤 ${T("ลูกค้าแจ้ง","From customer")}</label>`:""}${phIn("pfP",true)}<button class="pri">${T("บันทึก","Save")}</button><button type="button" data-nf="${esc(k)}" aria-label="${T("ปิด","Close")}">✕</button><p class="note" id="pfMsg"></p></form>`:""}</div>`}
 /* ===== unit types: list + editor ===== */
-function planSheet(kind,key,u){if(kind==="u"&&PAIRT[key]){const[a,b]=PAIRT[key],im=k=>`<h3>${esc(k)} · ${PLAN[k][0]} ${T("ตร.ม.","sqm")}</h3><a href="/plans/u-${k}.webp" target="_blank" rel="noopener" class="planImg"><img src="/plans/u-${k}.webp" alt="" loading="lazy"></a>`;
-    openSheet(`<div class="uh"><h2 id="shT">${T("แปลนห้อง ","Unit plan ")}${esc(key)}</h2>${xBtn}</div><p class="note">${esc(key)} = ${a} + ${b} ${T("(ห้องหลัก + ห้อง -S ที่ติดกัน รวมเป็นห้องเดียว) ไม่มีแปลนรวมบนเว็บโครงการ จึงแสดงสองแปลนนี้แทน","(main room + the -S studio next door, combined). The project site has no combined plan, so both plans are shown")}</p>${im(a)}${im(b)}
+const PREV={"1B-A":"1B-A-Rev"},mirBtn=`<div class="row" style="margin:6px 0 0"><button type="button" class="mirB" aria-pressed="false">↔ ${T("กลับด้าน","Mirror")}</button><span class="note">${T("ห้องฝั่งตรงข้ามทางเดินจะกลับซ้าย-ขวา","Units across the corridor are mirrored")}</span></div>`;
+function planMirror(b){const on=b.getAttribute("aria-pressed")!=="true";b.setAttribute("aria-pressed",on);b.classList.toggle("on",on);
+  for(const a of $("sheet").querySelectorAll(".planImg[data-pk]")){const k=a.dataset.pk,img=a.querySelector("img"),r=PREV[k];
+    if(r){const f=`/plans/u-${on?r:k}.webp`;img.src=f;a.href=f}else img.classList.toggle("mir",on)}}
+function planSheet(kind,key,u){if(kind==="u"&&PAIRT[key]){const[a,b]=PAIRT[key],im=k=>`<h3>${esc(k)} · ${PLAN[k][0]} ${T("ตร.ม.","sqm")}</h3><a href="/plans/u-${k}.webp" target="_blank" rel="noopener" class="planImg" data-pk="${k}"><img src="/plans/u-${k}.webp" alt="" loading="lazy"></a>`;
+    openSheet(`<div class="uh"><h2 id="shT">${T("แปลนห้อง ","Unit plan ")}${esc(key)}</h2>${xBtn}</div><p class="note">${esc(key)} = ${a} + ${b} ${T("(ห้องหลัก + ห้อง -S ที่ติดกัน รวมเป็นห้องเดียว) ไม่มีแปลนรวมบนเว็บโครงการ จึงแสดงสองแปลนนี้แทน","(main room + the -S studio next door, combined). The project site has no combined plan, so both plans are shown")}</p>${mirBtn}${im(a)}${im(b)}
     ${u&&fplanOf(u.f)?`<div class="row"><button type="button" data-fplan="${u.f}" data-fu="${esc(u.k)}">🏢 ${T("ดูแปลนชั้น ","Floor plan ")}${u.f}</button></div>`:""}`);return}
   const isU=kind==="u",pl=isU?PLAN[key]:null,fp=isU?null:fplanOf(+key);
-  const src=isU?`/plans/u-${key}.webp`:`/plans/f-${fp[2]}.webp`,alt=isU&&key==="1B-A"?`<a class="lnk" href="/plans/u-1B-A-Rev.webp" target="_blank" rel="noopener">${T("แบบกลับด้าน","Mirrored version")}</a>`:"";
+  const src=isU?`/plans/u-${key}.webp`:`/plans/f-${fp[2]}.webp`,alt="";
   const info=isU?`<p class="note">${pl[0]} ${T("ตร.ม.","sqm")} · ${T("ห้องน้ำ","Bathrooms")} ${pl[1]} · ${pl[2]?T("มีระเบียง","Balcony"):T("ไม่มีระเบียง","No balcony")}${pl[3]==="pool"?T(" · สระส่วนตัว + สวน"," · Private pool + garden"):pl[3]==="garden"?T(" · สวน"," · Garden"):""}${u?.sqm?` · ${T("ในข้อมูล","In our data")} ${esc(u.sqm)} ${T("ตร.ม.","sqm")}`:""}</p>`
     :`<p class="note">${T("ชั้น","Floors")} ${fp[2]}${u?` · ${T("ห้องนี้คือเลข","this unit is no.")} <b>${esc(String(u.u).slice(String(u.f).length))}</b>`:""}</p>`;
   openSheet(`<div class="uh"><h2 id="shT">${isU?T("แปลนห้อง ","Unit plan ")+esc(key):T("แปลนชั้น ","Floor plan ")+fp[2]}</h2>${xBtn}</div>${info}
-  <a href="${src}" target="_blank" rel="noopener" class="planImg"><img src="${src}" alt="" loading="lazy"></a>
+  ${isU?mirBtn:""}<a href="${src}" target="_blank" rel="noopener" class="planImg" data-pk="${esc(key)}"><img src="${src}" alt="" loading="lazy"></a>
   <p class="note">${T("แตะรูปเพื่อเปิดเต็มจอ ซูมได้ · ที่มา: แปลนจากเว็บไซต์โครงการ grandsolaire.com","Tap to open full size · Source: grandsolaire.com")} ${alt}</p>
   ${isU&&u?(fplanOf(u.f)?`<div class="row"><button type="button" data-fplan="${u.f}" data-fu="${esc(u.k)}">🏢 ${T("ดูแปลนชั้น ","Floor plan ")}${u.f}</button></div>`:""):(!isU&&u&&planOf(u.type)?`<div class="row"><button type="button" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}">📐 ${T("ดูแปลนห้อง ","Unit plan ")}${esc(u.type)}</button></div>`:"")}`)}
-document.addEventListener("click",async e=>{if(e.target.closest?.("#tyPlanB")){const d=planDefaults();if(await saveTyi({cnt:d.cnt,hide:d.hide}))typesSheet();return}const b=e.target.closest?.("[data-uplan],[data-fplan]");if(!b)return;e.preventDefault();e.stopPropagation();const u=b.dataset.fu?byKey[b.dataset.fu]:null;b.dataset.uplan?planSheet("u",b.dataset.uplan,u):planSheet("f",b.dataset.fplan,u)},true);
+document.addEventListener("click",async e=>{const mb=e.target.closest?.(".mirB");if(mb){e.preventDefault();planMirror(mb);return}if(e.target.closest?.("#tyPlanB")){const d=planDefaults();if(await saveTyi({cnt:d.cnt,hide:d.hide}))typesSheet();return}const b=e.target.closest?.("[data-uplan],[data-fplan]");if(!b)return;e.preventDefault();e.stopPropagation();const u=b.dataset.fu?byKey[b.dataset.fu]:null;b.dataset.uplan?planSheet("u",b.dataset.uplan,u):planSheet("f",b.dataset.fplan,u)},true);
 // apply bathroom counts and studio balconies from the official plans
 function planDefaults(){const cnt=JSON.parse(JSON.stringify(TYI.cnt||{})),hide=JSON.parse(JSON.stringify(TYI.hide||{})),ch=[];
   for(const t of allTypes()){const pl=PLAN[t];if(!pl)continue;
