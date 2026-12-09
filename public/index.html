@@ -73,7 +73,7 @@ button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sheet[hidden],.scrim[hidden],#sum[hidden],#warn[hidden],[hidden]{display:none!important}
 @media(min-width:700px){.sheet{left:50%;right:auto;width:560px;transform:translateX(-50%)}}
 .stbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin:10px 0}
-.stbtns button{min-height:52px;line-height:1.15;font-size:15px}
+body.vitem #byi{display:none}.ad{display:grid;gap:8px;margin:8px 0;padding:10px;border:1px solid color-mix(in srgb,var(--sx) 40%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--sx) 5%,var(--card))}.ad textarea{width:100%;min-height:60px;font-size:16px;resize:vertical}.adR{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.adR select,.adR input[type=date]{flex:1 1 130px;min-width:0;min-height:44px}.adR .cu{display:flex;align-items:center;gap:6px;font-size:14px}.ad .adM{margin:0;font-size:12px}.ad .phe{margin:0}.stbtns button{min-height:52px;line-height:1.15;font-size:15px}
 .stbtns button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
 .form{display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .form label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
@@ -142,7 +142,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 .bic.na{background:none;border:1.5px dashed var(--line);color:var(--mute);font-weight:500;opacity:.7}.bic.off{opacity:.18}
 .bih{font-size:15px;margin:16px 0 4px}
 .bitop{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.bitop .lb{flex:1;min-width:140px}.bitop select{width:100%}.bifl{display:flex;gap:6px}.bifl button{min-width:46px;font-size:18px}
-body.vitem .filters{display:none}@media(max-width:900px){.tabs button{flex:1 1 auto!important;padding:0 6px!important;min-width:0;white-space:nowrap;font-size:14px}.bitop .lb:first-child{flex-basis:100%}.bitop .bifl button{min-height:44px}}
+@media(max-width:900px){.tabs button{flex:1 1 auto!important;padding:0 6px!important;min-width:0;white-space:nowrap;font-size:14px}.bitop .lb:first-child{flex-basis:100%}.bitop .bifl button{min-height:44px}}
 #vItem .bimx thead th button{white-space:nowrap;width:auto;min-width:24px;padding:0 1px}#vItem .bimx{max-height:none;overflow-y:hidden}.bimx{--chl:color-mix(in srgb,var(--ink) 28%,transparent)}.bimx tr.ch>th,.bimx tr.ch>td{box-shadow:inset 0 1px var(--chl),inset 0 -1px var(--chl)}.bimx td.cc,.bimx thead th.cc{box-shadow:inset 1px 0 var(--chl),inset -1px 0 var(--chl)}.bimx tr.ch>td.cc{box-shadow:inset 0 1px var(--chl),inset 0 -1px var(--chl),inset 1px 0 var(--chl),inset -1px 0 var(--chl)}.bimx tr.ch>th button{color:var(--ink);font-weight:600}.bimx thead th.cc button{color:var(--ink);font-weight:700}.bimx tr.ch>td.cc .bmc{outline:1.5px solid color-mix(in srgb,var(--ink) 45%,transparent);outline-offset:1px}.bmc{cursor:pointer}.bisel{position:relative;margin-top:4px}.bisel summary{list-style:none;display:flex;align-items:center;gap:6px;min-height:46px;padding:0 34px 0 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font-size:16px;position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bisel summary small{color:var(--mute);font-size:13px}.bisel summary::-webkit-details-marker{display:none}.bisel summary::after{content:"▾";position:absolute;right:14px;font-size:12px;opacity:.6}.bisp{position:absolute;z-index:30;top:calc(100% + 4px);left:0;right:0;min-width:260px;max-height:min(70vh,560px);overflow:auto;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.16)}.bisel summary.flt{border-color:var(--s1);box-shadow:inset 0 0 0 1px var(--s1)}.bstop{display:flex;align-items:center;gap:8px;padding:2px 4px 6px;margin-bottom:4px;border-bottom:1px solid var(--line)}.bstop label{flex:1}.bstop button{min-height:34px;padding:0 12px;font-size:13px;border-radius:8px}.bstop button:disabled{opacity:.4}.bisp label{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 8px;border-radius:8px;cursor:pointer;user-select:none;font-size:14px}.bisp input{width:17px;height:17px;min-height:0;margin:0;flex:none;accent-color:var(--s1)}.bsa{font-weight:600}.bsgh{font-weight:700;font-size:13px!important}.bsi{display:flex;align-items:center;padding-left:22px}.bsi label{flex:1}.bsi button{min-height:28px;padding:0 8px;font-size:12px;border:0;background:none;color:var(--mute);border-radius:6px;opacity:0}.bsi:hover button,.bsi button:focus{opacity:1}.bsi button:hover{background:color-mix(in srgb,var(--ink) 7%,var(--card));color:var(--ink)}.bisp label:hover{background:color-mix(in srgb,var(--ink) 5%,var(--card))}@media(hover:none){.bsi button{opacity:.8}}@media(min-width:901px){#vItem .bimx{overflow:visible}#vItem .bimx table{width:100%;table-layout:fixed}#vItem .bimx thead th{top:0}#vItem .bimx .bmh{width:180px}#vItem .bimx thead th button{width:100%!important;min-width:0!important;overflow:hidden}#vItem .bmc{width:calc(100% - 4px)!important;height:22px!important;margin:1px 2px}#vItem .bimx td.na::after{width:calc(100% - 4px)!important;height:22px!important;margin:1px 2px}#vItem.main .bimx .bmh,#vItem.main .bimx tbody th{min-width:0!important;max-width:none!important}#vItem.main .bimx .bmh{width:140px}#vItem .bimx.dense thead th button{font-size:10px;letter-spacing:-.4px}#vItem.main .bimx.dense .bmh{width:110px}#vItem.main .bimx.dense thead th button{font-size:9px}}
 @media(min-width:900px){#vItem .bitop{max-width:760px}#vItem .bimx tbody th,#vItem .bimx .bmh{min-width:180px;max-width:180px}#vItem .bmc{width:24px;height:24px}#vItem .bimx td.na::after{width:24px;height:24px}#vItem .bimx thead th button{width:28px;font-size:12px}#vItem .bigrid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}#vItem .bimx tbody th button{font-size:13.5px}#vItem .bir{max-width:900px}}
 .bkey{gap:4px 12px;font-size:12px;color:var(--mute)}.bkey span{display:inline-flex;align-items:center;gap:5px}.bkey i{width:11px;height:11px;border-radius:3px;background:var(--bc)}.bkey .bs-0 i{box-shadow:inset 0 0 0 1px var(--mute)}.bkey .bna i{background:none;border:1px dashed var(--mute)}
@@ -695,7 +695,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
   <p class="sub" data-en="Tap a unit → tap an item → pick a status. Photos and notes are optional. Everyone with the link sees the same data and can update it.">แตะห้อง → แตะรายการ → เลือกสถานะ จะแนบรูปหรือจดเพิ่มก็ได้ ไม่บังคับ ทุกคนที่มีลิงก์เห็นข้อมูลเดียวกัน และแก้ไขได้</p>
   <div class="tot" id="tot"></div>
   <div id="warn" class="warn" hidden></div>
-  <div class="tabs" role="tablist"><button role="tab" id="tMap" aria-selected="true" data-en="Unit map">แผนผังห้อง</button><button role="tab" id="tFix" aria-selected="false"><span data-en="Defects">งานแก้ไข</span> <span id="fixN"></span></button><button role="tab" id="tItem" aria-selected="false" data-en="By item">รายการ</button><button role="tab" id="tDash" aria-selected="false" data-en="Dashboard">สรุป</button></div>
+  <div class="tabs" role="tablist"><button role="tab" id="tDash" aria-selected="false" data-en="Dashboard">สรุป</button><button role="tab" id="tMap" aria-selected="true" data-en="Unit map">แผนผังห้อง</button><button role="tab" id="tItem" aria-selected="false" data-en="By item">รายการ</button><button role="tab" id="tFix" aria-selected="false"><span data-en="Defects">งานแก้ไข</span> <span id="fixN"></span></button></div>
 </header>
 <div class="band filters">
   <input id="fQ" type="search" placeholder="พิมพ์เลขห้อง เช่น 1205" data-en-ph="Unit number, e.g. 1205" aria-label="ค้นหาห้อง" inputmode="numeric">
@@ -743,8 +743,8 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 {
 const ITEMS=[["อ่างล้างหน้า","Basin"],["โถสุขภัณฑ์","Toilet seat"],["ฝักบัว","Shower"],["สายฉีดชำระ","Bidet sprayer"],["เครื่องทำน้ำอุ่น","Water heater"],["กระจกเงา","Mirror"],["กระเบื้อง","Tiles"],["ฉาบปูน","Plaster"],["สกิม","Skim"],["ทาสี","Paint"],["ฝ้าเพดาน","Ceiling"],["ประตูหน้าห้อง","Doors external"],["ประตูภายใน","Doors internal"],["ประตูบานเลื่อน","Slide door"],["หน้าต่าง","Windows"],["ราวกระจกระเบียง","Glass balcony"],["ฉากกั้นอาบน้ำ","Glass shower"],["ประตูระเบียง","Balcony door"],["แอร์","AC"],["ปลั๊ก / สวิตช์","Socket / switch"],["ระบบไฟฟ้า","Electric"],["ตัวครัว","Kitchen body"],["ครัวหลัง","Back kitchen"],["เตา","Hob"],["เครื่องดูดควัน","Hood"],["ซิงค์ล้างจาน","Kitchen sink"],["ก๊อกครัว","Kitchen tap"],["ตู้เสื้อผ้า / ตู้","Wardrobe / cabinet"],["หินท็อปครัว","Kitchen marble"]];
 const GROUPS=[["ห้องน้ำ","Bathroom",[0,1,2,3,4,5,16]],["ผนังและฝ้า","Walls and ceiling",[6,7,8,9,10]],["ประตูและหน้าต่าง","Doors and windows",[11,12,13,14,15,17]],["ไฟฟ้าและแอร์","Electrical and AC",[18,19,20]],["ครัว","Kitchen",[21,22,23,24,25,26,28]],["บิลท์อิน","Built-in",[27]],["อื่นๆ","Other",[]]];
-const ORD=["-","w","x","f","1"];
-const ST={"-":["ยังไม่ตรวจ","Not checked"],"w":["ยังไม่เสร็จ","Not finished"],"x":["ต้องแก้ไข","Needs fix"],"f":["แก้แล้ว รอตรวจ","Fixed, to check"],"1":["ผ่าน","Passed"]};
+const ORD=["-","x","1"];
+const ST={"-":["ยังไม่ตรวจ","Not checked"],"w":["ยังไม่เสร็จ","Not finished"],"x":["ต้องแก้ไข","Needs fix"],"f":["แก้แล้ว รอตรวจ","Fixed, to check"],"1":["เสร็จ","Done"]};
 const IST={open:["ต้องแก้","Needs fix"],fixed:["แก้แล้ว รอตรวจ","Fixed, to check"],closed:["ตรวจผ่าน","Passed"],note:["บันทึก","Note"]};
 const N=ITEMS.length,EMPTY="-".repeat(N),COL="r2",XCOL="units_extra",ICOL="issues",CCOL="items_extra";
 const $=id=>document.getElementById(id);
@@ -820,7 +820,7 @@ const itemGrp=i=>mc("ig"+i,()=>_itemGrp(i)),_itemGrp=i=>{i=baseOf(i);const m=GSE
 const groupItems=(gi,ty)=>mc("gi"+gi+"|"+ty,()=>_groupItems(gi,ty)).slice(),_groupItems=(gi,ty)=>{const k=GRP()[gi]?.[3];return[...ITEMS.map((_,i)=>i),...custIds()].filter(i=>vis(i)&&tyOk(i,ty)&&itemGrp(i)===k)};
 const norm=b=>typeof b==="string"&&b.length===N?b.replace(/0/g,"x"):EMPTY;
 const st=u=>{const l=live[u.k],ty=u.type||"";return l?{b:norm(l.b),e:l.e&&typeof l.e==="object"?l.e:{},c:!!l.c,d:l.d||"",by:l.by,at:l.at,ty}:{b:u.s0||EMPTY,e:{},c:false,d:"",seed:!!u.s0,ty}};
-const sOf=(s,i)=>typeof i==="number"?s.b[i]:(ORD.includes(s.e[i])?s.e[i]:"-");
+const sOf=(s,i)=>{const c=typeof i==="number"?s.b[i]:s.e[i];return c==="1"?"1":c==="x"||c==="f"?"x":"-"};
 const pct=s=>{const a=allItems(s.ty);return a.length?a.filter(i=>sOf(s,i)==="1").length/a.length:0};
 const touched=s=>allItems(s.ty).some(i=>sOf(s,i)!=="-");
 const has=(s,c)=>allItems(s.ty).some(i=>sOf(s,i)===c);
@@ -898,7 +898,7 @@ function renderFix(){
   const by={};for(const[id,v]of r.slice(0,300))(by[v.k]??=[]).push([id,v]);
   $("fixList").innerHTML=r.length?Object.entries(by).map(([k,list])=>{const u=byKey[k];return `<section class="fxu"><button class="fxh" data-k="${esc(k)}"><b>${esc(u.u)}</b><span>${T("ชั้น","Fl")} ${u.f}${u.type?` · ${esc(u.type)}`:""}</span>${teamPill(u.team)}<em>${list.length}</em>${icon("down")}</button>${list.map(([id,v])=>fxRow(id,v)).join("")}</section>`}).join(""):`<div class="empty">${icon("check")}<p>${T("ไม่มีรายการ","Nothing here")}</p></div>`;
 }
-const typing=()=>document.activeElement?.tagName==="TEXTAREA"||!!document.activeElement?.closest?.(".pf")||!!$("pfP")?.files?.length||Object.values(STASH).some(a=>a.length);
+const typing=()=>document.activeElement?.tagName==="TEXTAREA"||!!document.activeElement?.closest?.(".pf,.ad")||!!$("pfP")?.files?.length||Object.values(STASH).some(a=>a.length);
 function render(){if(EMITTING){RPEND=true;return}MC.clear();placeUnit();renderTotals();renderMap();if($("sheet").hidden&&!typing())renderUnit();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView()}
 function warn(m){$("warn").textContent=m;$("warn").hidden=!m}
 async function save(u,patch){
@@ -931,7 +931,7 @@ function shTrack(open){const nw=SHPEND;open=open||SHFORCE;SHFORCE=false;
   const same=(x,y)=>x.f===y.f&&x.a[0]===y.a[0]&&x.a[1]===y.a[1];if(!open)SHST=[];else if(!SHBACK&&SHCUR&&nw&&!same(SHCUR,nw)){const j=SHST.findIndex(x=>same(x,nw));if(j>=0)SHST=SHST.slice(0,j);else SHST.push(SHCUR)}
   SHCUR=nw;if(SHST.length){const h=$("sheet").querySelector(".uh");h&&h.insertAdjacentHTML("afterbegin",`<button type="button" id="shB" aria-label="${T("กลับ","Back")}">${icon("left")}</button>`)}}
 function shBack(){const x=SHST.pop();if(!x)return closeSheet();SHBACK=true;try{x.f(...x.a)}finally{SHBACK=false}}
-function closeSheet(){if(BI.hk){BI.hk=BI.hb=BI.ids=null;setTimeout(()=>biCross(),0)}SHST=[];SHCUR=null;$("sheet").hidden=true;$("scrim").hidden=true;renderUnit()}
+function closeSheet(){adFlush();if(BI.hk){BI.hk=BI.hb=BI.ids=null;setTimeout(()=>biCross(),0)}SHST=[];SHCUR=null;$("sheet").hidden=true;$("scrim").hidden=true;renderUnit()}
 const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:16px;height:16px"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function formHTML(u,i,kind){
   return `<form class="form" id="isF" data-i="${esc(i)}"><label>${kind==="note"?T("จดว่าทำอะไร / เห็นอะไร","What was done or seen"):T("ต้องแก้อะไร (ไม่ต้องจดก็ได้)","What needs fixing (optional)")}<textarea id="isT" maxlength="1000" placeholder="${kind==="note"?T("เช่น ติดตั้งแอร์เสร็จ เทสแล้วเย็นดี","e.g. AC installed and tested, cools fine"):T("เช่น กระเบื้องห้องน้ำแตก 2 แผ่น มุมซ้ายใกล้ประตู","e.g. 2 bathroom tiles cracked, left corner by the door")}"></textarea></label>
@@ -941,15 +941,28 @@ function formHTML(u,i,kind){
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="isMsg"></p></form>`;
 }
 function itemSheet(i){
-  const u=byKey[sel],s=st(u),c=sOf(s,i),iss=issOf(u.k).filter(([,v])=>v.i===i);
+  const u=byKey[sel],s=st(u),c=sOf(s,i),iss=issOf(u.k).filter(([,v])=>v.i===i),op=iss.find(([,v])=>v.st==="open"||v.st==="fixed"),old=iss.filter(x=>x!==op);
   openSheet(`<div class="uh"><h2 id="shT">${T("ห้อง","Unit")} ${esc(u.u)} · ${esc(iName(i))} <small class="note">${esc(iSub(i))}</small></h2>${xBtn}</div>
   <div class="stbtns">${ORD.map(k=>`<button class="${k==="-"?"":"st-"+k}" data-st="${k}" aria-pressed="${c===k}">${P(ST[k])}</button>`).join("")}</div>
-  <p class="note">${T('กด "ต้องแก้" ได้เลย ไม่ต้องจด จะขึ้นในแท็บงานแก้ไขทันที ถ้าอยากเพิ่มรูปหรือรายละเอียด กดที่งานด้านล่าง','Tap "Needs fix" and it goes straight to the Defects tab. Add photos or details below if you want.')}</p>
-  <div class="row"><button id="mkFix">+ ${T("งานต้องแก้","Defect")}</button><button id="mkNote">+ ${T("จดบันทึก","Note")}</button></div><div id="formBox"></div>
-  ${iss.length?`<div class="grp"><h3>${T("ประวัติรายการนี้","History of this item")}</h3>${iss.map(([id,v])=>issueHTML(id,v)).join("")}</div>`:""}
+  ${c==="x"?op?adHTML(op[0]):`<div class="row"><button data-st="x">✏️ 📷 ${T("จดรายละเอียด / รูป","Add details / photos")}</button></div>`:""}
+  ${old.length?`<details class="grp"><summary><h3 style="display:inline">${T("ประวัติรายการนี้","History of this item")} (${old.length})</h3></summary>${old.map(([id,v])=>issueHTML(id,v)).join("")}</details>`:""}
   ${view==="item"?"":`<div class="row"><button id="rmItem" style="font-size:14px">${T("ลบรายการนี้ออกจากทุกห้อง","Remove this item from all units")}</button></div><p class="note">${T("ข้อมูลเดิมไม่หาย กดคืนได้ที่ท้ายการ์ดห้อง","Saved data is kept; you can bring it back at the bottom of the unit card.")}</p>`}`);
   $("sheet").dataset.i=i;
 }
+/* auto-saving defect editor: text, photos, trade, due */
+function adHTML(id,close){const v=ISS[id];if(!v)return"";const u=byKey[v.k];
+  return `<div class="ad" data-ad="${id}">${v.st==="fixed"?`<span class="sent">${T("ช่างแจ้งแก้แล้ว รอตรวจ","Fixed, to check")}</span>`:""}<textarea class="adT" maxlength="1000" rows="2" placeholder="${T("เสียอะไร เช่น กระเบื้องแตก (ไม่ใส่ก็ได้)","What's wrong (optional)")}">${esc(v.t||"")}</textarea>
+  <div class="adPh">${phEdit(id)}</div><div class="adR">${phIn("adP",true)}<select class="adTr" aria-label="${T("งาน","Trade")}">${trOpts(v.tr||trOf(v.i))}</select><input type="date" class="adDue" value="${esc(v.due||"")}" aria-label="${T("กำหนดเสร็จ","Due date")}">${custOn(u)?`<label class="cu"><input type="checkbox" class="adC"${v.src==="cu"?" checked":""}> 👤 ${T("ลูกค้าแจ้ง","Customer")}</label>`:""}${close?`<button type="button" data-nf="${esc(close)}" aria-label="${T("ปิด","Close")}">✕</button>`:""}</div>
+  <p class="note adM">${T("บันทึกอัตโนมัติ","Saves automatically")}</p></div>`}
+async function adSave(a){clearTimeout(a._t);a._t=null;const id=a.dataset.ad,v=ISS[id];if(!v)return;const t=a.querySelector(".adT").value.trim().slice(0,1000);if(v.t===t)return;if(!ensureName())return;
+  const m=a.querySelector(".adM");m.textContent=T("กำลังบันทึก…","Saving…");m.textContent=await upd(id,{t})?T("บันทึกแล้ว ✓","Saved ✓"):T("บันทึกไม่สำเร็จ","Not saved")}
+function adFlush(){document.querySelectorAll(".ad").forEach(a=>{if(a._t)adSave(a)})}
+document.addEventListener("input",e=>{const a=e.target.closest?.(".ad");if(!a||!e.target.classList.contains("adT"))return;clearTimeout(a._t);a._t=setTimeout(()=>adSave(a),700)});
+document.addEventListener("focusout",e=>{if(e.target.classList?.contains("adT")){const a=e.target.closest(".ad");if(a?._t)adSave(a)}});
+document.addEventListener("change",async e=>{const x=e.target,a=x.closest?.(".ad");if(!a)return;const id=a.dataset.ad,v=ISS[id],m=a.querySelector(".adM");if(!v||!ensureName())return;
+  if(x.type==="file"){const ph=await uploadAll($("adP"),m,`${T("ห้อง","Unit")} ${v.u} · ${iName(v.i)}`);if(!ph.length)return;const ok=await upd(id,{ph:[...(ISS[id].ph||[]),...ph]});a.querySelector(".adPh").innerHTML=phEdit(id);phCount("adP");m.textContent=ok?T("บันทึกแล้ว ✓","Saved ✓"):T("บันทึกไม่สำเร็จ","Not saved");return}
+  let patch=null;if(x.classList.contains("adTr"))patch={tr:x.value};else if(x.classList.contains("adDue"))patch={due:x.value};else if(x.classList.contains("adC"))patch=x.checked?{src:"cu",rnd:custRounds(v.k)||1}:{src:""};
+  if(patch)m.textContent=await upd(id,patch)?T("บันทึกแล้ว ✓","Saved ✓"):T("บันทึกไม่สำเร็จ","Not saved")});
 function addItemSheet(g){
   openSheet(`<div class="uh"><h2 id="shT">${T("เพิ่มรายการในหมวด","Add item to")} ${P(GRP()[g])}</h2>${xBtn}</div>
   <p class="note">${T("รายการใหม่จะขึ้นในทุกห้อง","The new item shows in every unit.")}</p>
@@ -1035,7 +1048,7 @@ document.addEventListener("click",async e=>{
   if(t.id==="sMark"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}t.disabled=true;await markSent(sOpt(),$("sMsg"));$("sTxt").value=tradeText(sOpt());return}
   if(t.id==="trSet"){trSetSheet();return}
   if(t.dataset.q!=null&&sel){t.closest(".seg")?.querySelectorAll("button").forEach(b=>b.disabled=true);await quick(pI(t.dataset.i),t.dataset.q);return}
-  if(t.dataset.nf!=null&&sel){OPEN=OPEN===t.dataset.nf?null:t.dataset.nf;renderUnit();setTimeout(()=>$("pfT")?.focus(),30);return}
+  if(t.dataset.nf!=null&&sel){adFlush();OPEN=OPEN===t.dataset.nf?null:t.dataset.nf;renderUnit();setTimeout(()=>document.querySelector("#unit .adT")?.focus(),30);return}
   if(t.id==="menu"){menuSheet();return}
   if(t.id?.startsWith("m-")){const m=t.id.slice(2),keep=SHCUR;closeSheet();SHCUR=keep;SHFORCE=true;setTimeout(()=>{SHFORCE=false});
     if(m==="home"){if(document.body.classList.contains("uopen"))unpick();setView("map");document.body.classList.remove("showmap");scrollTo({top:0})}
@@ -1051,7 +1064,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.no!=null&&sel){const i=pI(t.dataset.no);for(const[id,v]of issOf(sel))if(v.i===i&&v.st==="fixed")await upd(id,{st:"open",cat:0,fat:0});await setItem(byKey[sel],i,"x");itemSheet(i);showForm("note",i);return}
   if(t.id==="back"){if(history.state?.u)history.back();else unpick();return}
   if(t.id==="fBtn"){const o=t.getAttribute("aria-expanded")!=="true";t.setAttribute("aria-expanded",o);$("fMore").classList.toggle("open",o);return}
-  if(t.dataset.st!=null&&sel){const i=pI($("sheet").dataset.i);if(view==="item"&&BI.hk===sel&&BI.ids?.some(x=>String(x)===String(i)))for(const x of BI.ids)await applyStatus(x,t.dataset.st);else await applyStatus(i,t.dataset.st);itemSheet(i);return}
+  if(t.dataset.st!=null&&sel){const i=pI($("sheet").dataset.i);if(view==="item"&&BI.hk===sel&&BI.ids?.some(x=>String(x)===String(i)))for(const x of BI.ids)await applyStatus(x,t.dataset.st);else await applyStatus(i,t.dataset.st);itemSheet(i);if(t.dataset.st==="x")setTimeout(()=>$("sheet").querySelector(".adT")?.focus(),30);return}
   if(t.dataset.pi!=null){OPEN=OPEN===t.dataset.pi?null:t.dataset.pi;renderUnit();return}
   if(t.dataset.st2!=null&&sel){const i=pI(t.dataset.i);t.closest(".pin")?.querySelectorAll("button").forEach(b=>b.disabled=true);await applyStatus(i,t.dataset.st2);OPEN=null;renderUnit();return}
   if(t.dataset.note!=null&&sel){itemSheet(pI(t.dataset.note));return}
@@ -1385,17 +1398,16 @@ async function markSent(o,msg){
 function sendSheet(){
   const J=jobs(false),cnt=k=>J.filter(j=>j.tr===k).length,ts=teamsAll();
   openSheet(`<div class="uh"><h2 id="shT">${T("ใบงานช่าง","Send to contractors")}</h2>${xBtn}</div>
-  <div class="two" style="margin-top:6px"><label class="lb">${T("ช่าง","Contractor")}<select id="sTr"><option value="">${T("ทุกช่าง (แยกเป็นส่วน)","All contractors")} (${J.length})</option>${TRADES.filter(t=>cnt(t[0])).map(t=>`<option value="${t[0]}">${esc(trName(t[0]))} (${cnt(t[0])})</option>`).join("")}</select></label>
-  <label class="lb">${T("ทีม","Team")}<select id="sTeam"><option value="">${T("ทุกทีม","All teams")}</option>${ts.map(t=>`<option${t===$("fTeam").value?" selected":""}>${esc(t)}</option>`).join("")}</select></label></div>
+  <div style="margin-top:6px"><label class="lb">${T("ช่าง","Contractor")}<select id="sTr"><option value="">${T("ทุกช่าง (แยกเป็นส่วน)","All contractors")} (${J.length})</option>${TRADES.filter(t=>cnt(t[0])).map(t=>`<option value="${t[0]}">${esc(trName(t[0]))} (${cnt(t[0])})</option>`).join("")}</select></label></div>
   <div class="row" style="margin-top:4px"><label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="sUn" style="width:20px;height:20px;min-height:0;accent-color:var(--s1)"> ${T("เฉพาะงานที่ยังไม่ได้ส่ง","Only items not sent yet")}</label></div>
   <textarea id="sTxt" readonly style="min-height:230px;margin-top:6px;font:14px/1.45 ui-monospace,monospace"></textarea>
   <div class="row"><button class="pri" id="sCopy">${T("คัดลอก","Copy")}</button></div>
   <div class="row"><button id="sMark">📤 ${T("บันทึกว่าส่งงานชุดนี้ให้ช่างแล้ว","Mark these as sent")}</button></div>
   <p class="note" id="sMsg">${T("ช่างแจ้งว่าแก้เสร็จแล้ว ให้เข้าไปตรวจที่ห้อง แล้วกด ✓ ผ่าน หรือ ✗ ยังไม่ผ่าน","When a contractor reports done, inspect the unit and tap ✓ Pass or ✗ Not yet.")}</p>
   <p class="note"><button id="trSet" class="lnk">⚙️ ${T("ตั้งค่าว่ารายการไหนเป็นงานช่างอะไร","Set which contractor handles each item")}</button></p>`);
-  const upd=()=>{$("sTxt").value=tradeText(sOpt())};upd();for(const id of["sTr","sTeam","sUn"])$(id).onchange=upd;
+  const upd=()=>{$("sTxt").value=tradeText(sOpt())};upd();for(const id of["sTr","sUn"])$(id).onchange=upd;
 }
-const sOpt=()=>({tr:$("sTr").value,team:$("sTeam").value,unsent:$("sUn").checked,fx:false});
+const sOpt=()=>({tr:$("sTr").value,team:"",unsent:$("sUn").checked,fx:false});
 function trSetSheet(){
   openSheet(`<div class="uh"><h2 id="shT">${T("รายการไหนเป็นงานช่างอะไร","Which contractor handles each item")}</h2>${xBtn}</div>
   <form class="form" id="trF"><h3>${T("รายชื่อช่าง (แก้ชื่อ / ลบได้)","Contractors (rename / delete)")}</h3>${TRB.slice(0,-1).filter(t=>!TRSET.hide.includes(t[0])).map(t=>`<div class="rmL"><input data-trb="${t[0]}" maxlength="30" value="${esc(TRSET.names[t[0]]?.[0]||t[1])}" style="flex:1;min-width:0"><button type="button" data-trdel="${t[0]}" aria-label="${T("ลบ","Delete")}">${icon("trash")}</button></div>`).join("")}${TREX.map(t=>`<div class="rmL"><input data-trn="${t.k}" maxlength="30" value="${esc(t.th)}" style="flex:1;min-width:0"><button type="button" data-trdel="${t.k}" aria-label="${T("ลบ","Delete")}">${icon("trash")}</button></div>`).join("")}<div class="rmL"><input data-trb="ot" maxlength="30" value="${esc(TRSET.names.ot?.[0]||TRB.at(-1)[1])}" style="flex:1;min-width:0"></div>${TRSET.hide.length?`<p class="note">${T("ช่างที่ลบไป (แตะเพื่อคืน)","Deleted contractors (tap to restore)")}: ${TRSET.hide.map(k=>`<button type="button" class="lnk" data-trun="${k}">${esc(TRB.find(t=>t[0]===k)?.[1]||k)}</button>`).join(" ")}</p>`:""}<p class="note">${T("เพิ่มช่างใหม่: เลือก \"➕ เพิ่มช่างใหม่…\" ในช่องเลือกช่างช่องไหนก็ได้","To add a contractor, pick \"➕ Add a contractor…\" in any contractor box")}</p>${GRP().map((g,gi)=>{const its=groupItems(gi);return its.length?`<h3 style="margin-top:8px">${P(g)}</h3>`+its.map(i=>`<label style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px"><span style="color:var(--ink)">${esc(iName(i))}</span><select data-tri="${esc(i)}" style="max-width:55%">${trOpts(trOf(i))}</select></label>`).join(""):""}).join("")}
@@ -1544,17 +1556,17 @@ async function passItem(i){const u=byKey[sel];if(!u||!ensureName())return;
   await setItem(u,i,"1");OPEN=null;renderUnit()}
 async function applyStatus(i,c){const u=byKey[sel];if(!u)return;
   if(c==="1"){await passItem(i);return}
+  if(c==="-")for(const[id,v]of issOf(sel))if(v.i===i&&(v.st==="open"||v.st==="fixed")&&!v.t&&!(v.ph||[]).length&&!(v.ph2||[]).length){try{await db.collection(ICOL).doc(id).delete();delete ISS[id]}catch{}}
   if(c==="x"&&!issOf(sel).some(([,v])=>v.i===i&&v.st==="open")&&db){if(!ensureName())return;const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
     const doc={k:u.k,u:u.u,i,st:"open",t:"",team:u.team||"",tr:trOf(i),due:"",ph:[],ph2:[],by:me,at:Date.now()};try{await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
   await setItem(u,i,c)}
 function pRow(s,i,iss){const c=sOf(s,i),k=String(i),op=OPEN===k;
   const its=iss.filter(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed")),bad=c==="x"||c==="f"||its.length;
   const sent=its.map(([,v])=>v.sent).filter(Boolean).sort().pop(),q=(x,lab,cls)=>`<button data-q="${x}" data-i="${esc(k)}" class="${cls}" aria-pressed="${c===x||(x==="x"&&bad)}">${lab}</button>`;
-  return `<div class="pr${bad?" bad":""}"><div class="prh"><span class="pn">${esc(iName(i))}</span>${bad?`<span class="trp">🛠 ${esc(trName(its[0]?.[1].tr||trOf(i)))}</span>`:""}${c==="f"?`<span class="sent">${T("ช่างแจ้งแก้แล้ว รอตรวจ","fixed, to check")}</span>`:""}</div>
-  <div class="seg">${q("1","✓ "+T("ผ่าน","Pass"),"q1")}${q("w","⏳ "+T("ยังไม่เสร็จ","Not finished"),"qw")}${q("x","🔧 "+T("ต้องแก้ไข","Needs fix"),"qx")}</div>
-  ${its.map(([id,v])=>`<div class="pd">${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}${v.rnd?` ${T("รอบ","round")} ${v.rnd}`:""}</span> `:""}${v.t?`<b>${esc(v.t)}</b> `:""}${v.ph?.length?photos(v.ph):""}<span class="by">${T("จดโดย","by")} ${esc(nameOf(v.by))} · ${fmt(v.at)}${v.fat?` · ${T("แก้แล้วโดย","fixed by")} ${esc(nameOf(v.fb))}`:""}</span></div>`).join("")}
-  ${bad&&!op?`<div class="pis">${sent?`<span class="sent">📤 ${T("ส่งช่างแล้ว","sent")} ${fmtD(sent)}</span>`:`<span class="by">${T("ยังไม่ได้ส่งช่าง","not sent to a contractor yet")}</span>`}<button data-nf="${esc(k)}">✏️ 📷 ${T("จดเพิ่ม","Add note")}</button></div>`:""}
-  ${op?`<form class="pf" data-i="${esc(k)}"><input id="pfT" maxlength="300" placeholder="${T("เสียอะไร เช่น กระเบื้องแตก (ไม่ใส่ก็ได้)","What's wrong (optional)")}">${custOn(byKey[sel])?`<label class="cu"><input type="checkbox" id="pfC" checked> 👤 ${T("ลูกค้าแจ้ง","From customer")}</label>`:""}${phIn("pfP",true)}<button class="pri">${T("บันทึก","Save")}</button><button type="button" data-nf="${esc(k)}" aria-label="${T("ปิด","Close")}">✕</button><p class="note" id="pfMsg"></p></form>`:""}</div>`}
+  return `<div class="pr${bad?" bad":""}"><div class="prh"><span class="pn">${esc(iName(i))}</span>${bad?`<span class="trp">🛠 ${esc(trName(its[0]?.[1].tr||trOf(i)))}</span>`:""}${its.some(([,v])=>v.st==="fixed")?`<span class="sent">${T("ช่างแจ้งแก้แล้ว รอตรวจ","fixed, to check")}</span>`:""}</div>
+  <div class="seg">${q("1","✓ "+T("เสร็จ","Done"),"q1")}${q("x","🔧 "+T("ต้องแก้ไข","Needs fix"),"qx")}</div>
+  ${op&&its.length?adHTML(its[0][0],k):""}${its.map(([id,v])=>op&&id===its[0][0]?"":`<div class="pd">${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}${v.rnd?` ${T("รอบ","round")} ${v.rnd}`:""}</span> `:""}${v.t?`<b>${esc(v.t)}</b> `:""}${v.ph?.length?photos(v.ph):""}<span class="by">${T("จดโดย","by")} ${esc(nameOf(v.by))} · ${fmt(v.at)}${v.fat?` · ${T("แก้แล้วโดย","fixed by")} ${esc(nameOf(v.fb))}`:""}</span></div>`).join("")}
+  ${bad&&!op?`<div class="pis">${sent?`<span class="sent">📤 ${T("ส่งช่างแล้ว","sent")} ${fmtD(sent)}</span>`:`<span class="by">${T("ยังไม่ได้ส่งช่าง","not sent to a contractor yet")}</span>`}<button data-nf="${esc(k)}">✏️ 📷 ${T("แก้ไข / เพิ่มรูป","Edit / photos")}</button></div>`:""}</div>`}
 /* ===== unit types: list + editor ===== */
 const PREV={"1B-A":"1B-A-Rev"},mirBtn=`<div class="row" style="margin:6px 0 0"><button type="button" class="mirB" aria-pressed="false">↔ Mirror</button></div>`;
 function planMirror(b,force){const on=force??b.getAttribute("aria-pressed")!=="true";if(b){b.setAttribute("aria-pressed",on);b.classList.toggle("on",on)}
@@ -1624,7 +1636,7 @@ function renderUnitPhone(u){
   $("unit").innerHTML=`<div class="pu-top"><button class="pback" id="back" aria-label="${T("กลับ","Back")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:22px;height:22px"><path d="M15 18l-6-6 6-6"/></svg></button><span class="un"><b>${esc(u.u)}</b></span>${teamPill(u.team)}<span class="ring" style="--p:${p/100}" title="${p}%"><span>${p}%</span></span>${next?`<button class="pnext" data-k="${next.k}">${esc(next.u)} →</button>`:""}</div>
   <div class="meta">${T("ชั้น","Floor")} ${u.f}${u.hn?` · <span class="mk">${T("บ้านเลขที่","House no.")}</span> <b>${esc(u.hn)}</b>`:""} · ${u.type?`<button class="lnk tylnk" data-tyed2="${esc(u.type)}">${esc(u.type)}</button>`:"<b>-</b>"}${mirOf(u).v===1?` <span class="mirTag">Mirror</span>`:""}${planOf(u.type)?` <button class="lnk icb" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}" aria-label="${T("แปลน","Plan")}">📐</button>`:fplanOf(u.f)?` <button class="lnk icb" data-fplan="${u.f}" data-fu="${esc(u.k)}" aria-label="${T("แปลนชั้น","Floor plan")}">🏢</button>`:""} <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${T("แก้ไข","Edit")}</button></div>
   ${combBar(u)}${infoLine(u)}${csBlock(u)}
-  <div class="cnt"><span class="c-x" title="${T("ต้องแก้","Needs fix")}"><i></i>${bad.length+whole.length}<small>${T("ต้องแก้","Fix")}</small></span><span class="c-w" title="${T("ยังไม่เสร็จ","Not finished")}"><i></i>${wip.length}<small>${T("ไม่เสร็จ","WIP")}</small></span><span class="c-0" title="${T("ยังไม่ตรวจ","Not checked")}"><i></i>${un.length}<small>${T("ยังไม่ตรวจ","Unchecked")}</small></span><span class="c-1" title="${T("ผ่าน","Passed")}"><i></i>${done.length}<small>${T("ผ่าน","Passed")}</small></span></div>
+  <div class="cnt"><span class="c-x" title="${T("ต้องแก้","Needs fix")}"><i></i>${bad.length+whole.length}<small>${T("ต้องแก้","Fix")}</small></span><span class="c-0" title="${T("ยังไม่ตรวจ","Not checked")}"><i></i>${un.length}<small>${T("ยังไม่ตรวจ","Unchecked")}</small></span><span class="c-1" title="${T("ผ่าน","Passed")}"><i></i>${done.length}<small>${T("ผ่าน","Passed")}</small></span></div>
   ${sections(s.ty).map(x=>`<div class="grp"><h3 class="gh" data-gk="${x.g[3]}">${esc(x.label)}${x.k===1&&isRep(x.g[3])&&bedN(s.ty)>1?"":""}</h3><div class="items">${x.its.map(i=>chip(s,i)).join("")}</div></div>`).join("")}${offList(u)}<p class="lphint">${icon("hand")}<span>${matchMedia("(pointer:fine)").matches?T("กดค้าง (หรือคลิกขวา) ที่รายการหรือชื่อหมวดเพื่อเปิดเมนู กดค้างแล้วลากเพื่อย้ายหมวด หรือสลับลำดับหมวด","Press and hold (or right-click) an item or category for options; hold and drag to move it"):T("กดค้างที่รายการหรือชื่อหมวดเพื่อเปิดเมนู: แก้ชื่อ ย้ายหมวด เลื่อนขึ้น/ลง ลบ","Press and hold an item or category for options: rename, move, reorder, delete")}</span></p>
   <div class="legend">${ORD.map(k=>`<span><i class="dot" style="background:var(--s${k})"></i>${P(ST[k])}</span>`).join("")}</div>
   ${opn.length?`<div class="grp"><h3>🔧 ${T("งานต้องแก้ / รอตรวจ","Open defects")} (${opn.length})</h3>${opn.map(([id,v])=>issueHTML(id,v)).join("")}</div>`:""}
@@ -1635,8 +1647,7 @@ function renderUnitPhone(u){
 }
 async function quick(i,c){const u=byKey[sel],k=String(i),cur=sOf(st(u),i);
   if(c==="1"){if(cur==="1"){await setItem(u,i,"-");renderUnit();return}await passItem(i);return}
-  if(c==="w"){if(!ensureName())return;await setItem(u,i,cur==="w"?"-":"w");OPEN=null;renderUnit();return}
-  if(c==="x"){if(cur!=="x"&&cur!=="f")await applyStatus(i,"x");OPEN=OPEN===k&&cur==="x"?null:k;renderUnit();setTimeout(()=>$("pfT")?.focus(),30)}
+  if(c==="x"){adFlush();if(cur!=="x"||!issOf(u.k).some(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed")))await applyStatus(i,"x");OPEN=OPEN===k&&cur==="x"?null:k;renderUnit();setTimeout(()=>document.querySelector("#unit .adT")?.focus(),30)}
 }
 async function saveQuick(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("pfMsg"),t=$("pfT").value.trim();if(!ensureName())return;
   f.querySelectorAll("button").forEach(b=>b.disabled=true);
@@ -1650,7 +1661,7 @@ async function saveQuick(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("pfMsg"),
 }
 // One item (e.g. basin) across a whole floor: each room's status for it + what is written about it, like a contractor sheet
 let BI={i:"*",f:null,s:"",one:null};const biHI=()=>new Set(JSON.parse(localStorage.getItem("gsBiHideI")||"[]"));
-const BIO=["x","f","w","-","1"];
+const BIO=["x","-","1"];
 function itemSt(u,b){const s=st(u),ids=allItems(s.ty).filter(i=>String(baseOf(i))===String(b));if(!ids.length)return null;
   const cs=ids.map(i=>sOf(s,i));
   if(cs.includes("x"))return"x";if(cs.includes("f"))return"f";if(cs.includes("w"))return"w";return cs.every(c=>c==="1")?"1":"-"}
@@ -1688,7 +1699,7 @@ function biView(force){const box=$("biMain");if(!box||!force&&box.contains(docum
   box.querySelectorAll("[data-bistep]").forEach(x=>x.onclick=()=>{const ix=fls.indexOf(BI.f)+ +x.dataset.bistep;if(ix>=0&&ix<fls.length){BI.f=fls[ix];BI.s="";biView(1)}});
   BI.go=i=>{BI.one=i;BI.s="";biView(1);scrollTo({top:0})};biRender();biCross();box.onpointerover=e=>{const x=e.target.closest("[data-bk],[data-bii],thead [data-k]");if(x)biCross(x)};box.onpointerleave=()=>biCross();
 }
-function biMatrix(box){const us=U.filter(u=>u.f===BI.f),its=allItems(null),G=GRP(),rn=u=>{const r=roomNo(u);return r.length>3?r.replace(/^0/,""):r};
+function biMatrix(box){const us=U.filter(u=>u.f===BI.f&&filtered(u)),its=allItems(null),G=GRP(),rn=u=>{const r=roomNo(u);return r.length>3?r.replace(/^0/,""):r};
   const HI=biHI();
   const rows=G.map(g=>{const a=its.filter(i=>itemGrp(i)===g[3]&&!HI.has(String(i)));if(!a.length)return"";
     return `<tr class="bmg"><th colspan="${us.length+1}"><span data-gk="${g[3]}">${esc(P(g))}</span></th></tr>`+a.map(i=>{const S=us.map(u=>itemSt(u,i)),nx=S.filter(c=>c==="x"||c==="f").length;
@@ -1698,13 +1709,13 @@ function biMatrix(box){const us=U.filter(u=>u.f===BI.f),its=allItems(null),G=GRP
   <p class="note">${T("แตะชื่อรายการ = ดูทีละรายการพร้อมรายละเอียด · แตะช่อง = เปลี่ยนสถานะ / ใส่รายละเอียด รูป · แตะเลขห้อง = เปิดห้อง · กดค้างชื่อรายการ/หมวด = แก้ไข เพิ่มรายการ","Tap an item = details for that item · tap a cell = set status, notes, photos · tap a unit number = open the unit · press and hold an item or group = edit, add items")}</p>`;
   box.querySelectorAll("[data-bii]").forEach(x=>x.onclick=e=>{e.stopPropagation();BI.go(pI(x.dataset.bii))});
 }
-function biText(){const b=BI.i,us=U.filter(u=>u.f===BI.f),td=today(),L=[`🔎 ${iName(b)} · ${T("ชั้น","Floor")} ${BI.f} · ${new Date().toLocaleDateString(loc(),{day:"numeric",month:"short"})}`];
+function biText(){const b=BI.i,us=U.filter(u=>u.f===BI.f&&filtered(u)),td=today(),L=[`🔎 ${iName(b)} · ${T("ชั้น","Floor")} ${BI.f} · ${new Date().toLocaleDateString(loc(),{day:"numeric",month:"short"})}`];
   for(const c of["x","f","w"]){const r=us.filter(u=>itemSt(u,b)===c);if(r.length)L.push(`${P(ST[c])} ${r.length} ${T("ห้อง","units")}: ${r.map(u=>u.u).join(", ")}`)}
   const bad=us.filter(u=>["x","f"].includes(itemSt(u,b)));if(!bad.length)return L.concat(T("ไม่มีห้องที่ต้องแก้ 👍","Nothing to fix 👍")).join("\n");L.push("");
   for(const u of bad){const iss=Object.values(ISS).filter(v=>v.k===u.k&&String(baseOf(v.i))===String(b)&&(v.st==="open"||v.st==="fixed"));
     L.push(`▪ ${u.u}${u.type?` (${u.type})`:""} — ${P(ST[itemSt(u,b)])}`);for(const v of iss)L.push(`  - ${repOf(v.i)>1?iName(v.i)+": ":""}${(v.t||T("(ไม่มีรายละเอียด)","(no details)")).replace(/\s+/g," ").slice(0,100)}${v.due?` (${T("กำหนด","due")} ${fmtD(v.due)}${v.due<td?T(" เลยกำหนด!"," overdue!"):""})`:""}`)}
   return L.join("\n")}
-function biRender(){const box=$("biB");if(!box)return;if(BI.i==="*")return biMatrix(box);const b=BI.i,us=U.filter(u=>u.f===BI.f),S=new Map(us.map(u=>[u.k,itemSt(u,b)])),td=today();
+function biRender(){const box=$("biB");if(!box)return;if(BI.i==="*")return biMatrix(box);const b=BI.i,us=U.filter(u=>u.f===BI.f&&filtered(u)),S=new Map(us.map(u=>[u.k,itemSt(u,b)])),td=today();
   const cnt=c=>us.filter(u=>S.get(u.k)===c).length,na=us.filter(u=>S.get(u.k)==null).length,on=c=>!BI.s||BI.s===c;
   const bad=us.filter(u=>(BI.s==="w"?["w"]:["x","f"]).includes(S.get(u.k))&&on(S.get(u.k))).sort((a,c)=>BIO.indexOf(S.get(a.k))-BIO.indexOf(S.get(c.k)));
   box.innerHTML=`<div class="bis">${[["","ทั้งหมด","All",us.length-na],...BIO.map(c=>[c,...ST[c],cnt(c)])].map(([c,th,en,n])=>`<button type="button" data-bis="${c}" class="${c?"bs-"+(c==="-"?"0":c):""}" aria-pressed="${BI.s===c}"${n||!c?"":" disabled"}><i></i>${T(th,en)} <b>${n}</b></button>`).join("")}</div>
