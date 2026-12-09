@@ -141,6 +141,10 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 .bic[class*=bs-]{background:var(--bc);color:#fff}.bic.bs-0{color:var(--ink)}
 .bic.na{background:none;border:1.5px dashed var(--line);color:var(--mute);font-weight:500;opacity:.7}.bic.off{opacity:.18}
 .bih{font-size:15px;margin:16px 0 4px}
+.bitop{display:flex;gap:10px;align-items:flex-end;flex-wrap:wrap}.bitop .lb{flex:1;min-width:140px}.bitop select{width:100%}.bifl{display:flex;gap:6px}.bifl button{min-width:46px;font-size:18px}
+body.vitem .filters{display:none}@media(max-width:900px){.tabs button{flex:1 1 auto!important;padding:0 6px!important;min-width:0;white-space:nowrap;font-size:14px}.bitop .lb:first-child{flex-basis:100%}.bitop .bifl button{min-height:44px}}
+#vItem .bimx thead th button{white-space:nowrap;width:auto;min-width:24px;padding:0 1px}#vItem .bimx{max-height:calc(100vh - 260px)}
+@media(min-width:900px){#vItem .bitop{max-width:760px}#vItem .bimx tbody th,#vItem .bimx .bmh{min-width:180px;max-width:180px}#vItem .bmc{width:24px;height:24px}#vItem .bimx td.na::after{width:24px;height:24px}#vItem .bimx thead th button{width:28px;font-size:12px}#vItem .bigrid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}#vItem .bimx tbody th button{font-size:13.5px}#vItem .bir{max-width:900px}}
 .bkey{gap:4px 12px;font-size:12px;color:var(--mute)}.bkey span{display:inline-flex;align-items:center;gap:5px}.bkey i{width:11px;height:11px;border-radius:3px;background:var(--bc)}.bkey .bs-0 i{box-shadow:inset 0 0 0 1px var(--mute)}.bkey .bna i{background:none;border:1px dashed var(--mute)}
 .bimx{overflow:auto;max-height:68vh;border:1px solid var(--line);border-radius:10px;-webkit-overflow-scrolling:touch}
 .bimx table{border-collapse:separate;border-spacing:0;font-size:12px}
@@ -691,7 +695,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
   <p class="sub" data-en="Tap a unit → tap an item → pick a status. Photos and notes are optional. Everyone with the link sees the same data and can update it.">แตะห้อง → แตะรายการ → เลือกสถานะ จะแนบรูปหรือจดเพิ่มก็ได้ ไม่บังคับ ทุกคนที่มีลิงก์เห็นข้อมูลเดียวกัน และแก้ไขได้</p>
   <div class="tot" id="tot"></div>
   <div id="warn" class="warn" hidden></div>
-  <div class="tabs" role="tablist"><button role="tab" id="tMap" aria-selected="true" data-en="Unit map">แผนผังห้อง</button><button role="tab" id="tFix" aria-selected="false"><span data-en="Defects">งานแก้ไข</span> <span id="fixN"></span></button><button role="tab" id="tDash" aria-selected="false" data-en="Dashboard">สรุป</button></div>
+  <div class="tabs" role="tablist"><button role="tab" id="tMap" aria-selected="true" data-en="Unit map">แผนผังห้อง</button><button role="tab" id="tFix" aria-selected="false"><span data-en="Defects">งานแก้ไข</span> <span id="fixN"></span></button><button role="tab" id="tItem" aria-selected="false" data-en="By item">รายการ</button><button role="tab" id="tDash" aria-selected="false" data-en="Dashboard">สรุป</button></div>
 </header>
 <div class="band filters">
   <input id="fQ" type="search" placeholder="พิมพ์เลขห้อง เช่น 1205" data-en-ph="Unit number, e.g. 1205" aria-label="ค้นหาห้อง" inputmode="numeric">
@@ -721,6 +725,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
       </form></details>
   </aside>
 </main>
+<main class="band" id="vItem" hidden></main>
 <main class="band" id="vDash" hidden><div class="dash" id="dash"></div></main>
 <main class="band" id="vFix" hidden>
   <div class="fxbar"><div class="fxseg" id="fxSeg" role="tablist"></div><div class="fxr"><select id="fTr" aria-label="ช่าง"></select><span class="note" id="fixCount"></span><button id="sendTeam" class="fxj"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-jobs"/></svg><span data-en="Send to contractors">ใบงานช่าง</span></button></div></div><div hidden><select id="fSt" aria-label="สถานะ"><option value="open" data-en="Needs fix (open)">ต้องแก้ (ค้าง)</option><option value="fixed" data-en="Fixed, awaiting check">แก้แล้ว รอตรวจ</option><option value="closed" data-en="Passed, closed">ตรวจผ่าน ปิดงาน</option><option value="note" data-en="Notes">บันทึกทั่วไป</option><option value="" data-en="All">ทั้งหมด</option></select></div>
@@ -894,7 +899,7 @@ function renderFix(){
   $("fixList").innerHTML=r.length?Object.entries(by).map(([k,list])=>{const u=byKey[k];return `<section class="fxu"><button class="fxh" data-k="${esc(k)}"><b>${esc(u.u)}</b><span>${T("ชั้น","Fl")} ${u.f}${u.type?` · ${esc(u.type)}`:""}</span>${teamPill(u.team)}<em>${list.length}</em>${icon("down")}</button>${list.map(([id,v])=>fxRow(id,v)).join("")}</section>`}).join(""):`<div class="empty">${icon("check")}<p>${T("ไม่มีรายการ","Nothing here")}</p></div>`;
 }
 const typing=()=>document.activeElement?.tagName==="TEXTAREA"||!!document.activeElement?.closest?.(".pf")||!!$("pfP")?.files?.length||Object.values(STASH).some(a=>a.length);
-function render(){if(EMITTING){RPEND=true;return}MC.clear();renderTotals();renderMap();if($("sheet").hidden&&!typing())renderUnit();renderRecent();renderFix();if(view==="dash")renderDash()}
+function render(){if(EMITTING){RPEND=true;return}MC.clear();renderTotals();renderMap();if($("sheet").hidden&&!typing())renderUnit();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView()}
 function warn(m){$("warn").textContent=m;$("warn").hidden=!m}
 async function save(u,patch){
   if(!db){warn(T("ยังเชื่อมต่อไม่ได้ ลองรีโหลดหน้า","Not connected. Reload the page."));return false}
@@ -991,12 +996,12 @@ async function upd(id,patch){const v=ISS[id];ISS[id]={...v,...patch};render();tr
 async function itemAfter(v){const u=byKey[v.k];if(!u||v.i===-1)return;const rest=issOf(v.k).filter(([,x])=>x.i===v.i&&x.st!=="note");
   const c=rest.some(([,x])=>x.st==="open")?"x":rest.some(([,x])=>x.st==="fixed")?"f":"1";if(sOf(st(u),v.i)!==c)await setItem(u,v.i,c)}
 const phone=()=>matchMedia("(max-width:900px)").matches;
-function pick(k){if(sel!==k)OPEN=null;sel=k;if(view!=="map")setView("map");const was=document.body.classList.contains("uopen");document.body.classList.add("uopen");render();
+function pick(k){if(sel!==k)OPEN=null;sel=k;BI.back=view==="item";if(view!=="map")setView("map");const was=document.body.classList.contains("uopen");document.body.classList.add("uopen");render();
   if(phone()){if(!was)history.pushState({u:1},"");scrollTo({top:0})}}
-function unpick(){document.body.classList.remove("uopen");if(!phone())sel=null;render();const c=document.querySelector(".c.sel");if(c&&phone())c.scrollIntoView({block:"center"})}
+function unpick(){document.body.classList.remove("uopen");if(BI.back){BI.back=false;setView("item")}if(!phone())sel=null;render();const c=document.querySelector(".c.sel");if(c&&phone())c.scrollIntoView({block:"center"})}
 addEventListener("popstate",()=>{if($("lb"))return;if(!$("sheet").hidden){closeSheet();if(document.body.classList.contains("uopen"))history.pushState({u:1},"");return}if(document.body.classList.contains("uopen"))unpick()});
-function setView(v){view=v;for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tDash","vDash","dash"]]){$(t).setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");render()}
-$("tMap").onclick=()=>setView("map");$("tFix").onclick=()=>setView("fix");$("tDash").onclick=()=>setView("dash");
+function setView(v){view=v;for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tItem","vItem","item"],["tDash","vDash","dash"]]){$(t).setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");document.body.classList.toggle("vitem",v==="item");render()}
+$("tMap").onclick=()=>setView("map");$("tFix").onclick=()=>setView("fix");$("tDash").onclick=()=>setView("dash");$("tItem").onclick=()=>setView("item");
 $("scrim").onclick=closeSheet;document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden)closeSheet()});
 document.addEventListener("click",async e=>{
   const t=e.target.closest("button");if(!t)return;
@@ -1648,15 +1653,18 @@ function itemSt(u,b){const s=st(u),ids=allItems(s.ty).filter(i=>String(baseOf(i)
   const cs=ids.map(i=>sOf(s,i)),iss=Object.values(ISS).filter(v=>v.k===u.k&&String(baseOf(v.i))===String(b)&&v.st!=="note");
   if(cs.includes("x")||iss.some(v=>v.st==="open"))return"x";if(cs.includes("f")||iss.some(v=>v.st==="fixed"))return"f";if(cs.includes("w"))return"w";return cs.every(c=>c==="1")?"1":"-"}
 function byItemSheet(b,f){
-  if(b!=null)BI.i=b;if(f!=null)BI.f=+f;BI.s="";
+  if(b!=null)BI.i=b;if(f!=null)BI.f=+f;BI.s="";if(!$("sheet").hidden)closeSheet();if(document.body.classList.contains("uopen"))unpick();setView("item");scrollTo({top:0});
+}
+function biView(){const box=$("vItem");if(!box||box.contains(document.activeElement)&&document.activeElement.tagName==="SELECT")return;
   const fls=[...new Set(U.map(u=>u.f))].sort((a,c)=>a-c);if(!fls.includes(BI.f))BI.f=byKey[sel]?.f??fls[0];
   const its=allItems(null),G=GRP();if(BI.i!=="*"&&!its.some(i=>String(i)===String(BI.i)))BI.i="*";
-  openSheet(`<div class="uh"><h2 id="shT">${T("ดูตามรายการ","By item")}</h2>${xBtn}</div>
-  <div class="two" style="margin-top:6px"><label class="lb">${T("รายการ","Item")}<select id="biI"><option value="*"${BI.i==="*"?" selected":""}>▦ ${T("ทุกรายการ","All items")}</option>${G.map(g=>{const a=its.filter(i=>itemGrp(i)===g[3]);return a.length?`<optgroup label="${esc(P(g))}">${a.map(i=>`<option value="${esc(i)}"${String(i)===String(BI.i)?" selected":""}>${esc(iName(i))}</option>`).join("")}</optgroup>`:""}).join("")}</select></label>
-  <label class="lb">${T("ชั้น","Floor")}<select id="biF"></select></label></div><div id="biB"></div>`);
-  const fillF=()=>{$("biF").innerHTML=fls.map(f=>{const n=BI.i==="*"?U.filter(u=>u.f===f&&(openOf(u.k)||has(st(u),"x"))).length:U.filter(u=>u.f===f&&["x","f"].includes(itemSt(u,BI.i))).length;return `<option value="${f}"${f===BI.f?" selected":""}>${f}${n?` · ✗${n}`:""}</option>`}).join("")};
-  $("biI").onchange=e=>{BI.i=e.target.value==="*"?"*":pI(e.target.value);BI.s="";fillF();biRender()};BI.go=i=>{BI.i=i;BI.s="";$("biI").value=String(i);fillF();biRender();$("sheet").querySelector(".sheet-in,.sh,form,div")?.scrollTo?.(0,0)};$("biF").onchange=e=>{BI.f=+e.target.value;BI.s="";biRender()};
-  fillF();biRender();
+  const nF=f=>BI.i==="*"?U.filter(u=>u.f===f&&(openOf(u.k)||has(st(u),"x"))).length:U.filter(u=>u.f===f&&["x","f"].includes(itemSt(u,BI.i))).length;
+  box.innerHTML=`<div class="bitop"><label class="lb">${T("รายการ","Item")}<select id="biI"><option value="*"${BI.i==="*"?" selected":""}>▦ ${T("ทุกรายการ","All items")}</option>${G.map(g=>{const a=its.filter(i=>itemGrp(i)===g[3]);return a.length?`<optgroup label="${esc(P(g))}">${a.map(i=>`<option value="${esc(i)}"${String(i)===String(BI.i)?" selected":""}>${esc(iName(i))}</option>`).join("")}</optgroup>`:""}).join("")}</select></label>
+  <label class="lb">${T("ชั้น","Floor")}<select id="biF">${fls.map(f=>{const n=nF(f);return `<option value="${f}"${f===BI.f?" selected":""}>${f}${n?` · ✗${n}`:""}</option>`}).join("")}</select></label>
+  <div class="bifl"><button type="button" data-bistep="-1" aria-label="${T("ชั้นล่าง","Floor down")}">↓</button><button type="button" data-bistep="1" aria-label="${T("ชั้นบน","Floor up")}">↑</button></div></div><div id="biB"></div>`;
+  $("biI").onchange=e=>{BI.i=e.target.value==="*"?"*":pI(e.target.value);BI.s="";biView()};$("biF").onchange=e=>{BI.f=+e.target.value;BI.s="";biView()};
+  box.querySelectorAll("[data-bistep]").forEach(x=>x.onclick=()=>{const ix=fls.indexOf(BI.f)+ +x.dataset.bistep;if(ix>=0&&ix<fls.length){BI.f=fls[ix];BI.s="";biView()}});
+  BI.go=i=>{BI.i=i;BI.s="";biView();scrollTo({top:0})};biRender();
 }
 function biMatrix(box){const us=U.filter(u=>u.f===BI.f),its=allItems(null),G=GRP(),rn=u=>{const r=roomNo(u);return r.length>3?r.replace(/^0/,""):r};
   const rows=G.map(g=>{const a=its.filter(i=>itemGrp(i)===g[3]);if(!a.length)return"";
@@ -1669,13 +1677,13 @@ function biMatrix(box){const us=U.filter(u=>u.f===BI.f),its=allItems(null),G=GRP
 }
 function biText(){const b=BI.i,us=U.filter(u=>u.f===BI.f),td=today(),L=[`🔎 ${iName(b)} · ${T("ชั้น","Floor")} ${BI.f} · ${new Date().toLocaleDateString(loc(),{day:"numeric",month:"short"})}`];
   for(const c of["x","f","w"]){const r=us.filter(u=>itemSt(u,b)===c);if(r.length)L.push(`${P(ST[c])} ${r.length} ${T("ห้อง","units")}: ${r.map(u=>u.u).join(", ")}`)}
-  const bad=us.filter(u=>["x","f","w"].includes(itemSt(u,b)));if(!bad.length)return L.concat(T("ไม่มีห้องที่ต้องแก้ 👍","Nothing to fix 👍")).join("\n");L.push("");
+  const bad=us.filter(u=>["x","f"].includes(itemSt(u,b)));if(!bad.length)return L.concat(T("ไม่มีห้องที่ต้องแก้ 👍","Nothing to fix 👍")).join("\n");L.push("");
   for(const u of bad){const iss=Object.values(ISS).filter(v=>v.k===u.k&&String(baseOf(v.i))===String(b)&&(v.st==="open"||v.st==="fixed"));
     L.push(`▪ ${u.u}${u.type?` (${u.type})`:""} — ${P(ST[itemSt(u,b)])}`);for(const v of iss)L.push(`  - ${repOf(v.i)>1?iName(v.i)+": ":""}${(v.t||T("(ไม่มีรายละเอียด)","(no details)")).replace(/\s+/g," ").slice(0,100)}${v.due?` (${T("กำหนด","due")} ${fmtD(v.due)}${v.due<td?T(" เลยกำหนด!"," overdue!"):""})`:""}`)}
   return L.join("\n")}
 function biRender(){const box=$("biB");if(!box)return;if(BI.i==="*")return biMatrix(box);const b=BI.i,us=U.filter(u=>u.f===BI.f),S=new Map(us.map(u=>[u.k,itemSt(u,b)])),td=today();
   const cnt=c=>us.filter(u=>S.get(u.k)===c).length,na=us.filter(u=>S.get(u.k)==null).length,on=c=>!BI.s||BI.s===c;
-  const bad=us.filter(u=>["x","f","w"].includes(S.get(u.k))&&on(S.get(u.k))).sort((a,c)=>BIO.indexOf(S.get(a.k))-BIO.indexOf(S.get(c.k)));
+  const bad=us.filter(u=>(BI.s==="w"?["w"]:["x","f"]).includes(S.get(u.k))&&on(S.get(u.k))).sort((a,c)=>BIO.indexOf(S.get(a.k))-BIO.indexOf(S.get(c.k)));
   box.innerHTML=`<div class="bis">${[["","ทั้งหมด","All",us.length-na],...BIO.map(c=>[c,...ST[c],cnt(c)])].map(([c,th,en,n])=>`<button type="button" data-bis="${c}" class="${c?"bs-"+(c==="-"?"0":c):""}" aria-pressed="${BI.s===c}"${n||!c?"":" disabled"}><i></i>${T(th,en)} <b>${n}</b></button>`).join("")}</div>
   <div class="bigrid">${us.map(u=>{const c=S.get(u.k);return c==null?`<span class="bic na" title="${T("ไม่มีในแบบห้องนี้","Not in this unit type")}">${esc(u.u)}</span>`:`<button class="bic bs-${c==="-"?"0":c}${on(c)?"":" off"}" data-k="${u.k}" aria-label="${esc(u.u)}: ${P(ST[c])}">${esc(u.u)}</button>`}).join("")}</div>
   ${na?`<p class="note">${T(`เส้นประ = ไม่มีรายการนี้ในแบบห้อง (${na} ห้อง)`,`Dashed = not in that unit type (${na})`)}</p>`:""}
@@ -1986,7 +1994,7 @@ async function auditExport(){let after=0,rows=[];for(let i=0;i<40;i++){const r=a
     [a.n,new Date(a.at).toLocaleString("th-TH"),COLN[a.col]||a.col,OPN[a.op]||a.op,un,nameOf(d.cb||d.fb||d.by||""),a.data.slice(0,3000)].forEach((x,c)=>g.set(r,c,x));r++}
   const blob=await xlsx([{name:T("ประวัติทั้งหมด","History"),cells:g.m,freeze:1,widths:[[1,18],[2,14],[3,12],[6,80]]}]);
   const el=document.createElement("a");el.href=URL.createObjectURL(blob);el.download=`GS_history_${today()}.xlsx`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},2000);$("exMsg").textContent=T(`ดาวน์โหลดแล้ว ${rows.length} รายการ`,`Downloaded ${rows.length} rows`)}
-addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);fixSheet=shWrap(fixSheet);grpSheet=shWrap(grpSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);byItemSheet=shWrap(byItemSheet);
+addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);fixSheet=shWrap(fixSheet);grpSheet=shWrap(grpSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);
 async function start(){
   $("map").innerHTML=`<p class="note">${T("กำลังโหลดห้อง…","Loading units…")}</p>`;
   try{const raw=await (await fetch("units.json")).json();ALL=raw.map(a=>({u:a[0],f:a[1],view:a[2],type:a[3],sale:a[4],team:a[5],cs:a[6],bits:typeof a[7]==="string"&&a[7].length===N?a[7]:"-".repeat(N),ds:a[8]===1,dt:a[9]||"",row:a[10]||0,res:a[11]||"",sm:a[12]||"",con:a[13]||"",sqm:a[14]||"",fu:a[15]||"",pr:a[16]===1,own:a[17]||"",k:key(a[0])}));for(const x of ALL)x.s0=x.bits.replace(/1/g,"#").replace(/0/g,"w").replace(/#/g,"1");BASE=ALL.filter(x=>x.team||USET.noteam)}
