@@ -32,11 +32,12 @@ const cookieOf = (request) => (request.headers.get("cookie") || "").split(";").m
 const setCookie = (v, age) => `${COOKIE}=${v}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${age}`;
 
 // The signed-in user for this request, or null: session row exists, is unexpired, and its user is not off.
+// `who` is what the audit table records: the display name plus the login id, because names can be renamed or shared.
 export async function authenticate(request, env) {
   const t = cookieOf(request); if (!t) return null;
   const h = await sha256(t);
   const r = await env.DB.prepare("SELECT u.id, u.name, u.admin FROM sessions s JOIN users u ON u.id = s.user WHERE s.h = ? AND s.exp > ? AND u.off = 0").bind(h, Date.now()).first();
-  return r ? { id: r.id, name: r.name, admin: !!r.admin, h } : null;
+  return r ? { id: r.id, name: r.name, who: `${r.name} (${r.id})`, admin: !!r.admin, h } : null;
 }
 
 // Counts the attempt before checking the password, so a burst of parallel guesses cannot get past the limit.
@@ -89,7 +90,7 @@ export async function changePassword({ request, env, user }) {
   const now = Date.now();
   await env.DB.batch([
     env.DB.prepare("UPDATE users SET pw = ? WHERE id = ?").bind(await hashPassword(nw), user.id),
-    auditUser(env, user.id, "edit", { name: user.name, did: ["password"] }, now, user.name),
+    auditUser(env, user.id, "edit", { name: user.name, did: ["password"] }, now, user.who),
     env.DB.prepare("DELETE FROM sessions WHERE user = ? AND h != ?").bind(user.id, user.h)]);
   return json({ ok: true });
 }

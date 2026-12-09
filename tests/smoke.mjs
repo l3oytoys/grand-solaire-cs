@@ -1,38 +1,8 @@
 // End-to-end smoke test: starts `wrangler dev --local` on a free port with a fresh database, then drives the real UI in Chromium.
 // Run with `npm test`. Needs Playwright installed globally (require("playwright")); it never downloads anything.
-import { spawn, spawnSync } from "node:child_process";
-import { createRequire } from "node:module";
-import { mkdtempSync, rmSync } from "node:fs";
-import { createServer } from "node:net";
-import { tmpdir } from "node:os";
-import { join, dirname } from "node:path";
-import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
-const { chromium } = createRequire(import.meta.url)("playwright");
-
-const root = join(dirname(fileURLToPath(import.meta.url)), "..");
-const tmp = mkdtempSync(join(tmpdir(), "gs-smoke-")), persist = join(tmp, "state");
-const ALICE = { id: "alice", name: "Alice ทดสอบ", pw: "alice-secret-1" }, BOB = { id: "bob", name: "Bob Tester", pw: "bob-secret-2" };
-let dev, browser, base;
-
-const step = (m) => console.log("- " + m);
-const run = (cmd, args, input) => {
-  const r = spawnSync(cmd, args, { cwd: root, input, encoding: "utf8" });
-  assert.equal(r.status, 0, `${cmd} ${args.join(" ")} failed:\n${r.stdout}\n${r.stderr}`);
-};
-const freePort = () => new Promise((res) => { const s = createServer().listen(0, () => { const { port } = s.address(); s.close(() => res(port)); }); });
-async function startWorker() {
-  const port = await freePort();
-  base = `http://localhost:${port}`;
-  dev = spawn("npx", ["wrangler", "dev", "--local", "--port", String(port), "--persist-to", persist], { cwd: root, detached: true, stdio: ["ignore", "pipe", "pipe"] });
-  let log = "";
-  await new Promise((res, rej) => {
-    const t = setTimeout(() => rej(new Error("wrangler dev did not start:\n" + log)), 90000);
-    const on = (d) => { log += d; if (log.includes("Ready on")) { clearTimeout(t); res(); } };
-    dev.stdout.on("data", on); dev.stderr.on("data", on);
-    dev.on("exit", () => rej(new Error("wrangler dev exited:\n" + log)));
-  });
-}
+import { suite, step, ALICE, BOB, who } from "./harness.mjs";
+let browser, base;
 const login = async (u) => {
   const ctx = await browser.newContext({ viewport: { width: 1100, height: 900 } }), page = await ctx.newPage();
   await page.goto(base + "/");
@@ -41,13 +11,8 @@ const login = async (u) => {
   return { ctx, page };
 };
 
-async function main() {
-  step("fresh local database, two users (alice is admin)");
-  run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--file=schema.sql"]);
-  run("node", ["scripts/add-user.mjs", ALICE.id, ALICE.name, "--admin", "--local", "--persist-to", persist], ALICE.pw + "\n");
-  run("node", ["scripts/add-user.mjs", BOB.id, BOB.name, "--local", "--persist-to", persist], BOB.pw + "\n");
-  await startWorker();
-  browser = await chromium.launch();
+suite("smoke: fresh local database, two users (alice is admin)", async (t) => {
+  ({ browser, base } = t);
 
   step("signed out: /api/sync and /units.json are 401, / is the login page");
   for (const p of ["/api/sync", "/units.json", "/api/audit", "/api/me"]) assert.equal((await fetch(base + p)).status, 401, p);
@@ -102,10 +67,9 @@ async function main() {
     for (const i of open.slice(0, 2)) await page.waitForSelector(`#unit button.it[data-i="${i}"].st-1`, { timeout: 20000 });
   }
 
-  step("audit rows carry each user's display name");
+  step("audit rows carry each user's display name and login id");
   const audit = (await (await a.ctx.request.get(base + "/api/audit?after=0")).json()).rows.filter((r) => r.col === "r2");
-  assert.deepEqual([...new Set(audit.map((r) => r.who))].sort(), [ALICE.name, BOB.name].sort());
-  assert.equal(audit.every((r) => r.who !== ALICE.id && r.who !== BOB.id), true);
+  assert.deepEqual([...new Set(audit.map((r) => r.who))].sort(), [who(ALICE), who(BOB)].sort());
 
   step("alice disables bob in the users panel; bob's next API call is 401 and he lands on the login page");
   await a.page.click("#menu"); await a.page.click("#m-users");
@@ -125,15 +89,7 @@ async function main() {
   const urows = (await (await a.ctx.request.get(base + "/api/audit?after=0")).json()).rows;
   assert.equal(urows.some((r) => r.data.includes("pbkdf2")), false, "no password hash in the audit log");
   const bobRows = urows.filter((r) => r.col === "users" && r.id === BOB.id).map((r) => ({ who: r.who, did: JSON.parse(r.data).did }));
-  assert.deepEqual(bobRows, [{ who: "(command line)", did: ["script"] }, { who: ALICE.name, did: ["off"] }]);
+  assert.deepEqual(bobRows, [{ who: "(command line)", did: ["script"] }, { who: who(ALICE), did: ["off"] }]);
   await a.page.click("#shX"); await a.page.click("#menu"); await a.page.click("#m-log");
   await a.page.waitForFunction((n) => document.querySelector("#lgL")?.textContent.includes("ปิดใช้งานผู้ใช้ " + n), BOB.name);
-  console.log("PASS");
-}
-
-main().then(() => 0, (e) => { console.error("FAIL\n" + (e && e.stack || e)); return 1; }).then(async (code) => {
-  await browser?.close().catch(() => {});
-  if (dev?.pid) try { process.kill(-dev.pid, "SIGKILL"); } catch {}
-  rmSync(tmp, { recursive: true, force: true });
-  process.exit(code);
 });

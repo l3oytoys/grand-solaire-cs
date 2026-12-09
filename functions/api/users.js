@@ -23,7 +23,7 @@ export async function onRequestPut({ request, env, params, user }) {
     if (b.pw == null) return json({ error: "short" }, 400);
     await env.DB.batch([
       env.DB.prepare("INSERT INTO users (id, name, pw, admin, off, at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, name, await hashPassword(pw), admin, off, now),
-      auditUser(env, id, "add", { ...state, did: ["add"] }, now, user.name)]);
+      auditUser(env, id, "add", { ...state, did: ["add"] }, now, user.who)]);
     return json({ ok: true, created: true });
   }
   const did = [];
@@ -31,7 +31,7 @@ export async function onRequestPut({ request, env, params, user }) {
   if (!!row.admin !== !!admin) did.push(admin ? "admin" : "unadmin");
   if (!!row.off !== !!off) did.push(off ? "off" : "on");
   if (b.pw != null) did.push("reset");
-  const st = did.length ? [auditUser(env, id, "edit", { ...state, was: row.name, did }, now, user.name)] : [];
+  const st = did.length ? [auditUser(env, id, "edit", { ...state, was: row.name, did }, now, user.who)] : [];
   if (b.pw != null) st.push(env.DB.prepare("UPDATE users SET name = ?, admin = ?, off = ?, pw = ?, fails = 0, lock = 0 WHERE id = ?").bind(name, admin, off, await hashPassword(pw), id));
   else st.push(env.DB.prepare("UPDATE users SET name = ?, admin = ?, off = ? WHERE id = ?").bind(name, admin, off, id));
   if (off || b.pw != null) st.push(env.DB.prepare("DELETE FROM sessions WHERE user = ?").bind(id));
