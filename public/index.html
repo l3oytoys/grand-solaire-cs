@@ -726,7 +726,7 @@ const pI=v=>/^-?\d+$/.test(String(v))?+v:String(v);
 const VRE=/^(.+)~(\d+)$/,baseOf=i=>{const m=VRE.exec(String(i));return m?pI(m[1]):i},repOf=i=>{const m=VRE.exec(String(i));return m?+m[2]:1};
 const bedN=ty=>{const m=/(\d)\s*B/i.exec(ty||"");return m?Math.max(1,Math.min(6,+m[1])):1};
 const isStudio=ty=>/^(S\b|S-|STUDIO)/i.test(ty||"");
-const countOf=(gk,ty)=>{if(ty==null)return 1;const c=TYI.cnt?.[ty]?.[gk];if(Number.isInteger(c))return c;return isRep(gk)?(isStudio(ty)?0:bedN(ty)):1};
+const countOf=(gk,ty)=>mc("c"+gk+"|"+ty,()=>_countOf(gk,ty)),_countOf=(gk,ty)=>{if(ty==null)return 1;const c=TYI.cnt?.[ty]?.[gk];if(Number.isInteger(c))return c;return isRep(gk)?(isStudio(ty)?0:bedN(ty)):1};
 const isRep=k=>Array.isArray(GSET.rep)?GSET.rep.includes(k):/ห้องนอน|bedroom/i.test((GRP().find(g=>g[3]===k)||[]).slice(0,2).join(" "));
 let HID=new Set(),META={},TRMAP={},ALL=[],GONE=[];
 const TRADES=[["el","ไฟฟ้า","Electrical"],["ac","แอร์","AC"],["pl","ประปา/สุขภัณฑ์","Plumbing"],["ti","ปูน/กระเบื้อง","Tiling/plaster"],["pa","สี","Painting"],["ce","ฝ้า","Ceiling"],["do","ประตู/ไม้","Doors"],["al","อลูมิเนียม/กระจก","Aluminium/glass"],["fu","เฟอร์นิเจอร์/บิลท์อิน","Built-in/kitchen"],["st","หิน","Stone"],["ot","อื่นๆ","Other"]];
@@ -755,17 +755,18 @@ const custIds=()=>Object.keys(CUST).sort((a,b)=>(CUST[a].at||0)-(CUST[b].at||0))
 const vis=i=>!HID.has(String(baseOf(i)));
 let TYI={hide:{},only:{},cnt:{}},USET={noteam:false};
 const tyOk=(i,ty)=>{const r=repOf(i);i=baseOf(i);if(r>1&&ty==null)return false;if(ty==null)return true;if(r>countOf(itemGrp(i),ty))return false;const h=TYI.hide[ty];if(h&&h.includes(String(i)))return false;const o=TYI.only[String(i)];return !Array.isArray(o)||!o.length||o.includes(ty)};
-const allItems=ty=>{const a=[...ITEMS.map((_,i)=>i),...custIds()].filter(i=>vis(i)&&tyOk(i,ty));if(ty==null)return a;const v=[],cc={};for(const i of a){const g=itemGrp(i),n=cc[g]??=countOf(g,ty);for(let k=2;k<=n;k++)v.push(`${i}~${k}`)}return[...a,...v]};
+const allItems=ty=>mc("a|"+ty,()=>_allItems(ty)).slice(),_allItems=ty=>{const a=[...ITEMS.map((_,i)=>i),...custIds()].filter(i=>vis(i)&&tyOk(i,ty));if(ty==null)return a;const v=[],cc={};for(const i of a){const g=itemGrp(i),n=cc[g]??=countOf(g,ty);for(let k=2;k<=n;k++)v.push(`${i}~${k}`)}return[...a,...v]};
 const sections=(ty,nmax)=>GRP().flatMap((g,gi)=>{const n=nmax?nmax(g[3]):countOf(g[3],ty);if(n<1)return[];const its=groupItems(gi,nmax?null:ty);if(n<2)return[{g,gi,k:1,label:P(g),its}];return Array.from({length:n},(_,x)=>({g,gi,k:x+1,label:`${P(g)} ${x+1}`,its:x?its.map(i=>`${i}~${x+1}`):its}))});
 const allTypes=()=>[...new Set(U.map(u=>u.type||""))].filter(Boolean).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
 async function saveTyi(v){if(!db||!ensureName())return false;const n={hide:v.hide??TYI.hide,only:v.only??TYI.only,cnt:v.cnt??TYI.cnt??{}};try{await db.collection("settings").doc("typeitems").set({...n,by:me,at:Date.now()});TYI=n;render();return true}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"));return false}}
 const nm=i=>{if(repOf(i)>1){const b=nm(baseOf(i)),g=GRP().find(x=>x[3]===itemGrp(baseOf(i)))||["",""],r=repOf(i);return[`${b[0]} · ${g[0]} ${r}`,`${b[1]} · ${g[1]} ${r}`]}if(typeof i==="number"){const o=GSET.inames?.[String(i)];return i>=0?(Array.isArray(o)?o:ITEMS[i]):["ทั้งห้อง","Whole unit"]}const c=CUST[i];return c?[c.th||c.en,c.en||c.th]:["(รายการที่ลบแล้ว)","(removed item)"]};
 const iName=i=>P(nm(i)),iSub=i=>{const n=nm(i);return LANG==="en"?n[0]:n[1]};
 let GSET={list:[],move:{},names:{},order:[],inames:{},hideg:[]},LOG={};
-const GRP=()=>{const nmz=k=>{const v=GSET.names[k];return Array.isArray(v)?v:null};const base=GROUPS.map((g,i)=>[...(nmz(String(i))||[g[0],g[1]]),g[2],String(i)]);const hg=Array.isArray(GSET.hideg)?GSET.hideg:[],a=[...base.slice(0,-1),...GSET.list.map(x=>[...(nmz(x.k)||[x.th,x.en]),[],x.k]),base.at(-1)].filter(g=>!hg.includes(g[3])),o=Array.isArray(GSET.order)?GSET.order:[];return o.length?a.map((g,ix)=>[g,o.includes(g[3])?o.indexOf(g[3]):1000+ix]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]):a};
+let MC=new Map();const mc=(k,f)=>{let v=MC.get(k);if(v===undefined){if(!MC.size)queueMicrotask(()=>MC.clear());v=f();MC.set(k,v)}return v};
+const GRP=()=>mc("G",_GRP),_GRP=()=>{const nmz=k=>{const v=GSET.names[k];return Array.isArray(v)?v:null};const base=GROUPS.map((g,i)=>[...(nmz(String(i))||[g[0],g[1]]),g[2],String(i)]);const hg=Array.isArray(GSET.hideg)?GSET.hideg:[],a=[...base.slice(0,-1),...GSET.list.map(x=>[...(nmz(x.k)||[x.th,x.en]),[],x.k]),base.at(-1)].filter(g=>!hg.includes(g[3])),o=Array.isArray(GSET.order)?GSET.order:[];return o.length?a.map((g,ix)=>[g,o.includes(g[3])?o.indexOf(g[3]):1000+ix]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]):a};
 const OTH=()=>{const G=GRP(),o=String(GROUPS.length-1);return G.some(g=>g[3]===o)?o:G.at(-1)?.[3]??o};
-const itemGrp=i=>{i=baseOf(i);const m=GSET.move[String(i)];if(m&&GRP().some(g=>g[3]===m))return m;if(typeof i==="number"){const gi=GROUPS.findIndex(g=>g[2].includes(i)),k=String(gi<0?GROUPS.length-1:gi);return GRP().some(x=>x[3]===k)?k:OTH()}const g=String(CUST[i]?.g??"");return GRP().some(x=>x[3]===g)?g:OTH()};
-const groupItems=(gi,ty)=>{const k=GRP()[gi]?.[3];return[...ITEMS.map((_,i)=>i),...custIds()].filter(i=>vis(i)&&tyOk(i,ty)&&itemGrp(i)===k)};
+const itemGrp=i=>mc("ig"+i,()=>_itemGrp(i)),_itemGrp=i=>{i=baseOf(i);const m=GSET.move[String(i)];if(m&&GRP().some(g=>g[3]===m))return m;if(typeof i==="number"){const gi=GROUPS.findIndex(g=>g[2].includes(i)),k=String(gi<0?GROUPS.length-1:gi);return GRP().some(x=>x[3]===k)?k:OTH()}const g=String(CUST[i]?.g??"");return GRP().some(x=>x[3]===g)?g:OTH()};
+const groupItems=(gi,ty)=>mc("gi"+gi+"|"+ty,()=>_groupItems(gi,ty)).slice(),_groupItems=(gi,ty)=>{const k=GRP()[gi]?.[3];return[...ITEMS.map((_,i)=>i),...custIds()].filter(i=>vis(i)&&tyOk(i,ty)&&itemGrp(i)===k)};
 const norm=b=>typeof b==="string"&&b.length===N?b.replace(/0/g,"x"):EMPTY;
 const st=u=>{const l=live[u.k],ty=u.type||"";return l?{b:norm(l.b),e:l.e&&typeof l.e==="object"?l.e:{},c:!!l.c,d:l.d||"",by:l.by,at:l.at,ty}:{b:u.s0||EMPTY,e:{},c:false,d:"",seed:!!u.s0,ty}};
 const sOf=(s,i)=>typeof i==="number"?s.b[i]:(ORD.includes(s.e[i])?s.e[i]:"-");
@@ -845,7 +846,7 @@ function renderFix(){
   $("fixList").innerHTML=r.length?Object.entries(by).map(([k,list])=>{const u=byKey[k];return `<section class="fxu"><button class="fxh" data-k="${esc(k)}"><b>${esc(u.u)}</b><span>${T("ชั้น","Fl")} ${u.f}${u.type?` · ${esc(u.type)}`:""}</span>${teamPill(u.team)}<em>${list.length}</em>${icon("down")}</button>${list.map(([id,v])=>fxRow(id,v)).join("")}</section>`}).join(""):`<div class="empty">${icon("check")}<p>${T("ไม่มีรายการ","Nothing here")}</p></div>`;
 }
 const typing=()=>document.activeElement?.tagName==="TEXTAREA"||!!document.activeElement?.closest?.(".pf")||!!$("pfP")?.files?.length||Object.values(STASH).some(a=>a.length);
-function render(){renderTotals();renderMap();if($("sheet").hidden&&!typing())renderUnit();renderRecent();renderFix();if(view==="dash")renderDash()}
+function render(){if(EMITTING){RPEND=true;return}MC.clear();renderTotals();renderMap();if($("sheet").hidden&&!typing())renderUnit();renderRecent();renderFix();if(view==="dash")renderDash()}
 function warn(m){$("warn").textContent=m;$("warn").hidden=!m}
 async function save(u,patch){
   if(!db){warn(T("ยังเชื่อมต่อไม่ได้ ลองรีโหลดหน้า","Not connected. Reload the page."));return false}
@@ -1088,21 +1089,21 @@ function resolveNames(){}
 const okI=i=>Number.isInteger(i)||(typeof i==="string"&&/^c[0-9a-z]+$/.test(i));
 
 /* ---- Cloudflare backend: same shape as the old db API, kept in sync by polling ---- */
-const STORE={},SUBS=[];let LAST=0,SYNCED=false;
+const STORE={},SUBS=[],ATS={};let LAST=0,SYNCED=false;
 const snapDoc=(c,id)=>{const v=STORE[c]?.[id];return{id,exists:!!v,data:()=>v?JSON.parse(JSON.stringify(v)):undefined}};
 const snapCol=c=>({docs:Object.keys(STORE[c]||{}).map(id=>snapDoc(c,id))});
-function emit(cols){for(const s of SUBS)if(!cols||cols.has(s.c))s.fn(s.id?snapDoc(s.c,s.id):snapCol(s.c))}
+let EMITTING=false,RPEND=false;
+function emit(cols){if(cols&&!cols.size)return;EMITTING=true;try{for(const s of SUBS)if(!cols||cols.has(s.c))s.fn(s.id?snapDoc(s.c,s.id):snapCol(s.c))}finally{EMITTING=false;if(RPEND){RPEND=false;render()}}}
 async function api(m,path,b){const r=await fetch("/api/"+path,{method:m,headers:{...(b?{"content-type":"application/json"}:{}),...(me?{"x-by":encodeURIComponent(me)}:{})},body:b?JSON.stringify(b):undefined});if(!r.ok)throw new Error(r.status);return r.json()}
 async function pull(){
   const r=await api("GET","sync?since="+(LAST?LAST-15000:0));const ch=new Set();
-  for(const d of r.docs){const c=(STORE[d.col]??={});ch.add(d.col);if(d.del)delete c[d.id];else c[d.id]=d.data}
+  for(const d of r.docs){const c=(STORE[d.col]??={}),k=d.col+"/"+d.id;if(ATS[k]===d.at)continue;ATS[k]=d.at;ch.add(d.col);if(d.del)delete c[d.id];else c[d.id]=d.data}
   LAST=r.now;const first=!SYNCED;SYNCED=true;emit(first?null:ch);
 }
 // Poll every 15 s while the page is on screen; stop while hidden and catch up as soon as it is shown again (keeps Cloudflare usage low).
 let LT=null,LBUSY=false;
 function loop(){clearTimeout(LT);LT=null;if(document.hidden||LBUSY)return;LBUSY=true;pull().catch(()=>{if(!SYNCED)for(const s of SUBS)s.err?.()}).finally(()=>{LBUSY=false;if(!document.hidden)LT=setTimeout(loop,15000)})}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)loop()});
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull().catch(()=>{})});
 function ensureName(){if(me)return true;if(!$("gate").hidden)return false;const n=(prompt(T("ใส่ชื่อของคุณ (จะแสดงว่าใครเป็นคนอัปเดต)","Your name (shows who made each update)"))||"").trim().slice(0,30);if(!n)return false;me=n;LS.set("gsName",n);showName();return true}
 function showName(){$("who").innerHTML=me?`<span class="av">${esc([...me][0].toUpperCase())}</span>${esc(me)}`:T("ใส่ชื่อ","Set name")}
 const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="pointer-events:none"><use href="#i-${k}"/></svg>`;
