@@ -936,7 +936,7 @@ const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="
 function formHTML(u,i,kind){
   return `<form class="form" id="isF" data-i="${esc(i)}"><label>${kind==="note"?T("จดว่าทำอะไร / เห็นอะไร","What was done or seen"):T("ต้องแก้อะไร (ไม่ต้องจดก็ได้)","What needs fixing (optional)")}<textarea id="isT" maxlength="1000" placeholder="${kind==="note"?T("เช่น ติดตั้งแอร์เสร็จ เทสแล้วเย็นดี","e.g. AC installed and tested, cools fine"):T("เช่น กระเบื้องห้องน้ำแตก 2 แผ่น มุมซ้ายใกล้ประตู","e.g. 2 bathroom tiles cracked, left corner by the door")}"></textarea></label>
   <div class="phw"><span>${T("แนบรูป (ไม่เกิน 6 รูป)","Photos (up to 6)")}</span>${phIn("isP")}</div>
-  ${kind==="note"?`<input type="hidden" id="isK" value="note">`:`<div class="two"><label>${T("ช่างที่ต้องแก้","Contractor to fix")}<select id="isTr">${trOpts(trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="isDue"></label></div><input type="hidden" id="isK" value="open">`}
+  ${kind==="note"?`<input type="hidden" id="isK" value="note">`:`<div class="two"><label>${T("งาน","Trade")}<select id="isTr">${trOpts(trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="isDue"></label></div><input type="hidden" id="isK" value="open">`}
   ${custOn(byKey[sel])?`<label class="cu"><input type="checkbox" id="isC" ${kind==="note"?"":"checked"}> 👤 ${T("ลูกค้าแจ้ง","From customer")}</label>`:""}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="isMsg"></p></form>`;
 }
@@ -979,7 +979,7 @@ function editSheet(id){
   <form class="form" id="edF" data-id="${id}"><label>${T("ต้องแก้อะไร (ไม่ต้องจดก็ได้)","What needs fixing (optional)")}<textarea id="edT" maxlength="1000">${esc(v.t)}</textarea></label>
   ${phEdit(id)}
   <div class="phw"><span>${T("เพิ่มรูป","Add photos")}</span>${phIn("edP")}</div>
-  <div class="two"><label>${T("ช่างที่ต้องแก้","Contractor to fix")}<select id="edTr">${trOpts(v.tr||trOf(v.i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="edDue" value="${esc(v.due||"")}"></label></div>
+  <div class="two"><label>${T("งาน","Trade")}<select id="edTr">${trOpts(v.tr||trOf(v.i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="edDue" value="${esc(v.due||"")}"></label></div>
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="edMsg"></p></form>
   <div class="row"><button type="button" class="dngb" data-deliss="${id}">${icon("trash")}${T("ลบรายการงานแก้นี้","Delete this defect")}</button></div><p class="note">${T("ลบแล้วยังเก็บไว้ในประวัติ (log) ตามหลักฐาน","Deleted records stay in the history log")}</p>`);
 }
