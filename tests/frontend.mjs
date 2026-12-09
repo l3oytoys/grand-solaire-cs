@@ -134,5 +134,49 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.equal(await page.$$eval("#sheet .pht:not(.add)", (x) => x.length), 0);
   });
 
+  await check("a defect on Bathroom 2 stays on Bathroom 2, and Done closes it", async () => {
+    const { page } = a, text = "basin 2 chipped " + Date.now();
+    await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: { "2B-A": { 0: 2 } }, by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "537"); await openItem(page, "1~2");
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT");
+    await page.fill("#cmT", text); await page.click("#ntF button.pri");
+    await page.waitForFunction((t) => [...document.querySelectorAll("#sheet .cmL .cmt")].some((e) => e.textContent === t), text);
+    assert.equal((await page.textContent("#sheet h3.ish small")).trim(), "(1)", "listed on the Bathroom 2 item");
+    assert.equal((await defect(text)).data.i, "1~2");
+    await page.click('#sheet button[data-st="1"]');
+    await page.waitForFunction(async (t) => (await (await fetch("/api/sync?since=0")).json()).docs.some((d) => d.data?.t === t && d.data.st === "closed"), text, { polling: 500 });
+    const open = (await docs("issues")).filter((d) => d.data.k === "u537" && d.data.i === "1~2" && d.data.st === "open");
+    assert.deepEqual(open, []);
+  });
+
+  await check("closing a sheet with unsaved text asks first, and Cancel keeps the text", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "508"); await openItem(page, 3);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT"); await page.fill("#cmT", "half-written defect");
+    page.once("dialog", (d) => d.dismiss());
+    await page.click("#scrim", { position: { x: 5, y: 5 } });
+    assert.equal(await page.isVisible("#sheet"), true);
+    assert.equal(await page.inputValue("#cmT"), "half-written defect");
+    page.once("dialog", (d) => d.accept());
+    await page.keyboard.press("Escape"); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
+  await check("changing the date in Record step and cancelling writes nothing", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "511"); await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.fill("#sheet input[type=date]", "2026-12-01"); await page.dispatchEvent("#sheet input[type=date]", "change");
+    await page.waitForTimeout(1000);
+    assert.equal((await docs("r2")).find((d) => d.id === "u511"), undefined);
+  });
+
+  await check("a back-dated step does not become the current stage", async () => {
+    const { page } = a, k = "u512";
+    await A("PUT", "/api/doc/cs_log/lhand" + Date.now(), { k, u: "512", s: "hand", d: "2026-12-08", t: "", ph: [], by: "x", at: Date.now() - 1000 });
+    await A("PUT", "/api/doc/cs_log/linsp" + Date.now(), { k, u: "512", s: "insp", d: "2026-11-20", t: "", ph: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "512");
+    const pill = await page.textContent("#unit .csb .stp");
+    assert.match(pill, /ส่งมอบ|Handed/);
+  });
+
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
 });

@@ -1060,11 +1060,14 @@ const phone=()=>matchMedia("(max-width:900px)").matches;
 function pick(k){if(sel!==k)OPEN=null;sel=k;BI.back=view==="item";if(view!=="map")setView("map");const was=document.body.classList.contains("uopen");document.body.classList.add("uopen");render();
   if(phone()){if(!was)history.pushState({u:1},"");scrollTo({top:0})}}
 function unpick(){document.body.classList.remove("uopen");if(BI.back){BI.back=false;setView("item")}if(!phone())sel=null;render();const c=document.querySelector(".c.sel");if(c&&phone())c.scrollIntoView({block:"center"})}
-addEventListener("popstate",()=>{if($("lb"))return;if(!$("sheet").hidden){closeSheet();if(document.body.classList.contains("uopen"))history.pushState({u:1},"");return}if(document.body.classList.contains("uopen"))unpick()});
+addEventListener("popstate",()=>{if($("lb"))return;if(!$("sheet").hidden){if(mayClose())closeSheet();if(document.body.classList.contains("uopen"))history.pushState({u:1},"");return}if(document.body.classList.contains("uopen"))unpick()});
 function placeUnit(){const on=view==="item"&&!phone()&&!!byKey[sel]&&document.body.classList.contains("uopen"),to=on?$("biSide"):document.querySelector("#vMap .side");$("vItem").classList.toggle("main",on);if($("unit").parentNode!==to)to.prepend($("unit"))}
 function setView(v){view=v;if(v==="item"&&document.body.classList.contains("uopen")){document.body.classList.remove("uopen");if(!phone())sel=null}for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tItem","vItem","item"],["tDash","vDash","dash"]]){$(t).setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");document.body.classList.toggle("vitem",v==="item");document.body.classList.toggle("vfix",v==="fix");render()}
 $("tMap").onclick=()=>setView("map");$("tFix").onclick=()=>setView("fix");$("tDash").onclick=()=>setView("dash");$("tItem").onclick=()=>setView("item");
-$("scrim").onclick=closeSheet;document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden)closeSheet()});
+// Typed text or picked photos that are not saved yet: a tap on the backdrop, Esc, ✕, ‹ or the back gesture asks before throwing them away.
+const sheetDirty=()=>[...$("sheet").querySelectorAll("textarea")].some(t=>t.value.trim()!==t.defaultValue.trim())||Object.entries(STASH).some(([k,a])=>k!=="pfP"&&a.length);
+const mayClose=()=>!sheetDirty()||confirm(T("ยังไม่ได้บันทึก ถ้าปิด ข้อความและรูปที่ใส่ไว้จะหาย ปิดเลยไหม?","Not saved yet. Closing loses the text and photos you added. Close anyway?"));
+$("scrim").onclick=()=>{if(mayClose())closeSheet()};document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden&&!$("ctx")&&mayClose())closeSheet()});
 document.addEventListener("click",e=>{const r=e.target.closest(".bir[data-rk]");if(r&&!e.target.closest("a"))biCell(r.dataset.rk,r.dataset.ri)});
 document.addEventListener("keydown",e=>{const r=e.target.closest?.(".bir[data-rk]");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();biCell(r.dataset.rk,r.dataset.ri)}});
 document.addEventListener("click",async e=>{
@@ -1074,7 +1077,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.k){if(!$("sheet").hidden)closeSheet();pick(t.dataset.k);return}
   if(t.classList.contains("it")&&sel){itemSheet(pI(t.dataset.i));return}
   if(t.classList.contains("addIt")){addItemSheet(+t.dataset.g);return}
-  if(t.id==="shX"){closeSheet();return}if(t.id==="shB"){shBack();return}
+  if(t.id==="shX"){if(mayClose())closeSheet();return}if(t.id==="shB"){if(mayClose())shBack();return}
   if(t.id==="editMeta"||t.dataset.meta){metaSheet();if(t.dataset.meta)setTimeout(()=>$("mt-hn")?.focus(),250);return}
   if(t.id==="csAdd"){csSheet();return}
   if(t.id==="unitLog"){logSheet(sel);return}
@@ -1224,7 +1227,8 @@ function summary(){
 }
 $("copy").addEventListener("click",()=>sendSheet());
 function resolveNames(){}
-const okI=i=>Number.isInteger(i)||(typeof i==="string"&&/^c[0-9a-z]+$/.test(i));
+// An item id: a checklist index, a custom item (c…), or either repeated (e.g. "1~2" = Bathroom 2).
+const okI=i=>Number.isInteger(i)||(typeof i==="string"&&/^(\d+|c[0-9a-z]+)(~\d+)?$/.test(i));
 
 /* ---- Cloudflare backend: same shape as the old db API, kept in sync by polling ---- */
 const STORE={},SUBS=[],ATS={};let LAST=0,SYNCED=false;
@@ -1409,7 +1413,7 @@ function lbGo(d){if(!LB)return;LB.i=(LB.i+d+LB.list.length)%LB.list.length;lbSho
 function lbClose(quiet){const w=$("lb");if(!w)return;LB=null;w.classList.add("out");document.body.style.overflow="";setTimeout(()=>w.remove(),180);if(!quiet&&history.state?.lb)history.back()}
 addEventListener("popstate",()=>{if($("lb")){LB=null;const w=$("lb");w.classList.add("out");document.body.style.overflow="";setTimeout(()=>w.remove(),180)}});
 document.addEventListener("keydown",e=>{if(!LB)return;if(e.key==="Escape")lbClose();if(e.key==="ArrowRight")lbGo(1);if(e.key==="ArrowLeft")lbGo(-1)});
-async function lbFile(j){const r=await fetch(LB.list[j]);if(!r.ok)throw 0;const bl=await r.blob();const ext=(bl.type.split("/")[1]||"jpg").replace("jpeg","jpg");return new File([bl],`GS-${(byKey[sel]?.u||"photo").replace(/\W+/g,"-")}-${j+1}.${ext}`,{type:bl.type||"image/jpeg"})}
+async function lbFile(j){const r=await fetch(LB.list[j]);if(!r.ok)throw 0;const bl=await r.blob();const ext=(bl.type.split("/")[1]||"jpg").replace("jpeg","jpg");const iv=ISS[(LB.refs?.[j]||"").split("|")[0]];return new File([bl],`GS-${(iv?.u||byKey[sel]?.u||"photo").replace(/\W+/g,"-")}-${j+1}.${ext}`,{type:bl.type||"image/jpeg"})}
 async function lbSave(idx){if(!LB)return;idx=idx||[LB.i];const b=$("lbS"),lab=b.querySelector("span"),old=lab.textContent;b.disabled=true;
   try{const fs=[];for(let n=0;n<idx.length;n++){lab.textContent=idx.length>1?`${n+1}/${idx.length}…`:"…";fs.push(await lbFile(idx[n]))}
     if(navigator.canShare?.({files:fs})&&/iP(hone|ad|od)|Android/.test(navigator.userAgent)){await navigator.share({files:fs}).catch(()=>{})}
@@ -2017,7 +2021,7 @@ function buildExport(day,allDays){
   const g4=grid(),LH=[T("วันที่","Date"),T("ห้อง","Unit"),T("ชั้น","Floor"),T("ขั้นตอน","Step"),T("ครั้งที่","Round"),T("ผล","Result"),T("รายละเอียด","Details"),T("รูป","Photos"),T("บันทึกโดย","Recorded by"),T("เวลาที่บันทึก","Recorded at")];
   LH.forEach((h,c)=>g4.set(1,c,{b:h}));let r4=2;
   for(const a of Object.values(LOG).flat().filter(x=>allDays||x.d===day||dOf(x.at)===day).sort((x,y)=>(x.d||"").localeCompare(y.d||"")||(x.at-y.at))){const u=byKey[a.k];
-    [a.d?{d:a.d}:"",a.u,u?u.f:"",stName(a.s),a.r||"",a.res?P(RES[a.res]):"",a.t||"",a.ph.length||"",nameOf(a.by),new Date(a.at).toLocaleString("th-TH")].forEach((x,c)=>g4.set(r4,c,x));r4++}
+    [a.d?{d:a.d}:"",a.u,u?u.f:"",stName(a.s),a.r||"",a.res?P(RES[a.res]):"",a.t||"",a.ph.length||"",nameOf(a.by),new Date(a.at).toLocaleString(loc())].forEach((x,c)=>g4.set(r4,c,x));r4++}
   const name=allDays?T("ทั้งหมด","all"):day;
   const UW=[[0,9],[2,11],[6,16],[17,40],[18,14],[19,16]];
   return{blob:xlsx([{name:T("ภาพรวม","Overview"),cells:g0.m,widths:[[0,26]]},{name:T("สรุป ","Summary ")+name,cells:g1.m,freeze:3,widths:UW},{name:T("ทุกห้อง","All units"),cells:g5.m,freeze:3,widths:UW},{name:T("วางใน DATA","Paste into DATA"),cells:g2.m,freeze:10},{name:T("งานต้องแก้","Open defects"),cells:g3.m,freeze:1,widths:[[5,18],[6,40],[7,18],[19,30],[20,40],[21,40]]},{name:T("ประวัติงานแก้ทั้งหมด","Defect history"),cells:g6.m,freeze:1,widths:[[5,18],[6,40],[7,18],[19,30],[20,40],[21,40]]},{name:T("ขั้นตอน CS","CS steps"),cells:g4.m,freeze:1,widths:[[3,22],[6,40],[8,14],[9,18]]}]),units:units.length,changed,file:`GS_CS_${allDays?"all":day}.xlsx`};
@@ -2042,6 +2046,8 @@ const stOf=k=>STG.find(x=>x[0]===k);
 const stName=k=>{const x=stOf(k);return x?(LANG==="en"?x[3]:x[2]):T("ยังไม่เริ่ม","Not started")};
 const sColor=k=>stOf(k)?.[4]||"#cbd5e1";
 const stPill=k=>`<span class="stp" style="--sc:${sColor(k)}"><i class="sdot"></i>${esc(stName(k))}</span>`;
+// Steps are in the order they happened: "Date it happened" (d), then save time. Bangkok has no daylight saving, so +7 h gives its date.
+const dayOf=x=>/^\d{4}-\d\d-\d\d$/.test(x.d)?x.d:new Date((x.at||0)+7*36e5).toISOString().slice(0,10);
 const custRounds=k=>(LOG[k]||[]).filter(x=>x.s==="cust").length;
 function curStage(u){const l=(LOG[u.k]||[]).filter(x=>x.s!=="note").at(-1);if(l)return{s:l.s,auto:false,l};
   if(u.sale==="SOLD")return{s:"sold",auto:true};const s=st(u);if(pct(s)===1)return{s:"ready",auto:true};if(u.ds||touched(s))return{s:"insp",auto:true};return{s:"",auto:true}}
@@ -2055,7 +2061,7 @@ function csSheet(){const u=byKey[sel];if(!u)return;const c=curStage(u),nx=STG[Ma
   <form class="form" id="csF"><label>${T("ขั้นตอน","Step")}<select id="csS">${STG.map(x=>`<option value="${x[0]}"${x[0]===nx?" selected":""}>${x[1]} ${esc(LANG==="en"?x[3]:x[2])}</option>`).join("")}</select></label>
   <div id="csCu"><p class="note">👤 ${T(`ลูกค้าเข้าตรวจครั้งที่ ${n+1}`,`Customer visit no. ${n+1}`)}</p><label>${T("ผล","Result")}<select id="csR">${Object.entries(RES).map(([k,v])=>`<option value="${k}"${k==="fix"?" selected":""}>${esc(P(v))}</option>`).join("")}</select></label>
    <p class="note">${T("จุดที่ลูกค้าแจ้ง: บันทึกในรายการของห้องด้วยปุ่ม 🔧 ต้องแก้ไข แล้วติ๊ก 👤 ลูกค้าแจ้ง","Items the customer raises: record them on the checklist with 🔧 and tick 👤 From customer")}</p></div>
-  <label>${T("วันที่เกิดขึ้นจริง","Date it happened")}<input type="date" id="csD" value="${today()}" max="${today()}"></label>
+  <label>${T("วันที่เกิดขึ้นจริง","Date it happened")}<input type="date" id="csDate" value="${today()}" max="${today()}"></label>
   <label>${T("รายละเอียด","Details")}<textarea id="csT" maxlength="1000" rows="3" placeholder="${T("เช่น ผู้รับเหมาที่ส่ง, ใครมาด้วย, ตกลงอะไรไว้","e.g. which contractor, who came, what was agreed")}"></textarea></label>
   <div class="phw"><span>${T("รูป / เอกสารที่เซ็นแล้ว","Photos / signed form")}</span>${phIn("csP")}</div>
   <button class="pri" type="submit">🔒 ${T("บันทึก","Save")}</button>
@@ -2064,7 +2070,7 @@ function csSheet(){const u=byKey[sel];if(!u)return;const c=curStage(u),nx=STG[Ma
 // The id, time and round are fixed on the first try, so a retry after a lost answer sends the same record and the server keeps one copy.
 async function saveCs(f){const u=byKey[sel],m=$("csMsg");if(!u||!db)return;f.querySelector("button.pri").disabled=true;
   const fx=f._cs||={id:"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),n:custRounds(u.k)+1};
-  const s=$("csS").value,t=$("csT").value.trim().slice(0,1000),d=$("csD").value||today(),r=s==="cust"?fx.n:0;
+  const s=$("csS").value,t=$("csT").value.trim().slice(0,1000),d=$("csDate").value||today(),r=s==="cust"?fx.n:0;
   const ph=await uploadAll($("csP"),m,`${T("ห้อง","Unit")} ${u.u} · ${stName(s)}${r?" "+r:""} · ${d}${t?" · "+t:""}`);if(!ph){f.querySelector("button.pri").disabled=false;return}
   const id=fx.id,doc={k:u.k,u:u.u,s,d,t,ph,by:me,at:fx.at,...(s==="cust"?{r,res:$("csR").value}:{})};
   try{await db.collection("cs_log").doc(id).set(doc);closeSheet();render()}
@@ -2205,7 +2211,7 @@ async function auditExport(){let after=0,rows=[];for(let i=0;i<40;i++){const r=a
   const OPN={add:T("บันทึก (ล็อก)","Recorded (locked)"),set:T("บันทึก","Saved"),edit:T("แก้ไข","Edited"),delete:T("ลบ","Deleted")};
   H.forEach((h,c)=>g.set(1,c,{b:h}));let r=2;
   for(const a of rows){let d={};try{d=JSON.parse(a.data)}catch{}const un=d.u||byKey[a.id]?.u||GONE.find(x=>x.k===a.id)?.u||(a.col==="r2"?a.id.slice(1):"");
-    [a.n,new Date(a.at).toLocaleString("th-TH"),COLN[a.col]||a.col,OPN[a.op]||a.op,un,a.who||nameOf(d.cb||d.fb||d.by||""),a.data.slice(0,3000)].forEach((x,c)=>g.set(r,c,x));r++}
+    [a.n,new Date(a.at).toLocaleString(loc()),COLN[a.col]||a.col,OPN[a.op]||a.op,un,a.who||nameOf(d.cb||d.fb||d.by||""),a.data.slice(0,3000)].forEach((x,c)=>g.set(r,c,x));r++}
   const blob=await xlsx([{name:T("ประวัติทั้งหมด","History"),cells:g.m,freeze:1,widths:[[1,18],[2,14],[3,12],[6,80]]}]);
   const el=document.createElement("a");el.href=URL.createObjectURL(blob);el.download=`GS_history_${today()}.xlsx`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},2000);$("exMsg").textContent=T(`ดาวน์โหลดแล้ว ${rows.length} รายการ`,`Downloaded ${rows.length} rows`)}
 addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);fixSheet=shWrap(fixSheet);grpSheet=shWrap(grpSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);pwSheet=shWrap(pwSheet);usersSheet=shWrap(usersSheet);
@@ -2230,7 +2236,7 @@ async function start(){
       db.collection("settings").doc("units").onSnapshot(d=>{const v=d.exists?d.data():null,nt=v?.noteam===true;if(nt!==USET.noteam){USET.noteam=nt;if(ALL)BASE=ALL.filter(x=>x.team||nt);rebuild();render()}},()=>{});
       db.collection("settings").doc("typeitems").onSnapshot(d=>{const v=d.exists?d.data():null,arr=a=>Array.isArray(a)?a.filter(x=>typeof x==="string").slice(0,500):[],obj=o=>{const r={};if(o&&typeof o==="object")for(const[k,a]of Object.entries(o)){const x=arr(a);if(x.length)r[k]=x}return r};const cnt={};if(v?.cnt&&typeof v.cnt==="object")for(const[t,o]of Object.entries(v.cnt))if(o&&typeof o==="object"){const r={};for(const[g,n]of Object.entries(o))if(Number.isInteger(n)&&n>=0&&n<=6)r[g]=n;cnt[t]=r}TYI={hide:obj(v?.hide),only:obj(v?.only),cnt};render()},()=>{});
       db.collection("settings").doc("groups").onSnapshot(d=>{const v=d.exists?d.data():null,ok=x=>typeof x==="string"&&x.length<=40;GSET={list:Array.isArray(v?.list)?v.list.filter(x=>x&&/^g[0-9a-z]{1,20}$/.test(x.k)&&ok(x.th)&&ok(x.en)):[],move:v?.move&&typeof v.move==="object"?v.move:{},names:v?.names&&typeof v.names==="object"?v.names:{},order:Array.isArray(v?.order)?v.order.filter(x=>typeof x==="string").slice(0,100):[],inames:v?.inames&&typeof v.inames==="object"?v.inames:{},hideg:Array.isArray(v?.hideg)?v.hideg.filter(x=>typeof x==="string"):[],iord:v?.iord&&typeof v.iord==="object"?v.iord:{},...(Array.isArray(v?.rep)?{rep:v.rep.filter(x=>typeof x==="string")}:{})};render()},()=>{});
-      db.collection("cs_log").onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.k==="string"&&STG.some(x=>x[0]===v.s))(n[v.k]??=[]).push({...v,id:d.id,ph:Array.isArray(v.ph)?v.ph.filter(x=>typeof x==="string"):[]})}for(const a of Object.values(n))a.sort((x,y)=>(x.at||0)-(y.at||0));LOG=n;render()},()=>{});
+      db.collection("cs_log").onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.k==="string"&&STG.some(x=>x[0]===v.s))(n[v.k]??=[]).push({...v,id:d.id,ph:Array.isArray(v.ph)?v.ph.filter(x=>typeof x==="string"):[]})}for(const a of Object.values(n))a.sort((x,y)=>dayOf(x).localeCompare(dayOf(y))||(x.at||0)-(y.at||0));LOG=n;render()},()=>{});
       db.collection(CCOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&/^c[0-9a-z]+$/.test(d.id)&&/^(\d{1,2}|g[0-9a-z]{1,20})$/.test(String(v.g))&&(typeof v.th==="string"||typeof v.en==="string"))n[d.id]={g:String(v.g),th:String(v.th||v.en).slice(0,40),en:String(v.en||v.th).slice(0,40),tr:TRADES.some(t=>t[0]===v.tr)?v.tr:"ot",at:v.at||0}}CUST=n;render()},()=>{});
       db.collection("unit_meta").onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v==="object"){const o={gone:typeof v.gone==="string"?v.gone.slice(0,64):"",hn:typeof v.hn==="string"?v.hn.slice(0,30):""};for(const f of MSTR)if(typeof v[f]==="string")o[f]=v[f].slice(0,30);if(v.pr==="y"||v.pr==="n")o.pr=v.pr;n[d.id]=o}}META=n;rebuild();render()},()=>{});
       db.collection(XCOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.u==="string"&&Number.isFinite(v.f))n[d.id]=v}EXTRA=n;rebuild();render()},()=>{});
