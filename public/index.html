@@ -1173,7 +1173,7 @@ const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="poi
 
 /* ===== press-and-hold context menu (iOS style) ===== */
 let LP=null,LPX=0;
-const LPSEL=".it[data-i],.gh[data-gk],a[data-ph],.fxi[data-iss],.log[data-iss]",lpOk=el=>el&&(el.matches(".it,.gh")?!!sel:true);
+const LPSEL=".it[data-i],.gh[data-gk],a[data-ph],.fxi[data-iss],.log[data-iss],[data-bii],.bmg [data-gk]",lpOk=el=>el&&(el.matches(".it,.gh")?!!sel:true);let CTXU=true;
 function lpStart(e){const el=e.target.closest?.(LPSEL);if(!lpOk(el)||e.button>0||e.target.closest("#ctx,#lb"))return;lpCancel();
   const x=e.clientX,y=e.clientY,pt=e.pointerType;el.classList.add("pressing");
   LP={el,x,y,t:setTimeout(()=>{el.classList.remove("pressing");LPX=Date.now();navigator.vibrate?.(12);if(el.matches(".it,.gh")&&pt==="mouse")DRAG={el,x,y,on:false,item:el.classList.contains("it")};LP=null;ctxOpen(el)},430)}}
@@ -1206,9 +1206,9 @@ async function delGroup(k){if(GRP().length<2)return;const mv={...GSET.move};for(
 const ctxHead=t=>`<div class="ctxH"><button type="button" class="ctxBk" data-ca="back">${icon("left")}<span>${T("กลับ","Back")}</span></button><div class="ctxT">${t}</div></div>`;
 function ctxClose(){const c=$("ctx");if(!c)return;c.classList.add("out");setTimeout(()=>c.remove(),160)}
 function ctxOpen(el){ctxClose();$("ctx")?.remove();
-  const r=el.getBoundingClientRect(),isItem=el.classList.contains("it"),w=document.createElement("div");w.id="ctx";w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");
-  const ghost=el.cloneNode(true);ghost.classList.add("ctxGhost");ghost.removeAttribute("data-i");ghost.removeAttribute("data-gk");ghost.removeAttribute("data-ph");ghost.removeAttribute("data-iss");ghost.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
-  const m=document.createElement("div");m.className="ctxM";m.innerHTML=el.dataset.ph?ctxPhoto(el.dataset.ph,el):el.dataset.iss?ctxIss(el.dataset.iss):isItem?ctxItem(pI(el.dataset.i)):ctxGroup(el.dataset.gk);w._home=m.innerHTML;
+  const r=el.getBoundingClientRect(),isItem=el.classList.contains("it")||el.dataset.bii!=null,w=document.createElement("div");w.id="ctx";w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");
+  const ghost=el.cloneNode(true);ghost.classList.add("ctxGhost");ghost.removeAttribute("data-i");ghost.removeAttribute("data-gk");ghost.removeAttribute("data-ph");ghost.removeAttribute("data-iss");ghost.removeAttribute("data-bii");CTXU=!el.closest("#vItem");ghost.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+  const m=document.createElement("div");m.className="ctxM";m.innerHTML=el.dataset.ph?ctxPhoto(el.dataset.ph,el):el.dataset.iss?ctxIss(el.dataset.iss):isItem?ctxItem(pI(el.dataset.i??el.dataset.bii)):ctxGroup(el.dataset.gk);w._home=m.innerHTML;
   w.append(ghost,m);document.body.append(w);
   const mh=m.offsetHeight,below=r.bottom+10+mh<innerHeight-10;m.style.top=(below?r.bottom+10:Math.max(10,r.top-10-mh))+"px";
   m.style.left=Math.min(Math.max(10,r.left),innerWidth-m.offsetWidth-10)+"px";m.style.transformOrigin=below?"top left":"bottom left";
@@ -1216,7 +1216,7 @@ function ctxOpen(el){ctxClose();$("ctx")?.remove();
 const cRow=(act,ic,label,extra="")=>`<button class="cr${extra}" data-ca="${act}"><span>${label}</span>${icon(ic)}</button>`;
 function ctxItem(i){
   return `<div class="ctxT">${esc(iName(i))}</div><div class="cg" data-ci="${esc(i)}">${cRow("byitem","byitem",T("ดูรายการนี้ทั้งชั้น","This item, whole floor"))}</div><div class="cg" data-ci="${esc(i)}">${cRow("rename","pen",T("แก้ชื่อ (Rename)","Rename"))}${cRow("move","grp",T("ย้ายหมวด (Move)","Move to category"))}${cRow("trade","jobs",T("ผู้รับเหมา (Contractor)","Contractor")+` <em>${esc(trName(trOf(i)))}</em>`)}</div>
-  <div class="cg" data-ci="${esc(i)}">${cRow("types","map",T("ใช้กับแบบห้อง (Type)","Unit types")+` <em>${esc(tyLabel(i))}</em>`)}${byKey[sel]?.type?cRow("tyoff","minus",T(`ไม่มีในแบบ ${byKey[sel].type}`,`Not in type ${byKey[sel].type}`)):""}</div>
+  <div class="cg" data-ci="${esc(i)}">${cRow("types","map",T("ใช้กับแบบห้อง (Type)","Unit types")+` <em>${esc(tyLabel(i))}</em>`)}${CTXU&&byKey[sel]?.type?cRow("tyoff","minus",T(`ไม่มีในแบบ ${byKey[sel].type}`,`Not in type ${byKey[sel].type}`)):""}</div>
   <div class="cg" data-ci="${esc(i)}">${cRow("hide","trash",T("เอาออกทุกห้อง (Remove)","Remove from all units"),' dng')}</div>`}
 const tyLabel=i=>{const ts=allTypes(),on=ts.filter(t=>tyOk(i,t));return on.length===ts.length?T("ทุกแบบ","all"):on.length?`${on.length}/${ts.length}`:T("ไม่มี","none")};
 function ctxTypes(i){const m=document.querySelector("#ctx .ctxM");if(!m)return;const ts=allTypes(),k=String(i);
@@ -1230,7 +1230,7 @@ function ctxIss(id){const v=ISS[id];if(!v)return"";const u=byKey[v.k];
   return `<div class="ctxT">${esc(u?u.u:v.u||"")} · ${esc(iName(v.i))}</div><div class="cg" data-cx="${id}">${cRow("iedit","pen",T("แก้ไข / เพิ่มรูป","Edit / add photos"))}${v.st==="open"?cRow("ifix","check",T("แก้แล้ว","Mark fixed")):""}${v.st==="fixed"?cRow("ipass","check",T("ตรวจผ่าน","Pass")):""}</div><div class="cg" data-cx="${id}">${cRow("idel","trash",T("ลบรายการนี้","Delete defect"),' dng')}</div>`}
 function ctxGroup(k){const G=GRP(),gi=G.findIndex(g=>g[3]===k),g=G[gi];
   return `<div class="ctxT">${esc(P(g))}</div><div class="cg" data-cg="${k}">${cRow("add","plus",T("เพิ่มรายการในหมวดนี้","Add item here"))}${cRow("grename","pen",T("แก้ชื่อหมวด","Rename category"))}${gi>0?cRow("up","up",T("เลื่อนขึ้น","Move up")):""}${gi<G.length-1?cRow("down","down",T("เลื่อนลง","Move down")):""}</div>
-  <div class="cg" data-cg="${k}">${byKey[sel]?.type?cRow("gcnt","rooms",T(`จำนวนในแบบ ${esc(byKey[sel].type)}`,`Count in type ${esc(byKey[sel].type)}`)+` <em>${countOf(k,byKey[sel].type)}</em>`):""}${cRow("grep","rooms",T("ตามจำนวนห้องนอน (1B, 2B…)","Follow bedroom count (1B, 2B…)")+` <em>${isRep(k)?T("เปิด","on"):T("ปิด","off")}</em>`)}</div>
+  <div class="cg" data-cg="${k}">${CTXU&&byKey[sel]?.type?cRow("gcnt","rooms",T(`จำนวนในแบบ ${esc(byKey[sel].type)}`,`Count in type ${esc(byKey[sel].type)}`)+` <em>${countOf(k,byKey[sel].type)}</em>`):""}${cRow("grep","rooms",T("ตามจำนวนห้องนอน (1B, 2B…)","Follow bedroom count (1B, 2B…)")+` <em>${isRep(k)?T("เปิด","on"):T("ปิด","off")}</em>`)}</div>
   <div class="cg" data-cg="${k}">${cRow("gnew","folderplus",T("เพิ่มหมวดใหม่","New category"))}${(GSET.hideg||[]).length?cRow("grestore","up",T("คืนหมวดที่ลบไว้","Restore a deleted category")+` <em>${GSET.hideg.length}</em>`):""}</div>
   ${G.length>1?`<div class="cg" data-cg="${k}">${cRow("gdel","trash",T("ลบหมวดนี้","Delete category"),' dng')}</div>`:""}`}
 function ctxInput2(title,val,ph,cb){const m=document.querySelector("#ctx .ctxM");if(!m)return;
@@ -1259,7 +1259,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest?.("#ctx [da
   if(b.dataset.cs!=null){const i=pI(box.dataset.ci);b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));navigator.vibrate?.(8);await applyStatus(i,b.dataset.cs);setTimeout(ctxClose,120);return}
   if(box?.dataset.ci!=null){const i=baseOf(pI(box.dataset.ci));
     if(a==="detail"){ctxClose();itemSheet(i);return}
-    if(a==="byitem"){ctxClose();byItemSheet(baseOf(i),byKey[sel]?.f);return}
+    if(a==="byitem"){ctxClose();byItemSheet(baseOf(i),CTXU?byKey[sel]?.f:BI.f);return}
     if(a==="rename")return ctxInput2(T("แก้ชื่อรายการ","Rename item"),nm(i),[],async(th,en)=>{if(typeof i==="number"){await saveGroups({inames:{...(GSET.inames||{}),[String(i)]:[th,en]}})}else if(CUST[i]&&ensureName()){const d={...CUST[i],th,en,by:me};try{await db.collection(CCOL).doc(i).set(d);CUST[i]=d;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}}});
     if(a==="move")return ctxList(T("ย้ายไปหมวด","Move to"),GRP().map(g=>[g[3],P(g)]),itemGrp(i),async k=>{const mv={...GSET.move};if(typeof i==="number")mv[String(i)]=k;else mv[i]=k;await saveGroups({move:mv})});
     if(a==="trade")return ctxList(T("ผู้รับเหมา (Contractor)","Contractor"),TRADES.map(t=>[t[0],trName(t[0])]),trOf(i),async k=>{if(!ensureName())return;const map={...TRMAP,[String(i)]:k};try{await db.collection("settings").doc("trades").set(trDoc({map}));TRMAP=map;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}});
@@ -1678,12 +1678,12 @@ function biView(force){const box=$("biMain");if(!box||!force&&box.contains(docum
 function biMatrix(box){const us=U.filter(u=>u.f===BI.f),its=allItems(null),G=GRP(),rn=u=>{const r=roomNo(u);return r.length>3?r.replace(/^0/,""):r};
   const HG=new Set(JSON.parse(localStorage.getItem("gsBiHide")||"[]")),GS=G.filter(g=>its.some(i=>itemGrp(i)===g[3]));
   const rows=G.map(g=>{const a=its.filter(i=>itemGrp(i)===g[3]);if(!a.length||HG.has(g[3]))return"";
-    return `<tr class="bmg"><th colspan="${us.length+1}"><span>${esc(P(g))}</span></th></tr>`+a.map(i=>{const S=us.map(u=>itemSt(u,i)),nx=S.filter(c=>c==="x"||c==="f").length;
+    return `<tr class="bmg"><th colspan="${us.length+1}"><span data-gk="${g[3]}">${esc(P(g))}</span></th></tr>`+a.map(i=>{const S=us.map(u=>itemSt(u,i)),nx=S.filter(c=>c==="x"||c==="f").length;
       return `<tr><th><button data-bii="${esc(i)}">${esc(iName(i))}${nx?` <b>${nx}</b>`:""}</button></th>${S.map((c,j)=>c==null?`<td class="na"></td>`:`<td><button class="bmc bs-${c==="-"?"0":c}" data-bk="${us[j].k}" data-bi="${esc(i)}" aria-label="${esc(us[j].u)} ${esc(iName(i))}: ${P(ST[c])}"></button></td>`).join("")}</tr>`}).join("")}).join("");
   box.innerHTML=`<div class="bis bkey">${BIO.map(c=>`<span class="bs-${c==="-"?"0":c}"><i></i>${P(ST[c])}</span>`).join("")}<span class="bna"><i></i>${T("ไม่มีในแบบ","Not in type")}</span></div>
   <div class="bigs"><span>${T("หมวด","Groups")}</span><label class="bga"><input type="checkbox" data-bg="*"${HG.size?"":" checked"}>${T("ทั้งหมด","All")}</label>${GS.map(g=>`<label><input type="checkbox" data-bg="${esc(g[3])}"${HG.has(g[3])?"":" checked"}>${esc(P(g))}</label>`).join("")}</div>
   <div class="bimx${us.length>30?" dense":""}"><table><thead><tr><th class="bmh">${T("ห้อง","Unit")} →</th>${us.map(u=>`<th><button data-k="${u.k}" title="${esc(u.u)}">${esc(rn(u))}</button></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>
-  <p class="note">${T("แตะชื่อรายการ = ดูทีละรายการพร้อมรายละเอียด · แตะช่อง = เปลี่ยนสถานะ / ใส่รายละเอียด รูป · แตะเลขห้อง = เปิดห้อง","Tap an item = details for that item · tap a cell = set status, notes, photos · tap a unit number = open the unit")}</p>`;
+  <p class="note">${T("แตะชื่อรายการ = ดูทีละรายการพร้อมรายละเอียด · แตะช่อง = เปลี่ยนสถานะ / ใส่รายละเอียด รูป · แตะเลขห้อง = เปิดห้อง · กดค้างชื่อรายการ/หมวด = แก้ไข เพิ่มรายการ","Tap an item = details for that item · tap a cell = set status, notes, photos · tap a unit number = open the unit · press and hold an item or group = edit, add items")}</p>`;
   box.querySelectorAll("[data-bii]").forEach(x=>x.onclick=e=>{e.stopPropagation();BI.go(pI(x.dataset.bii))});
   box.querySelectorAll("[data-bg]").forEach(x=>x.onchange=()=>{const k=x.dataset.bg;if(k==="*")HG.clear();else x.checked?HG.delete(k):HG.add(k);if(HG.size>=GS.length&&k!=="*"){HG.delete(k);x.checked=true}localStorage.setItem("gsBiHide",JSON.stringify([...HG]));biMatrix(box);biCross()});
 }
