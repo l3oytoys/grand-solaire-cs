@@ -545,7 +545,6 @@ document.addEventListener("click",async e=>{
   if(t.id==="xls"){exportSheet();return}
   if(t.id==="sendTeam"){sendSheet();return}
   if(t.id==="sCopy"){copyText($("sTxt").value,$("sMsg"));return}
-  if(t.id==="sLine"){open("https://line.me/R/share?text="+encodeURIComponent($("sTxt").value),"_blank","noopener");return}
   if(t.id==="sMark"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}t.disabled=true;await markSent(sOpt(),$("sMsg"));$("sTxt").value=tradeText(sOpt());return}
   if(t.id==="trSet"){trSetSheet();return}
   if(t.dataset.q!=null&&sel){t.closest(".seg")?.querySelectorAll("button").forEach(b=>b.disabled=true);await quick(pI(t.dataset.i),t.dataset.q);return}
@@ -562,7 +561,6 @@ document.addEventListener("click",async e=>{
   if(t.id==="fClr"){for(const id of["fTeam","fShow","fType"])$(id).value="";fCount();renderMap();renderFix();renderRecent();return}
   if(t.dataset.ok!=null&&sel){await passItem(pI(t.dataset.ok));return}
   if(t.dataset.no!=null&&sel){const i=pI(t.dataset.no);for(const[id,v]of issOf(sel))if(v.i===i&&v.st==="fixed")await upd(id,{st:"open",cat:0,fat:0});await setItem(byKey[sel],i,"x");itemSheet(i);showForm("note",i);return}
-  if(t.id==="sShare"){navigator.share({text:$("sTxt").value}).catch(()=>{});return}
   if(t.id==="back"){if(history.state?.u)history.back();else unpick();return}
   if(t.id==="fBtn"){const o=t.getAttribute("aria-expanded")!=="true";t.setAttribute("aria-expanded",o);$("fMore").classList.toggle("open",o);return}
   if(t.dataset.st!=null&&sel){const i=pI($("sheet").dataset.i);await applyStatus(i,t.dataset.st);itemSheet(i);return}
@@ -710,7 +708,6 @@ function tradeText(o){
       const late=j.due&&j.due<td;
       L.push(`  - ${j.i!==-1?iName(j.i):T("ทั้งห้อง","Whole unit")}${j.t?": "+j.t.replace(/\s+/g," ").slice(0,100):""}${j.due?` (${T("กำหนด","due")} ${fmtD(j.due)}${late?T(" เลยกำหนด!"," overdue!"):""})`:""}${j.st==="fixed"?T(" [รอตรวจ]"," [to check]"):""}`)}
   }
-  L.push("",T("แก้เสร็จห้องไหน แจ้งกลับด้วยนะครับ 🙏","Please report back when each unit is done 🙏"));
   return L.join("\n");
 }
 async function markSent(o,msg){
@@ -729,7 +726,7 @@ function sendSheet(){
   <label class="lb">${T("ทีม","Team")}<select id="sTeam"><option value="">${T("ทุกทีม","All teams")}</option>${ts.map(t=>`<option${t===$("fTeam").value?" selected":""}>${esc(t)}</option>`).join("")}</select></label></div>
   <div class="row" style="margin-top:4px"><label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="sUn" style="width:20px;height:20px;min-height:0;accent-color:var(--s1)"> ${T("เฉพาะงานที่ยังไม่ได้ส่ง","Only jobs not sent yet")}</label></div>
   <textarea id="sTxt" readonly style="min-height:230px;margin-top:6px;font:14px/1.45 ui-monospace,monospace"></textarea>
-  <div class="row"><button class="pri" id="sCopy">${T("คัดลอก","Copy")}</button><button id="sLine" style="background:#06c755;border-color:#06c755;color:#fff">${T("ส่งเข้า LINE","Send to LINE")}</button>${navigator.share?`<button id="sShare">${T("แชร์…","Share…")}</button>`:""}</div>
+  <div class="row"><button class="pri" id="sCopy">${T("คัดลอก","Copy")}</button></div>
   <div class="row"><button id="sMark">📤 ${T("บันทึกว่าส่งงานชุดนี้ให้ช่างแล้ว","Mark these jobs as sent")}</button></div>
   <p class="note" id="sMsg">${T("ช่างแจ้งว่าแก้เสร็จแล้ว ให้เข้าไปตรวจที่ห้อง แล้วกด ✓ ผ่าน หรือ ✗ ยังไม่ผ่าน","When a trade reports done, inspect the unit and tap ✓ Pass or ✗ Not yet.")}</p>
   <p class="note"><button id="trSet" class="lnk">⚙️ ${T("ตั้งค่าว่ารายการไหนเป็นงานช่างอะไร","Set which trade handles each item")}</button></p>`);
