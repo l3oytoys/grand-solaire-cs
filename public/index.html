@@ -618,7 +618,10 @@ async function pull(){
   for(const d of r.docs){const c=(STORE[d.col]??={});ch.add(d.col);if(d.del)delete c[d.id];else c[d.id]=d.data}
   LAST=r.now;const first=!SYNCED;SYNCED=true;emit(first?null:ch);
 }
-function loop(){pull().catch(()=>{if(!SYNCED)for(const s of SUBS)s.err?.()}).finally(()=>setTimeout(loop,document.hidden?20000:5000))}
+// Poll every 15 s while the page is on screen; stop while hidden and catch up as soon as it is shown again (keeps Cloudflare usage low).
+let LT=null,LBUSY=false;
+function loop(){clearTimeout(LT);LT=null;if(document.hidden||LBUSY)return;LBUSY=true;pull().catch(()=>{if(!SYNCED)for(const s of SUBS)s.err?.()}).finally(()=>{LBUSY=false;if(!document.hidden)LT=setTimeout(loop,15000)})}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)loop()});
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)pull().catch(()=>{})});
 function ensureName(){if(me)return true;if(!$("gate").hidden)return false;const n=(prompt(T("ใส่ชื่อของคุณ (จะแสดงว่าใครเป็นคนอัปเดต)","Your name (shows who made each update)"))||"").trim().slice(0,30);if(!n)return false;me=n;LS.set("gsName",n);showName();return true}
 function showName(){$("who").textContent=me?"👤 "+me:T("ใส่ชื่อ","Set name")}
