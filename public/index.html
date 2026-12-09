@@ -161,7 +161,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 .bir{width:100%;display:flex;gap:10px;align-items:flex-start;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:10px 2px;min-height:0;font-weight:400}
 .bin{display:flex;flex-direction:column;min-width:52px}.bin b{font-size:18px;line-height:1.1}.bin small{font-size:11px;color:var(--mute)}
 .bid{flex:1;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:14px}.bit{flex-basis:100%;line-height:1.35}.bit em{font-style:normal;color:var(--mute);font-size:12px}
-.biph{display:flex;gap:4px;flex-basis:100%}.biph img{width:64px;height:64px}.udn{font-size:15px;margin-right:2px}.uhi{position:relative;cursor:pointer}.uhi:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}.uhn{font-size:13px;font-weight:700;padding:10px 0 0 12px;margin-bottom:-6px}.uhi .chb,.uhi .cmE{border-bottom:0}.uhi{border-bottom:1px solid var(--line)}.uhi .cmE{padding-top:6px}.udr{padding:10px 4px}.bir{cursor:pointer}.bir:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}.bia{color:var(--mute);font-size:22px;align-self:center}
+.biph{display:flex;gap:4px;flex-basis:100%}.biph img{width:64px;height:64px}.udn{font-size:15px;margin-right:2px}.uhi{position:relative;cursor:pointer}.uhi:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}.uhn{font-size:14px;font-weight:700;color:var(--ink)}.uhi .chb,.uhi .cmE{border-bottom:0}.uhi{border-bottom:1px solid var(--line)}.cmE{flex-direction:column;align-items:stretch;gap:4px;padding:10px 0 10px 12px;box-shadow:inset 3px 0 var(--line)}.udr{padding:10px 4px}.bir{cursor:pointer}.bir:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}.bia{color:var(--mute);font-size:22px;align-self:center}
 
 /* dashboard */
 body.vdash .filters,body.vdash #sum,body.vdash #tot{display:none}
@@ -966,10 +966,10 @@ function itemSheet(i){
 }
 const sPill=c=>{c=c==="f"?"x":c;return `<span class="cmEp st-${c==="-"?"0":c}">${P(ST[c]||ST["-"])}</span>`};
 const emptyDf=v=>v.st!=="note"&&!v.ev&&!v.t&&!(v.ph||[]).length&&!(v.ph2||[]).length;
-function cmBubble(id,v){
-  if(v.ev||emptyDf(v)){const e=v.ev||"x";return `<div class="cmE" data-iss="${id}">${sPill(e)}<span>${esc(nameOf(v.by))} · ${fmt(v.at)}</span></div>`}
+function cmBubble(id,v,lab){const L=lab?`<div class="uhn">${esc(lab)}</div>`:"";
+  if(v.ev||emptyDf(v)){const e=v.ev||"x";return `<div class="cmE" data-iss="${id}">${L}<div class="cmh"><b>${esc(nameOf(v.by))}</b><span>${fmt(v.at)}</span>${sPill(e)}</div></div>`}
   const late=v.st==="open"&&v.due&&v.due<today();
-  return `<div class="chb${v.st!=="note"?" cm-df":""}" data-iss="${id}"><div class="cmh"><b>${esc(nameOf(v.by))}</b><span>${fmt(v.at)}</span>${v.st!=="note"?sPill("x"):""}${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}</span>`:""}</div>
+  return `<div class="chb${v.st!=="note"?" cm-df":""}" data-iss="${id}">${L}<div class="cmh"><b>${esc(nameOf(v.by))}</b><span>${fmt(v.at)}</span>${v.st!=="note"?sPill("x"):""}${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}</span>`:""}</div>
   ${v.t?`<div class="cmt">${esc(v.t)}</div>`:v.st==="note"?"":`<div class="note">${T("(ไม่มีรายละเอียด)","(no details)")}</div>`}${photos(v.ph,"",id,"ph")}${photos(v.ph2,T("หลังแก้","After"),id,"ph2")}${v.fn?`<div class="note">${T("แก้","Fix")}: ${esc(v.fn)}</div>`:""}
   ${v.st!=="note"&&(v.due||v.tr)?`<div class="note">${trName(v.tr||trOf(v.i))}${v.due?` · ${T("กำหนด","Due")} ${fmtD(v.due)}`:""}</div>`:""}</div>`}
 document.addEventListener("input",e=>{if(e.target.id==="cmT"){const t=e.target;t.style.height="auto";t.style.height=Math.min(t.scrollHeight+2,140)+"px"}});
@@ -1718,7 +1718,7 @@ async function unitSubmit(f){const u=byKey[sel],msg=$("cmMsg"),t=$("cmT").value.
   catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)}}
 function unitHist(u,iss){const h=iss.slice().sort((a,b)=>(b[1].at||0)-(a[1].at||0));if(!h.length)return"";
   return `<div class="grp"><h3>${T("ประวัติ","History")} <small class="note">(${h.length})</small></h3><div class="cmL">${h.map(([id,v])=>{const lab=v.i===-1?T("ทั้งห้อง","Whole unit"):iName(v.i);
-    return `<div class="uhi"${v.i!==-1?` role="button" tabindex="0" data-uk="${u.k}" data-ui="${esc(String(v.i))}"`:""}><div class="uhn">${esc(lab)}</div>${cmBubble(id,v)}</div>`}).join("")}</div></div>`}
+    return `<div class="uhi"${v.i!==-1?` role="button" tabindex="0" data-uk="${u.k}" data-ui="${esc(String(v.i))}"`:""}>${cmBubble(id,v,lab)}</div>`}).join("")}</div></div>`}
 function phRefs(list){return list.flatMap(([id,v])=>["ph","ph2"].flatMap(k=>(v[k]||[]).map(f=>[f,`${id}|${k}|${f}`])))}
 const id0=v=>Object.keys(ISS).find(k=>ISS[k]===v);
 function unitTodo(u,s,iss,all,whole){const td=today(),its=all.filter(i=>["x","f","w"].includes(sOf(s,i))).sort((a,b)=>BIO.indexOf(sOf(s,a))-BIO.indexOf(sOf(s,b)));
