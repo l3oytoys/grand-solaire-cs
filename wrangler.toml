@@ -1,0 +1,14 @@
+name = "cs"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+rules = [{ type = "Text", globs = ["**/*.html", "**/*.txt"], fallthrough = true }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "gs-room-ready"
+database_id = "4c3931a0-2889-462f-a717-faf6c8435f85"
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "gs-room-ready-photos"
