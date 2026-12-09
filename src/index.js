@@ -14,7 +14,15 @@ import { json } from "../functions/api/_shared.js";
 import { authenticate, login, logout, me, changePassword } from "../functions/api/auth.js";
 import * as users from "../functions/api/users.js";
 
-const page = (body, type) => new Response(body, { headers: { "content-type": type, "cache-control": "no-cache", "x-content-type-options": "nosniff" } });
+// Pages change only on deploy: the browser revalidates each time (no-cache) and gets a 304 while its ETag still matches.
+// Cloudflare weakens the ETag (W/) when it compresses the response, so the comparison ignores W/.
+const tags = new Map();
+const tagOf = (body) => { let t = tags.get(body); if (!t) { let h = 2166136261; for (let i = 0; i < body.length; i++) h = Math.imul(h ^ body.charCodeAt(i), 16777619); t = `"${(h >>> 0).toString(36)}${body.length.toString(36)}"`; tags.set(body, t); } return t; };
+const page = (request, body, type) => {
+  const etag = tagOf(body), headers = { "content-type": type, "cache-control": "no-cache", "x-content-type-options": "nosniff", etag };
+  const seen = (request.headers.get("if-none-match") || "").split(",").some((t) => t.trim().replace(/^W\//, "") === etag);
+  return seen ? new Response(null, { status: 304, headers }) : new Response(body, { headers });
+};
 
 export default {
   async fetch(request, env) {
@@ -26,11 +34,11 @@ export default {
       if (p === "/api/login" && m === "POST") return await login(request, env);
       if (p === "/api/logout" && m === "POST") return await logout(request, env);
       const user = await authenticate(request, env);
-      if (p === "/" || p === "/index.html") return page(user ? html : loginHtml, "text/html; charset=utf-8");
+      if (p === "/" || p === "/index.html") return page(request, user ? html : loginHtml, "text/html; charset=utf-8");
       if (!user) return json({ error: "auth" }, 401);
       // Until a new password is chosen, only /api/me and /api/password answer (logout is handled above).
       if (user.must && p !== "/api/me" && p !== "/api/password") return json({ error: "pwchange" }, 403);
-      if (p === "/units.json") return page(units, "application/json");
+      if (p === "/units.json") return page(request, units, "application/json");
       if (p.startsWith("/plans/") && m === "GET") { const k = p.slice(7); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 }); const o = await env.PHOTOS.get("plans/" + k); return o ? new Response(o.body, { headers: { "content-type": "image/webp", "cache-control": "private, max-age=86400" } }) : new Response("Not found", { status: 404 }); }
       if (p === "/api/me" && m === "GET") return me({ user });
       if (p === "/api/password" && m === "POST") return await changePassword({ request, env, user });

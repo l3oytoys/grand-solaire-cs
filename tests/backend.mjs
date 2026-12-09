@@ -88,6 +88,20 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.deepEqual([plan.status, plan.headers.get("cache-control")], [200, "private, max-age=86400"]);
   });
 
+  await check("the app page, login page and units.json answer 304 while the browser's ETag (also weakened to W/) matches", async () => {
+    for (const p of ["/", "/units.json"]) {
+      const r = await A("GET", p), etag = r.headers.get("etag");
+      assert.match(etag || "", /^"[0-9a-z]+"$/, p + " has an ETag");
+      assert.equal(r.headers.get("cache-control"), "no-cache");
+      assert.equal((await A("GET", p, null, { "if-none-match": etag })).status, 304, p + " same ETag");
+      assert.equal((await A("GET", p, null, { "if-none-match": `"x", W/${etag}` })).status, 304, p + " weak ETag in a list");
+      assert.equal((await A("GET", p, null, { "if-none-match": '"x"' })).status, 200, p + " other ETag");
+    }
+    const app = (await A("GET", "/")).headers.get("etag"), out = await fetch(base + "/", { headers: { "if-none-match": app } });
+    assert.deepEqual([out.status, /id="pw"/.test(await out.text())], [200, true], "signed out: the login page, not a 304 for the app page");
+    assert.equal((await fetch(base + "/", { headers: { "if-none-match": out.headers.get("etag") } })).status, 304, "login page has its own ETag");
+  });
+
   await check("add-user: needs --local or --remote, and a rerun to reset a password keeps the admin right", async () => {
     const r = spawnSync("node", ["scripts/add-user.mjs", "carol", "Carol"], { cwd: root, input: "carol-secret\n", encoding: "utf8" });
     assert.notEqual(r.status, 0, "no --local/--remote refused");
