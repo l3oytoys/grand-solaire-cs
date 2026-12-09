@@ -938,7 +938,8 @@ function shTrack(open){const nw=SHPEND;open=open||SHFORCE;SHFORCE=false;
   const same=(x,y)=>x.f===y.f&&x.a[0]===y.a[0]&&x.a[1]===y.a[1];if(!open)SHST=[];else if(!SHBACK&&SHCUR&&nw&&!same(SHCUR,nw)){const j=SHST.findIndex(x=>same(x,nw));if(j>=0)SHST=SHST.slice(0,j);else SHST.push(SHCUR)}
   SHCUR=nw;if(SHST.length){const h=$("sheet").querySelector(".uh");h&&h.insertAdjacentHTML("afterbegin",`<button type="button" id="shB" aria-label="${T("กลับ","Back")}">${icon("left")}</button>`)}}
 function shBack(){const x=SHST.pop();if(!x)return closeSheet();SHBACK=true;try{x.f(...x.a)}finally{SHBACK=false}}
-function closeSheet(){adFlush();if(BI.hk){BI.hk=BI.hb=BI.ids=null;setTimeout(()=>biCross(),0)}SHST=[];SHCUR=null;$("sheet").hidden=true;$("scrim").hidden=true;renderUnit()}
+let FXB=null;
+function closeSheet(){adFlush();if(FXB){sel=FXB.sel;FXB=null;setTimeout(()=>renderFix(),0)}if(BI.hk){BI.hk=BI.hb=BI.ids=null;setTimeout(()=>biCross(),0)}SHST=[];SHCUR=null;$("sheet").hidden=true;$("scrim").hidden=true;renderUnit()}
 const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:16px;height:16px"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function formHTML(u,i,kind){
   return `<form class="form" id="isF" data-i="${esc(i)}"><label>${kind==="note"?T("จดว่าทำอะไร / เห็นอะไร","What was done or seen"):T("ต้องแก้อะไร (ไม่ต้องจดก็ได้)","What needs fixing (optional)")}<textarea id="isT" maxlength="1000" placeholder="${kind==="note"?T("เช่น ติดตั้งแอร์เสร็จ เทสแล้วเย็นดี","e.g. AC installed and tested, cools fine"):T("เช่น กระเบื้องห้องน้ำแตก 2 แผ่น มุมซ้ายใกล้ประตู","e.g. 2 bathroom tiles cracked, left corner by the door")}"></textarea></label>
@@ -1118,6 +1119,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.deliss){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.lastChild.textContent=T("แตะอีกครั้งเพื่อยืนยันการลบ","Tap again to confirm");return}if(await delIss(t.dataset.deliss))closeSheet();return}
   if(t.dataset.fdone){const v=ISS[t.dataset.fdone];if(!v||!byKey[v.k])return;const keep=sel;sel=v.k;t.disabled=true;try{if(v.i===-1)await upd(t.dataset.fdone,{st:"closed",cat:Date.now(),cb:me});else await applyStatus(v.i,"1")}finally{sel=keep}render();return}
   if(t.dataset.fst!=null){$("fSt").value=t.dataset.fst;renderFix();return}
+  if(t.dataset.edit&&t.closest("#fixList")){const v=ISS[t.dataset.edit];if(v&&byKey[v.k]){FXB={sel};sel=v.k;if(v.i===-1)unitSheet("note");else itemSheet(v.i);return}}
   if(t.dataset.edit){editSheet(t.dataset.edit);return}
   if(t.id==="mkFix"){showForm("open",pI($("sheet").dataset.i));return}
   if(t.id==="mkNote"){showForm("note",pI($("sheet").dataset.i));return}
