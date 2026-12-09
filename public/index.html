@@ -931,7 +931,7 @@ function shTrack(open){const nw=SHPEND;open=open||SHFORCE;SHFORCE=false;
   const same=(x,y)=>x.f===y.f&&x.a[0]===y.a[0]&&x.a[1]===y.a[1];if(!open)SHST=[];else if(!SHBACK&&SHCUR&&nw&&!same(SHCUR,nw)){const j=SHST.findIndex(x=>same(x,nw));if(j>=0)SHST=SHST.slice(0,j);else SHST.push(SHCUR)}
   SHCUR=nw;if(SHST.length){const h=$("sheet").querySelector(".uh");h&&h.insertAdjacentHTML("afterbegin",`<button type="button" id="shB" aria-label="${T("กลับ","Back")}">${icon("left")}</button>`)}}
 function shBack(){const x=SHST.pop();if(!x)return closeSheet();SHBACK=true;try{x.f(...x.a)}finally{SHBACK=false}}
-function closeSheet(){if(BI.hk){BI.hk=BI.hb=null;setTimeout(()=>biCross(),0)}SHST=[];SHCUR=null;$("sheet").hidden=true;$("scrim").hidden=true;renderUnit()}
+function closeSheet(){if(BI.hk){BI.hk=BI.hb=BI.ids=null;setTimeout(()=>biCross(),0)}SHST=[];SHCUR=null;$("sheet").hidden=true;$("scrim").hidden=true;renderUnit()}
 const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:16px;height:16px"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function formHTML(u,i,kind){
   return `<form class="form" id="isF" data-i="${esc(i)}"><label>${kind==="note"?T("จดว่าทำอะไร / เห็นอะไร","What was done or seen"):T("ต้องแก้อะไร (ไม่ต้องจดก็ได้)","What needs fixing (optional)")}<textarea id="isT" maxlength="1000" placeholder="${kind==="note"?T("เช่น ติดตั้งแอร์เสร็จ เทสแล้วเย็นดี","e.g. AC installed and tested, cools fine"):T("เช่น กระเบื้องห้องน้ำแตก 2 แผ่น มุมซ้ายใกล้ประตู","e.g. 2 bathroom tiles cracked, left corner by the door")}"></textarea></label>
@@ -1051,7 +1051,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.no!=null&&sel){const i=pI(t.dataset.no);for(const[id,v]of issOf(sel))if(v.i===i&&v.st==="fixed")await upd(id,{st:"open",cat:0,fat:0});await setItem(byKey[sel],i,"x");itemSheet(i);showForm("note",i);return}
   if(t.id==="back"){if(history.state?.u)history.back();else unpick();return}
   if(t.id==="fBtn"){const o=t.getAttribute("aria-expanded")!=="true";t.setAttribute("aria-expanded",o);$("fMore").classList.toggle("open",o);return}
-  if(t.dataset.st!=null&&sel){const i=pI($("sheet").dataset.i);await applyStatus(i,t.dataset.st);itemSheet(i);return}
+  if(t.dataset.st!=null&&sel){const i=pI($("sheet").dataset.i);if(view==="item"&&BI.hk===sel&&BI.ids?.some(x=>String(x)===String(i)))for(const x of BI.ids)await applyStatus(x,t.dataset.st);else await applyStatus(i,t.dataset.st);itemSheet(i);return}
   if(t.dataset.pi!=null){OPEN=OPEN===t.dataset.pi?null:t.dataset.pi;renderUnit();return}
   if(t.dataset.st2!=null&&sel){const i=pI(t.dataset.i);t.closest(".pin")?.querySelectorAll("button").forEach(b=>b.disabled=true);await applyStatus(i,t.dataset.st2);OPEN=null;renderUnit();return}
   if(t.dataset.note!=null&&sel){itemSheet(pI(t.dataset.note));return}
@@ -1652,14 +1652,14 @@ async function saveQuick(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("pfMsg"),
 let BI={i:"*",f:null,s:"",one:null};const biHI=()=>new Set(JSON.parse(localStorage.getItem("gsBiHideI")||"[]"));
 const BIO=["x","f","w","-","1"];
 function itemSt(u,b){const s=st(u),ids=allItems(s.ty).filter(i=>String(baseOf(i))===String(b));if(!ids.length)return null;
-  const cs=ids.map(i=>sOf(s,i)),iss=Object.values(ISS).filter(v=>v.k===u.k&&String(baseOf(v.i))===String(b)&&v.st!=="note");
-  if(cs.includes("x")||iss.some(v=>v.st==="open"))return"x";if(cs.includes("f")||iss.some(v=>v.st==="fixed"))return"f";if(cs.includes("w"))return"w";return cs.every(c=>c==="1")?"1":"-"}
+  const cs=ids.map(i=>sOf(s,i));
+  if(cs.includes("x"))return"x";if(cs.includes("f"))return"f";if(cs.includes("w"))return"w";return cs.every(c=>c==="1")?"1":"-"}
 function byItemSheet(b,f){
   if(b!=null)BI.one=b;if(f!=null)BI.f=+f;BI.s="";if(!$("sheet").hidden)closeSheet();if(document.body.classList.contains("uopen"))unpick();setView("item");scrollTo({top:0});
 }
 document.addEventListener("pointerdown",e=>{const d=document.querySelector(".bisel[open]");if(d&&!d.contains(e.target)){d.open=false;BI.gdo=false}});
 function biCell(k,b){const u=byKey[k];if(!u)return;const s=st(u),ids=allItems(s.ty).filter(i=>String(baseOf(i))===String(b));if(!ids.length)return;
-  const cur=ids.find(i=>["x","f"].includes(sOf(s,i)))??ids.find(i=>sOf(s,i)==="w")??ids[0];sel=k;BI.hk=k;BI.hb=String(b);itemSheet(cur);biCross()}
+  const cur=ids.find(i=>["x","f"].includes(sOf(s,i)))??ids.find(i=>sOf(s,i)==="w")??ids[0];sel=k;BI.hk=k;BI.hb=String(b);BI.ids=ids;itemSheet(cur);biCross()}
 function biCross(el){const box=document.querySelector("#vItem .bimx");if(!box)return;box.querySelectorAll(".ch,.cc").forEach(x=>x.classList.remove("ch","cc"));
   let k=BI.hk,b=BI.hb;if(el){k=el.dataset.bk||el.dataset.k;b=el.dataset.bi??el.dataset.bii}
   if(k){box.querySelectorAll(`[data-bk="${k}"],thead [data-k="${k}"]`).forEach(x=>x.parentNode.classList.add("cc"))}
