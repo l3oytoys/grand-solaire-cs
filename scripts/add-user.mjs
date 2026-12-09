@@ -41,7 +41,8 @@ if (process.stdin.isTTY && await readHidden("Repeat password: ") !== pw) die("Pa
 if (pw.length < PW_MIN || pw.length > PW_MAX) die(`Password must be ${PW_MIN}-${PW_MAX} characters`);
 
 const q = (s) => `'${s.replaceAll("'", "''")}'`;
-const sql = `DELETE FROM sessions WHERE user = ${q(id)}; INSERT OR REPLACE INTO users (id, name, pw, admin, off, fails, lock, at) VALUES (${q(id)}, ${q(name.trim())}, ${q(await hashPassword(pw))}, ${flags.has("--admin") ? 1 : 0}, 0, 0, 0, ${Date.now()});`;
+const now = Date.now(), log = JSON.stringify({ name: name.trim(), admin: flags.has("--admin"), off: false, did: ["script"] });
+const sql = `DELETE FROM sessions WHERE user = ${q(id)}; INSERT OR REPLACE INTO users (id, name, pw, admin, off, fails, lock, at) VALUES (${q(id)}, ${q(name.trim())}, ${q(await hashPassword(pw))}, ${flags.has("--admin") ? 1 : 0}, 0, 0, 0, ${now}); INSERT INTO audit (col, id, op, data, at, who) VALUES ('users', ${q(id)}, 'set', ${q(log)}, ${now}, '(command line)');`;
 const cmd = ["d1", "execute", "gs-room-ready", flags.has("--local") ? "--local" : "--remote", ...(persist ? ["--persist-to", persist] : []), "--command", sql];
 execFileSync(process.execPath, [WRANGLER, ...cmd], { stdio: ["ignore", "inherit", "inherit"] });
 console.log(`${flags.has("--admin") ? "admin" : "user"} ${id} saved`);

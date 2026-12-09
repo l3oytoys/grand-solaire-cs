@@ -120,6 +120,14 @@ async function main() {
   assert.equal((await b.ctx.request.get(base + "/api/sync")).status(), 401);
   const refused = await fetch(base + "/api/login", { method: "POST", body: JSON.stringify({ id: BOB.id, pw: BOB.pw }) });
   assert.equal(refused.status, 401, "a disabled user cannot sign in again");
+
+  step("user management is in the audit history, with no password hash, and the history screen describes it");
+  const urows = (await (await a.ctx.request.get(base + "/api/audit?after=0")).json()).rows;
+  assert.equal(urows.some((r) => r.data.includes("pbkdf2")), false, "no password hash in the audit log");
+  const bobRows = urows.filter((r) => r.col === "users" && r.id === BOB.id).map((r) => ({ who: r.who, did: JSON.parse(r.data).did }));
+  assert.deepEqual(bobRows, [{ who: "(command line)", did: ["script"] }, { who: ALICE.name, did: ["off"] }]);
+  await a.page.click("#shX"); await a.page.click("#menu"); await a.page.click("#m-log");
+  await a.page.waitForFunction((n) => document.querySelector("#lgL")?.textContent.includes("ปิดใช้งานผู้ใช้ " + n), BOB.name);
   console.log("PASS");
 }
 

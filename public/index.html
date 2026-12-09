@@ -2175,6 +2175,8 @@ function descLog(r){const d=pj(r),i=LOGROWS.indexOf(r),pr=LOGROWS.slice(i+1).fin
   if(r.col==="units_extra")return del?"🗑 "+T("ลบ/แยกห้อง","Removed or split room"):d.of?"🔗 "+T("รวมห้อง","Combined rooms")+" "+d.of.map(k=>k.slice(1)).join(" + "):p?"✏️ "+T("แก้ข้อมูลห้อง","Edited room"):"➕ "+T("เพิ่มห้อง","Added room");
   if(r.col==="items_extra")return(del?"🗑 ":"➕ ")+T("รายการตรวจ: ","Checklist item: ")+(d.th||d.en||"");
   if(r.col==="settings")return"⚙️ "+({trades:T("ตั้งค่างานช่าง","Contractor settings"),groups:T("หมวดหมู่รายการ","Item categories"),hidden:T("ซ่อน/คืนรายการตรวจ","Hid or restored items")}[r.id]||r.id);
+  if(r.col==="users"){const who=`${d.name||r.id} (${r.id})`,L={add:T("เพิ่มผู้ใช้ ","Added user ")+who,script:T("สร้าง/รีเซ็ตผู้ใช้จากคำสั่ง ","Created or reset user from the command line: ")+who,rename:T("เปลี่ยนชื่อผู้ใช้ ","Renamed user ")+`${d.was||r.id} → ${d.name}`,admin:T("ให้สิทธิ์ผู้ดูแล ","Made admin: ")+who,unadmin:T("ถอนสิทธิ์ผู้ดูแล ","Removed admin: ")+who,off:T("ปิดใช้งานผู้ใช้ ","Disabled user ")+who,on:T("เปิดใช้งานผู้ใช้ ","Enabled user ")+who,reset:T("ตั้งรหัสผ่านใหม่ให้ ","Reset password for ")+who,password:T("เปลี่ยนรหัสผ่านของตัวเอง","Changed own password")};
+    return "👤 "+(Array.isArray(d.did)?d.did:[]).map(x=>L[x]||x).join(" · ")}
   return r.col+" "+r.op}
 function drawLog(){const el=$("lgL");if(!el)return;const w=$("lgW").value,q=$("lgU").value.trim();
   const rows=LOGROWS.filter(r=>descLog(r)&&(!w||whoOf(r)===w)&&(!q||(LOGK&&q===byKey[LOGK]?.u?unitOf(r).k===LOGK:String(unitOf(r).u).includes(q))));
@@ -2185,11 +2187,11 @@ function drawLog(){const el=$("lgL");if(!el)return;const w=$("lgW").value,q=$("l
 // ===== full change history, for records
 async function auditExport(){let after=0,rows=[];for(let i=0;i<40;i++){const r=await(authed(await fetch("/api/audit?after="+after))).json();rows.push(...r.rows);if(r.rows.length<5000)break;after=r.rows.at(-1).n}
   const g=grid(),H=[T("ลำดับ","No."),T("เวลา","Time"),T("ข้อมูล","Data"),T("การกระทำ","Action"),T("ห้อง","Unit"),T("โดย","By"),T("รายละเอียด (ข้อมูลที่บันทึกตอนนั้น)","Details (saved data at that time)")];
-  const COLN={r2:T("ผลตรวจรายการ","Checklist"),issues:T("งานต้องแก้","Defect"),cs_log:T("ขั้นตอน CS","CS step"),units_extra:T("ห้องที่เพิ่ม/รวม","Added room"),unit_meta:T("ข้อมูลห้อง","Room info"),items_extra:T("รายการเพิ่ม","Custom item"),settings:T("ตั้งค่า","Settings")};
+  const COLN={r2:T("ผลตรวจรายการ","Checklist"),issues:T("งานต้องแก้","Defect"),cs_log:T("ขั้นตอน CS","CS step"),units_extra:T("ห้องที่เพิ่ม/รวม","Added room"),unit_meta:T("ข้อมูลห้อง","Room info"),items_extra:T("รายการเพิ่ม","Custom item"),settings:T("ตั้งค่า","Settings"),users:T("ผู้ใช้","User")};
   const OPN={add:T("บันทึก (ล็อก)","Recorded (locked)"),set:T("บันทึก","Saved"),edit:T("แก้ไข","Edited"),delete:T("ลบ","Deleted")};
   H.forEach((h,c)=>g.set(1,c,{b:h}));let r=2;
   for(const a of rows){let d={};try{d=JSON.parse(a.data)}catch{}const un=d.u||byKey[a.id]?.u||GONE.find(x=>x.k===a.id)?.u||(a.col==="r2"?a.id.slice(1):"");
-    [a.n,new Date(a.at).toLocaleString("th-TH"),COLN[a.col]||a.col,OPN[a.op]||a.op,un,nameOf(d.cb||d.fb||d.by||""),a.data.slice(0,3000)].forEach((x,c)=>g.set(r,c,x));r++}
+    [a.n,new Date(a.at).toLocaleString("th-TH"),COLN[a.col]||a.col,OPN[a.op]||a.op,un,a.who||nameOf(d.cb||d.fb||d.by||""),a.data.slice(0,3000)].forEach((x,c)=>g.set(r,c,x));r++}
   const blob=await xlsx([{name:T("ประวัติทั้งหมด","History"),cells:g.m,freeze:1,widths:[[1,18],[2,14],[3,12],[6,80]]}]);
   const el=document.createElement("a");el.href=URL.createObjectURL(blob);el.download=`GS_history_${today()}.xlsx`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},2000);$("exMsg").textContent=T(`ดาวน์โหลดแล้ว ${rows.length} รายการ`,`Downloaded ${rows.length} rows`)}
 addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);fixSheet=shWrap(fixSheet);grpSheet=shWrap(grpSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);pwSheet=shWrap(pwSheet);usersSheet=shWrap(usersSheet);

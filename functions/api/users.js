@@ -1,5 +1,5 @@
 import { json } from "./_shared.js";
-import { ID_RE, PW_MIN, PW_MAX, hashPassword } from "./auth.js";
+import { ID_RE, PW_MIN, PW_MAX, hashPassword, auditUser } from "./auth.js";
 // Admin only (the router checks). Accounts are made here or with scripts/add-user.mjs, never by signing up.
 export async function onRequestGet({ env }) {
   const { results } = await env.DB.prepare("SELECT id, name, admin, off, lock, at FROM users ORDER BY id").all();
@@ -17,13 +17,21 @@ export async function onRequestPut({ request, env, params, user }) {
   if (!name || name.length > 40 || /[\u0000-\u001f]/.test(name)) return json({ error: "bad name" }, 400);
   if (b.pw != null && (pw.length < PW_MIN || pw.length > PW_MAX)) return json({ error: "short" }, 400);
   if (id === user.id && (off || !admin)) return json({ error: "self" }, 400);
-  const row = await env.DB.prepare("SELECT id FROM users WHERE id = ?").bind(id).first();
+  const row = await env.DB.prepare("SELECT id, name, admin, off FROM users WHERE id = ?").bind(id).first();
+  const now = Date.now(), state = { name, admin: !!admin, off: !!off };
   if (!row) {
     if (b.pw == null) return json({ error: "short" }, 400);
-    await env.DB.prepare("INSERT INTO users (id, name, pw, admin, off, at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, name, await hashPassword(pw), admin, off, Date.now()).run();
+    await env.DB.batch([
+      env.DB.prepare("INSERT INTO users (id, name, pw, admin, off, at) VALUES (?, ?, ?, ?, ?, ?)").bind(id, name, await hashPassword(pw), admin, off, now),
+      auditUser(env, id, "add", { ...state, did: ["add"] }, now, user.name)]);
     return json({ ok: true, created: true });
   }
-  const st = [];
+  const did = [];
+  if (row.name !== name) did.push("rename");
+  if (!!row.admin !== !!admin) did.push(admin ? "admin" : "unadmin");
+  if (!!row.off !== !!off) did.push(off ? "off" : "on");
+  if (b.pw != null) did.push("reset");
+  const st = did.length ? [auditUser(env, id, "edit", { ...state, was: row.name, did }, now, user.name)] : [];
   if (b.pw != null) st.push(env.DB.prepare("UPDATE users SET name = ?, admin = ?, off = ?, pw = ?, fails = 0, lock = 0 WHERE id = ?").bind(name, admin, off, await hashPassword(pw), id));
   else st.push(env.DB.prepare("UPDATE users SET name = ?, admin = ?, off = ? WHERE id = ?").bind(name, admin, off, id));
   if (off || b.pw != null) st.push(env.DB.prepare("DELETE FROM sessions WHERE user = ?").bind(id));

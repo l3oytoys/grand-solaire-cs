@@ -52,6 +52,8 @@ async function tryPassword(env, u, pw) {
   if (n >= LOCK_AFTER) await env.DB.prepare("UPDATE users SET lock = ? WHERE id = ?").bind(now + LOCK_MS, u.id).run();
   return "bad";
 }
+// User-management history goes in the same audit table as data changes (col "users"). Never includes a password or hash.
+export const auditUser = (env, id, op, data, at, who) => env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) VALUES ('users',?,?,?,?,?)").bind(id, op, JSON.stringify(data), at, who);
 const body = async (request) => { try { const v = await request.json(); return v && typeof v === "object" ? v : {}; } catch { return {}; } };
 const str = (v) => typeof v === "string" ? v : "";
 
@@ -84,8 +86,10 @@ export async function changePassword({ request, env, user }) {
   const r = await tryPassword(env, u, old.slice(0, PW_MAX));
   if (r === "locked") return json({ error: "locked" }, 429);
   if (r !== "ok") return json({ error: "invalid" }, 403);
+  const now = Date.now();
   await env.DB.batch([
     env.DB.prepare("UPDATE users SET pw = ? WHERE id = ?").bind(await hashPassword(nw), user.id),
+    auditUser(env, user.id, "edit", { name: user.name, did: ["password"] }, now, user.name),
     env.DB.prepare("DELETE FROM sessions WHERE user = ? AND h != ?").bind(user.id, user.h)]);
   return json({ ok: true });
 }
