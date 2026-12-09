@@ -404,6 +404,7 @@ header.band{padding-top:clamp(14px,2.4vw,28px)}
 @keyframes up{from{transform:translateY(40%);opacity:0}}
 @keyframes upd{from{transform:translate(-50%,16px);opacity:0}}
 @keyframes fade{from{opacity:0}}
+#shB{min-width:36px;min-height:36px;border-radius:50%;border:0;background:var(--s-);padding:0;display:grid;place-items:center;flex:none;align-self:center}#shB+h2{flex:1}
 #shX{min-width:36px;min-height:36px;border-radius:50%;border:0;background:var(--s-);font-size:14px;padding:0}
 
 /* menu */
@@ -666,7 +667,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 <div class="band filters">
   <input id="fQ" type="search" placeholder="พิมพ์เลขห้อง เช่น 1205" data-en-ph="Unit number, e.g. 1205" aria-label="ค้นหาห้อง" inputmode="numeric">
   <button id="fBtn" aria-expanded="false" aria-controls="fMore" aria-label="ตัวกรอง / Filter"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-filter"/></svg><span class="long" data-en="Filter">ตัวกรอง</span><b id="fN" hidden></b></button>
-  <button class="pri" id="copy"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-jobs"/></svg><span class="long" data-en="Jobs for contractors">ใบงานช่าง</span><span class="short" data-en="Jobs">ใบงานช่าง</span></button>
+  <button class="pri" id="copy"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-jobs"/></svg><span class="long" data-en="Send to contractors">ใบงานช่าง</span><span class="short" data-en="Send">ใบงานช่าง</span></button>
   <button id="xls" aria-label="Excel"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-xlsx"/></svg><span class="long">Excel</span></button><button id="prt" aria-label="พิมพ์ / Print"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-print"/></svg><span class="long" data-en="Print">พิมพ์</span></button>
   <div class="more" id="fMore"><button id="fClr" type="button" data-en="Clear filters">ล้างตัวกรอง</button><select id="fTeam" aria-label="ทีม"></select><select id="fType" aria-label="แบบห้อง"></select><select id="fCs" class="cs-only" aria-label="CS"></select><select id="fShow" aria-label="แสดง"><option value="" data-en="All units">ทุกห้อง</option><option value="un" data-en="Not checked yet">ยังไม่ได้ตรวจ</option><option value="open" data-en="Not all passed">ยังไม่ผ่านครบ</option><option value="x" data-en="Has defects">มีงานต้องแก้</option><option value="f" data-en="Awaiting check">รอตรวจหลังแก้</option><option value="pr" data-en="⭐ Priority rooms">⭐ ห้อง priority</option><option value="sold" data-en="Sold">ขายแล้ว (SOLD)</option><option value="fu" data-en="Has furniture package">มีเฟอร์นิเจอร์</option><option value="cb" data-en="Combined rooms">ห้องรวม (combine)</option></select></div>
 </div>
@@ -693,7 +694,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 </main>
 <main class="band" id="vDash" hidden><div class="dash" id="dash"></div></main>
 <main class="band" id="vFix" hidden>
-  <div class="fxbar"><div class="fxseg" id="fxSeg" role="tablist"></div><div class="fxr"><select id="fTr" aria-label="ช่าง"></select><span class="note" id="fixCount"></span><button id="sendTeam" class="fxj"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-jobs"/></svg><span data-en="Jobs for contractors">ใบงานช่าง</span></button></div></div><div hidden><select id="fSt" aria-label="สถานะ"><option value="open" data-en="Needs fix (open)">ต้องแก้ (ค้าง)</option><option value="fixed" data-en="Fixed, awaiting check">แก้แล้ว รอตรวจ</option><option value="closed" data-en="Passed, closed">ตรวจผ่าน ปิดงาน</option><option value="note" data-en="Notes">บันทึกทั่วไป</option><option value="" data-en="All">ทั้งหมด</option></select></div>
+  <div class="fxbar"><div class="fxseg" id="fxSeg" role="tablist"></div><div class="fxr"><select id="fTr" aria-label="ช่าง"></select><span class="note" id="fixCount"></span><button id="sendTeam" class="fxj"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-jobs"/></svg><span data-en="Send to contractors">ใบงานช่าง</span></button></div></div><div hidden><select id="fSt" aria-label="สถานะ"><option value="open" data-en="Needs fix (open)">ต้องแก้ (ค้าง)</option><option value="fixed" data-en="Fixed, awaiting check">แก้แล้ว รอตรวจ</option><option value="closed" data-en="Passed, closed">ตรวจผ่าน ปิดงาน</option><option value="note" data-en="Notes">บันทึกทั่วไป</option><option value="" data-en="All">ทั้งหมด</option></select></div>
   <div class="list" id="fixList" style="margin-top:12px"></div>
 </main>
 <div id="print" aria-hidden="true"></div>
@@ -870,8 +871,15 @@ async function uploadAll(input,msg,cap){
   return ids;
 }
 const teamOpts=v=>[...new Set(U.map(u=>u.team).filter(Boolean))].sort().map(t=>`<option${t===v?" selected":""}>${esc(t)}</option>`).join("");
-function openSheet(html){delete $("sheet").dataset.iss;for(const k of Object.keys(STASH))if(k!=="pfP")delete STASH[k];$("sheet").innerHTML=html;$("sheet").hidden=false;$("scrim").hidden=false;$("sheet").querySelector("button,textarea,input")?.focus({preventScroll:true});$("sheet").scrollTop=0}
-function closeSheet(){$("sheet").hidden=true;$("scrim").hidden=true;renderUnit()}
+function openSheet(html){const wasOpen=!$("sheet").hidden;delete $("sheet").dataset.iss;for(const k of Object.keys(STASH))if(k!=="pfP")delete STASH[k];$("sheet").innerHTML=html;$("sheet").hidden=false;$("scrim").hidden=false;$("sheet").querySelector("button,textarea,input")?.focus({preventScroll:true});$("sheet").scrollTop=0;shTrack(wasOpen)}
+// sheet history: when a sheet opens from another sheet, show a back button
+let SHST=[],SHCUR=null,SHPEND=null,SHBACK=false,SHFORCE=false;
+const shWrap=f=>function(...a){const prev=SHPEND;SHPEND={f,a};try{return f.apply(this,a)}finally{SHPEND=prev}};
+function shTrack(open){const nw=SHPEND;open=open||SHFORCE;SHFORCE=false;
+  if(!open)SHST=[];else if(!SHBACK&&SHCUR&&nw&&SHCUR.f!==nw.f){const j=SHST.findIndex(x=>x.f===nw.f);if(j>=0)SHST=SHST.slice(0,j);else SHST.push(SHCUR)}
+  SHCUR=nw;if(SHST.length){const h=$("sheet").querySelector(".uh");h&&h.insertAdjacentHTML("afterbegin",`<button type="button" id="shB" aria-label="${T("กลับ","Back")}">${icon("left")}</button>`)}}
+function shBack(){const x=SHST.pop();if(!x)return closeSheet();SHBACK=true;try{x.f(...x.a)}finally{SHBACK=false}}
+function closeSheet(){SHST=[];SHCUR=null;$("sheet").hidden=true;$("scrim").hidden=true;renderUnit()}
 const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:16px;height:16px"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function formHTML(u,i,kind){
   return `<form class="form" id="isF" data-i="${esc(i)}"><label>${kind==="note"?T("จดว่าทำอะไร / เห็นอะไร","What was done or seen"):T("ต้องแก้อะไร (ไม่ต้องจดก็ได้)","What needs fixing (optional)")}<textarea id="isT" maxlength="1000" placeholder="${kind==="note"?T("เช่น ติดตั้งแอร์เสร็จ เทสแล้วเย็นดี","e.g. AC installed and tested, cools fine"):T("เช่น กระเบื้องห้องน้ำแตก 2 แผ่น มุมซ้ายใกล้ประตู","e.g. 2 bathroom tiles cracked, left corner by the door")}"></textarea></label>
@@ -948,12 +956,12 @@ document.addEventListener("click",async e=>{
   if(t.dataset.k){if(!$("sheet").hidden)closeSheet();pick(t.dataset.k);return}
   if(t.classList.contains("it")&&sel){itemSheet(pI(t.dataset.i));return}
   if(t.classList.contains("addIt")){addItemSheet(+t.dataset.g);return}
-  if(t.id==="shX"){closeSheet();return}
+  if(t.id==="shX"){closeSheet();return}if(t.id==="shB"){shBack();return}
   if(t.id==="editMeta"||t.dataset.meta){metaSheet();if(t.dataset.meta)setTimeout(()=>$("mt-hn")?.focus(),250);return}
   if(t.id==="csAdd"){csSheet();return}
   if(t.id==="unitLog"){logSheet(sel);return}
   if(t.dataset.trun){if(!ensureName())return;TRSET.hide=TRSET.hide.filter(x=>x!==t.dataset.trun);try{await db.collection("settings").doc("trades").set(trDoc({}));setTrExtra(TREX);fillTr();trSetSheet()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}return}
-  if(t.dataset.trdel){const k=t.dataset.trdel,used=Object.values(ISS).filter(v=>v.tr===k&&v.st!=="closed").length;if(!confirm(T(`ลบช่างนี้?${used?` งานค้าง ${used} งานจะย้ายไป "อื่นๆ"`:""}`,`Delete this contractor?${used?` ${used} open jobs move to "Other"`:""}`)))return;
+  if(t.dataset.trdel){const k=t.dataset.trdel,used=Object.values(ISS).filter(v=>v.tr===k&&v.st!=="closed").length;if(!confirm(T(`ลบช่างนี้?${used?` งานค้าง ${used} งานจะย้ายไป "อื่นๆ"`:""}`,`Delete this contractor?${used?` ${used} open defects move to "Other"`:""}`)))return;
     if(!ensureName())return;const extra=TREX.filter(x=>x.k!==k),map=Object.fromEntries(Object.entries(TRMAP).filter(([,v])=>v!==k));if(TRB.some(t=>t[0]===k))TRSET.hide=[...new Set([...TRSET.hide,k])];
     try{for(const[id,v]of Object.entries(ISS))if(v.tr===k&&v.st!=="closed")await upd(id,{tr:"ot"});await db.collection("settings").doc("trades").set(trDoc({map,extra}));TRMAP=map;setTrExtra(extra);trSetSheet()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}return}
   if(t.id==="logMore"){t.disabled=true;await loadLog();return}
@@ -974,7 +982,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.q!=null&&sel){t.closest(".seg")?.querySelectorAll("button").forEach(b=>b.disabled=true);await quick(pI(t.dataset.i),t.dataset.q);return}
   if(t.dataset.nf!=null&&sel){OPEN=OPEN===t.dataset.nf?null:t.dataset.nf;renderUnit();setTimeout(()=>$("pfT")?.focus(),30);return}
   if(t.id==="menu"){menuSheet();return}
-  if(t.id?.startsWith("m-")){const m=t.id.slice(2);closeSheet();
+  if(t.id?.startsWith("m-")){const m=t.id.slice(2),keep=SHCUR;closeSheet();SHCUR=keep;SHFORCE=true;setTimeout(()=>{SHFORCE=false});
     if(m==="home"){if(document.body.classList.contains("uopen"))unpick();setView("map");document.body.classList.remove("showmap");scrollTo({top:0})}
     if(m==="types")typesSheet();if(m==="jobs")sendSheet();if(m==="xlsx")exportSheet();if(m==="print")printSheet();if(m==="trade")trSetSheet();if(m==="rooms")roomSheet();if(m==="log")logSheet();if(m==="grp")grpSheet();
     if(m==="fix"){if(document.body.classList.contains("uopen"))unpick();setView("fix");scrollTo({top:0})}
@@ -1278,7 +1286,7 @@ function jobsFor(o){return jobs(o.fx).filter(j=>(!o.tr||j.tr===o.tr)&&(!o.team||
 function tradeText(o){
   const all=jobsFor(o),trs=o.tr?[o.tr]:TRADES.map(t=>t[0]).filter(k=>all.some(j=>j.tr===k)),td=today();
   const d=new Date().toLocaleDateString(loc(),{day:"numeric",month:"short"}),L=[];
-  if(!all.length)return T("ไม่มีงานที่ต้องส่ง 👍","No jobs to send 👍");
+  if(!all.length)return T("ไม่มีงานที่ต้องส่ง 👍","Nothing to send 👍");
   for(const k of trs){const js=all.filter(j=>j.tr===k),rooms=[...new Set(js.map(j=>j.u.u))];
     if(L.length)L.push("","━━━━━━━━━━","");
     L.push(T(`🛠 งานช่าง${trName(k)} · ${d}`,`🛠 ${trName(k)} jobs · ${d}`)+(o.team?` · ${o.team}`:""));
@@ -1301,13 +1309,13 @@ async function markSent(o,msg){
 }
 function sendSheet(){
   const J=jobs(false),cnt=k=>J.filter(j=>j.tr===k).length,ts=teamsAll();
-  openSheet(`<div class="uh"><h2 id="shT">${T("ใบงานช่าง","Jobs for contractors")}</h2>${xBtn}</div>
+  openSheet(`<div class="uh"><h2 id="shT">${T("ใบงานช่าง","Send to contractors")}</h2>${xBtn}</div>
   <div class="two" style="margin-top:6px"><label class="lb">${T("ช่าง","Contractor")}<select id="sTr"><option value="">${T("ทุกช่าง (แยกเป็นส่วน)","All contractors")} (${J.length})</option>${TRADES.filter(t=>cnt(t[0])).map(t=>`<option value="${t[0]}">${esc(trName(t[0]))} (${cnt(t[0])})</option>`).join("")}</select></label>
   <label class="lb">${T("ทีม","Team")}<select id="sTeam"><option value="">${T("ทุกทีม","All teams")}</option>${ts.map(t=>`<option${t===$("fTeam").value?" selected":""}>${esc(t)}</option>`).join("")}</select></label></div>
-  <div class="row" style="margin-top:4px"><label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="sUn" style="width:20px;height:20px;min-height:0;accent-color:var(--s1)"> ${T("เฉพาะงานที่ยังไม่ได้ส่ง","Only jobs not sent yet")}</label></div>
+  <div class="row" style="margin-top:4px"><label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="sUn" style="width:20px;height:20px;min-height:0;accent-color:var(--s1)"> ${T("เฉพาะงานที่ยังไม่ได้ส่ง","Only items not sent yet")}</label></div>
   <textarea id="sTxt" readonly style="min-height:230px;margin-top:6px;font:14px/1.45 ui-monospace,monospace"></textarea>
   <div class="row"><button class="pri" id="sCopy">${T("คัดลอก","Copy")}</button></div>
-  <div class="row"><button id="sMark">📤 ${T("บันทึกว่าส่งงานชุดนี้ให้ช่างแล้ว","Mark these jobs as sent")}</button></div>
+  <div class="row"><button id="sMark">📤 ${T("บันทึกว่าส่งงานชุดนี้ให้ช่างแล้ว","Mark these as sent")}</button></div>
   <p class="note" id="sMsg">${T("ช่างแจ้งว่าแก้เสร็จแล้ว ให้เข้าไปตรวจที่ห้อง แล้วกด ✓ ผ่าน หรือ ✗ ยังไม่ผ่าน","When a contractor reports done, inspect the unit and tap ✓ Pass or ✗ Not yet.")}</p>
   <p class="note"><button id="trSet" class="lnk">⚙️ ${T("ตั้งค่าว่ารายการไหนเป็นงานช่างอะไร","Set which contractor handles each item")}</button></p>`);
   const upd=()=>{$("sTxt").value=tradeText(sOpt())};upd();for(const id of["sTr","sTeam","sUn"])$(id).onchange=upd;
@@ -1328,7 +1336,7 @@ function printSheet(){
     <option value="room">${T("ใบเช็คห้อง (ห้องละ 1 แผ่น)","Room checklist (one page per room)")}</option>
     <option value="floor">${T("ตารางเช็คทั้งชั้น (แนวนอน)","Whole-floor check table (landscape)")}</option>
     <option value="cust">${T("ใบตรวจรับห้องกับลูกค้า (มีช่องเซ็น)","Customer inspection & handover record (signatures)")}</option>
-    <option value="fix">${T("ใบงานช่าง แยกตามช่าง","Jobs by contractor")}</option>
+    <option value="fix">${T("ใบงานช่าง แยกตามช่าง","By contractor")}</option>
     <option value="sum">${T("สรุปงานทั้งโครงการ","Project summary")}</option></select></label>
   <div class="lb">${T("ภาษาในใบพิมพ์","Print language")}<div class="seg3 seg2" role="radiogroup">${[["th","ไทย"],["en","English"]].map(([k,l])=>`<button type="button" data-plang="${k}" aria-pressed="${(LS.get("gsPLang")||LANG)===k}">${l}</button>`).join("")}</div></div>
   <div id="pSel"><label>${T("ชั้น","Floor")}<select id="pF">${fls.map(f=>`<option${(u0?u0.f:fls[0])===f?" selected":""}>${f}</option>`).join("")}</select></label>
@@ -1386,9 +1394,9 @@ function fixTable(rows){const td=today();return rows.length?`<table><tr><th>${T(
 function printFix(){
   const k0=$("pT2").value,all=jobs(false),d=new Date().toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"}),td=today();
   const trs=k0?[k0]:TRADES.map(t=>t[0]).filter(k=>all.some(j=>j.tr===k));
-  if(!trs.length)return `<p>${T("ไม่มีงาน","No jobs")}</p>`;
+  if(!trs.length)return `<p>${T("ไม่มีงาน","Nothing to send")}</p>`;
   return trs.map((k,n)=>{const r=all.filter(j=>j.tr===k),rooms=[...new Set(r.map(j=>j.u.u))];
-    return `<div style="${n?"break-before:page":""}"><h1>🛠 ${T("ใบงานช่าง","Jobs:")} ${esc(trName(k))}</h1>
+    return `<div style="${n?"break-before:page":""}"><h1>🛠 ${T("ใบงานช่าง","Contractor:")} ${esc(trName(k))}</h1>
     <div>${d} · ${T("เข้าแก้","Units")} <b>${rooms.length}</b> ${T("ห้อง","units")} · <b>${r.length}</b> ${T("รายการ","jobs")}</div><div>${T("ห้อง","Units")}: ${esc(rooms.join(", "))}</div>
     ${r.length?`<table><tr><th>${T("ห้อง","Unit")}</th><th>${T("แบบ","Type")}</th><th>${T("รายการ","Item")}</th><th>${T("รายละเอียด","Details")}</th><th>${T("กำหนด","Due")}</th><th>${T("เสร็จ","Done")}</th><th>${T("CS ตรวจ","Checked")}</th></tr>${r.map(j=>`<tr><td><b>${esc(j.u.u)}</b></td><td>${esc(j.u.type)}</td><td>${esc(j.i!==-1?iName(j.i):T("ทั้งห้อง","Whole unit"))}</td><td>${esc(j.t)}${j.ph?` 📷${j.ph}`:""}</td><td class="${j.due&&j.due<td?"late":""}">${fmtD(j.due)}</td><td><span class="bx"></span></td><td><span class="bx"></span></td></tr>`).join("")}</table>`:""}
     <p>${T("ผู้รับงาน","Received by")} ______________ ${T("วันที่","Date")} ________</p></div>`}).join("");
@@ -1544,7 +1552,7 @@ function menuSheet(){
   openSheet(`<div class="uh"><h2 id="shT">${T("เมนู","Menu")}</h2>${xBtn}</div>
   <h4 class="mh">${T("หน้าตา","Appearance")}</h4><div class="seg3" role="group" aria-label="${T("ธีม","Theme")}">${tb("light","sun","สว่าง","Light")}${tb("dark","moon","มืด","Dark")}${tb("auto","auto","ตามเครื่อง","System")}</div>
   <div class="mwork"><h4 class="mh">${T("งาน","Work")}</h4><div class="mgrid">
-  ${it("m-jobs","🛠","ใบงานส่งช่าง","Jobs for contractors")}${it("m-print","🖨","พิมพ์","Print")}${it("m-xlsx","📊","ส่งออก Excel","Export Excel")}</div></div>
+  ${it("m-jobs","🛠","ใบงานส่งช่าง","Send to contractors")}${it("m-print","🖨","พิมพ์","Print")}${it("m-xlsx","📊","ส่งออก Excel","Export Excel")}</div></div>
   <h4 class="mh">${T("ประวัติ","History")}</h4><div class="mgrid">${it("m-log","📜","ใครทำอะไร (log)","Who did what (log)")}</div>
   <h4 class="mh">${T("ตั้งค่า","Settings")}</h4><div class="mgrid">${it("m-types","🏠","แบบห้อง (Type)","Unit types")}
   ${it("m-rooms","🏗","จัดการห้อง","Rooms")}${it("m-trade","⚙️","ช่างประจำรายการ","Contractor per item")}</div>
@@ -1838,6 +1846,7 @@ async function auditExport(){let after=0,rows=[];for(let i=0;i<40;i++){const r=a
     [a.n,new Date(a.at).toLocaleString("th-TH"),COLN[a.col]||a.col,OPN[a.op]||a.op,un,nameOf(d.cb||d.fb||d.by||""),a.data.slice(0,3000)].forEach((x,c)=>g.set(r,c,x));r++}
   const blob=await xlsx([{name:T("ประวัติทั้งหมด","History"),cells:g.m,freeze:1,widths:[[1,18],[2,14],[3,12],[6,80]]}]);
   const el=document.createElement("a");el.href=URL.createObjectURL(blob);el.download=`GS_history_${today()}.xlsx`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},2000);$("exMsg").textContent=T(`ดาวน์โหลดแล้ว ${rows.length} รายการ`,`Downloaded ${rows.length} rows`)}
+addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);fixSheet=shWrap(fixSheet);grpSheet=shWrap(grpSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);
 async function start(){
   $("map").innerHTML=`<p class="note">${T("กำลังโหลดห้อง…","Loading units…")}</p>`;
   try{const raw=await (await fetch("units.json")).json();ALL=raw.map(a=>({u:a[0],f:a[1],view:a[2],type:a[3],sale:a[4],team:a[5],cs:a[6],bits:typeof a[7]==="string"&&a[7].length===N?a[7]:"-".repeat(N),ds:a[8]===1,dt:a[9]||"",row:a[10]||0,res:a[11]||"",sm:a[12]||"",con:a[13]||"",sqm:a[14]||"",fu:a[15]||"",pr:a[16]===1,own:a[17]||"",k:key(a[0])}));for(const x of ALL)x.s0=x.bits.replace(/1/g,"#").replace(/0/g,"w").replace(/#/g,"1");BASE=ALL.filter(x=>x.team||USET.noteam)}
