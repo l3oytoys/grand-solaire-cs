@@ -1,5 +1,5 @@
 import html from "../public/index.html";
-import units from "../public/units.json.txt";
+import units from "../public/units.json";
 import logo from "../public/gs-logo.jpg";
 import fav from "../public/favicon.png";
 import touch from "../public/apple-touch-icon.png";

@@ -2,7 +2,7 @@ name = "cs"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
-rules = [{ type = "Text", globs = ["**/*.html", "**/*.txt"], fallthrough = true }, { type = "Data", globs = ["**/*.jpg", "**/*.png"], fallthrough = true }]
+rules = [{ type = "Text", globs = ["**/*.html", "**/*.txt", "**/units.json"], fallthrough = true }, { type = "Data", globs = ["**/*.jpg", "**/*.png"], fallthrough = true }]
 
 [[d1_databases]]
 binding = "DB"
