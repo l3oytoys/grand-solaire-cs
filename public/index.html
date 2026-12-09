@@ -161,7 +161,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 .bir{width:100%;display:flex;gap:10px;align-items:flex-start;text-align:left;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;padding:10px 2px;min-height:0;font-weight:400}
 .bin{display:flex;flex-direction:column;min-width:52px}.bin b{font-size:18px;line-height:1.1}.bin small{font-size:11px;color:var(--mute)}
 .bid{flex:1;display:flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:14px}.bit{flex-basis:100%;line-height:1.35}.bit em{font-style:normal;color:var(--mute);font-size:12px}
-.biph{display:flex;gap:4px;flex-basis:100%}.biph img{width:64px;height:64px}.udn{font-size:15px;margin-right:2px}.udr{padding:10px 4px}.bir{cursor:pointer}.bir:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}.bia{color:var(--mute);font-size:22px;align-self:center}
+.biph{display:flex;gap:4px;flex-basis:100%}.biph img{width:64px;height:64px}.udn{font-size:15px;margin-right:2px}.uhi{position:relative;cursor:pointer}.uhi:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}.uhn{font-size:13px;font-weight:700;padding:10px 0 0 12px;margin-bottom:-6px}.uhi .chb,.uhi .cmE{border-bottom:0}.uhi{border-bottom:1px solid var(--line)}.uhi .cmE{padding-top:6px}.udr{padding:10px 4px}.bir{cursor:pointer}.bir:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}.bia{color:var(--mute);font-size:22px;align-self:center}
 
 /* dashboard */
 body.vdash .filters,body.vdash #sum,body.vdash #tot{display:none}
@@ -1680,12 +1680,15 @@ document.addEventListener("change",async e=>{if(e.target.id!=="ntT")return;const
 function offList(u){const ty=u.type||"",all=[...ITEMS.map((_,i)=>i),...custIds()],off=all.filter(i=>vis(i)&&!tyOk(i,ty)),gone=all.filter(i=>!vis(i));
   if(!off.length&&!gone.length)return"";const b=(i,a,why)=>`<button class="offi" ${a}="${esc(String(i))}">↺ ${esc(iName(i))}${why?` <small>${why}</small>`:""}</button>`;
   return `<details class="grp offl"><summary><h3 style="display:inline">${T("รายการที่ไม่ได้ใช้กับห้องนี้","Items not used in this unit")} (${off.length+gone.length})</h3></summary><p class="note">${T("แตะเพื่อเอากลับมา","Tap to bring back")}</p><div class="items">${off.map(i=>b(i,"data-tyon",ty?T(`ไม่มีในแบบ ${ty}`,`not in ${ty}`):"")).join("")}${gone.map(i=>b(i,"data-restore",T("เอาออกทุกห้อง","removed everywhere"))).join("")}</div></details>`}
+function unitHist(u,iss){const h=iss.filter(([,v])=>v.st!=="open"&&v.st!=="fixed").sort((a,b)=>(b[1].at||0)-(a[1].at||0));if(!h.length)return"";
+  return `<div class="grp"><h3>${T("ประวัติ","History")} <small class="note">(${h.length})</small></h3><div class="cmL">${h.map(([id,v])=>{const lab=v.i===-1?T("ทั้งห้อง","Whole unit"):iName(v.i);
+    return `<div class="uhi"${v.i!==-1?` role="button" tabindex="0" data-uk="${u.k}" data-ui="${esc(String(v.i))}"`:""}><div class="uhn">${esc(lab)}</div>${cmBubble(id,v)}</div>`}).join("")}</div></div>`}
 function unitTodo(u,s,iss,all,whole){const td=today(),its=all.filter(i=>["x","f","w"].includes(sOf(s,i))).sort((a,b)=>BIO.indexOf(sOf(s,a))-BIO.indexOf(sOf(s,b)));
   if(!its.length&&!whole.length)return"";
   return `<div class="grp"><h3>🔧 ${T("ต้องแก้ไข / ยังไม่ติดตั้ง","To fix / not installed")} (${its.length+whole.length})</h3>${its.map(i=>{const c=sOf(s,i),is=iss.filter(([,v])=>v.i===i&&(c==="w"?v.st==="note"&&!v.ev:(v.st==="open"||v.st==="fixed"))).sort((a,b)=>(b[1].at||0)-(a[1].at||0)),sh=c==="w"?is.slice(0,1):is,ph=sh.flatMap(([,v])=>[...(v.ph||[]),...(v.ph2||[])]);
     return `<div class="bir udr" role="button" tabindex="0" data-uk="${u.k}" data-ui="${esc(String(i))}"><span class="bid"><b class="udn">${esc(iName(i))}</b><span class="pill p-${c==="w"?"note":c==="f"?"fixed":"open"}"${c==="w"?' style="background:var(--sw);color:var(--swt)"':""}>${P(ST[c])}</span>${c!=="w"?" "+trPill(sh[0]?.[1].tr||trOf(i)):""}
     ${sh.map(([,v])=>v.t||v.due?`<span class="bit">${esc(v.t||"")}${v.due?` <span class="${v.st==="open"&&v.due<td?"over":"note"}">· ${T("กำหนด","due")} ${fmtD(v.due)}</span>`:""}</span>`:"").join("")}${ph.length?`<span class="biph">${photos(ph,"",sh[0][0],"ph")}</span>`:""}</span><span class="bia">›</span></div>`}).join("")}${whole.map(([id,v])=>issueHTML(id,v)).join("")}</div>`}
-document.addEventListener("click",e=>{const r=e.target.closest(".udr[data-uk]");if(r&&!e.target.closest("a")){sel=r.dataset.uk;itemSheet(pI(r.dataset.ui))}});
+document.addEventListener("click",e=>{const r=e.target.closest(".udr[data-uk],.uhi[data-uk]");if(r&&!e.target.closest("a")){sel=r.dataset.uk;itemSheet(pI(r.dataset.ui))}});
 function renderUnitPhone(u){
   const s=st(u),p=Math.round(pct(s)*100),iss=issOf(u.k),all=allItems(s.ty);
   const isBad=i=>["x","f"].includes(sOf(s,i))||iss.some(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed"));
@@ -1701,7 +1704,7 @@ function renderUnitPhone(u){
   ${sections(s.ty).map(x=>`<div class="grp"><h3 class="gh" data-gk="${x.g[3]}">${esc(x.label)}${x.k===1&&isRep(x.g[3])&&bedN(s.ty)>1?"":""}</h3><div class="items">${x.its.map(i=>chip(s,i)).join("")}</div></div>`).join("")}${offList(u)}<p class="lphint">${icon("hand")}<span>${matchMedia("(pointer:fine)").matches?T("กดค้าง (หรือคลิกขวา) ที่รายการหรือชื่อหมวดเพื่อเปิดเมนู กดค้างแล้วลากเพื่อย้ายหมวด หรือสลับลำดับหมวด","Press and hold (or right-click) an item or category for options; hold and drag to move it"):T("กดค้างที่รายการหรือชื่อหมวดเพื่อเปิดเมนู: แก้ชื่อ ย้ายหมวด เลื่อนขึ้น/ลง ลบ","Press and hold an item or category for options: rename, move, reorder, delete")}</span></p>
   <div class="legend">${ORD.map(k=>`<span><i class="dot" style="background:var(--s${k})"></i>${P(ST[k])}</span>`).join("")}</div>
   ${unitTodo(u,s,iss,all,whole)}
-  ${old.length?`<details class="grp"><summary><h3 style="display:inline">${T("ประวัติงานแก้ / บันทึก","Defect and note history")} (${old.length})</h3></summary>${old.map(([id,v])=>issueHTML(id,v)).join("")}</details>`:""}
+  ${unitHist(u,iss)}
   <div class="row"><button id="addNote">+ ${T("จดเรื่องอื่นของห้องนี้","Note for the whole unit")}</button></div>
   <div class="who">${s.at?`${T("อัปเดตล่าสุด","Last update")}: ${esc(nameOf(s.by))} ${fmt(s.at)}`:s.seed?T(`ผลตั้งต้นจากไฟล์ Excel${u.dt?" (CS ตรวจ "+fmtD(u.dt)+")":""}`,`Starting status from the Excel file${u.dt?" (CS checked "+fmtD(u.dt)+")":""}`):""}</div>
   <div class="pnav">${prev?`<button data-k="${prev.k}">← ${esc(prev.u)}</button>`:"<span></span>"}${next?`<button data-k="${next.k}" class="pri">${esc(next.u)} →</button>`:""}</div>`;
