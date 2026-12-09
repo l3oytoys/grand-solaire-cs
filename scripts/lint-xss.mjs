@@ -80,5 +80,8 @@ const RULES = [
   [/\$\{u\.(sqm|fu)(\}|\|\|)(?!\s\$\{T\("ตร\.ม\.","sqm"\)\}`:"",u\.view\|\|"")/, "unit size and furniture reach print HTML: esc() them (infoLine escapes its whole list)"],
 ];
 src.split("\n").forEach((l, n) => { for (const [re, why] of RULES) if (re.test(l)) bad.push(`public/index.html:${n + 1}: ${why}`); });
-if (bad.length) { console.error(bad.join("\n") + `\n${bad.length} unescaped value(s).`); process.exit(1); }
+// issOf() reads a per-unit index of ISS that only issSet/issDrop/issAll keep current: any other write would leave it stale.
+const OWN = /issSet=\(id,v\)=>\{ISS\[id\]=v;|issDrop=id=>\{delete ISS\[id\];|issAll=n=>\{ISS=n;|let BASE=\[\].*?,ISS=\{\},/g;
+src.split("\n").forEach((l, n) => { if (/\bISS\[[^\]]*\]\s*=(?!=)|\bdelete ISS\b|(^|[^\w.])ISS\s*=(?!=)/.test(l.replace(OWN, ""))) bad.push(`public/index.html:${n + 1}: change ISS only through issSet/issDrop/issAll, or issOf() reads a stale index`); });
+if (bad.length) { console.error(bad.join("\n") + `\n${bad.length} problem(s).`); process.exit(1); }
 console.log("lint:xss ok");

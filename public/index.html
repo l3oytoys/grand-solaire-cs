@@ -821,7 +821,9 @@ const sOf=(s,i)=>{const c=typeof i==="number"?s.b[i]:s.e[i];return c==="1"?"1":c
 const pct=s=>{const a=allItems(s.ty);return a.length?a.filter(i=>sOf(s,i)==="1").length/a.length:0};
 const touched=s=>allItems(s.ty).some(i=>sOf(s,i)!=="-");
 const has=(s,c)=>allItems(s.ty).some(i=>sOf(s,i)===c);
-const issOf=k=>Object.entries(ISS).filter(([,v])=>v.k===k).sort((a,b)=>(b[1].at||0)-(a[1].at||0));
+// Issues of each unit, newest first, built once from ISS and dropped on every change to it. Change ISS only through issSet/issDrop/issAll (lint-xss checks).
+let ISX=null;const NOISS=Object.freeze([]),issSet=(id,v)=>{ISS[id]=v;ISX=null},issDrop=id=>{delete ISS[id];ISX=null},issAll=n=>{ISS=n;ISX=null};
+const issOf=k=>{if(!ISX){ISX=new Map();for(const e of Object.entries(ISS)){const a=ISX.get(e[1].k);a?a.push(e):ISX.set(e[1].k,[e])}for(const a of ISX.values())Object.freeze(a.sort((a,b)=>(b[1].at||0)-(a[1].at||0)))}return ISX.get(k)||NOISS};
 const openOf=k=>issOf(k).filter(([,v])=>v.st==="open").length;
 const fixedOf=k=>issOf(k).filter(([,v])=>v.st==="fixed").length;
 const nameOf=id=>!id?T("ไม่ทราบชื่อ","Unknown"):/^u_/.test(id)?"ae":id;
@@ -988,12 +990,12 @@ async function cmSubmit(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("cmMsg"),t
     if(opE){const[id,v]=opE,p={};if(meta){p.tr=tr;p.due=due||"";Object.assign(p,cuP)}
       if(c==="x"&&!v.t&&!(v.ph||[]).length&&(t||ph.length)){p.t=t;p.ph=ph}else if(t||ph.length)await cmNote(u,i,t,ph);
       if(Object.keys(p).length&&!await upd(id,x=>p.ph?{...p,t:[x.t,t].filter(Boolean).join(" / "),ph:[...(x.ph||[]),...ph]}:p))throw 0}
-    else if(c==="x"){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"open",t,team:u.team||"",tr:tr||trOf(i),due:due||"",ph,ph2:[],by:me,at:Date.now(),...cuP};await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc}
+    else if(c==="x"){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"open",t,team:u.team||"",tr:tr||trOf(i),due:due||"",ph,ph2:[],by:me,at:Date.now(),...cuP};await db.collection(ICOL).doc(id).set(doc);issSet(id,doc)}
     else await cmNote(u,i,t,ph);
     delete STASH.cmP;const sh=$("sheet"),here=!sh.hidden&&$("ntF")===f,sc=sh.scrollTop;render();
     NTO=null;if(here){itemSheet(i);sh.scrollTop=sc}toastSaved()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");idle()}}
 function toastSaved(msg){let t=$("svT");if(!t){t=document.createElement("div");t.id="svT";t.className="svT";document.body.append(t)}t.textContent=msg||"✓ "+T("บันทึกแล้ว","Saved");t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,2500)}
-async function cmNote(u,i,t,ph,ev){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"note",t,team:u.team||"",tr:trOf(i),due:"",ph:ph||[],ph2:[],by:me,at:Date.now(),...(ev?{ev}:{})};await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc}
+async function cmNote(u,i,t,ph,ev){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"note",t,team:u.team||"",tr:trOf(i),due:"",ph:ph||[],ph2:[],by:me,at:Date.now(),...(ev?{ev}:{})};await db.collection(ICOL).doc(id).set(doc);issSet(id,doc)}
 /* auto-saving defect editor: text, photos, trade, due */
 function adHTML(id,close){const v=ISS[id];if(!v)return"";const u=byKey[v.k];
   return `<div class="ad" data-ad="${id}">${v.st==="fixed"?`<span class="sent">${T("ช่างแจ้งแก้แล้ว รอตรวจ","Fixed, to check")}</span>`:""}<textarea class="adT" maxlength="1000" rows="2" placeholder="${T("เสียอะไร เช่น กระเบื้องแตก (ไม่ใส่ก็ได้)","What's wrong (optional)")}">${esc(v.t||"")}</textarea>
@@ -1024,7 +1026,7 @@ async function submitIssue(f){
   f.querySelector("button").disabled=true;const ph=await uploadAll($("isP"),msg);if(!ph){f.querySelector("button").disabled=false;return}
   const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const doc={k:u.k,u:u.u,i,st:kind,t:$("isT").value.trim().slice(0,1000),team:u.team||"",tr:$("isTr")?.value||trOf(i),due:$("isDue")?.value||"",ph,ph2:[],by:me,at:Date.now(),...($("isC")?.checked?{src:"cu",rnd:custRounds(u.k)||1}:{})};
-  try{await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc;if(kind==="open"&&i!==-1)await setItem(u,i,"x");msg.textContent=T("บันทึกแล้ว","Saved");
+  try{await db.collection(ICOL).doc(id).set(doc);issSet(id,doc);if(kind==="open"&&i!==-1)await setItem(u,i,"x");msg.textContent=T("บันทึกแล้ว","Saved");
     if(i!==-1)itemSheet(i);else closeSheet()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");f.querySelector("button").disabled=false}
 }
 function fixSheet(id){
@@ -1047,13 +1049,13 @@ function phEdit(id){const v=ISS[id],g=(k,l)=>(v[k]||[]).length?`<div class="phe"
 async function setHidden(ids){if(!db){warn(T("ต้องเข้าสู่ระบบก่อน","Sign in first"));return}const old=HID;HID=new Set(ids);render();
   try{await db.collection("settings").doc("hidden").set({ids:[...HID],by:me,at:Date.now()})}catch{HID=old;render();warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
 async function delIss(id){const v=ISS[id];if(!v)return false;
-  try{await db.collection(ICOL).doc(id).delete();delete ISS[id];render();const sh=$("sheet");if(!sh.hidden){const sc=sh.scrollTop;if($("ntF"))itemSheet(pI(sh.dataset.i));else if($("unF"))unitSheet(UK,true);sh.scrollTop=sc}return true}catch{warn(T("ลบไม่สำเร็จ","Could not delete"));return false}}
+  try{await db.collection(ICOL).doc(id).delete();issDrop(id);render();const sh=$("sheet");if(!sh.hidden){const sc=sh.scrollTop;if($("ntF"))itemSheet(pI(sh.dataset.i));else if($("unF"))unitSheet(UK,true);sh.scrollTop=sc}return true}catch{warn(T("ลบไม่สำเร็จ","Could not delete"));return false}}
 async function delPh(ref){const[id,k,f]=ref.split("|"),v=ISS[id];if(!v)return false;
   if(!(v[k]||[]).includes(f))return false;if(!await upd(id,c=>({[k]:(c[k]||[]).filter(x=>x!==f)})))return false;
   setTimeout(()=>{render();const sh=$("sheet");if(sh.hidden)return;const sc=sh.scrollTop;if($("ntF"))itemSheet(pI(sh.dataset.i));else if($("unF"))unitSheet(UK,true);else return;sh.scrollTop=sc},0);
   document.querySelectorAll("#sheet a[data-ph]").forEach(a=>{if(a.dataset.ph!==ref)return;const x=a.closest(".phx")||a,box=x.closest(".phe,.ph");x.remove();if(box&&!box.querySelector("a"))box.remove()});return true}
 // patch: an object, or a function of the defect's stored data that returns one (use it for lists and text built from the old value, so a teammate's newer save is kept).
-async function upd(id,patch){const v=ISS[id],f=typeof patch==="function"?patch:()=>patch;ISS[id]={...v,...f(v)};render();try{await db.collection(ICOL).doc(id).update(c=>f(c||v));return true}catch{ISS[id]=v;render();warn(T("บันทึกไม่สำเร็จ","Not saved"));return false}}
+async function upd(id,patch){const v=ISS[id],f=typeof patch==="function"?patch:()=>patch;issSet(id,{...v,...f(v)});render();try{await db.collection(ICOL).doc(id).update(c=>f(c||v));return true}catch{issSet(id,v);render();warn(T("บันทึกไม่สำเร็จ","Not saved"));return false}}
 async function itemAfter(v){const u=byKey[v.k];if(!u||v.i===-1)return;const rest=issOf(v.k).filter(([,x])=>x.i===v.i&&x.st!=="note");
   const c=rest.some(([,x])=>x.st==="open")?"x":rest.some(([,x])=>x.st==="fixed")?"f":"1";if(sOf(st(u),v.i)!==c)await setItem(u,v.i,c)}
 const phone=()=>matchMedia("(max-width:900px)").matches;
@@ -1491,7 +1493,7 @@ async function markSent(o,msg){
   msg.textContent=T("กำลังบันทึก…","Saving…");
   for(const j of js){try{
     if(j.id)await db.collection(ICOL).doc(j.id).update({sent:d,tr:j.tr});
-    else{const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const doc={k:j.u.k,u:j.u.u,i:j.i,st:"open",t:"",team:j.u.team||"",tr:j.tr,due:"",ph:[],ph2:[],sent:d,by:me,at:Date.now()};await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc}
+    else{const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const doc={k:j.u.k,u:j.u.u,i:j.i,st:"open",t:"",team:j.u.team||"",tr:j.tr,due:"",ph:[],ph2:[],sent:d,by:me,at:Date.now()};await db.collection(ICOL).doc(id).set(doc);issSet(id,doc)}
     n++}catch{}}
   msg.textContent=T(`บันทึกว่าส่งแล้ว ${n} รายการ`,`Marked ${n} jobs as sent`);render();
 }
@@ -1656,9 +1658,9 @@ async function passItem(i){const u=byKey[sel];if(!u)return;
   await setItem(u,i,"1");OPEN=null;renderUnit()}
 async function applyStatus(i,c){const u=byKey[sel];if(!u)return;
   if(c==="1"){await passItem(i);return}
-  if(c==="-"||c==="w")for(const[id,v]of issOf(sel))if(v.i===i&&(v.st==="open"||v.st==="fixed")&&!v.t&&!(v.ph||[]).length&&!(v.ph2||[]).length){try{await db.collection(ICOL).doc(id).delete();delete ISS[id]}catch{}}
+  if(c==="-"||c==="w")for(const[id,v]of issOf(sel))if(v.i===i&&(v.st==="open"||v.st==="fixed")&&!v.t&&!(v.ph||[]).length&&!(v.ph2||[]).length){try{await db.collection(ICOL).doc(id).delete();issDrop(id)}catch{}}
   if(c==="x"&&!issOf(sel).some(([,v])=>v.i===i&&v.st==="open")&&db){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-    const doc={k:u.k,u:u.u,i,st:"open",t:"",team:u.team||"",tr:trOf(i),due:"",ph:[],ph2:[],by:me,at:Date.now()};try{await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
+    const doc={k:u.k,u:u.u,i,st:"open",t:"",team:u.team||"",tr:trOf(i),due:"",ph:[],ph2:[],by:me,at:Date.now()};try{await db.collection(ICOL).doc(id).set(doc);issSet(id,doc)}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
   await setItem(u,i,c)}
 function pRow(s,i,iss){const c=sOf(s,i),k=String(i),op=OPEN===k;
   const its=iss.filter(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed")),bad=c==="x"||c==="f"||its.length;
@@ -1741,7 +1743,7 @@ async function unitSubmit(f){const u=byKey[sel],msg=$("cmMsg"),t=$("cmT").value.
   const tr=$("cmTr")?.value,due=$("cmDue")?.value;f.querySelectorAll("button").forEach(b=>b.disabled=true);f.classList.add("busy");const sb=f.querySelector("button.pri");sb.innerHTML=`<span class="spn"></span>${T("กำลังบันทึก…","Saving…")}`;
   const idle=()=>{f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)};
   try{const ph=await uploadAll($("cmP"),msg,`${T("ห้อง","Unit")} ${u.u} · ${T("ทั้งห้อง","Whole unit")}${t?" · "+t:""}`);if(!ph){idle();return}
-    if(UK==="open"){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i:-1,st:"open",t,team:u.team||"",tr:tr||"ot",due:due||"",ph,ph2:[],by:me,at:Date.now()};await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc}
+    if(UK==="open"){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i:-1,st:"open",t,team:u.team||"",tr:tr||"ot",due:due||"",ph,ph2:[],by:me,at:Date.now()};await db.collection(ICOL).doc(id).set(doc);issSet(id,doc)}
     else await cmNote(u,-1,t,ph);
     delete STASH.cmP;const sh=$("sheet"),here=!sh.hidden&&$("unF")===f,sc=sh.scrollTop;render();
     if(here){unitSheet(UK);sh.scrollTop=sc;const m=$("cmMsg");if(m){m.innerHTML=`<span class="svd">✓ ${T("บันทึกแล้ว","Saved")}</span>`;setTimeout(()=>{if(m.isConnected)m.textContent=""},2500)}}else toastSaved()}
@@ -1784,7 +1786,7 @@ async function saveQuick(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("pfMsg"),
   const op=issOf(u.k).find(([,v])=>v.i===i&&v.st==="open");
   const cu=$("pfC")?.checked?{src:"cu",rnd:custRounds(u.k)||1}:{};
   try{if(op){const[id]=op;await upd(id,c=>({t:(c.t?c.t+" / ":"")+t,ph:[...(c.ph||[]),...ph],...cu}))}
-    else{const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"open",t,team:u.team||"",tr:trOf(i),due:"",ph,ph2:[],by:me,at:Date.now(),...cu};await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc}
+    else{const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"open",t,team:u.team||"",tr:trOf(i),due:"",ph,ph2:[],by:me,at:Date.now(),...cu};await db.collection(ICOL).doc(id).set(doc);issSet(id,doc)}
     delete STASH.pfP;OPEN=null;renderUnit()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");f.querySelectorAll("button").forEach(b=>b.disabled=false)}
 }
 // One item (e.g. basin) across a whole floor: each room's status for it + what is written about it, like a contractor sheet
@@ -2246,7 +2248,7 @@ async function start(){
       db.collection(CCOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&/^c[0-9a-z]+$/.test(d.id)&&/^(\d{1,2}|g[0-9a-z]{1,20})$/.test(String(v.g))&&(typeof v.th==="string"||typeof v.en==="string"))n[d.id]={g:String(v.g),th:String(v.th||v.en).slice(0,40),en:String(v.en||v.th).slice(0,40),tr:TRADES.some(t=>t[0]===v.tr)?v.tr:"ot",at:v.at||0}}CUST=n;render()},()=>{});
       db.collection("unit_meta").onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v==="object"){const o={gone:typeof v.gone==="string"?v.gone.slice(0,64):"",hn:typeof v.hn==="string"?v.hn.slice(0,30):""};for(const f of MSTR)if(typeof v[f]==="string")o[f]=v[f].slice(0,30);if(v.pr==="y"||v.pr==="n")o.pr=v.pr;n[d.id]=o}}META=n;rebuild();render()},()=>{});
       db.collection(XCOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.u==="string"&&Number.isFinite(v.f))n[d.id]=v}EXTRA=n;rebuild();render()},()=>{});
-      db.collection(ICOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.k==="string"&&typeof v.t==="string")n[d.id]={...v,i:okI(v.i)?v.i:-1,ph:Array.isArray(v.ph)?v.ph.filter(x=>typeof x==="string"):[],ph2:Array.isArray(v.ph2)?v.ph2.filter(x=>typeof x==="string"):[]}}ISS=n;render();resolveNames()},()=>{});
+      db.collection(ICOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.k==="string"&&typeof v.t==="string")n[d.id]={...v,i:okI(v.i)?v.i:-1,ph:Array.isArray(v.ph)?v.ph.filter(x=>typeof x==="string"):[],ph2:Array.isArray(v.ph2)?v.ph2.filter(x=>typeof x==="string"):[]}}issAll(n);render();resolveNames()},()=>{});
       db.collection(COL).onSnapshot(s=>{clearTimeout(tm);warn("");const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.b==="string"&&v.b.length===N)n[d.id]=v}live=n;render();resolveNames()},()=>{clearTimeout(tm);warn(T("โหลดข้อมูลล่าสุดไม่สำเร็จ ลองรีโหลดหน้า","Live data did not load. Reload the page."))});
     }else renderUnit();
     loop();
