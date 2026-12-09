@@ -73,7 +73,7 @@ button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .sheet[hidden],.scrim[hidden],#sum[hidden],#warn[hidden],[hidden]{display:none!important}
 @media(min-width:700px){.sheet{left:50%;right:auto;width:560px;transform:translateX(-50%)}}
 .stbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin:10px 0}
-body.vitem #byi{display:none}.ad{display:grid;gap:8px;margin:8px 0;padding:10px;border:1px solid color-mix(in srgb,var(--sx) 40%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--sx) 5%,var(--card))}.ad textarea{width:100%;min-height:60px;font-size:16px;resize:vertical}.adR{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.adR select,.adR input[type=date]{flex:1 1 130px;min-width:0;min-height:44px}.adR .cu{display:flex;align-items:center;gap:6px;font-size:14px}.ad .adM{margin:0;font-size:12px}.ad .phe{margin:0}.stbtns button{min-height:52px;line-height:1.15;font-size:15px}
+body.vitem #byi{display:none}.cmL{display:flex;flex-direction:column;gap:8px;margin:12px 0;max-height:none}.chb{max-width:88%;align-self:flex-start;text-align:left;padding:8px 12px;display:flex;flex-direction:column;border-radius:14px 14px 14px 4px;background:color-mix(in srgb,var(--ink) 5%,var(--card));border:1px solid var(--line);gap:4px;font-size:15px}.chb.mine{align-self:flex-end;border-radius:14px 14px 4px 14px;background:color-mix(in srgb,var(--s1) 9%,var(--card))}.chb.cm-open{border-left:3px solid var(--sx)}.chb.cm-fixed{border-left:3px solid var(--sf)}.chb.cm-closed{border-left:3px solid var(--s1)}.cmh{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12px;color:var(--mute)}.cmh b{color:var(--ink);font-weight:600}.cmt{white-space:pre-wrap;line-height:1.4}.chb .note{margin:0;font-size:12px}.chb .ph{margin:2px 0}.cmE{align-self:center;display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mute)}.cmEp{padding:1px 8px;border-radius:9px;color:#fff;background:var(--s-);font-weight:600}.cmEp.st-0{background:var(--line);color:var(--ink)}.cmEp.st-x{background:var(--sx)}.cmEp.st-1{background:var(--s1)}.cm{display:grid;gap:8px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--card);position:sticky;bottom:-16px;box-shadow:0 -6px 16px rgba(0,0,0,.05)}.cm textarea{width:100%;min-height:52px;font-size:16px;resize:vertical}.cmR{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.cmR .pri{margin-left:auto;min-width:96px}.cm .cu{display:flex;gap:6px;align-items:center;font-size:14px}.cm .note{margin:0}.cm .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.cm .two label{display:grid;gap:4px;font-size:13px;color:var(--mute)}.cm .two select,.cm .two input{width:100%;min-width:0}.ad{display:grid;gap:8px;margin:8px 0;padding:10px;border:1px solid color-mix(in srgb,var(--sx) 40%,var(--line));border-radius:12px;background:color-mix(in srgb,var(--sx) 5%,var(--card))}.ad textarea{width:100%;min-height:60px;font-size:16px;resize:vertical}.adR{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.adR select,.adR input[type=date]{flex:1 1 130px;min-width:0;min-height:44px}.adR .cu{display:flex;align-items:center;gap:6px;font-size:14px}.ad .adM{margin:0;font-size:12px}.ad .phe{margin:0}.stbtns button{min-height:52px;line-height:1.15;font-size:15px}
 .stbtns button[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
 .form{display:grid;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 .form label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
@@ -862,7 +862,7 @@ function issueHTML(id,v,withUnit){
   return `<div class="log${withUnit?" card":""}" data-iss="${id}"><div class="h"><span class="pill p-${v.st}">${P(IST[v.st])}</span>${withUnit?`<button data-k="${esc(v.k)}" style="min-height:32px;padding:0 10px">${T("ห้อง","Unit")} ${esc(u?u.u:v.u)}</button>`:""}${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}${v.rnd?` ${T("รอบ","round")} ${v.rnd}`:""}</span>`:""}<strong>${esc(iName(v.i))}</strong>${v.st!=="note"?trPill(v.tr||trOf(v.i)):""}${v.sent?`<span class="sent">📤 ${T("ส่งช่างแล้ว","sent")} ${fmtD(v.sent)}</span>`:""}${v.due?`<span class="${late?"over":""}">${T("กำหนด","Due")} ${fmtD(v.due)}${late?T(" (เลยกำหนด)"," (overdue)"):""}</span>`:""}</div>
   <div>${v.t?esc(v.t):`<span class="note">${T("(ไม่มีรายละเอียด)","(no details)")}</span>`}</div>${photos(v.ph,T("ก่อน","Before"),id,"ph")}${photos(v.ph2,T("หลังแก้","After"),id,"ph2")}${v.fn?`<div class="note">${T("แก้","Fix")}: ${esc(v.fn)}</div>`:""}
   <div class="note">${T("จดโดย","By")} ${esc(nameOf(v.by))} ${fmt(v.at)}${v.fat?` · ${T("แก้แล้วโดย","fixed by")} ${esc(nameOf(v.fb))} ${fmt(v.fat)}`:""}${v.cat?` · ${T("ตรวจผ่านโดย","passed by")} ${esc(nameOf(v.cb))} ${fmt(v.cat)}`:""}</div>
-  <div class="row" style="margin-top:2px">${v.st==="open"?`<button data-fix="${id}">${T("แก้แล้ว","Fixed")}</button><button data-edit="${id}">+ ${T("รูป / รายละเอียด","Photo / details")}</button>`:""}${v.st==="fixed"?`<button data-close="${id}">${T("ตรวจผ่าน","Pass")}</button><button data-reopen="${id}">${T("ยังไม่ผ่าน","Not passed")}</button>`:""}${v.st==="closed"?`<button data-reopen="${id}">${T("เปิดใหม่","Reopen")}</button>`:""}</div></div>`;
+  <div class="row" style="margin-top:2px">${v.st==="open"?`<button data-fix="${id}">${T("แก้แล้ว","Fixed")}</button><button data-edit="${id}">+ ${T("รูป / รายละเอียด","Photo / details")}</button>`:""}${v.st==="fixed"?`<button data-close="${id}">${T("ตรวจผ่าน","Pass")}</button><button data-reopen="${id}">${T("ยังไม่ผ่าน","Not passed")}</button>`:""}</div></div>`;
 }
 function chip(s,i){const c=sOf(s,i);return `<button class="it st-${c==="-"?"0":c}" data-i="${esc(i)}" aria-label="${esc(iName(i))}: ${P(ST[c])}">${esc(P(nm(baseOf(i))))}<small>${P(ST[c])}</small></button>`}
 function renderUnit(){
@@ -941,14 +941,37 @@ function formHTML(u,i,kind){
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="isMsg"></p></form>`;
 }
 function itemSheet(i){
-  const u=byKey[sel],s=st(u),c=sOf(s,i),iss=issOf(u.k).filter(([,v])=>v.i===i),op=iss.find(([,v])=>v.st==="open"||v.st==="fixed"),old=iss.filter(x=>x!==op);
+  const u=byKey[sel],s=st(u),c=sOf(s,i),bs=String(baseOf(i)),iss=issOf(u.k).filter(([,v])=>v.i!==-1&&String(baseOf(v.i))===bs).sort((a,b)=>(a[1].at||0)-(b[1].at||0)),op=iss.find(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed"));
   openSheet(`<div class="uh"><h2 id="shT">${T("ห้อง","Unit")} ${esc(u.u)} · ${esc(iName(i))} <small class="note">${esc(iSub(i))}</small></h2>${xBtn}</div>
   <div class="stbtns">${ORD.map(k=>`<button class="${k==="-"?"":"st-"+k}" data-st="${k}" aria-pressed="${c===k}">${P(ST[k])}</button>`).join("")}</div>
-  ${c==="x"?op?adHTML(op[0]):`<div class="row"><button data-st="x">✏️ 📷 ${T("จดรายละเอียด / รูป","Add details / photos")}</button></div>`:""}
-  ${old.length?`<details class="grp"><summary><h3 style="display:inline">${T("ประวัติรายการนี้","History of this item")} (${old.length})</h3></summary>${old.map(([id,v])=>issueHTML(id,v)).join("")}</details>`:""}
+  <div class="cmL">${iss.length?iss.map(([id,v])=>cmBubble(id,v)).join(""):`<p class="note cmE0">${T("ยังไม่มีบันทึก","No notes yet")}</p>`}</div>
+  <form class="cm" id="ntF" data-i="${esc(String(i))}"><textarea id="cmT" rows="2" maxlength="1000" placeholder="${c==="x"?T("เสียอะไร เช่น กระเบื้องแตก","What's wrong, e.g. cracked tile"):T("พิมพ์บันทึก…","Write a note…")}"></textarea>
+  ${c==="x"?`<div class="two"><label>${T("งาน","Trade")}<select id="cmTr">${trOpts(op?.[1].tr||trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="cmDue" value="${esc(op?.[1].due||"")}"></label></div>`:""}
+  <div class="cmR">${phIn("cmP",true)}${custOn(u)&&c==="x"?`<label class="cu"><input type="checkbox" id="cmC"${op?.[1].src==="cu"?" checked":""}> 👤 ${T("ลูกค้าแจ้ง","Customer")}</label>`:""}<button class="pri" type="submit">${T("บันทึก","Save")}</button></div><p class="note" id="cmMsg"></p></form>
   ${view==="item"?"":`<div class="row"><button id="rmItem" style="font-size:14px">${T("ลบรายการนี้ออกจากทุกห้อง","Remove this item from all units")}</button></div><p class="note">${T("ข้อมูลเดิมไม่หาย กดคืนได้ที่ท้ายการ์ดห้อง","Saved data is kept; you can bring it back at the bottom of the unit card.")}</p>`}`);
-  $("sheet").dataset.i=i;
+  $("sheet").dataset.i=i;const L=$("sheet").querySelector(".cmL");if(L&&iss.length)setTimeout(()=>{L.lastElementChild?.scrollIntoView({block:"nearest"})},30);
 }
+function cmBubble(id,v){
+  if(v.ev)return `<div class="cmE"><span class="cmEp st-${v.ev==="-"?"0":v.ev}">${P(ST[v.ev]||ST["-"])}</span>${esc(nameOf(v.by))} · ${fmt(v.at)}</div>`;
+  const late=v.st==="open"&&v.due&&v.due<today();
+  return `<div class="chb cm-${v.st}${v.by===me?" mine":""}" data-iss="${id}"><div class="cmh"><b>${esc(nameOf(v.by))}</b><span>${fmt(v.at)}</span>${v.st!=="note"?`<span class="pill p-${v.st}">${P(IST[v.st])}</span>`:""}${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}</span>`:""}</div>
+  ${v.t?`<div class="cmt">${esc(v.t)}</div>`:v.st==="note"?"":`<div class="note">${T("(ไม่มีรายละเอียด)","(no details)")}</div>`}${photos(v.ph,v.st==="note"?"":T("ก่อน","Before"),id,"ph")}${photos(v.ph2,T("หลังแก้","After"),id,"ph2")}${v.fn?`<div class="note">${T("แก้","Fix")}: ${esc(v.fn)}</div>`:""}
+  ${v.st!=="note"?`<div class="note">${trName(v.tr||trOf(v.i))}${v.due?` · <span class="${late?"over":""}">${T("กำหนด","Due")} ${fmtD(v.due)}${late?T(" (เลยกำหนด)"," (overdue)"):""}</span>`:""}${v.sent?` · 📤 ${fmtD(v.sent)}`:""}${v.fat?` · ${T("แก้แล้ว","fixed")} ${esc(nameOf(v.fb))} ${fmt(v.fat)}`:""}${v.cat?` · ${T("ปิด","closed")} ${esc(nameOf(v.cb))} ${fmt(v.cat)}`:""}</div>`:""}</div>`}
+async function cmSubmit(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("cmMsg"),t=$("cmT").value.trim().slice(0,1000);if(!db){msg.textContent=T("ต้องเข้าสู่ระบบก่อน","Sign in first");return}if(!ensureName())return;
+  const c=sOf(st(u),i),opE=issOf(u.k).find(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed")),tr=$("cmTr")?.value,due=$("cmDue")?.value,cu=$("cmC");
+  const hasPh=(STASH.cmP||[]).length||$("cmP")?.files.length;
+  const meta=opE&&tr!=null&&(tr!==(opE[1].tr||trOf(i))||due!==(opE[1].due||"")||(cu&&cu.checked!==(opE[1].src==="cu")));
+  if(!t&&!hasPh&&!meta){msg.textContent=T("พิมพ์ข้อความหรือแนบรูปก่อน","Write something or add a photo");return}
+  f.querySelectorAll("button").forEach(b=>b.disabled=true);
+  try{const ph=await uploadAll($("cmP"),msg,`${T("ห้อง","Unit")} ${u.u} · ${iName(i)}${t?" · "+t:""}`);
+    const cuP=cu?(cu.checked?{src:"cu",rnd:custRounds(u.k)||1}:{src:""}):{};
+    if(opE){const[id,v]=opE,p={};if(meta){p.tr=tr;p.due=due||"";Object.assign(p,cuP)}
+      if(c==="x"&&!v.t&&!(v.ph||[]).length&&(t||ph.length)){p.t=t;p.ph=ph}else if(t||ph.length)await cmNote(u,i,t,ph);
+      if(Object.keys(p).length)await upd(id,p)}
+    else if(c==="x"){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"open",t,team:u.team||"",tr:tr||trOf(i),due:due||"",ph,ph2:[],by:me,at:Date.now(),...cuP};await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc}
+    else await cmNote(u,i,t,ph);
+    itemSheet(i);render()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");f.querySelectorAll("button").forEach(b=>b.disabled=false)}}
+async function cmNote(u,i,t,ph,ev){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"note",t,team:u.team||"",tr:trOf(i),due:"",ph:ph||[],ph2:[],by:me,at:Date.now(),...(ev?{ev}:{})};await db.collection(ICOL).doc(id).set(doc);ISS[id]=doc}
 /* auto-saving defect editor: text, photos, trade, due */
 function adHTML(id,close){const v=ISS[id];if(!v)return"";const u=byKey[v.k];
   return `<div class="ad" data-ad="${id}">${v.st==="fixed"?`<span class="sent">${T("ช่างแจ้งแก้แล้ว รอตรวจ","Fixed, to check")}</span>`:""}<textarea class="adT" maxlength="1000" rows="2" placeholder="${T("เสียอะไร เช่น กระเบื้องแตก (ไม่ใส่ก็ได้)","What's wrong (optional)")}">${esc(v.t||"")}</textarea>
@@ -1064,7 +1087,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.no!=null&&sel){const i=pI(t.dataset.no);for(const[id,v]of issOf(sel))if(v.i===i&&v.st==="fixed")await upd(id,{st:"open",cat:0,fat:0});await setItem(byKey[sel],i,"x");itemSheet(i);showForm("note",i);return}
   if(t.id==="back"){if(history.state?.u)history.back();else unpick();return}
   if(t.id==="fBtn"){const o=t.getAttribute("aria-expanded")!=="true";t.setAttribute("aria-expanded",o);$("fMore").classList.toggle("open",o);return}
-  if(t.dataset.st!=null&&sel){const i=pI($("sheet").dataset.i);if(view==="item"&&BI.hk===sel&&BI.ids?.some(x=>String(x)===String(i)))for(const x of BI.ids)await applyStatus(x,t.dataset.st);else await applyStatus(i,t.dataset.st);itemSheet(i);if(t.dataset.st==="x")setTimeout(()=>$("sheet").querySelector(".adT")?.focus(),30);return}
+  if(t.dataset.st!=null&&sel){const i=pI($("sheet").dataset.i),c0=sOf(st(byKey[sel]),i);if(c0===t.dataset.st&&t.dataset.st!=="x")return;if(view==="item"&&BI.hk===sel&&BI.ids?.some(x=>String(x)===String(i)))for(const x of BI.ids)await applyStatus(x,t.dataset.st);else await applyStatus(i,t.dataset.st);if(c0!==t.dataset.st&&t.dataset.st!=="x"&&db&&me)try{await cmNote(byKey[sel],i,`${T("สถานะ","Status")}: ${P(ST[t.dataset.st])}`,[],t.dataset.st)}catch{}itemSheet(i);render();if(t.dataset.st==="x")setTimeout(()=>$("cmT")?.focus(),30);return}
   if(t.dataset.pi!=null){OPEN=OPEN===t.dataset.pi?null:t.dataset.pi;renderUnit();return}
   if(t.dataset.st2!=null&&sel){const i=pI(t.dataset.i);t.closest(".pin")?.querySelectorAll("button").forEach(b=>b.disabled=true);await applyStatus(i,t.dataset.st2);OPEN=null;renderUnit();return}
   if(t.dataset.note!=null&&sel){itemSheet(pI(t.dataset.note));return}
@@ -1091,6 +1114,7 @@ document.addEventListener("click",async e=>{
 document.addEventListener("submit",async e=>{
   if(e.target.id==="csF"){e.preventDefault();await saveCs(e.target);return}
   if(e.target.id==="hnF"){e.preventDefault();await saveHn();return}
+  if(e.target.id==="ntF"){e.preventDefault();await cmSubmit(e.target);return}
   if(e.target.id==="cmF"){e.preventDefault();await combineRooms();return}
   if(e.target.id==="hdF"){e.preventDefault();const m=$("hdMsg"),us=$("hdU").value.split(/[,\s]+/).filter(Boolean),bad=us.filter(x=>!byKey[key(x)]);if(!us.length||bad.length){m.textContent=T("ไม่พบห้อง: ","Not found: ")+bad.join(", ");return}if(!ensureName())return;for(const x of us)await setGone(key(x),"x");roomSheet();return}
   if(e.target.id==="grF"){e.preventDefault();await submitGroups();return}
@@ -1109,7 +1133,7 @@ document.addEventListener("submit",async e=>{
   if(e.target.id==="isF"){e.preventDefault();submitIssue(e.target)}
   if(e.target.id==="fxF"){e.preventDefault();const f=e.target,id=f.dataset.id;f.querySelector("button").disabled=true;
     const ph2=await uploadAll($("fxP"),$("fxMsg"));if(await upd(id,{st:"fixed",fn:$("fxT").value.trim().slice(0,500),ph2:[...(ISS[id].ph2||[]),...ph2],fb:me,fat:Date.now()})){await itemAfter(ISS[id]);closeSheet()}else f.querySelector("button").disabled=false}
-  if(e.target.id==="edF"){e.preventDefault();const f=e.target,id=f.dataset.id;f.querySelector("button").disabled=true;
+    if(e.target.id==="edF"){e.preventDefault();const f=e.target,id=f.dataset.id;f.querySelector("button").disabled=true;
     const ph=await uploadAll($("edP"),$("edMsg"));if(await upd(id,{t:$("edT").value.trim().slice(0,1000),tr:$("edTr").value,due:$("edDue").value,ph:[...(ISS[id].ph||[]),...ph]}))closeSheet();else f.querySelector("button").disabled=false}
   if(e.target.id==="itF"){e.preventDefault();const th=$("itTh").value.trim(),en=$("itEn").value.trim(),g=$("itG").value,m=$("itMsg");
     if(!th&&!en){m.textContent=T("ใส่ชื่อรายการก่อน","Enter a name first");return}if(!db){m.textContent=T("ต้องเข้าสู่ระบบก่อน","Sign in first");return}
@@ -1186,7 +1210,7 @@ const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="poi
 
 /* ===== press-and-hold context menu (iOS style) ===== */
 let LP=null,LPX=0;
-const LPSEL=".it[data-i],.gh[data-gk],a[data-ph],.fxi[data-iss],.log[data-iss],[data-bii],.bmg [data-gk]",lpOk=el=>el&&(el.matches(".it,.gh")?!!sel:true);let CTXU=true;
+const LPSEL=".it[data-i],.gh[data-gk],a[data-ph],.fxi[data-iss],.log[data-iss],.chb[data-iss],[data-bii],.bmg [data-gk]",lpOk=el=>el&&(el.matches(".it,.gh")?!!sel:true);let CTXU=true;
 function lpStart(e){const el=e.target.closest?.(LPSEL);if(!lpOk(el)||e.button>0||e.target.closest("#ctx,#lb"))return;lpCancel();
   const x=e.clientX,y=e.clientY,pt=e.pointerType;el.classList.add("pressing");
   LP={el,x,y,t:setTimeout(()=>{el.classList.remove("pressing");LPX=Date.now();navigator.vibrate?.(12);if(el.matches(".it,.gh")&&pt==="mouse")DRAG={el,x,y,on:false,item:el.classList.contains("it")};LP=null;ctxOpen(el)},430)}}
@@ -1629,7 +1653,7 @@ function renderUnitPhone(u){
   const s=st(u),p=Math.round(pct(s)*100),iss=issOf(u.k),all=allItems(s.ty);
   const isBad=i=>["x","f"].includes(sOf(s,i))||iss.some(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed"));
   const bad=all.filter(isBad),wip=all.filter(i=>!isBad(i)&&sOf(s,i)==="w"),un=all.filter(i=>!isBad(i)&&sOf(s,i)==="-"),done=all.filter(i=>!isBad(i)&&sOf(s,i)==="1");
-  const whole=iss.filter(([,v])=>v.i===-1&&(v.st==="open"||v.st==="fixed")),opn=iss.filter(([,v])=>v.st==="open"||v.st==="fixed"),old=iss.filter(([,v])=>v.st!=="open"&&v.st!=="fixed");
+  const whole=iss.filter(([,v])=>v.i===-1&&(v.st==="open"||v.st==="fixed")),opn=iss.filter(([,v])=>v.st==="open"||v.st==="fixed"),old=iss.filter(([,v])=>!v.ev).filter(([,v])=>v.st!=="open"&&v.st!=="fixed");
   const list=U.filter(x=>x.k===u.k||filtered(x,true)),ix=list.findIndex(x=>x.k===u.k),prev=list[ix-1],next=list[ix+1];
   const grp=arr=>sections(s.ty).map(x=>{const its=x.its.filter(i=>arr.includes(i));return its.length?`<h4>${esc(x.label)}</h4>${its.map(i=>pRow(s,i,iss)).join("")}`:""}).join("");
   const sec=(icon,lab,arr,cls,open=true)=>arr.length?`<details class="ps ${cls}"${open?" open":""}><summary><h3>${icon} ${lab} <b>${arr.length}</b></h3></summary>${grp(arr)}</details>`:"";
