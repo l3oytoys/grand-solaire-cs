@@ -671,17 +671,18 @@ const pI=v=>/^-?\d+$/.test(String(v))?+v:String(v);
 let HID=new Set(),META={},TRMAP={},ALL=[],GONE=[];
 const TRADES=[["el","ไฟฟ้า","Electrical"],["ac","แอร์","AC"],["pl","ประปา/สุขภัณฑ์","Plumbing"],["ti","ปูน/กระเบื้อง","Tiling/plaster"],["pa","สี","Painting"],["ce","ฝ้า","Ceiling"],["do","ประตู/ไม้","Doors"],["al","อลูมิเนียม/กระจก","Aluminium/glass"],["fu","เฟอร์นิเจอร์/บิลท์อิน","Built-in/kitchen"],["st","หิน","Stone"],["ot","อื่นๆ","Other"]];
 const DEFTR=["pl","pl","pl","pl","el","al","ti","ti","ti","pa","ce","do","do","al","al","al","al","al","ac","el","el","fu","fu","el","el","pl","pl","fu","st"];
-const trOf=i=>TRMAP[String(i)]||(typeof i==="number"?(i>=0?DEFTR[i]:"ot"):CUST[i]?.tr)||"ot";
+const trOf=i=>{const k=TRMAP[String(i)]||(typeof i==="number"?(i>=0?DEFTR[i]:"ot"):CUST[i]?.tr)||"ot";return TRADES.some(t=>t[0]===k)?k:"ot"};
 const trName=k=>{const t=TRADES.find(x=>x[0]===k)||TRADES.at(-1);return LANG==="en"?t[2]:t[1]};
 const trPill=k=>`<span class="trp">🛠 ${esc(trName(k))}</span>`;
 const trOpts=v=>TRADES.map(t=>`<option value="${t[0]}"${t[0]===v?" selected":""}>${esc(LANG==="en"?t[2]:t[1])}</option>`).join("")+(v!==""?`<option value="__new">➕ ${T("เพิ่มช่างใหม่…","Add a trade…")}</option>`:"");
-const TRB=TRADES.slice();let TREX=[];
+const TRB=TRADES.slice();let TREX=[],TRSET={names:{},hide:[]};
+const trDoc=o=>({map:TRMAP,extra:TREX,names:TRSET.names,hide:TRSET.hide,...o,by:me,at:Date.now()});
 function setTrExtra(x){TREX=(Array.isArray(x)?x:[]).filter(t=>t&&/^x[0-9a-z]{1,20}$/.test(t.k)&&typeof t.th==="string"&&t.th.trim()).map(t=>({k:t.k,th:t.th.slice(0,30),en:String(t.en||t.th).slice(0,30)}));
-  TRADES.splice(0,TRADES.length,...TRB.slice(0,-1),...TREX.map(t=>[t.k,t.th,t.en]),TRB.at(-1))}
+  const nmT=t=>Array.isArray(TRSET.names[t[0]])?[t[0],...TRSET.names[t[0]]]:t;TRADES.splice(0,TRADES.length,...TRB.slice(0,-1).filter(t=>!TRSET.hide.includes(t[0])).map(nmT),...TREX.map(t=>[t.k,t.th,t.en]),nmT(TRB.at(-1)))}
 async function addTrade(sel){const old=sel.dataset.prev||"ot";const n=(prompt(T("ชื่องานช่างใหม่ เช่น ม่าน, กันซึม","New trade name, e.g. Curtains"))||"").trim().slice(0,30);
   if(!n){sel.value=old;return}const ex=TRADES.find(t=>t[1]===n||t[2]===n);if(ex){sel.value=ex[0];return}
   if(!db||!ensureName()){sel.value=old;return}const k="x"+Date.now().toString(36),extra=[...TREX,{k,th:n,en:n}];
-  try{await db.collection("settings").doc("trades").set({map:TRMAP,extra,by:me,at:Date.now()});setTrExtra(extra);
+  try{await db.collection("settings").doc("trades").set(trDoc({extra}));setTrExtra(extra);
     for(const el of document.querySelectorAll("select")){if(![...el.options].some(o=>o.value==="__new"||o.value==="el"))continue;const v=el===sel?k:el.value,hasNew=[...el.options].some(o=>o.value==="__new"),first=el.options[0]?.value===""?el.options[0].outerHTML:"";el.innerHTML=first+trOpts(hasNew?v:"");el.value=v}
   }catch{sel.value=old;warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
 document.addEventListener("focusin",e=>{if(e.target.tagName==="SELECT")e.target.dataset.prev=e.target.value});
@@ -695,9 +696,9 @@ const vis=i=>!HID.has(String(i));
 const allItems=()=>[...ITEMS.map((_,i)=>i),...custIds()].filter(vis);
 const nm=i=>{if(typeof i==="number"){const o=GSET.inames?.[String(i)];return i>=0?(Array.isArray(o)?o:ITEMS[i]):["ทั้งห้อง","Whole unit"]}const c=CUST[i];return c?[c.th||c.en,c.en||c.th]:["(รายการที่ลบแล้ว)","(removed item)"]};
 const iName=i=>P(nm(i)),iSub=i=>{const n=nm(i);return LANG==="en"?n[0]:n[1]};
-let GSET={list:[],move:{},names:{},order:[],inames:{}},LOG={};
-const GRP=()=>{const nmz=k=>{const v=GSET.names[k];return Array.isArray(v)?v:null};const base=GROUPS.map((g,i)=>[...(nmz(String(i))||[g[0],g[1]]),g[2],String(i)]);const a=[...base.slice(0,-1),...GSET.list.map(x=>[...(nmz(x.k)||[x.th,x.en]),[],x.k]),base.at(-1)],o=Array.isArray(GSET.order)?GSET.order:[];return o.length?a.map((g,ix)=>[g,o.includes(g[3])?o.indexOf(g[3]):1000+ix]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]):a};
-const itemGrp=i=>{const m=GSET.move[String(i)];if(m&&GRP().some(g=>g[3]===m))return m;if(typeof i==="number"){const gi=GROUPS.findIndex(g=>g[2].includes(i));return String(gi<0?GROUPS.length-1:gi)}const g=String(CUST[i]?.g??"");return GRP().some(x=>x[3]===g)?g:String(GROUPS.length-1)};
+let GSET={list:[],move:{},names:{},order:[],inames:{},hideg:[]},LOG={};
+const GRP=()=>{const nmz=k=>{const v=GSET.names[k];return Array.isArray(v)?v:null};const base=GROUPS.map((g,i)=>[...(nmz(String(i))||[g[0],g[1]]),g[2],String(i)]);const hg=Array.isArray(GSET.hideg)?GSET.hideg:[],a=[...base.slice(0,-1),...GSET.list.map(x=>[...(nmz(x.k)||[x.th,x.en]),[],x.k]),base.at(-1)].filter(g=>!hg.includes(g[3])),o=Array.isArray(GSET.order)?GSET.order:[];return o.length?a.map((g,ix)=>[g,o.includes(g[3])?o.indexOf(g[3]):1000+ix]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]):a};
+const itemGrp=i=>{const m=GSET.move[String(i)];if(m&&GRP().some(g=>g[3]===m))return m;if(typeof i==="number"){const gi=GROUPS.findIndex(g=>g[2].includes(i)),k=String(gi<0?GROUPS.length-1:gi);return GRP().some(x=>x[3]===k)?k:String(GROUPS.length-1)}const g=String(CUST[i]?.g??"");return GRP().some(x=>x[3]===g)?g:String(GROUPS.length-1)};
 const groupItems=gi=>{const k=GRP()[gi]?.[3];return[...ITEMS.map((_,i)=>i),...custIds()].filter(i=>vis(i)&&itemGrp(i)===k)};
 const norm=b=>typeof b==="string"&&b.length===N?b.replace(/0/g,"x"):EMPTY;
 const st=u=>{const l=live[u.k];return l?{b:norm(l.b),e:l.e&&typeof l.e==="object"?l.e:{},c:!!l.c,d:l.d||"",by:l.by,at:l.at}:{b:u.s0||EMPTY,e:{},c:false,d:"",seed:!!u.s0}};
@@ -875,15 +876,18 @@ document.addEventListener("click",async e=>{
   if(t.id==="editMeta"){metaSheet();return}
   if(t.id==="csAdd"){csSheet();return}
   if(t.id==="unitLog"){logSheet(sel);return}
+  if(t.dataset.trun){if(!ensureName())return;TRSET.hide=TRSET.hide.filter(x=>x!==t.dataset.trun);try{await db.collection("settings").doc("trades").set(trDoc({}));setTrExtra(TREX);fillTr();trSetSheet()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}return}
   if(t.dataset.trdel){const k=t.dataset.trdel,used=Object.values(ISS).filter(v=>v.tr===k&&v.st!=="closed").length;if(!confirm(T(`ลบช่างนี้?${used?` งานค้าง ${used} งานจะย้ายไป "อื่นๆ"`:""}`,`Delete this trade?${used?` ${used} open jobs move to "Other"`:""}`)))return;
-    if(!ensureName())return;const extra=TREX.filter(x=>x.k!==k),map=Object.fromEntries(Object.entries(TRMAP).filter(([,v])=>v!==k));
-    try{for(const[id,v]of Object.entries(ISS))if(v.tr===k&&v.st!=="closed")await upd(id,{tr:"ot"});await db.collection("settings").doc("trades").set({map,extra,by:me,at:Date.now()});TRMAP=map;setTrExtra(extra);trSetSheet()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}return}
+    if(!ensureName())return;const extra=TREX.filter(x=>x.k!==k),map=Object.fromEntries(Object.entries(TRMAP).filter(([,v])=>v!==k));if(TRB.some(t=>t[0]===k))TRSET.hide=[...new Set([...TRSET.hide,k])];
+    try{for(const[id,v]of Object.entries(ISS))if(v.tr===k&&v.st!=="closed")await upd(id,{tr:"ot"});await db.collection("settings").doc("trades").set(trDoc({map,extra}));TRMAP=map;setTrExtra(extra);trSetSheet()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}return}
   if(t.id==="logMore"){t.disabled=true;await loadLog();return}
   if(t.id==="auditX"){t.disabled=true;await auditExport().catch(()=>{$("exMsg").textContent=T("ดาวน์โหลดไม่สำเร็จ","Download failed")});t.disabled=false;return}
   if(t.id==="toRooms"){roomSheet();return}
   if(t.dataset.split){await splitRoom(t.dataset.split);return}
   if(t.dataset.unhide){await setGone(t.dataset.unhide,"");roomSheet();return}
-  if(t.dataset.delg){const k=t.dataset.delg;if(groupItems(GRP().findIndex(g=>g[3]===k)).length){$("grMsg").textContent=T("ย้ายรายการออกจากหมวดนี้ก่อน แล้วค่อยลบ","Move its items out first");return}await saveGroups({...GSET,list:GSET.list.filter(x=>x.k!==k)});grpSheet();return}
+  if(t.dataset.delg){const k=t.dataset.delg;if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent=T("ลบ?","Delete?");$("grMsg").textContent=T("แตะอีกครั้งเพื่อลบ รายการในหมวดจะย้ายไป อื่นๆ","Tap again to delete; its items move to Other");return}await delGroup(k);grpSheet();return}
+  if(t.dataset.hidi){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.style.color="var(--sx)";$("grMsg").textContent=T("แตะถังขยะอีกครั้งเพื่อลบ ","Tap the bin again to remove ")+iName(pI(t.dataset.hidi));return}await setHidden([...HID,t.dataset.hidi]);grpSheet();return}
+  if(t.dataset.ung){await saveGroups({hideg:(GSET.hideg||[]).filter(x=>x!==t.dataset.ung)});grpSheet();return}
   if(t.id==="mP"||t.id==="mT"||t.id==="mS"){setMode(t.id==="mT"?"team":t.id==="mS"?"stage":"prog");return}
   if(t.id==="prt"){printSheet();return}
   if(t.id==="xls"){exportSheet();return}
@@ -937,8 +941,8 @@ document.addEventListener("submit",async e=>{
   if(e.target.id==="exF"){e.preventDefault();const all=$("exAll").checked,d=$("exD").value||today();const x=buildExport(d,all);const a=document.createElement("a");a.href=URL.createObjectURL(x.blob);a.download=x.file;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
     $("exMsg").textContent=T(`ดาวน์โหลดแล้ว: ${x.file} · ห้องที่ตรวจ ${x.units} ห้อง`,`Downloaded ${x.file} · ${x.units} units`);return}
   if(e.target.classList.contains("pf")){e.preventDefault();saveQuick(e.target);return}
-  if(e.target.id==="trF"){e.preventDefault();const map={};for(const el of e.target.querySelectorAll("[data-tri]")){const i=pI(el.dataset.tri),def=typeof i==="number"?DEFTR[i]:(CUST[i]?.tr||"ot");if(el.value!==def)map[el.dataset.tri]=el.value}
-    try{if(!ensureName())return;const ex=TREX.map(t=>{const v=document.querySelector(`[data-trn="${t.k}"]`)?.value.trim().slice(0,30);return v?{...t,th:v,en:v}:t});await db.collection("settings").doc("trades").set({map,extra:ex,by:me,at:Date.now()});setTrExtra(ex);TRMAP=map;closeSheet();render()}catch{$("trMsg").textContent=T("บันทึกไม่สำเร็จ","Not saved")}return}
+  if(e.target.id==="trF"){e.preventDefault();const map={};for(const el of e.target.querySelectorAll("[data-tri]")){const i=pI(el.dataset.tri),d0=typeof i==="number"?DEFTR[i]:(CUST[i]?.tr||"ot"),def=TRADES.some(t=>t[0]===d0)?d0:"ot";if(el.value!==def)map[el.dataset.tri]=el.value}
+    try{if(!ensureName())return;const NEWN={...TRSET.names};for(const el of e.target.querySelectorAll("[data-trb]")){const k=el.dataset.trb,v=el.value.trim().slice(0,30),b=TRB.find(t=>t[0]===k);if(!b||!v)continue;if(v===b[1])delete NEWN[k];else NEWN[k]=[v,v]}TRSET.names=NEWN;const ex=TREX.map(t=>{const v=document.querySelector(`[data-trn="${t.k}"]`)?.value.trim().slice(0,30);return v?{...t,th:v,en:v}:t});await db.collection("settings").doc("trades").set(trDoc({map,extra:ex,names:NEWN}));setTrExtra(ex);TRMAP=map;closeSheet();render()}catch{$("trMsg").textContent=T("บันทึกไม่สำเร็จ","Not saved")}return}
   if(e.target.id==="mtF"){e.preventDefault();const u=byKey[sel],m=$("mtMsg"),doc={hn:$("mt-hn").value.trim().slice(0,30),by:me,at:Date.now()},b0=u.added?{}:(BASE.find(x=>x.k===u.k)||{}),m0=META[u.k]||{},prv=$("mt-pr").value;
       for(const f of MSTR){const el=$("mt-"+f);if(!el)continue;const v=el.value.trim().slice(0,30);if(m0[f]!=null||String(b0[f]??"")!==v)doc[f]=v}
       if(m0.pr!=null||(b0.pr?"y":"n")!==prv)doc.pr=prv;if(doc.sqm&&isNaN(+doc.sqm)){m.textContent=T("พื้นที่ต้องเป็นตัวเลข","Size must be a number");return}
@@ -1052,6 +1056,9 @@ document.addEventListener("pointermove",e=>{if(LP&&Math.hypot(e.clientX-LP.x,e.c
 for(const ev of["pointerup","pointercancel","scroll"])document.addEventListener(ev,lpCancel,{passive:true,capture:true});
 document.addEventListener("contextmenu",e=>{const el=e.target.closest?.(".it[data-i],.gh[data-gk]");if(!el||!sel)return;e.preventDefault();lpCancel();if(Date.now()-LPX<600)return;LPX=Date.now();ctxOpen(el)});
 document.addEventListener("click",e=>{if(Date.now()-LPX<700&&e.target.closest?.(".it[data-i],.gh[data-gk]")){e.preventDefault();e.stopImmediatePropagation()}},true);
+async function delGroup(k){if(k===String(GROUPS.length-1))return;const mv={...GSET.move};for(const[i,g]of Object.entries(mv))if(g===k)delete mv[i];
+  if(/^g/.test(k))return saveGroups({list:GSET.list.filter(x=>x.k!==k),move:mv,order:(GSET.order||[]).filter(x=>x!==k)});
+  return saveGroups({hideg:[...new Set([...(GSET.hideg||[]),k])],move:mv,order:(GSET.order||[]).filter(x=>x!==k)})}
 function ctxClose(){const c=$("ctx");if(!c)return;c.classList.add("out");setTimeout(()=>c.remove(),160)}
 function ctxOpen(el){ctxClose();$("ctx")?.remove();
   const r=el.getBoundingClientRect(),isItem=el.classList.contains("it"),w=document.createElement("div");w.id="ctx";w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");
@@ -1070,7 +1077,7 @@ function ctxItem(i){const u=byKey[sel],c=sOf(st(u),i),cur=k=>c===k?' aria-presse
 function ctxGroup(k){const G=GRP(),gi=G.findIndex(g=>g[3]===k),g=G[gi];
   return `<div class="ctxT">${esc(P(g))}</div><div class="cg" data-cg="${k}">${cRow("add","plus",T("เพิ่มรายการในหมวดนี้","Add item here"))}${cRow("grename","pen",T("แก้ชื่อหมวด","Rename category"))}${gi>0?cRow("up","up",T("เลื่อนขึ้น","Move up")):""}${gi<G.length-1?cRow("down","down",T("เลื่อนลง","Move down")):""}</div>
   <div class="cg" data-cg="${k}">${cRow("gnew","folderplus",T("เพิ่มหมวดใหม่","New category"))}${cRow("gall","grp",T("จัดการหมวดทั้งหมด","Manage all categories"))}</div>
-  ${/^g/.test(k)?`<div class="cg" data-cg="${k}">${cRow("gdel","trash",T("ลบหมวดนี้","Delete category"),' dng')}</div>`:""}`}
+  ${k!==String(GROUPS.length-1)?`<div class="cg" data-cg="${k}">${cRow("gdel","trash",T("ลบหมวดนี้","Delete category"),' dng')}</div>`:""}`}
 function ctxInput(title,val,ph,cb){const m=document.querySelector("#ctx .ctxM");if(!m)return;
   m.innerHTML=`<form class="cin"><div class="ctxT">${title}</div><input maxlength="40" value="${esc(val||"")}" placeholder="${esc(ph||"")}" required><div class="cinb"><button type="button" data-ca="cancel">${T("ยกเลิก","Cancel")}</button><button class="pri" type="submit">${T("บันทึก","Save")}</button></div></form>`;
   const f=m.querySelector("form"),inp=f.querySelector("input");inp.focus();inp.select();
@@ -1085,7 +1092,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest?.("#ctx [da
     if(a==="detail"){ctxClose();itemSheet(i);return}
     if(a==="rename")return ctxInput(T("แก้ชื่อรายการ","Rename item"),nm(i)[LANG==="en"?1:0],"",async v=>{if(typeof i==="number"){const o=[...nm(i)];o[LANG==="en"?1:0]=v;if(LANG!=="en"&&o[1]===ITEMS[i][1])o[1]=o[1];await saveGroups({inames:{...(GSET.inames||{}),[String(i)]:o}})}else if(CUST[i]&&ensureName()){const d={...CUST[i],th:v,en:v,by:me};try{await db.collection(CCOL).doc(i).set(d);CUST[i]=d;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}}});
     if(a==="move")return ctxList(T("ย้ายไปหมวด","Move to"),GRP().map(g=>[g[3],P(g)]),itemGrp(i),async k=>{const mv={...GSET.move};if(typeof i==="number")mv[String(i)]=k;else mv[i]=k;await saveGroups({move:mv})});
-    if(a==="trade")return ctxList(T("ช่าง (Trade)","Trade"),TRADES.map(t=>[t[0],trName(t[0])]),trOf(i),async k=>{if(!ensureName())return;const map={...TRMAP,[String(i)]:k};try{await db.collection("settings").doc("trades").set({map,extra:TREX,by:me,at:Date.now()});TRMAP=map;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}});
+    if(a==="trade")return ctxList(T("ช่าง (Trade)","Trade"),TRADES.map(t=>[t[0],trName(t[0])]),trOf(i),async k=>{if(!ensureName())return;const map={...TRMAP,[String(i)]:k};try{await db.collection("settings").doc("trades").set(trDoc({map}));TRMAP=map;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}});
     if(a==="hide"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}ctxClose();await setHidden([...HID,String(i)]);return}}
   if(box?.dataset.cg!=null){const k=box.dataset.cg,G=GRP(),gi=G.findIndex(g=>g[3]===k),g=G[gi];
     if(a==="add")return ctxInput(T("รายการใหม่ใน ","New item in ")+esc(P(g)),"",T("เช่น ยาแนว / Grout","e.g. Grout"),async v=>{if(!ensureName())return;const id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d={g:k,th:v,en:v,tr:"ot",by:me,at:Date.now()};try{await db.collection(CCOL).doc(id).set(d);CUST[id]=d;render()}catch{warn(T("เพิ่มรายการไม่สำเร็จ","Item not added"))}});
@@ -1093,7 +1100,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest?.("#ctx [da
     if(a==="gnew")return ctxInput(T("หมวดใหม่","New category"),"",T("เช่น ระเบียง / Balcony","e.g. Balcony"),async v=>{const nk="g"+Date.now().toString(36),o=GRP().map(x=>x[3]);o.splice(gi+1,0,nk);await saveGroups({list:[...GSET.list,{k:nk,th:v,en:v}],order:o})});
     if(a==="up"||a==="down"){const o=G.map(x=>x[3]),j=gi+(a==="up"?-1:1);[o[gi],o[j]]=[o[j],o[gi]];ctxClose();await saveGroups({order:o});return}
     if(a==="gall"){ctxClose();grpSheet();return}
-    if(a==="gdel"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent=T("แตะอีกครั้ง: รายการจะย้ายไป อื่นๆ","Tap again: items move to Other");return}ctxClose();await saveGroups({list:GSET.list.filter(x=>x.k!==k),order:(GSET.order||[]).filter(x=>x!==k)});return}}
+    if(a==="gdel"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent=T("แตะอีกครั้งเพื่อลบ · รายการในหมวดจะย้ายไป อื่นๆ","Tap again to delete · its items move to Other");return}ctxClose();await delGroup(k);return}}
 },true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("ctx"))ctxClose()});
 
@@ -1198,7 +1205,7 @@ function sendSheet(){
 const sOpt=()=>({tr:$("sTr").value,team:$("sTeam").value,unsent:$("sUn").checked,fx:false});
 function trSetSheet(){
   openSheet(`<div class="uh"><h2 id="shT">${T("รายการไหนเป็นงานช่างอะไร","Which trade handles each item")}</h2>${xBtn}</div>
-  <form class="form" id="trF">${TREX.length?`<h3>${T("ช่างที่เพิ่มเอง (แก้ชื่อ / ลบได้)","Trades you added (rename / delete)")}</h3>${TREX.map(t=>`<div class="rmL"><input data-trn="${t.k}" maxlength="30" value="${esc(t.th)}" style="flex:1;min-width:0"><button type="button" data-trdel="${t.k}" aria-label="${T("ลบ","Delete")}">🗑</button></div>`).join("")}`:""}<p class="note">${T("เพิ่มช่างใหม่: เลือก \"➕ เพิ่มช่างใหม่…\" ในช่องเลือกช่างช่องไหนก็ได้","To add a trade, pick \"➕ Add a trade…\" in any trade box")}</p>${GRP().map((g,gi)=>{const its=groupItems(gi);return its.length?`<h3 style="margin-top:8px">${P(g)}</h3>`+its.map(i=>`<label style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px"><span style="color:var(--ink)">${esc(iName(i))}</span><select data-tri="${esc(i)}" style="max-width:55%">${trOpts(trOf(i))}</select></label>`).join(""):""}).join("")}
+  <form class="form" id="trF"><h3>${T("รายชื่อช่าง (แก้ชื่อ / ลบได้)","Trades (rename / delete)")}</h3>${TRB.slice(0,-1).filter(t=>!TRSET.hide.includes(t[0])).map(t=>`<div class="rmL"><input data-trb="${t[0]}" maxlength="30" value="${esc(TRSET.names[t[0]]?.[0]||t[1])}" style="flex:1;min-width:0"><button type="button" data-trdel="${t[0]}" aria-label="${T("ลบ","Delete")}">${icon("trash")}</button></div>`).join("")}${TREX.map(t=>`<div class="rmL"><input data-trn="${t.k}" maxlength="30" value="${esc(t.th)}" style="flex:1;min-width:0"><button type="button" data-trdel="${t.k}" aria-label="${T("ลบ","Delete")}">${icon("trash")}</button></div>`).join("")}<div class="rmL"><input data-trb="ot" maxlength="30" value="${esc(TRSET.names.ot?.[0]||TRB.at(-1)[1])}" style="flex:1;min-width:0"></div>${TRSET.hide.length?`<p class="note">${T("ช่างที่ลบไป (แตะเพื่อคืน)","Deleted trades (tap to restore)")}: ${TRSET.hide.map(k=>`<button type="button" class="lnk" data-trun="${k}">${esc(TRB.find(t=>t[0]===k)?.[1]||k)}</button>`).join(" ")}</p>`:""}<p class="note">${T("เพิ่มช่างใหม่: เลือก \"➕ เพิ่มช่างใหม่…\" ในช่องเลือกช่างช่องไหนก็ได้","To add a trade, pick \"➕ Add a trade…\" in any trade box")}</p>${GRP().map((g,gi)=>{const its=groupItems(gi);return its.length?`<h3 style="margin-top:8px">${P(g)}</h3>`+its.map(i=>`<label style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px"><span style="color:var(--ink)">${esc(iName(i))}</span><select data-tri="${esc(i)}" style="max-width:55%">${trOpts(trOf(i))}</select></label>`).join(""):""}).join("")}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="trMsg"></p></form>`);
 }
 async function copyText(t,msg){try{await navigator.clipboard.writeText(t);msg.textContent=T("คัดลอกแล้ว","Copied")}catch{msg.textContent=T("กดค้างที่ข้อความเพื่อคัดลอก","Press and hold the text to copy")}}
@@ -1515,23 +1522,24 @@ async function saveHn(){const m=$("hnMsg");if(!db||!ensureName())return;const ro
   rebuild();render();m.textContent=T(`บันทึกแล้ว ${n} ห้อง`,`Saved ${n}`)+(bad.length?T(` · ข้าม (ไม่พบห้อง/ไม่มีเลข): `,` · skipped: `)+bad.slice(0,20).join(", "):"")}
 // ===== item categories
 const defGrp=i=>{const sv=GSET.move;GSET.move={};const g=itemGrp(i);GSET.move=sv;return g};
-async function saveGroups(v){if(!db||!ensureName())return false;v={...GSET,...v};try{await db.collection("settings").doc("groups").set({list:v.list,move:v.move,names:v.names,order:v.order||[],inames:v.inames||{},by:me,at:Date.now()});GSET={...GSET,...v};render();return true}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"));return false}}
+async function saveGroups(v){if(!db||!ensureName())return false;v={...GSET,...v};try{await db.collection("settings").doc("groups").set({list:v.list,move:v.move,names:v.names,order:v.order||[],inames:v.inames||{},hideg:v.hideg||[],by:me,at:Date.now()});GSET={...GSET,...v};render();return true}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"));return false}}
 function grpSheet(){const G=GRP(),its=[...ITEMS.map((_,i)=>i),...custIds()].filter(vis);
   openSheet(`<div class="uh"><h2 id="shT">${T("หมวดหมู่รายการ","Item categories")}</h2>${xBtn}</div>
-  <form class="form" id="grF"><h3>${T("ชื่อหมวด","Category names")}</h3>${G.map(g=>`<div class="rmL"><input data-gn="${g[3]}" maxlength="40" value="${esc(g[0])}" style="flex:1">${/^g/.test(g[3])?`<button type="button" data-delg="${g[3]}" aria-label="${T("ลบหมวด","Delete")}">🗑</button>`:""}</div>`).join("")}
+  <form class="form" id="grF"><h3>${T("ชื่อหมวด","Category names")}</h3>${G.map(g=>`<div class="rmL"><input data-gn="${g[3]}" maxlength="40" value="${esc(g[0])}" style="flex:1">${g[3]!==String(GROUPS.length-1)?`<button type="button" data-delg="${g[3]}" aria-label="${T("ลบหมวด","Delete")}">${icon("trash")}</button>`:""}</div>`).join("")}${(GSET.hideg||[]).length?`<p class="note">${T("หมวดที่ลบไป (แตะเพื่อคืน)","Deleted categories (tap to restore)")}: ${GSET.hideg.map(k=>`<button type="button" class="lnk" data-ung="${k}">${esc(P(GROUPS[+k]||["?","?"]))}</button>`).join(" ")}</p>`:""}
   <label>+ ${T("เพิ่มหมวดใหม่","New category")}<input id="grNew" maxlength="40" placeholder="${T("เช่น ระเบียง","e.g. Balcony")}"></label>
-  <h3>${T("รายการอยู่หมวดไหน","Which category each item is in")}</h3><p class="note">${T("รายการที่เพิ่มเอง แก้ชื่อได้ในช่องเลย","Items you added can be renamed right here")}</p>${its.map(i=>`<label style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px">${typeof i==="string"?`<input data-cn="${esc(i)}" maxlength="40" value="${esc(CUST[i].th)}" style="flex:1;min-width:0">`:`<span style="color:var(--ink)">${esc(iName(i))}</span>`}<select data-mv="${esc(String(i))}" style="max-width:55%">${G.map(g=>`<option value="${g[3]}"${itemGrp(i)===g[3]?" selected":""}>${esc(P(g))}</option>`).join("")}</select></label>`).join("")}
+  <h3>${T("รายการอยู่หมวดไหน","Which category each item is in")}</h3><p class="note">${T("แก้ชื่อได้ในช่องเลย ลบรายการ: กดค้างที่รายการในหน้าห้อง หรือปุ่มถังขยะ","Rename right here. To remove an item use the bin button or press and hold it in a unit")}</p>${its.map(i=>`<label style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px">${typeof i==="string"?`<input data-cn="${esc(i)}" maxlength="40" value="${esc(CUST[i].th)}" style="flex:1;min-width:0">`:`<input data-in="${i}" maxlength="40" value="${esc(nm(i)[0])}" style="flex:1;min-width:0">`}<select data-mv="${esc(String(i))}" style="max-width:45%">${G.map(g=>`<option value="${g[3]}"${itemGrp(i)===g[3]?" selected":""}>${esc(P(g))}</option>`).join("")}</select><button type="button" data-hidi="${esc(String(i))}" aria-label="${T("ลบรายการ","Remove item")}" style="flex:none;min-width:40px;padding:0">${icon("trash")}</button></label>`).join("")}${HID.size?`<p class="note">${T("รายการที่ลบไป (แตะเพื่อคืน)","Removed items (tap to restore)")}: ${[...HID].map(k=>`<button type="button" class="lnk" data-restore="${esc(k)}">${esc(iName(pI(k)))}</button>`).join(" ")}</p>`:""}
   <div class="two"><label>+ ${T("เพิ่มรายการตรวจใหม่","New checklist item")}<input id="grIt" maxlength="40" placeholder="${T("เช่น ม่าน","e.g. Curtains")}"></label><label>${T("ในหมวด","In category")}<select id="grItG">${G.map(g=>`<option value="${g[3]}">${esc(P(g))}</option>`).join("")}</select></label></div>
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="grMsg"></p></form>`)}
 async function submitGroups(){const names={...GSET.names},list=GSET.list.map(x=>({...x})),move={};
   for(const el of document.querySelectorAll("[data-gn]")){const k=el.dataset.gn,v=el.value.trim().slice(0,40),g=GRP().find(x=>x[3]===k);if(!v||!g)continue;if(v!==g[0])names[k]=[v,v]}
   const nw=$("grNew").value.trim().slice(0,40);if(nw)list.push({k:"g"+Date.now().toString(36),th:nw,en:nw});
   for(const el of document.querySelectorAll("[data-mv]")){const i=pI(el.dataset.mv);if(el.value!==defGrp(i))move[String(i)]=el.value}
+  const inames={...(GSET.inames||{})};for(const el of document.querySelectorAll("[data-in]")){const i=+el.dataset.in,v=el.value.trim().slice(0,40);if(!v)continue;if(v===ITEMS[i][0])delete inames[i];else if(v!==nm(i)[0])inames[i]=[v,nm(i)[1]]}
   const m=$("grMsg");
   for(const el of document.querySelectorAll("[data-cn]")){const id=el.dataset.cn,v=el.value.trim().slice(0,40),c=CUST[id];if(!c||!v||v===c.th)continue;
     const doc={...c,th:v,en:v,by:me,at:c.at||Date.now()};try{await db.collection(CCOL).doc(id).set(doc);CUST[id]=doc}catch{m.textContent=T("บันทึกไม่สำเร็จ","Not saved");return}}
   const ni=$("grIt").value.trim().slice(0,40);let ng=$("grItG").value;
-  if(!(await saveGroups({list,move,names})))return;
+  if(!(await saveGroups({list,move,names,inames})))return;
   if(ni){const id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),doc={g:ng,th:ni,en:ni,tr:"ot",by:me,at:Date.now()};try{await db.collection(CCOL).doc(id).set(doc);CUST[id]=doc}catch{m.textContent=T("เพิ่มรายการไม่สำเร็จ","Item not added");return}}
   closeSheet();render()}
 // ===== customer inspection & handover record (printed, signed on paper, photo attached back in the app)
@@ -1618,9 +1626,9 @@ async function start(){
     db=makeDB();assets=makeAssets();me=LS.get("gsName");showName();gate();
     if(db){
       const tm=setTimeout(()=>warn(T("กำลังโหลดข้อมูลล่าสุด ช้ากว่าปกติ","Live data is slow to load")),10000);
-      db.collection("settings").doc("trades").onSnapshot(d=>{const v=d.exists?d.data():null,n={};setTrExtra(v?.extra);fillTr();if(v&&v.map&&typeof v.map==="object")for(const[k,x]of Object.entries(v.map))if(TRADES.some(t=>t[0]===x))n[k]=x;TRMAP=n;render()},()=>{});
+      db.collection("settings").doc("trades").onSnapshot(d=>{const v=d.exists?d.data():null,n={};TRSET={names:v?.names&&typeof v.names==="object"?v.names:{},hide:Array.isArray(v?.hide)?v.hide.filter(x=>typeof x==="string"&&x!=="ot"):[]};setTrExtra(v?.extra);fillTr();if(v&&v.map&&typeof v.map==="object")for(const[k,x]of Object.entries(v.map))if(TRADES.some(t=>t[0]===x))n[k]=x;TRMAP=n;render()},()=>{});
       db.collection("settings").doc("hidden").onSnapshot(d=>{const v=d.exists?d.data():null;HID=new Set(Array.isArray(v?.ids)?v.ids.filter(x=>typeof x==="string"&&(/^\d{1,2}$/.test(x)||/^c[0-9a-z]+$/.test(x))):[]);render()},()=>{});
-      db.collection("settings").doc("groups").onSnapshot(d=>{const v=d.exists?d.data():null,ok=x=>typeof x==="string"&&x.length<=40;GSET={list:Array.isArray(v?.list)?v.list.filter(x=>x&&/^g[0-9a-z]{1,20}$/.test(x.k)&&ok(x.th)&&ok(x.en)):[],move:v?.move&&typeof v.move==="object"?v.move:{},names:v?.names&&typeof v.names==="object"?v.names:{},order:Array.isArray(v?.order)?v.order.filter(x=>typeof x==="string").slice(0,100):[],inames:v?.inames&&typeof v.inames==="object"?v.inames:{}};render()},()=>{});
+      db.collection("settings").doc("groups").onSnapshot(d=>{const v=d.exists?d.data():null,ok=x=>typeof x==="string"&&x.length<=40;GSET={list:Array.isArray(v?.list)?v.list.filter(x=>x&&/^g[0-9a-z]{1,20}$/.test(x.k)&&ok(x.th)&&ok(x.en)):[],move:v?.move&&typeof v.move==="object"?v.move:{},names:v?.names&&typeof v.names==="object"?v.names:{},order:Array.isArray(v?.order)?v.order.filter(x=>typeof x==="string").slice(0,100):[],inames:v?.inames&&typeof v.inames==="object"?v.inames:{},hideg:Array.isArray(v?.hideg)?v.hideg.filter(x=>typeof x==="string"):[]};render()},()=>{});
       db.collection("cs_log").onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.k==="string"&&STG.some(x=>x[0]===v.s))(n[v.k]??=[]).push({...v,id:d.id,ph:Array.isArray(v.ph)?v.ph.filter(x=>typeof x==="string"):[]})}for(const a of Object.values(n))a.sort((x,y)=>(x.at||0)-(y.at||0));LOG=n;render()},()=>{});
       db.collection(CCOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&/^c[0-9a-z]+$/.test(d.id)&&/^(\d{1,2}|g[0-9a-z]{1,20})$/.test(String(v.g))&&(typeof v.th==="string"||typeof v.en==="string"))n[d.id]={g:String(v.g),th:String(v.th||v.en).slice(0,40),en:String(v.en||v.th).slice(0,40),tr:TRADES.some(t=>t[0]===v.tr)?v.tr:"ot",at:v.at||0}}CUST=n;render()},()=>{});
       db.collection("unit_meta").onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v==="object"){const o={gone:typeof v.gone==="string"?v.gone.slice(0,64):"",hn:typeof v.hn==="string"?v.hn.slice(0,30):""};for(const f of MSTR)if(typeof v[f]==="string")o[f]=v[f].slice(0,30);if(v.pr==="y"||v.pr==="n")o.pr=v.pr;n[d.id]=o}}META=n;rebuild();render()},()=>{});
