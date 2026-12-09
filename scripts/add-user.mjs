@@ -2,6 +2,9 @@
 // Usage: npm run user:add -- <id> "<display name>" [--admin] [--local] [--persist-to <dir>]
 // The password is read from stdin without echo (piped input works too). Without --local it writes to the remote database.
 import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+// Run wrangler through node, not a shell: on Windows a shell would split the SQL argument at its spaces and quotes.
+const WRANGLER = fileURLToPath(new URL("../node_modules/wrangler/bin/wrangler.js", import.meta.url));
 import { hashPassword, ID_RE, PW_MIN, PW_MAX } from "../functions/api/auth.js";
 
 const args = process.argv.slice(2), flags = new Set(), pos = [];
@@ -39,6 +42,6 @@ if (pw.length < PW_MIN || pw.length > PW_MAX) die(`Password must be ${PW_MIN}-${
 
 const q = (s) => `'${s.replaceAll("'", "''")}'`;
 const sql = `DELETE FROM sessions WHERE user = ${q(id)}; INSERT OR REPLACE INTO users (id, name, pw, admin, off, fails, lock, at) VALUES (${q(id)}, ${q(name.trim())}, ${q(await hashPassword(pw))}, ${flags.has("--admin") ? 1 : 0}, 0, 0, 0, ${Date.now()});`;
-const cmd = ["wrangler", "d1", "execute", "gs-room-ready", flags.has("--local") ? "--local" : "--remote", ...(persist ? ["--persist-to", persist] : []), "--command", sql];
-execFileSync("npx", cmd, { stdio: ["ignore", "inherit", "inherit"], shell: process.platform === "win32" });
+const cmd = ["d1", "execute", "gs-room-ready", flags.has("--local") ? "--local" : "--remote", ...(persist ? ["--persist-to", persist] : []), "--command", sql];
+execFileSync(process.execPath, [WRANGLER, ...cmd], { stdio: ["ignore", "inherit", "inherit"] });
 console.log(`${flags.has("--admin") ? "admin" : "user"} ${id} saved`);
