@@ -211,6 +211,23 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await page.click("#shX");
   });
 
+  await check("in the fix list a unit opens in place, Back returns to the list, and search finds item text", async () => {
+    const { page } = a;
+    assert.equal((await A("PUT", "/api/doc/issues/ifxsearch1", { k: "u530", u: "530", i: 2, st: "open", t: "fxsearch crack by the door", ph: [], ph2: [], by: "x", at: Date.now() })).status, 200);
+    await fresh(page);
+    await page.click("#tFix"); await page.waitForSelector('#fixList .fxh[data-k="u530"]');
+    await page.fill("#fQ", "fxsearch");
+    await page.waitForFunction(() => document.querySelectorAll("#fixList .fxh").length === 1 && document.querySelector('#fixList .fxh[data-k="u530"]'));
+    await page.click('#fixList .fxh[data-k="u530"]');
+    await page.waitForSelector("#fxSide #unit .pu-top");
+    assert.equal(await page.getAttribute("#tFix", "aria-selected"), "true", "still on the fix tab");
+    assert.equal(await page.isVisible("#vMap"), false);
+    await page.click("#back");
+    await page.waitForSelector('#fixList .fxh[data-k="u530"]', { state: "visible" });
+    await page.fill("#fQ", "");
+    await page.click("#tMap");
+  });
+
   await check("closing the contractor job sheet does not ask, because it holds nothing to save", async () => {
     const { page } = a;
     await fresh(page);
