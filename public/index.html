@@ -1072,7 +1072,7 @@ function placeUnit(){const on=view==="item"&&!phone()&&!!byKey[sel]&&document.bo
 function setView(v){view=v;if(v==="item"&&document.body.classList.contains("uopen")){document.body.classList.remove("uopen");if(!phone())sel=null}for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tItem","vItem","item"],["tDash","vDash","dash"]]){$(t).setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");document.body.classList.toggle("vitem",v==="item");document.body.classList.toggle("vfix",v==="fix");render()}
 $("tMap").onclick=()=>setView("map");$("tFix").onclick=()=>setView("fix");$("tDash").onclick=()=>setView("dash");$("tItem").onclick=()=>setView("item");
 // Typed text or picked photos that are not saved yet: a tap on the backdrop, Esc, ✕, ‹ or the back gesture asks before throwing them away.
-const sheetDirty=()=>[...$("sheet").querySelectorAll("textarea")].some(t=>t.value.trim()!==t.defaultValue.trim())||Object.entries(STASH).some(([k,a])=>k!=="pfP"&&a.length);
+const sheetDirty=()=>[...$("sheet").querySelectorAll("textarea:not([readonly])")].some(t=>t.value.trim()!==t.defaultValue.trim())||Object.entries(STASH).some(([k,a])=>k!=="pfP"&&a.length);
 const mayClose=()=>!PWMUST&&(!sheetDirty()||confirm(T("ยังไม่ได้บันทึก ถ้าปิด ข้อความและรูปที่ใส่ไว้จะหาย ปิดเลยไหม?","Not saved yet. Closing loses the text and photos you added. Close anyway?")));
 $("scrim").onclick=()=>{if(mayClose())closeSheet()};document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden&&!$("ctx")&&mayClose())closeSheet()});
 document.addEventListener("click",e=>{const r=e.target.closest(".bir[data-rk]");if(r&&!e.target.closest("a"))biCell(r.dataset.rk,r.dataset.ri)});

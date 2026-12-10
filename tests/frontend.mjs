@@ -174,6 +174,18 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await page.keyboard.press("Escape"); await page.waitForSelector("#sheet", { state: "hidden" });
   });
 
+  await check("closing the contractor job sheet does not ask, because it holds nothing to save", async () => {
+    const { page } = a;
+    await fresh(page);
+    let asked = false; const onDialog = (d) => { asked = true; d.dismiss().catch(() => {}); };
+    page.on("dialog", onDialog);
+    await page.evaluate(() => document.getElementById("copy").click()); await page.waitForSelector("#sTxt");
+    await page.waitForFunction(() => document.querySelector("#sTxt").value.length > 0);
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    page.off("dialog", onDialog);
+    assert.equal(asked, false);
+  });
+
   await check("changing the date in Record step and cancelling writes nothing", async () => {
     const { page } = a;
     await fresh(page); await openUnit(page, "511"); await page.click("#csAdd"); await page.waitForSelector("#csF");
