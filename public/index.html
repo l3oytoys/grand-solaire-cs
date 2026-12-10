@@ -1598,17 +1598,17 @@ const uInfo=u=>[`${T("ชั้น","Floor")} ${u.f}`,u.type?`${T("แบบ","T
 // The three boxes are the same statuses as in the app, so the sheet is typed in later one tick per tap.
 // "Show current status" pre-ticks the boxes and writes the open defects in grey.
 function printRoom(){const us=pickRooms(),cur=$("pS").checked;if(!us.length)return T("เลือกห้องอย่างน้อย 1 ห้อง","Select at least one room");if(us.length>80)return T("เลือกได้ครั้งละไม่เกิน 80 ห้อง","At most 80 rooms at a time");
-  const box=on=>`<span class="qb${on?" on":""}">${on?"✓":""}</span>`;
+  const box=on=>`<span class="qb${on?" on":""}">${on?"✓":""}</span>`,cell=on=>on?`<span class="qcur">✓</span>`:"";
   return us.map(u=>{const s=st(u),iss=issOf(u.k).filter(([,v])=>v.st==="open"||v.st==="fixed");let n=0;
     const is=(i,...c)=>cur&&c.includes(sOf(s,i));
     const note=i=>cur?iss.filter(([,v])=>v.i===i).map(([,v])=>`<span class="qcur">${esc(v.t||"")}</span>`).join("; "):"";
-    const row=(no,name,i)=>`<tr><td class="qno">${no}</td><td>${name}</td><td class="qbx">${box(i!=null&&is(i,"1"))}</td><td class="qbx">${box(i!=null&&is(i,"x","f"))}</td><td class="qbx">${box(i!=null&&is(i,"w"))}</td><td class="qln">${i!=null?note(i):""}</td></tr>`;
+    const row=(no,name,i)=>`<tr><td class="qno">${no}</td><td>${name}</td><td class="qbx">${cell(i!=null&&is(i,"1"))}</td><td class="qbx">${cell(i!=null&&is(i,"x","f"))}</td><td class="qbx">${cell(i!=null&&is(i,"w"))}</td><td class="qln">${i!=null?note(i):""}</td></tr>`;
     const rows=sections(s.ty).map(x=>x.its.length?`<tr class="qgh"><th colspan="6">${esc(x.label)}</th></tr>`+x.its.map(i=>row(++n,esc(P(nm(baseOf(i)))),i)).join(""):"").join("");
-    const whole=cur?iss.filter(([,v])=>v.i===-1).map(([,v])=>`<tr><td class="qno"></td><td>${T("ทั้งห้อง","Whole unit")}</td><td class="qbx">${box(0)}</td><td class="qbx">${box(1)}</td><td class="qbx">${box(0)}</td><td class="qln"><span class="qcur">${esc(v.t)}</span></td></tr>`).join(""):"";
-    const blank=`<tr><td class="qno"></td><td class="qln"></td><td class="qbx">${box(0)}</td><td class="qbx">${box(0)}</td><td class="qbx">${box(0)}</td><td class="qln"></td></tr>`;
+    const whole=cur?iss.filter(([,v])=>v.i===-1).map(([,v])=>`<tr><td class="qno"></td><td>${T("ทั้งห้อง","Whole unit")}</td><td class="qbx">${cell(0)}</td><td class="qbx">${cell(1)}</td><td class="qbx">${cell(0)}</td><td class="qln"><span class="qcur">${esc(v.t)}</span></td></tr>`).join(""):"";
+    const blank=`<tr><td class="qno"></td><td class="qln"></td><td class="qbx">${cell(0)}</td><td class="qbx">${cell(0)}</td><td class="qbx">${cell(0)}</td><td class="qln"></td></tr>`;
     return `<div class="qpg qrm"><div class="qrh"><img class="qlogo" src="/gs-logo.jpg" alt=""><div style="flex:1"><div class="qk">${T("ใบตรวจห้อง","Room checklist")} · Grand Solaire</div><div class="qi">${uInfo(u)}</div></div><div class="qun">${esc(u.u)}</div></div>
     <div class="qfl"><span>${T("วันที่","Date")} ......../......../............</span><span>${T("ผู้ตรวจ","Inspector")} ..................................</span><span>${T("ตรวจครั้งที่","Round")} ........</span></div>
-    <p class="qhow">${T("ติ๊ก ✓ ในช่องเดียวต่อรายการ · ถ้าต้องแก้ ให้เขียนสั้นๆ ว่าแก้อะไร","Tick one box per item · if it needs fixing, write briefly what")}</p>
+    <p class="qhow">${T("ติ๊ก ✓ ช่องเดียวต่อรายการ · ถ้าต้องแก้ ให้เขียนสั้นๆ ว่าแก้อะไร","Tick one box per item · if it needs fixing, write briefly what")}</p>
     <table class="qct"><colgroup><col class="qcn"><col style="width:30%"><col class="qc1"><col class="qc1"><col class="qc2"><col></colgroup>
     <thead><tr><th class="qno">${T("ที่","No.")}</th><th>${T("รายการ","Item")}</th><th class="qbx">${T("ผ่าน","OK")}</th><th class="qbx">${T("ต้องแก้","Fix")}</th><th class="qbx">${T("ยังไม่ติดตั้ง","Not installed")}</th><th>${T("ต้องแก้อะไร","What to fix")}</th></tr></thead>
     <tbody>${rows}${whole}<tr class="qgh"><th colspan="6">${T("รายการอื่นที่พบ","Other findings")}</th></tr>${blank.repeat(3)}</tbody></table>
