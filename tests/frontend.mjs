@@ -208,6 +208,29 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await page.evaluate(() => dispatchEvent(new Event("afterprint")));
   });
 
+  await check("a customer visit records the next appointment date or why there is none", async () => {
+    const { page } = a, mine = async () => (await docs("cs_log")).filter((d) => d.data.k === "u527").map((d) => d.data);
+    await fresh(page); await openUnit(page, "527"); await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "cust");
+    await page.click("#csF button.pri");
+    await page.waitForFunction(() => /วันนัดตรวจครั้งถัดไป/.test(document.getElementById("csMsg").textContent));
+    await page.selectOption("#csWhy", "other"); await page.click("#csF button.pri");
+    await page.waitForFunction(() => /ระบุเหตุผล/.test(document.getElementById("csMsg").textContent));
+    assert.deepEqual(await mine(), [], "nothing saved yet");
+    await page.fill("#csWhyT", "buyer abroad until January");
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "cust"); await page.fill("#csNx", "2099-01-15");
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    const got = (await mine()).sort((x, y) => x.at - y.at).map((d) => [d.r, d.nx || "", d.why || "", d.whyT || ""]);
+    assert.deepEqual(got, [[1, "", "other", "buyer abroad until January"], [2, "2099-01-15", "", ""]]);
+    await page.click("#unit .csh summary");
+    const hist = await page.textContent("#unit .csh");
+    assert.match(hist, /ยังไม่มีนัด: อื่นๆ \(buyer abroad until January\)/); assert.match(hist, /นัดครั้งถัดไป 15 ม\.ค\./);
+  });
+
   await check("a contractor name with script in it shows as text", async () => {
     const { page } = a; await fresh(page);
     page.once("dialog", (d) => d.accept("<img src=x onerror=__xss=1>"));
@@ -348,7 +371,7 @@ suite("frontend: phone UI", async ({ session, login }) => {
   await check("changing the date in Record step and cancelling writes nothing", async () => {
     const { page } = a;
     await fresh(page); await openUnit(page, "511"); await page.click("#csAdd"); await page.waitForSelector("#csF");
-    await page.fill("#sheet input[type=date]", "2026-12-01"); await page.dispatchEvent("#sheet input[type=date]", "change");
+    await page.fill("#csDate", "2026-12-01"); await page.dispatchEvent("#csDate", "change");
     await page.waitForTimeout(1000);
     assert.equal((await docs("r2")).find((d) => d.id === "u511"), undefined);
   });

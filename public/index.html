@@ -2115,6 +2115,9 @@ function infoLine(u){const a=[u.sqm?`${u.sqm} ${T("ตร.ม.","sqm")}`:"",u.vi
 // ===== CS steps: inspection → contractor → ready → sold → customer inspections → handover (add-only log)
 const STG=[["insp","🔎","CS ตรวจห้อง","CS inspected","#8b5cf6"],["con","📤","ส่งผู้รับเหมาแก้","Sent to contractor","#f97316"],["cdone","🔨","ผู้รับเหมาแจ้งแก้เสร็จ","Contractor reports done","#eab308"],["ready","✅","ห้องพร้อม (Room Ready)","Room ready","#22c55e"],["sold","🏷","ขายแล้ว","Sold","#3b82f6"],["cust","👤","ลูกค้าเข้าตรวจห้อง","Customer inspection","#06b6d4"],["hand","🔑","ส่งมอบ / โอนแล้ว","Handed over","#0f766e"],["note","📝","บันทึกอื่นๆ","Other note","#94a3b8"]];
 const RES={ok:["ลูกค้ารับห้อง","Customer accepted"],fix:["มีจุดให้แก้","Has items to fix"],no:["ลูกค้าไม่มา / เลื่อน","No-show / postponed"]};
+// A customer visit records the next appointment (nx), or why there is none (why, with whyT for "other").
+const WHY={post:["ขอเลื่อน","Customer postponed"],noshow:["นัดแล้วไม่มา","Did not come"],other:["อื่นๆ","Other"]};
+const nextTxt=a=>a.nx?`${T("นัดครั้งถัดไป","Next visit")} ${fmtD(a.nx)}`:WHY[a.why]?`${T("ยังไม่มีนัด","No next visit")}: ${P(WHY[a.why])}${a.why==="other"&&a.whyT?` (${a.whyT})`:""}`:"";
 const stOf=k=>STG.find(x=>x[0]===k);
 const stName=k=>{const x=stOf(k);return x?(LANG==="en"?x[3]:x[2]):T("ยังไม่เริ่ม","Not started")};
 const sColor=k=>stOf(k)?.[4]||"#cbd5e1";
@@ -2132,32 +2135,37 @@ function curStage(u){const l=(LOG[u.k]||[]).filter(x=>x.s!=="note").at(-1);if(l)
   if(u.sale==="SOLD")return{s:"sold",auto:true};const s=st(u);if(pct(s)===1)return{s:"ready",auto:true};if(u.ds||touched(s))return{s:"insp",auto:true};return{s:"",auto:true}}
 const SIDX=k=>STG.findIndex(x=>x[0]===k);
 const custOn=u=>!!u&&SIDX(curStage(u).s)>=SIDX("sold")&&curStage(u).s!=="note";
-function logRow(a){const x=stOf(a.s);return `<div class="lg" style="--sc:${x[4]}"><b>${x[1]} ${esc(stName(a.s))}${a.s==="cust"&&a.r?` ${T("ครั้งที่","round")} ${esc(a.r)}`:""}</b>${a.res?` · ${esc(P(RES[a.res]))}`:""} <span class="by">${a.d?fmtD(a.d)+" · ":""}${T("บันทึกโดย","by")} ${esc(nameOf(a.by))} · ${fmt(a.at)} 🔒</span>${a.t?`<div>${esc(a.t)}</div>`:""}${photos(a.ph)}</div>`}
+function logRow(a){const x=stOf(a.s);return `<div class="lg" style="--sc:${x[4]}"><b>${x[1]} ${esc(stName(a.s))}${a.s==="cust"&&a.r?` ${T("ครั้งที่","round")} ${esc(a.r)}`:""}</b>${a.res?` · ${esc(P(RES[a.res]))}`:""}${a.s==="cust"&&nextTxt(a)?` · ${esc(nextTxt(a))}`:""} <span class="by">${a.d?fmtD(a.d)+" · ":""}${T("บันทึกโดย","by")} ${esc(nameOf(a.by))} · ${fmt(a.at)} 🔒</span>${a.t?`<div>${esc(a.t)}</div>`:""}${photos(a.ph)}</div>`}
 function csBlock(u){const c=curStage(u),L=LOG[u.k]||[],n=custRounds(u.k);
   return `<div class="csb">${stPill(c.s)}${c.auto&&c.s?`<span class="by">${T("(จากไฟล์ Excel / ผลตรวจ)","(from Excel / checks)")}</span>`:""}${n?`<span class="cub">${T(`ลูกค้าตรวจแล้ว ${n} ครั้ง`,`${n} customer visit(s)`)}</span>`:""}${u.sale?`<span class="by">${T("สถานะขาย","Sale")}: ${esc(u.sale)}</span>`:""}${u.of?`<span class="by">${T("รวมจาก","combined from")} ${u.of.map(k=>esc(GONE.find(x=>x.k===k)?.u||k.slice(1))).join(" + ")}</span>`:""}<button id="csAdd">+ ${T("บันทึกขั้นตอน","Record step")}</button>${L.length?`<details class="csh"><summary>${T("ประวัติขั้นตอน","Step history")} <b>${L.length}</b></summary>${L.slice().reverse().map(logRow).join("")}</details>`:""}</div>`}
 function csSheet(){const u=byKey[sel];if(!u)return;const c=curStage(u),nx=STG[Math.min(SIDX(c.s)+1,STG.length-2)]?.[0]||"insp",n=custRounds(u.k);
   openSheet(`<div class="uh"><h2 id="shT">${T("บันทึกขั้นตอน ห้อง","Record a step, unit")} ${esc(u.u)}</h2>${xBtn}</div>
   <form class="form" id="csF"><label>${T("ขั้นตอน","Step")}<select id="csS">${STG.map(x=>`<option value="${x[0]}"${x[0]===nx?" selected":""}>${x[1]} ${esc(LANG==="en"?x[3]:x[2])}</option>`).join("")}</select></label>
   <div id="csCu"><p class="note">👤 ${T(`ลูกค้าเข้าตรวจครั้งที่ ${n+1}`,`Customer visit no. ${n+1}`)}</p><label>${T("ผล","Result")}<select id="csR">${Object.entries(RES).map(([k,v])=>`<option value="${k}"${k==="fix"?" selected":""}>${esc(P(v))}</option>`).join("")}</select></label>
+   <div class="two"><label>${T("นัดตรวจครั้งถัดไป","Next visit")}<input type="date" id="csNx" min="${today()}"></label><label>${T("หรือ เหตุผลที่ยังไม่มีนัด","Or why there is none")}<select id="csWhy"><option value="">-</option>${Object.entries(WHY).map(([k,v])=>`<option value="${k}">${esc(P(v))}</option>`).join("")}</select></label></div>
+   <input id="csWhyT" maxlength="100" placeholder="${T("ระบุเหตุผล","Give the reason")}" hidden>
    <p class="note">${T("จุดที่ลูกค้าแจ้ง: บันทึกในรายการของห้องด้วยปุ่ม 🔧 ต้องแก้ไข แล้วติ๊ก 👤 ลูกค้าแจ้ง","Items the customer raises: record them on the checklist with 🔧 and tick 👤 From customer")}</p></div>
   <label>${T("วันที่เกิดขึ้นจริง","Date it happened")}<input type="date" id="csDate" value="${today()}" max="${today()}"></label>
   <label>${T("รายละเอียด","Details")}<textarea id="csT" maxlength="1000" rows="3" placeholder="${T("เช่น ผู้รับเหมาที่ส่ง, ใครมาด้วย, ตกลงอะไรไว้","e.g. which contractor, who came, what was agreed")}"></textarea></label>
   <div class="phw"><span>${T("รูป / เอกสารที่เซ็นแล้ว","Photos / signed form")}</span>${phIn("csP")}</div>
   <button class="pri" type="submit">🔒 ${T("บันทึก","Save")}</button>
   <p class="note" id="csMsg">${T("บันทึกแล้วแก้ไขหรือลบไม่ได้ (เก็บเป็นหลักฐาน) ถ้าผิดให้บันทึกเพิ่มอีกรายการเพื่อแก้ข้อความ","Saved steps cannot be changed or deleted (kept as a record). To correct one, add another entry.")}</p></form>`);
-  const sw=()=>{$("csCu").hidden=$("csS").value!=="cust"};$("csS").onchange=sw;sw()}
+  const sw=()=>{$("csCu").hidden=$("csS").value!=="cust";$("csWhyT").hidden=$("csWhy").value!=="other"};$("csS").onchange=sw;$("csWhy").onchange=sw;sw()}
 // The one question before a step is saved for good: what is saved, and at handover what is still missing.
 function csAsk(u,s,d,nph){const L=[T("บันทึกถาวร แก้ไขหรือลบไม่ได้","This is saved for good and cannot be changed or deleted."),`${T("ห้อง","Unit")} ${u.u} · ${stName(s)}${s==="cust"?` ${T("ครั้งที่","no.")} ${custRounds(u.k)+1}`:""} · ${fmtD(d)}`];
   if(s==="hand"){const op=issOf(u.k).filter(([,v])=>v.st==="open"||v.st==="fixed").length;if(op)L.push("⚠ "+T(`ห้องนี้ยังมีงานต้องแก้ ${op} รายการ`,`This unit still has ${op} open defect(s)`));if(!nph)L.push("⚠ "+T("ยังไม่ได้แนบรูปเอกสารที่เซ็นแล้ว","No photo of the signed document is attached"))}
   return L.join("\n")+"\n\n"+T("ยืนยันบันทึก?","Save it?")}
 // The id, time and round are fixed on the first try, so a retry after a lost answer sends the same record and the server keeps one copy.
 async function saveCs(f){const u=byKey[sel],m=$("csMsg");if(!u||!db)return;
+  const cu=$("csS").value==="cust",nx=$("csNx").value,why=nx?"":$("csWhy").value,whyT=why==="other"?$("csWhyT").value.trim().slice(0,100):"";
+  if(cu&&$("csR").value!=="ok"&&!nx&&!why){m.textContent=T("ใส่วันนัดตรวจครั้งถัดไป หรือเลือกเหตุผลที่ยังไม่มีนัด","Enter the next visit date, or pick why there is none");return}
+  if(why==="other"&&!whyT){m.textContent=T("ระบุเหตุผล (อื่นๆ)","Give the reason (other)");$("csWhyT").focus();return}
   if(!f._cs&&!confirm(csAsk(u,$("csS").value,$("csDate").value||today(),(STASH.csP||[]).length)))return;
   f.querySelector("button.pri").disabled=true;
   const fx=f._cs||={id:"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),n:custRounds(u.k)+1};
   const s=$("csS").value,t=$("csT").value.trim().slice(0,1000),d=$("csDate").value||today(),r=s==="cust"?fx.n:0;
   const ph=await uploadAll($("csP"),m,`${T("ห้อง","Unit")} ${u.u} · ${stName(s)}${r?" "+r:""} · ${d}${t?" · "+t:""}`);if(!ph){f.querySelector("button.pri").disabled=false;return}
-  const id=fx.id,doc={k:u.k,u:u.u,s,d,t,ph,by:me,at:fx.at,...(s==="cust"?{r,res:$("csR").value}:{})};
+  const id=fx.id,doc={k:u.k,u:u.u,s,d,t,ph,by:me,at:fx.at,...(s==="cust"?{r,res:$("csR").value,...(nx?{nx}:{}),...(why?{why}:{}),...(whyT?{whyT}:{})}:{})};
   try{await db.collection("cs_log").doc(id).set(doc);closeSheet();render()}
   catch(e){if(e.status===409){await pull().catch(()=>{});closeSheet();warn(T("ขั้นตอนนี้บันทึกไปแล้วตอนลองครั้งก่อน ถ้าต้องแก้ ให้บันทึกเพิ่มอีกรายการ","This step was already saved by an earlier try. To correct it, add another entry."));return}
     m.textContent=T("บันทึกไม่สำเร็จ ลองอีกครั้ง","Not saved, try again");f.querySelector("button.pri").disabled=false}}
@@ -2277,7 +2285,7 @@ function descLog(r){const d=pj(r),i=LOGROWS.indexOf(r),pr=LOGROWS.slice(i+1).fin
     if(d.sent&&d.sent!==p.sent)return"📤 "+T("ส่งช่างแล้ว","Sent to contractor")+": "+it+` (${trName(d.tr||trOf(d.i))})`;
     return"✏️ "+T("แก้รายละเอียดงาน","Edited defect")+": "+it+(d.t?" — "+d.t:"")}
   if(r.col==="docno"){const[a,b]=String(d.ref||"").split("|");return"🧾 "+(d.type==="job"?T("ออกเลขใบงานผู้รับเหมา ","Issued job sheet no. ")+r.id+` · ${trName(a)}${b&&b!=="*"?` · ${T("ชั้น","floor")} ${b}`:""}`:T("ออกเลขใบตรวจรับห้อง ","Issued inspection sheet no. ")+r.id+` · ${T("ครั้งที่","visit")} ${(b||"").slice(1)}`)}
-  if(r.col==="cs_log")return"🔒 "+stName(d.s)+(d.r?` ${T("ครั้งที่","no.")} ${d.r}`:"")+(d.res?` · ${P(RES[d.res])}`:"")+(d.t?" — "+d.t:"");
+  if(r.col==="cs_log")return"🔒 "+stName(d.s)+(d.r?` ${T("ครั้งที่","no.")} ${d.r}`:"")+(d.res?` · ${P(RES[d.res])}`:"")+(d.s==="cust"&&nextTxt(d)?" · "+nextTxt(d):"")+(d.t?" — "+d.t:"");
   if(r.col==="unit_meta"){if((p?.gone||"")!==(d.gone||""))return d.gone==="x"?"🙈 "+T("ซ่อนห้อง","Hid room"):d.gone?"🔗 "+T("รวมเข้าห้อง ","Combined into ")+(byKey[d.gone]?.u||d.gone.slice(1)):"↩️ "+T("คืนห้อง","Restored room");
     if((p?.hn||"")!==(d.hn||""))return"🏠 "+T("บ้านเลขที่","House no.")+" → "+(d.hn||"-");
     const ch=[...MSTR,"pr"].filter(f=>d[f]!=null&&String(p?.[f]??(f==="pr"?(byKey[r.id]?.pr?"y":"n"):""))!==String(d[f])).map(f=>`${T(MLBL[f][0],MLBL[f][1])}: ${(f==="pr"?(d[f]==="y"?"⭐":T("ไม่ใช่","No")):d[f])||"-"}`);
