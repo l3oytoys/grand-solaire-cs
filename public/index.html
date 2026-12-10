@@ -101,7 +101,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 #copy{margin-left:auto}
 .fl{grid-template-columns:52px 40px minmax(0,1fr)}
 .fl em.fpc{text-align:left}
-.back{display:none}
+.bk.back{display:none}
 .sheet{padding-bottom:max(24px,env(safe-area-inset-bottom))}
 .sheet>.uh:first-child{position:sticky;top:-16px;margin:-16px 0 0;padding:14px 0 10px;background:var(--bg);z-index:1;align-items:center}
 .sheet>.uh:first-child h2{font-size:18px;line-height:1.25}
@@ -116,7 +116,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
   body.uopen #vMap>section,body.uopen #vFix>section{display:none}
   body:not(.uopen) #unit{display:none}
   body:not(.uopen) #recent:not(:empty){margin-top:0}
-  .back{display:inline-flex;align-items:center;margin:-4px 0 10px -4px;border:0;background:none;padding:0 4px;color:var(--mute)}
+  .bk.back{display:grid;margin:0 0 10px}
   .main{gap:14px}
 }
 @media(max-width:600px){
@@ -290,7 +290,7 @@ body.vdash .filters,body.vdash #sum,body.vdash #tot{display:none}
 .mapT{display:none}
 .pu-top{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:2;background:var(--card);margin:-14px -12px 8px;padding:8px 12px;border-bottom:1px solid var(--line)}
 .pu-top b{font-size:28px;font-weight:800;line-height:1}.pu-top .un{display:flex;flex-direction:column;gap:2px}.pu-top .un small{font-size:12px;font-weight:500;color:var(--mut,#667);line-height:1.1;white-space:nowrap}.pu-top .pp{margin-left:auto;font-weight:800;font-size:18px;color:var(--s1)}
-.pback{min-width:44px;font-size:22px;padding:0;border:0;background:none}
+
 .ps{margin-top:16px}.ps h3{font-size:16px;color:var(--ink);display:flex;gap:6px;align-items:center;margin:0 0 4px}.ps h3 b{font-size:13px;background:var(--s-);border-radius:10px;padding:0 8px}
 .ps-x h3 b{background:var(--sx);color:#fff}
 .ps h4{margin:10px 0 2px;font-size:12px;color:var(--mute);font-weight:600}
@@ -453,7 +453,7 @@ header.band{padding-top:clamp(14px,2.4vw,28px)}
 @keyframes up{from{transform:translateY(40%);opacity:0}}
 @keyframes upd{from{transform:translate(-50%,16px);opacity:0}}
 @keyframes fade{from{opacity:0}}
-#shB{min-width:36px;min-height:36px;border-radius:50%;border:0;background:var(--s-);padding:0;display:grid;place-items:center;flex:none;align-self:center}#shB+h2{flex:1}
+.bk{width:44px;height:44px;min-width:44px;min-height:44px;border-radius:50%;border:0;background:var(--s-);color:var(--ink);padding:0;display:grid;place-items:center;flex:none;align-self:center}.bk .ic{width:22px;height:22px}#shB+h2{flex:1}.ctxH .bk{width:36px;height:36px;min-width:36px;min-height:36px}.pnext,.pnav button{display:inline-flex;align-items:center;justify-content:center;gap:4px}
 .pnone{display:grid;place-items:center;aspect-ratio:1600/1138;border-radius:8px;background:var(--s-);color:var(--mute);font-size:12px;text-align:center;padding:6px}.planImg.pnone{color:var(--mute)}.plman{flex-wrap:wrap;gap:8px}
 .planImg{display:block;margin:8px 0;border-radius:12px;overflow:hidden;background:#111}.planImg img{display:block;width:100%;height:auto;transition:transform .35s ease}.planImg img.mir{transform:scaleX(-1)}.icb{padding:2px 8px!important;min-height:0}.mirTag{display:inline-block;padding:1px 8px;border-radius:999px;background:#efe7ff;color:#5b3fb8;font-size:.85em;font-weight:600}.mirBox button.on{background:var(--ink);color:var(--bg)}.mirB.on{background:var(--ink,#222);color:var(--bg,#fff)}.flp{cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}.typlan{display:flex;gap:10px;align-items:center;margin:6px 0 10px}.typlan img{width:120px;border-radius:8px;flex:none}
 #shX{min-width:36px;min-height:36px;border-radius:50%;border:0;background:var(--s-);font-size:14px;padding:0}
@@ -500,7 +500,7 @@ button.pri{background:var(--brand);border-color:var(--brand);color:light-dark(#f
 .cnt span{display:flex;align-items:center;justify-content:center;gap:5px;padding:6px 0;background:var(--s-)!important;box-shadow:none!important;font-variant-numeric:tabular-nums}
 .cnt span i{width:7px;height:7px;border-radius:50%;background:var(--mute)}.cnt .c-x i{background:var(--sx)}.cnt .c-w i{background:var(--sw)}.cnt .c-1 i{background:var(--s1)}
 .cnt span small{font-weight:400;color:var(--mute);font-size:11.5px}
-.pback{display:grid;place-items:center;color:var(--ink)}
+
 
 .sdot{width:8px;height:8px;border-radius:50%;background:var(--sc);flex:none}
 .stp{background:transparent;border:1px solid var(--line);color:var(--ink);gap:7px}
@@ -601,7 +601,7 @@ h3.ctxGhost{width:auto!important;background:var(--card);padding:4px 10px;border-
 .cst button[aria-pressed=true] .ic,.cst button[aria-pressed=true] small{color:#fff}
 .cst button:not(.q1):not(.qw):not(.qx)[aria-pressed=true]{background:var(--ink);border-color:var(--ink)}
 .cst button:not(.q1):not(.qw):not(.qx)[aria-pressed=true] .ic,.cst button:not(.q1):not(.qw):not(.qx)[aria-pressed=true] small{color:var(--bg)}
-.cin{display:grid;gap:8px;padding:2px}.ctxH{display:flex;align-items:center;gap:6px;padding:2px 2px 4px}.ctxH .ctxT{padding:0;flex:1;min-width:0}.ctxBk{display:inline-flex;align-items:center;gap:2px;min-height:32px;padding:0 10px 0 4px;border-radius:9px;font-size:13px;font-weight:600;color:var(--gold-ink);background:var(--s-);border:0;flex:none}.ctxBk .ic{width:16px;height:16px}.ucount{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:6px 0 14px;background:var(--card)}.ucount h3{margin:0 0 8px;font-size:14px}.ucr{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.ucr:first-of-type{border-top:0}.ucr b{font-variant-numeric:tabular-nums;text-align:right}.ucr small{grid-column:1/-1;color:var(--mute);font-size:12px}.ucr.ucs{padding-left:12px;font-size:13px}.ucr.tot{border-top:2px solid var(--ink);font-weight:600}.ucount .tyc{display:flex;gap:10px;align-items:center;margin-top:8px}.tylist{display:grid;gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:10px}.tyrow{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;gap:2px 10px;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:12px 14px;background:var(--card);min-height:0}.tyrow:last-child{border-bottom:0}.tyrow b{font-size:16px}.tyrow .tyn{color:var(--mute);font-size:13px;align-self:center}.tyrow small{grid-column:1/3;color:var(--mute);font-size:12px}.tyrow .ic{grid-row:1/3;grid-column:3;align-self:center;color:var(--mute)}.tycnt{display:grid;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}.tyg{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line)}.tyg:last-child{border-bottom:0}.stp{display:flex;align-items:center;gap:6px}.stp button{width:38px;min-height:38px;padding:0;font-size:18px}.stp input{width:48px;text-align:center;min-height:38px;padding:0}.tyit{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px}.tyit h4{grid-column:1/-1;margin:12px 0 2px;font-size:13px;color:var(--mute)}#tyF .tyc,#ctx .tyc{display:flex;flex-direction:row;align-items:center;gap:10px;text-align:left}#tyF .tyc{padding:8px 4px;font-size:14px}#tyF .tyc span{flex:1}.tyg>span{font-size:15px}.tylnk{font-weight:700;color:var(--ink);text-decoration:underline dotted;min-height:0;padding:0;border:0;background:none}.tyl{max-height:46vh}.tyc{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0;font-size:15px;color:var(--ink)}.tyc input{width:20px;height:20px;min-height:0;accent-color:var(--brand);flex:none}.tyc small{margin-left:auto;color:var(--mute);font-size:12px}.tyl .tyc+.tyc{border-top:1px solid var(--line)}.tyq{display:flex;gap:6px}.tyq button{flex:1;min-height:34px;font-size:13px}.offi{min-height:38px;border-style:dashed;border-radius:20px;font-size:14px}.offi small{color:var(--mute);font-size:11px}.qna{color:#999}.cil{display:grid;grid-template-columns:30px 1fr;align-items:center;gap:6px;margin:0}.cil span{font-size:11px;font-weight:600;color:var(--mute);letter-spacing:.04em}.cin input{min-height:44px}.cinb{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.cin{display:grid;gap:8px;padding:2px}.ctxH{display:flex;align-items:center;gap:6px;padding:2px 2px 4px}.ctxH .ctxT{padding:0;flex:1;min-width:0}.ucount{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:6px 0 14px;background:var(--card)}.ucount h3{margin:0 0 8px;font-size:14px}.ucr{display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:6px 0;border-top:1px solid var(--line);font-size:14px}.ucr:first-of-type{border-top:0}.ucr b{font-variant-numeric:tabular-nums;text-align:right}.ucr small{grid-column:1/-1;color:var(--mute);font-size:12px}.ucr.ucs{padding-left:12px;font-size:13px}.ucr.tot{border-top:2px solid var(--ink);font-weight:600}.ucount .tyc{display:flex;gap:10px;align-items:center;margin-top:8px}.tylist{display:grid;gap:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-top:10px}.tyrow{display:grid;grid-template-columns:auto 1fr auto;grid-template-rows:auto auto;gap:2px 10px;text-align:left;border:0;border-radius:0;border-bottom:1px solid var(--line);padding:12px 14px;background:var(--card);min-height:0}.tyrow:last-child{border-bottom:0}.tyrow b{font-size:16px}.tyrow .tyn{color:var(--mute);font-size:13px;align-self:center}.tyrow small{grid-column:1/3;color:var(--mute);font-size:12px}.tyrow .ic{grid-row:1/3;grid-column:3;align-self:center;color:var(--mute)}.tycnt{display:grid;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}.tyg{display:flex;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid var(--line)}.tyg:last-child{border-bottom:0}.stp{display:flex;align-items:center;gap:6px}.stp button{width:38px;min-height:38px;padding:0;font-size:18px}.stp input{width:48px;text-align:center;min-height:38px;padding:0}.tyit{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px}.tyit h4{grid-column:1/-1;margin:12px 0 2px;font-size:13px;color:var(--mute)}#tyF .tyc,#ctx .tyc{display:flex;flex-direction:row;align-items:center;gap:10px;text-align:left}#tyF .tyc{padding:8px 4px;font-size:14px}#tyF .tyc span{flex:1}.tyg>span{font-size:15px}.tylnk{font-weight:700;color:var(--ink);text-decoration:underline dotted;min-height:0;padding:0;border:0;background:none}.tyl{max-height:46vh}.tyc{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0;font-size:15px;color:var(--ink)}.tyc input{width:20px;height:20px;min-height:0;accent-color:var(--brand);flex:none}.tyc small{margin-left:auto;color:var(--mute);font-size:12px}.tyl .tyc+.tyc{border-top:1px solid var(--line)}.tyq{display:flex;gap:6px}.tyq button{flex:1;min-height:34px;font-size:13px}.offi{min-height:38px;border-style:dashed;border-radius:20px;font-size:14px}.offi small{color:var(--mute);font-size:11px}.qna{color:#999}.cil{display:grid;grid-template-columns:30px 1fr;align-items:center;gap:6px;margin:0}.cil span{font-size:11px;font-weight:600;color:var(--mute);letter-spacing:.04em}.cin input{min-height:44px}.cinb{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 
 
 /* defects view */
@@ -932,7 +932,7 @@ function renderUnit(){
   if(u&&(!phone()||document.body.classList.contains("uopen"))){renderUnitPhone(u);return}
   if(!u){$("unit").innerHTML=`<h2>${T("เลือกห้อง","Pick a unit")}</h2><p class="note">${T("แตะสี่เหลี่ยมบนแผนผัง หรือพิมพ์เลขห้องด้านบน","Tap a square on the map, or type a unit number above.")}</p>`;return}
   const s=st(u),p=pcs(pct(s)),iss=issOf(u.k);
-  $("unit").innerHTML=`<button class="back" id="back">← ${T("กลับไปแผนผัง","Back to map")}</button><div class="uh"><b>${esc(u.u)}</b><span>${T("ผ่าน","Passed")} <strong>${p}%</strong></span></div>
+  $("unit").innerHTML=`${bkBtn('id="back"'," back")}<div class="uh"><b>${esc(u.u)}</b><span>${T("ผ่าน","Passed")} <strong>${p}%</strong></span></div>
   <div class="meta">${T("ชั้น","Floor")} ${u.f}${u.hn?` · <span class="mk">${T("บ้านเลขที่","House no.")}</span> <b>${esc(u.hn)}</b>`:""} · <b>${u.type?tyTag(u.type):T("ไม่ระบุแบบ","no type")}</b> · ${teamPill(u.team)}<span class="cs-only"> · CS ${esc(u.cs)}</span>${u.added?T(" · เพิ่มเอง"," · added"):""} <button id="editMeta" class="lnk">✏️ ${T("แก้ไข","Edit")}</button></div><div class="bar"><i style="width:${p}%"></i></div>
   ${sections(s.ty).map(x=>`<div class="grp"><h3 class="gh" data-gk="${x.g[3]}">${esc(x.label)}</h3><div class="items">${x.its.map(i=>chip(s,i)).join("")}</div></div>`).join("")}
   <div class="legend">${ORD.map(k=>`<span><i class="dot" style="background:var(--s${k})"></i>${P(ST[k])}</span>`).join("")}</div>
@@ -1006,7 +1006,7 @@ let SHST=[],SHCUR=null,SHPEND=null,SHBACK=false,SHFORCE=false;
 const shWrap=f=>function(...a){const prev=SHPEND;SHPEND={f,a};try{return f.apply(this,a)}finally{SHPEND=prev}};
 function shTrack(open){const nw=SHPEND;open=open||SHFORCE;SHFORCE=false;
   const same=(x,y)=>x.f===y.f&&x.a[0]===y.a[0]&&x.a[1]===y.a[1];if(!open)SHST=[];else if(!SHBACK&&SHCUR&&nw&&!same(SHCUR,nw)){const j=SHST.findIndex(x=>same(x,nw));if(j>=0)SHST=SHST.slice(0,j);else SHST.push(SHCUR)}
-  SHCUR=nw;if(SHST.length){const h=$("sheet").querySelector(".uh");h&&h.insertAdjacentHTML("afterbegin",`<button type="button" id="shB" aria-label="${T("กลับ","Back")}">${icon("left")}</button>`)}}
+  SHCUR=nw;if(SHST.length){const h=$("sheet").querySelector(".uh");h&&h.insertAdjacentHTML("afterbegin",bkBtn('id="shB"'))}}
 function shBack(){const x=SHST.pop();if(!x)return closeSheet();SHBACK=true;try{x.f(...x.a)}finally{SHBACK=false}}
 let FXB=null;
 function closeSheet(){adFlush();if(FXB){sel=FXB.sel;FXB=null;setTimeout(()=>renderFix(),0)}if(BI.hk){BI.hk=BI.hb=BI.ids=null;setTimeout(()=>biCross(),0)}SHST=[];SHCUR=null;dropPhotos();$("sheet").hidden=true;$("scrim").hidden=true;renderUnit()}
@@ -1319,6 +1319,8 @@ function loop(){clearTimeout(LT);LT=null;if(document.hidden||LBUSY)return;LBUSY=
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)loop()});
 function showName(){$("who").innerHTML=me?`<span class="av">${esc([...me][0].toUpperCase())}</span>${esc(me)}`:""}
 const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="pointer-events:none"><use href="#i-${k}"/></svg>`;
+// The one back button: a round ‹ everywhere (unit header, sheets, menus).
+const bkBtn=(attr="",cls="")=>`<button type="button" class="bk${cls}" ${attr} aria-label="${T("กลับ","Back")}">${icon("left")}</button>`;
 
 /* ===== press-and-hold context menu (iOS style) ===== */
 let LP=null,LPX=0;
@@ -1363,7 +1365,7 @@ document.addEventListener("click",e=>{if(Date.now()-LPX<700&&e.target.closest?.(
 async function delGroup(k){if(GRP().length<2)return;const mv={...GSET.move};for(const[i,g]of Object.entries(mv))if(g===k)delete mv[i];
   if(/^g/.test(k))return saveGroups({list:GSET.list.filter(x=>x.k!==k),move:mv,order:(GSET.order||[]).filter(x=>x!==k)});
   return saveGroups({hideg:[...new Set([...(GSET.hideg||[]),k])],move:mv,order:(GSET.order||[]).filter(x=>x!==k)})}
-const ctxHead=t=>`<div class="ctxH"><button type="button" class="ctxBk" data-ca="back">${icon("left")}<span>${T("กลับ","Back")}</span></button><div class="ctxT">${t}</div></div>`;
+const ctxHead=t=>`<div class="ctxH">${bkBtn('data-ca="back"')}<div class="ctxT">${t}</div></div>`;
 function ctxClose(){const c=$("ctx");if(!c)return;c.classList.add("out");setTimeout(()=>c.remove(),160)}
 function ctxOpen(el){ctxClose();$("ctx")?.remove();
   const r=el.getBoundingClientRect(),isItem=el.classList.contains("it")||el.dataset.bii!=null,w=document.createElement("div");w.id="ctx";w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");
@@ -1840,11 +1842,9 @@ function typeSheet(t){const G=GRP(),us=U.filter(u=>(u.type||"")===t),base=[...IT
   <h3>${T("รายการที่มีในแบบนี้","Items in this type")}</h3><p class="note">${T("เอาเครื่องหมายออก = แบบนี้ไม่มีรายการนั้น","Untick = this type does not have that item")}</p>
   ${G.map((g,gi)=>{const its=base.filter(i=>itemGrp(i)===g[3]);return its.length?`<div class="tyit"><h4>${esc(P(g))}</h4>${its.map(i=>{const o=TYI.only[String(i)],oo=Array.isArray(o)&&o.length&&!o.includes(t);return `<label class="tyc"><input type="checkbox" data-tyi="${esc(String(i))}"${!h.has(String(i))&&!oo?" checked":""}><span>${esc(iName(i))}</span></label>`}).join("")}</div>`:""}).join("")}
   <h3>${T("คัดลอกจากแบบอื่น","Copy from another type")}</h3><div class="row"><select id="tyCp"><option value="">—</option>${allTypes().filter(x=>x!==t).map(x=>`<option>${esc(x)}</option>`).join("")}</select><button type="button" id="tyCpB">${T("คัดลอก","Copy")}</button></div>
-  <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="tyMsg"></p></form>
-  <div class="row"><button type="button" id="tyBack">${icon("left")} ${T("Type ทั้งหมด","All types")}</button></div>`);$("sheet").scrollTop=0;$("tyBack").focus({preventScroll:true})}
-document.addEventListener("click",e=>{const b=e.target.closest?.("#sheet [data-tyed],#sheet [data-tyd],#tyCpB,#tyBack");if(!b)return;
+  <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="tyMsg"></p></form>`);$("sheet").scrollTop=0;if(!$("shB")){SHST.push({f:typesSheet,a:[]});$("sheet").querySelector(".uh")?.insertAdjacentHTML("afterbegin",bkBtn('id="shB"'))}}
+document.addEventListener("click",e=>{const b=e.target.closest?.("#sheet [data-tyed],#sheet [data-tyd],#tyCpB");if(!b)return;
   if(b.dataset.tyed!=null){typeSheet(b.dataset.tyed);return}
-  if(b.id==="tyBack"){typesSheet();return}
   if(b.dataset.tyd){const inp=b.parentNode.querySelector("input");inp.value=Math.max(0,Math.min(6,(+inp.value||0)+ +b.dataset.tyd));return}
   if(b.id==="tyCpB"){const src=$("tyCp").value;if(!src)return;const f=$("tyF"),hs=new Set(TYI.hide[src]||[]);f.querySelectorAll("[data-tyg]").forEach(x=>x.value=countOf(x.dataset.tyg,src));f.querySelectorAll("[data-tyi]").forEach(x=>{const o=TYI.only[x.dataset.tyi];x.checked=!hs.has(x.dataset.tyi)&&!(Array.isArray(o)&&o.length&&!o.includes(src))});$("tyMsg").textContent=T(`คัดลอกจาก ${src} แล้ว กดบันทึก`,`Copied from ${src}, tap Save`)}});
 document.addEventListener("submit",async e=>{if(e.target.id!=="tyF")return;e.preventDefault();const f=e.target,t=f.dataset.ty,G=GRP();
@@ -1891,7 +1891,7 @@ function renderUnitPhone(u){
   const list=U.filter(x=>x.k===u.k||filtered(x,true)),ix=list.findIndex(x=>x.k===u.k),prev=list[ix-1],next=list[ix+1];
   const grp=arr=>sections(s.ty).map(x=>{const its=x.its.filter(i=>arr.includes(i));return its.length?`<h4>${esc(x.label)}</h4>${its.map(i=>pRow(s,i,iss)).join("")}`:""}).join("");
   const sec=(icon,lab,arr,cls,open=true)=>arr.length?`<details class="ps ${cls}"${open?" open":""}><summary><h3>${icon} ${lab} <b>${arr.length}</b></h3></summary>${grp(arr)}</details>`:"";
-  $("unit").innerHTML=`<div class="pu-top"><button class="pback" id="back" aria-label="${T("กลับ","Back")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:22px;height:22px"><path d="M15 18l-6-6 6-6"/></svg></button><span class="un"><b>${esc(u.u)}</b></span>${teamPill(u.team)}<span class="ring" style="--p:${p/100}" title="${p}%"><span>${p}%</span></span>${next?`<button class="pnext" data-k="${next.k}">${esc(next.u)} →</button>`:""}</div>
+  $("unit").innerHTML=`<div class="pu-top">${bkBtn('id="back"')}<span class="un"><b>${esc(u.u)}</b></span>${teamPill(u.team)}<span class="ring" style="--p:${p/100}" title="${p}%"><span>${p}%</span></span>${next?`<button class="pnext" data-k="${next.k}">${esc(next.u)}${icon("right")}</button>`:""}</div>
   <div class="meta umeta"><span class="mch">${T("ชั้น","Floor")} <b>${u.f}</b></span>${u.hn?`<span class="mch">${T("บ้านเลขที่","House no.")} <b>${esc(u.hn)}</b></span>`:""}${u.type?ADM()?`<button class="lnk tylnk mch tya" style="${tyVars(u.type)}" data-tyed2="${esc(u.type)}">${esc(u.type)}</button>`:`<span class="mch tya" style="${tyVars(u.type)}">${esc(u.type)}</span>`:""}${mirOf(u).v===1?` <span class="mirTag">Mirror</span>`:""}${planOf(u.type)?` <button class="lnk icb" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}" aria-label="${T("แปลน","Plan")}">📐</button>`:fplanOf(u.f)?` <button class="lnk icb" data-fplan="${u.f}" data-fu="${esc(u.k)}" aria-label="${T("แปลนชั้น","Floor plan")}">🏢</button>`:""} <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}" title="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${icon("pen")}</button></div>
   ${combBar(u)}${infoLine(u)}${csBlock(u)}
   <div class="cnt"><span class="c-0" title="${T("ยังไม่ตรวจ","Not checked")}"><i></i>${un.length}<small>${T("ยังไม่ตรวจ","Unchecked")}</small></span><span class="c-w" title="${T("ยังไม่ติดตั้ง","Not installed")}"><i></i>${wip.length}<small>${T("ยังไม่ติดตั้ง","Not installed")}</small></span><span class="c-x" title="${T("ต้องแก้","Needs fix")}"><i></i>${bad.length+whole.length}<small>${T("ต้องแก้ไข","Needs fix")}</small></span><span class="c-1" title="${T("เสร็จ","Done")}"><i></i>${done.length}<small>${T("เสร็จ","Done")}</small></span></div>
@@ -1901,7 +1901,7 @@ function renderUnitPhone(u){
   ${unitHist(u,iss)}
   <div class="row"><button id="addNote">+ ${T("จดเรื่องอื่นของห้องนี้","Note for the whole unit")}</button></div>
   <div class="who">${s.at?`${T("อัปเดตล่าสุด","Last update")}: ${esc(nameOf(s.by))} ${fmt(s.at)}`:s.seed?T(`ผลตั้งต้นจากไฟล์ Excel${u.dt?" (CS ตรวจ "+fmtD(u.dt)+")":""}`,`Starting status from the Excel file${u.dt?" (CS checked "+fmtD(u.dt)+")":""}`):""}</div>
-  <div class="pnav">${prev?`<button data-k="${prev.k}">← ${esc(prev.u)}</button>`:"<span></span>"}${next?`<button data-k="${next.k}" class="pri">${esc(next.u)} →</button>`:""}</div>`;
+  <div class="pnav">${prev?`<button data-k="${prev.k}">${icon("left")}${esc(prev.u)}</button>`:"<span></span>"}${next?`<button data-k="${next.k}" class="pri">${esc(next.u)}${icon("right")}</button>`:""}</div>`;
 }
 // "Pass the rest": every unchecked item of one section (its index in sections()), or of the whole unit ("all"), becomes Done in one save after one confirm.
 // The items are picked again from the newest copy if a teammate saved the unit meanwhile, so an item they marked is left as they marked it.
