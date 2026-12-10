@@ -106,6 +106,20 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.equal(await page.$$eval("#unit button.passR", (x) => x.length), 0, "the buttons go away when nothing is left");
   });
 
+  await check("the contractor job sheet can be limited to one floor, and marking sent marks only that floor", async () => {
+    const { page } = a, t = Date.now().toString(36);
+    for (const [u, f] of [["1103", 11], ["1203", 12]]) await A("PUT", `/api/doc/issues/ifl${u}${t}`, { k: "u" + u, u, i: 3, st: "open", t: "leak " + u, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-jobs", (x) => x.click()); await page.waitForSelector("#sFl");
+    await page.selectOption("#sTr", "pl"); await page.selectOption("#sFl", "12");
+    const txt = await page.inputValue("#sTxt");
+    assert.match(txt, /1203/); assert.doesNotMatch(txt, /1103/); assert.match(txt, /ชั้น 12/);
+    await page.click("#sMark"); await page.click("#sMark");
+    await page.waitForFunction(() => /ส่งแล้ว/.test(document.getElementById("sMsg").textContent));
+    const sent = (await docs("issues")).filter((d) => d.id.endsWith(t) && d.id.startsWith("ifl")).map((d) => [d.data.u, !!d.data.sent]).sort();
+    assert.deepEqual(sent, [["1103", false], ["1203", true]]);
+  });
+
   await check("a contractor name with script in it shows as text", async () => {
     const { page } = a; await fresh(page);
     page.once("dialog", (d) => d.accept("<img src=x onerror=__xss=1>"));
