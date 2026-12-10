@@ -247,7 +247,7 @@ body.vdash .filters,body.vdash #sum,body.vdash #tot{display:none}
 #print.measure{display:block;position:absolute;left:-10000px;top:0;width:190mm;color:#000;background:#fff;font:11px/1.35 Sarabun,Figtree,sans-serif}
 #print .qdoc{font-size:10.5px}#print .qpage{height:274mm;display:flex;flex-direction:column;overflow:hidden;break-after:page;box-sizing:border-box}#print .qdoc:last-child .qpage:last-child{break-after:auto}
 #print .qbody{flex:1;min-height:0;overflow:hidden}#print .qfoot{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border-top:1px solid #999;padding-top:3px;margin-top:3px;font-size:9px;color:#333}#print .qfoot .qpn{font-size:10px;color:#000;white-space:nowrap}#print .qfoot span:first-child{white-space:nowrap}
-#print .qct col.qcn{width:5%}#print .qct .qno{text-align:center}#print .qadd{font-weight:700;margin-top:1px}#print .qcu h3{font-size:12px;margin:8px 0 2px}
+#print .qct col.qcn{width:5%}#print .qjob .qct td{height:26px}#print .qjob .qty{display:block;font-size:8px;color:#444}#print .qjob .late{font-weight:700;color:#b91c1c}#print .qct .qno{text-align:center}#print .qadd{font-weight:700;margin-top:1px}#print .qcu h3{font-size:12px;margin:8px 0 2px}
 #print .qsig2{display:grid;grid-template-columns:1fr 1fr;gap:24px;text-align:center}#print .qsig2 div{border-top:1px solid #000;padding-top:3px;margin-top:34px;line-height:1.9}
 #print .pdoc{break-after:page;font-size:12px}#print .pdoc h1{text-align:center}#print .pdoc .hd{display:flex;justify-content:space-between;gap:10px;border:1px solid #000;padding:4px 8px;margin:6px 0}
 #print .pdoc td.bx2{width:34px;text-align:center}#print .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px;text-align:center}#print .sig div{border-top:1px solid #000;padding-top:3px;margin-top:34px}
@@ -1186,9 +1186,10 @@ document.addEventListener("submit",async e=>{
     try{if(u.added)await db.collection(XCOL).doc(u.k).set(c=>({...(c||EXTRA[u.k]),...doc,u:u.u,f:u.f}));else await db.collection("unit_meta").doc(u.k).set(c=>({...(c||META[u.k]),...doc}));
       if(u.added)EXTRA[u.k]={...EXTRA[u.k],...doc};else META[u.k]={...META[u.k],...doc};rebuild();closeSheet();render()}catch{m.textContent=T("บันทึกไม่สำเร็จ","Not saved")}return}
   if(e.target.id==="prF"){e.preventDefault();const k=$("pK").value,sb=e.target.querySelector("button.pri");let nos=null;
+    if(k==="fix"){const fs=fixSets();sb.disabled=true;try{nos=await issueNos("job",fs.map(x=>({ref:x.ref,hash:x.hash})))}catch{sb.disabled=false;$("pMsg").textContent=T("ออกเลขเอกสารไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่","Could not get a document number. Check the connection and try again.");return}sb.disabled=false}
     if(k==="cust"){const us=pickRooms();if(us.length&&us.length<=40){sb.disabled=true;$("pMsg").textContent=T("กำลังออกเลขเอกสาร…","Getting document numbers…");
       try{nos=await issueNos("ins",us.map(u=>{const c=custSheet(u);return{ref:c.ref,hash:c.hash,k:u.k,u:u.u}}))}catch{sb.disabled=false;$("pMsg").textContent=T("ออกเลขเอกสารไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่","Could not get a document number. Check the connection and try again.");return}sb.disabled=false}}
-    const L0=LANG;LANG=document.querySelector('[data-plang][aria-pressed="true"]')?.dataset.plang||LANG;let h;try{h=k==="room"?printRoom():k==="floor"?printFloor():k==="cust"?printCust(nos):k==="sum"?printSum():printFix()}finally{LANG=L0}
+    const L0=LANG;LANG=document.querySelector('[data-plang][aria-pressed="true"]')?.dataset.plang||LANG;let h;try{h=k==="room"?printRoom():k==="floor"?printFloor():k==="cust"?printCust(nos):k==="sum"?printSum():printFix(nos)}finally{LANG=L0}
     if(!h.startsWith("<")){$("pMsg").textContent=h;return}closeSheet();doPrint(h);return}
   if(e.target.id==="isF"){e.preventDefault();submitIssue(e.target)}
   if(e.target.id==="fxF"){e.preventDefault();const f=e.target,id=f.dataset.id;f.querySelector("button").disabled=true;
@@ -1549,13 +1550,14 @@ function printSheet(){
     <option value="room">${T("ใบเช็คห้อง (ห้องละ 1 แผ่น)","Room checklist (one page per room)")}</option>
     <option value="floor">${T("ตารางเช็คทั้งชั้น (แนวนอน)","Whole-floor check table (landscape)")}</option>
     <option value="cust">${T("ใบตรวจรับห้องกับลูกค้า (มีช่องเซ็น)","Customer inspection & handover record (signatures)")}</option>
-    <option value="fix">${T("ใบงานช่าง แยกตามช่าง","By contractor")}</option>
+    <option value="fix">${T("ใบงานผู้รับเหมา (แยกตามผู้รับเหมา)","Contractor job sheet")}</option>
     <option value="sum">${T("สรุปงานทั้งโครงการ","Project summary")}</option></select></label>
   <div class="lb">${T("ภาษาในใบพิมพ์","Print language")}<div class="seg3 seg2" role="radiogroup">${[["th","ไทย"],["en","English"]].map(([k,l])=>`<button type="button" data-plang="${k}" aria-pressed="${(LS.get("gsPLang")||LANG)===k}">${l}</button>`).join("")}</div></div>
   <div id="pSel"><label>${T("ชั้น","Floor")}<select id="pF">${fls.map(f=>`<option${(u0?u0.f:fls[0])===f?" selected":""}>${f}</option>`).join("")}</select></label>
     <div id="pRw"><div class="prh"><span>${T("ห้อง (แตะเพื่อเลือก/ไม่เลือก)","Rooms (tap to select)")}</span><button type="button" id="pAll">${T("ทั้งชั้น","All")}</button><button type="button" id="pNone">${T("ล้าง","None")}</button></div><div id="pRooms" class="rchips"></div></div>
     <label style="flex-direction:row;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="pS" style="width:20px;height:20px;min-height:0;flex:none"> ${T("ใส่สถานะปัจจุบัน + งานค้าง (สำหรับตรวจซ้ำ)","Fill in current status and open defects (re-check)")}</label></div>
-  <div id="pFix" hidden><label>${T("ช่าง","Contractor")}<select id="pT2"><option value="">${T("ทุกช่าง (ขึ้นหน้าใหม่ทีละช่าง)","All contractors (new page each)")}</option>${trOpts("")}</select></label></div>
+  <div id="pFix" hidden><label>${T("ผู้รับเหมา","Contractor")}<select id="pT2"><option value="">${T("ทุกผู้รับเหมา (ขึ้นหน้าใหม่ทีละราย)","All contractors (new page each)")}</option>${trOpts("")}</select></label>
+    <label>${T("ชั้น","Floor")}<select id="pF2"><option value="">${T("ทุกชั้น","All floors")}</option>${[...new Set(jobs(false).map(j=>j.u.f))].sort((a,b)=>a-b).map(f=>`<option value="${f}">${T("ชั้น","Floor")} ${f}</option>`).join("")}</select></label></div>
   <button class="pri" type="submit">${T("พิมพ์","Print")}</button><p class="note" id="pMsg">${T("เลือก \"บันทึกเป็น PDF\" ในหน้าพิมพ์ได้ ถ้าจะส่งเป็นไฟล์","Choose \"Save as PDF\" in the print dialog to send a file.")}</p></form>`);
   const fillR=(only)=>{const f=$("pF").value;$("pRooms").classList.toggle("team",MODE!=="prog");$("pRooms").innerHTML=U.filter(u=>String(u.f)===f).map(u=>{const L=cellLook(u);return `<label class="rc${L.cls}${L.p>=.6?" hi":""}" style="--tc:${L.tc}"><input type="checkbox" value="${u.k}"${!only||only===u.k?" checked":""}><span><i style="height:${L.p*100}%"></i><b>${esc(u.u)}</b></span></label>`}).join("")};
   $("pF").onchange=()=>fillR();fillR(u0?u0.k:null);$("pAll").onclick=()=>$("pRooms").querySelectorAll("input").forEach(x=>x.checked=true);$("pNone").onclick=()=>$("pRooms").querySelectorAll("input").forEach(x=>x.checked=false);
@@ -1604,16 +1606,18 @@ function printSum(){
   <h2>${T("งานค้างแก้","Open defects")} (${open.length})</h2>${fixTable(open)}`;
 }
 function fixTable(rows){const td=today();return rows.length?`<table><tr><th>${T("ห้อง","Unit")}</th><th>${T("รายการ","Item")}</th><th>${T("รายละเอียด","Details")}</th><th>${T("ทีม","Team")}</th><th>${T("กำหนด","Due")}</th><th>${T("แก้แล้ว","Done")}</th></tr>${rows.map(v=>`<tr><td>${esc(v.u)}</td><td>${esc(v.i!==-1?iName(v.i):T("ทั้งห้อง","Whole unit"))}</td><td>${esc(v.t)}${v.ph?.length?` 📷${v.ph.length}`:""}</td><td>${esc(v.team||byKey[v.k]?.team||"")}</td><td class="${v.due&&v.due<td?"late":""}">${fmtD(v.due)}</td><td><span class="bx"></span></td></tr>`).join("")}</table>`:`<p>${T("ไม่มี","None")}</p>`}
-function printFix(){
-  const k0=$("pT2").value,all=jobs(false),d=new Date().toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"}),td=today();
-  const trs=k0?[k0]:TRADES.map(t=>t[0]).filter(k=>all.some(j=>j.tr===k));
-  if(!trs.length)return `<p>${T("ไม่มีงาน","Nothing to send")}</p>`;
-  return trs.map((k,n)=>{const r=all.filter(j=>j.tr===k),rooms=[...new Set(r.map(j=>j.u.u))];
-    return `<div style="${n?"break-before:page":""}"><h1>🛠 ${T("ใบงานช่าง","Contractor:")} ${esc(trName(k))}</h1>
-    <div>${d} · ${T("เข้าแก้","Units")} <b>${rooms.length}</b> ${T("ห้อง","units")} · <b>${r.length}</b> ${T("รายการ","jobs")}</div><div>${T("ห้อง","Units")}: ${esc(rooms.join(", "))}</div>
-    ${r.length?`<table><tr><th>${T("ห้อง","Unit")}</th><th>${T("แบบ","Type")}</th><th>${T("รายการ","Item")}</th><th>${T("รายละเอียด","Details")}</th><th>${T("กำหนด","Due")}</th><th>${T("เสร็จ","Done")}</th><th>${T("CS ตรวจ","Checked")}</th></tr>${r.map(j=>`<tr><td><b>${esc(j.u.u)}</b></td><td>${esc(j.u.type)}</td><td>${esc(j.i!==-1?iName(j.i):T("ทั้งห้อง","Whole unit"))}</td><td>${esc(j.t)}${j.ph?` 📷${j.ph}`:""}</td><td class="${j.due&&j.due<td?"late":""}">${fmtD(j.due)}</td><td><span class="bx"></span></td><td><span class="bx"></span></td></tr>`).join("")}</table>`:""}
-    <p>${T("ผู้รับงาน","Received by")} ______________ ${T("วันที่","Date")} ________</p></div>`}).join("");
-}
+// The contractor job sheets to print: one per contractor, for the chosen contractor and floor, with what their doc number is issued for.
+function fixSets(){const fl=$("pF2").value,all=jobsFor({tr:$("pT2").value,fl,fx:false}),trs=TRADES.map(t=>t[0]).filter(k=>all.some(j=>j.tr===k));
+  return trs.map(k=>{const rows=all.filter(j=>j.tr===k);return{k,fl,rows,ref:`${k}|${fl||"*"}`,hash:fnv(JSON.stringify(rows.map(j=>[j.id||j.u.k+"/"+j.i,j.t,j.due])))}})}
+function printFix(nos){const sets=fixSets(),d=pD(),td=today();if(!sets.length)return T("ไม่มีงานค้างสำหรับผู้รับเหมา/ชั้นที่เลือก","No open jobs for this contractor and floor");
+  return sets.map(({k,fl,rows},n)=>{const rooms=[...new Set(rows.map(j=>j.u.u))],doc=nos?.[n]||"";
+    return `<div class="qdoc qjob"><div class="qhd qrh"><img class="qlogo" src="/gs-logo.jpg" alt=""><div style="flex:1"><div class="qk">${T("ใบงานผู้รับเหมา","Contractor job sheet")}: ${esc(trName(k))}</div><div class="qi">Grand Solaire · ${T("เลขที่เอกสาร","Doc no.")} <b>${esc(doc)}</b></div></div><div class="qun">${fl?`${T("ชั้น","Floor")} ${esc(fl)}`:T("ทุกชั้น","All floors")}<small>${rooms.length} ${T("ห้อง","units")} · ${rows.length} ${T("รายการ","jobs")}</small></div></div>
+    <p class="qi">${T("วันที่ออก","Issued")} ${d} · ${T("ห้อง","Units")}: ${esc(rooms.join(", "))}</p>
+    <table class="qct qsplit"><colgroup><col class="qcn"><col style="width:9%"><col style="width:17%"><col><col style="width:10%"><col style="width:12%"><col style="width:16%"></colgroup>
+    <thead><tr><th class="qno">${T("ที่","No.")}</th><th>${T("ห้อง","Unit")}</th><th>${T("รายการ","Item")}</th><th>${T("รายละเอียด","Details")}</th><th>${T("กำหนด","Due")}</th><th>${T("แก้เสร็จวันที่","Fixed on")}</th><th>${T("CS ตรวจผ่าน / ลงชื่อ","CS passed / sign")}</th></tr></thead>
+    <tbody>${rows.map((j,x)=>`<tr><td class="qno">${x+1}</td><td><b>${esc(j.u.u)}</b><small class="qty">${esc(j.u.type||"")}</small></td><td>${esc(j.i!==-1?iName(j.i):T("ทั้งห้อง","Whole unit"))}</td><td>${esc(j.t)}${j.ph?` (${T("รูป","photos")} ${j.ph})`:""}</td><td class="${j.due&&j.due<td?"late":""}">${fmtD(j.due)}</td><td></td><td></td></tr>`).join("")}</tbody></table>
+    <div class="qend"><div class="qsig2"><span><div>${T("ผู้รับงาน (ผู้รับเหมา)","Received by (contractor)")}<br>(.................................)<br>${T("วันที่","Date")} ____/____/________</div></span><span><div>${T("CS ผู้ตรวจซ้ำ","CS re-check")}<br>(.................................)<br>${T("วันที่","Date")} ____/____/________</div></span></div></div>
+    <div class="qfoot"><span>${esc(doc)} · ${esc(trName(k))}${fl?` · ${T("ชั้น","Floor")} ${esc(fl)}`:""} · ${T("พิมพ์","Printed")} ${d}</span><b class="qpn" data-l="${T("หน้า","Page")}"></b></div></div>`}).join("")}
 /* ===== dashboard ===== */
 let DTEAM=LS.get("gsDTeam")||"";
 function renderDash(){const box=$("dash");if(!box)return;const td=today(),teams=teamsAll();if(DTEAM&&!teams.includes(DTEAM))DTEAM="";

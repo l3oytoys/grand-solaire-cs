@@ -194,6 +194,20 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await page.evaluate(() => dispatchEvent(new Event("afterprint")));
   });
 
+  await check("the contractor job sheet print: one floor, a server doc number, numbered rows, page x/y and the CS re-check signature", async () => {
+    const { page } = a, t = Date.now().toString(36);
+    for (const [u, f] of [["1104", 11], ["1204", 12]]) await A("PUT", `/api/doc/issues/ijp${u}${t}`, { k: "u" + u, u, i: 19, st: "open", t: "socket loose " + u, team: "", tr: "el", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#prF");
+    await page.selectOption("#pK", "fix"); await page.selectOption("#pT2", "el"); await page.selectOption("#pF2", "11"); await page.click("#prF button.pri");
+    await page.waitForFunction(() => window.__printed);
+    const p = await page.evaluate(() => ({ head: document.querySelector("#print .qhd").textContent, pages: [...document.querySelectorAll("#print .qpn")].map((x) => x.textContent), rows: [...document.querySelectorAll("#print td.qno")].map((x) => x.textContent), body: document.getElementById("print").textContent }));
+    assert.match(p.head, /GS-JOB-\d{4}-\d{4}/); assert.match(p.head, /ชั้น 11/);
+    assert.deepEqual(p.pages, ["หน้า 1/1"]); assert.deepEqual(p.rows, ["1"]);
+    assert.match(p.body, /socket loose 1104/); assert.doesNotMatch(p.body, /1204/); assert.match(p.body, /CS ผู้ตรวจซ้ำ/);
+    await page.evaluate(() => dispatchEvent(new Event("afterprint")));
+  });
+
   await check("a contractor name with script in it shows as text", async () => {
     const { page } = a; await fresh(page);
     page.once("dialog", (d) => d.accept("<img src=x onerror=__xss=1>"));
