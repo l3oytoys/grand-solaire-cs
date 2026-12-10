@@ -41,12 +41,255 @@ suite("frontend: phone UI", async ({ session, login }) => {
       if (!first) return route.continue();
       first = false; await route.fetch(); await route.abort("connectionreset"); // the server saved it, the phone never heard back
     });
+    page.once("dialog", (d) => d.accept()); // the one confirm; the retry below does not ask again
     await page.click("#csF button.pri");
     await page.waitForFunction(() => /ไม่สำเร็จ|Not saved/.test(document.getElementById("csMsg")?.textContent));
     await page.click("#csF button.pri");
     await page.waitForSelector("#sheet", { state: "hidden" });
     await page.unroute("**/api/doc/cs_log/*");
     assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 1);
+  });
+
+  await check("saving a locked step asks once, Cancel writes nothing, and a handover warns about open defects and no signed document", async () => {
+    const { page } = a, k = "u521", text = "handover " + Date.now();
+    await A("PUT", "/api/doc/issues/icf" + Date.now().toString(36), { k, u: "521", i: 3, st: "open", t: "shower leaks", team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "521"); await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "hand"); await page.fill("#csT", text);
+    let asked = "";
+    page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
+    await page.click("#csF button.pri");
+    await page.waitForTimeout(800);
+    assert.match(asked, /ถาวร/); assert.match(asked, /521/); assert.match(asked, /งานต้องแก้ 1 รายการ/); assert.match(asked, /เอกสารที่เซ็น/);
+    assert.equal(await page.isVisible("#csF"), true, "the form stays open");
+    assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 0, "nothing saved");
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 1);
+  });
+
+  await check("a just-saved step shows once in the step history, before and after the next sync", async () => {
+    const { page } = a, text = "step once " + Date.now();
+    await fresh(page); await openUnit(page, "522");
+    await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "note"); await page.fill("#csT", text);
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    const shown = () => page.$$eval("#unit .csh .lg", (x, t) => x.filter((e) => e.textContent.includes(t)).length, text);
+    assert.equal(await shown(), 1, "right after saving");
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await page.waitForTimeout(1500);
+    assert.equal(await shown(), 1, "after the next sync");
+  });
+
+  await check("pass the rest: per category and per unit, one confirm each, leaves marked items as they are", async () => {
+    const { page } = a, r2 = async () => (await docs("r2")).find((d) => d.id === "u523")?.data;
+    await A("PUT", "/api/doc/r2/u523", { b: "x" + "-".repeat(28), e: {}, c: false, d: "", by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "523");
+    const first = page.locator("#unit .grp").first().locator("button.passR");
+    page.once("dialog", (d) => d.dismiss());
+    await first.click(); await page.waitForTimeout(500);
+    assert.equal((await r2()).b, "x" + "-".repeat(28), "Cancel writes nothing");
+    let asked = "";
+    page.once("dialog", (d) => { asked = d.message(); d.accept(); });
+    const saved = page.waitForResponse((r) => r.url().includes("/api/doc/r2/u523") && r.status() === 200);
+    await first.click(); await saved;
+    assert.match(asked, /ผ่านที่เหลือทั้งหมด 6 รายการ ในหมวด/);
+    const b = (await r2()).b;
+    assert.equal(b[0], "x", "the item marked Needs fix stays");
+    assert.deepEqual([...b.slice(1, 6), b[16]], ["1", "1", "1", "1", "1", "1"], "the rest of the bathroom is Done");
+    assert.equal(b[6], "-", "other categories untouched");
+    page.once("dialog", (d) => d.accept());
+    const saved2 = page.waitForResponse((r) => r.url().includes("/api/doc/r2/u523") && r.status() === 200);
+    await page.click('#unit button.passR[data-pass="all"]'); await saved2;
+    const all = await r2();
+    assert.equal(all.b[0], "x");
+    assert.equal([...all.b].filter((c) => c === "-").length, 0, "nothing unchecked is left");
+    assert.equal(await page.$$eval("#unit button.passR", (x) => x.length), 0, "the buttons go away when nothing is left");
+  });
+
+  await check("the contractor job sheet can be limited to one floor, and marking sent marks only that floor", async () => {
+    const { page } = a, t = Date.now().toString(36);
+    for (const [u, f] of [["1103", 11], ["1203", 12]]) await A("PUT", `/api/doc/issues/ifl${u}${t}`, { k: "u" + u, u, i: 3, st: "open", t: "leak " + u, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-jobs", (x) => x.click()); await page.waitForSelector("#sFl");
+    await page.selectOption("#sTr", "pl"); await page.selectOption("#sFl", "12");
+    const txt = await page.inputValue("#sTxt");
+    assert.match(txt, /1203/); assert.doesNotMatch(txt, /1103/); assert.match(txt, /ชั้น 12/);
+    await page.click("#sMark"); await page.click("#sMark");
+    await page.waitForFunction(() => /ส่งแล้ว/.test(document.getElementById("sMsg").textContent));
+    const sent = (await docs("issues")).filter((d) => d.id.endsWith(t) && d.id.startsWith("ifl")).map((d) => [d.data.u, !!d.data.sent]).sort();
+    assert.deepEqual(sent, [["1103", false], ["1203", true]]);
+  });
+
+  await check("contractor says fixed (with an after photo), then CS re-checks: not passed reopens, pass closes", async () => {
+    const { page } = a, id = "ifx" + Date.now().toString(36), cur = async () => (await docs("issues")).find((d) => d.id === id).data;
+    await A("PUT", `/api/doc/issues/${id}`, { k: "u524", u: "524", i: 3, st: "open", t: "shower drips", team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await page.click("#tFix");
+    const report = async () => {
+      await page.click(`#fixList [data-fix="${id}"]`); await page.waitForSelector("#fxF");
+      await page.fill("#fxT", "changed the shower valve"); await page.setInputFiles("#fxP", PNG);
+      await page.click("#fxF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+      await page.waitForSelector(`#fixList [data-reopen="${id}"]`);
+    };
+    await report();
+    let d = await cur();
+    assert.deepEqual([d.st, d.fn, d.ph2.length, d.fb], ["fixed", "changed the shower valve", 1, ALICE.name]);
+    await page.click(`#fixList [data-reopen="${id}"]`); await page.waitForSelector(`#fixList [data-fix="${id}"]`);
+    d = await cur(); assert.deepEqual([d.st, d.ph2.length], ["open", 1], "not passed: open again, the after photo kept");
+    await report();
+    await page.click(`#fixList [data-fdone="${id}"]`);
+    await page.waitForFunction(async (id) => (await (await fetch("/api/sync?since=0")).json()).docs.some((x) => x.id === id && x.data.st === "closed"), id, { polling: 300 });
+    assert.equal((await cur()).cb, ALICE.name);
+  });
+
+  await check("project settings are admin-only: a non-admin's long-press offers no checklist changes and the menu has no settings; 'not in type' needs a second tap", async () => {
+    const { page } = b;
+    await fresh(page); await openUnit(page, "525");
+    await page.click("#unit button.it >> nth=0", { button: "right" }); await page.waitForSelector('#ctx [data-ca="byitem"]');
+    assert.deepEqual(await page.$$eval("#ctx [data-ca]", (x) => x.map((e) => e.dataset.ca)), ["byitem"]);
+    await page.keyboard.press("Escape"); await page.waitForSelector("#ctx", { state: "detached" });
+    await page.click("#unit h3.gh >> nth=0", { button: "right" }); await page.waitForTimeout(600);
+    assert.equal(await page.$("#ctx"), null, "no category menu");
+    assert.equal(await page.$("#unit [data-tyed2]"), null, "unit type is not a link to the type editor");
+    await page.$eval("#menu", (x) => x.click()); await page.waitForSelector("#m-pw");
+    assert.equal(await page.$("#m-types,#m-rooms,#m-trade"), null, "no settings in the menu");
+    await page.keyboard.press("Escape");
+    const { page: pa } = a, ty = async () => (await docs("settings")).find((d) => d.id === "typeitems")?.data.hide?.["1B-B"] || [];
+    await fresh(pa); await openUnit(pa, "525");
+    await pa.click("#unit button.it >> nth=0", { button: "right" }); await pa.click('#ctx [data-ca="tyoff"]');
+    await pa.waitForTimeout(500);
+    assert.deepEqual(await ty(), [], "one tap does nothing yet");
+    assert.match(await pa.textContent('#ctx [data-ca="tyoff"]'), /แตะอีกครั้ง/);
+    await pa.click('#ctx [data-ca="tyoff"]');
+    await pa.waitForFunction(async () => ((await (await fetch("/api/sync?since=0")).json()).docs.find((d) => d.id === "typeitems")?.data.hide?.["1B-B"] || []).length === 1, null, { polling: 300 });
+    await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: { "2B-A": { 0: 2 } }, by: "x", at: Date.now() });
+  });
+
+  await check("a customer item added on a later day than the last visit needs a reason, and the inspection sheet prints it with a server doc number, item numbers and page x/y", async () => {
+    const { page } = a, k = "u526", text = "door scratch " + Date.now(), past = new Date(Date.now() - 3 * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
+    await A("PUT", "/api/doc/cs_log/lcu526" + Date.now().toString(36), { k, u: "526", s: "cust", r: 1, res: "fix", d: past, t: "", ph: [], by: "x", at: Date.now() - 3 * 864e5 });
+    await fresh(page); await openUnit(page, "526"); await openItem(page, 13);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmC");
+    await page.check("#cmC"); await page.fill("#cmT", text);
+    page.once("dialog", (d) => d.dismiss());
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => /ต้องมีหมายเหตุ/.test(document.getElementById("cmMsg").textContent));
+    const find = async () => (await docs("issues")).find((x) => x.data.t === text);
+    assert.equal(await find(), undefined, "no reason, nothing saved");
+    page.once("dialog", (d) => { assert.match(d.message(), /เพิ่มหลังลูกค้าตรวจครั้งที่ 1/); d.accept("buyer found it on a walk-through"); });
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    const d = (await find()).data;
+    assert.deepEqual([d.src, d.add, d.rk], ["cu", 1, "buyer found it on a walk-through"]);
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#prF");
+    await page.selectOption("#pK", "cust"); await page.click("#prF button.pri");
+    await page.waitForFunction(() => window.__printed);
+    const sheet = await page.evaluate(() => ({ head: document.querySelector("#print .qpage .qhd").textContent, pages: [...document.querySelectorAll("#print .qpn")].map((x) => x.textContent), nos: [...document.querySelectorAll("#print .qpage td.qno")].map((x) => x.textContent).filter(Boolean), body: document.getElementById("print").textContent }));
+    assert.match(sheet.head, /GS-INS-\d{4}-\d{4}/);
+    assert.deepEqual(sheet.pages, ["หน้า 1/1"]);
+    assert.deepEqual(sheet.nos, ["1"], "the one item raised, numbered");
+    assert.match(sheet.body, /เพิ่มหลังการตรวจครั้งที่ 1: buyer found it on a walk-through/);
+    assert.match(sheet.body, /ลงนาม การตรวจครั้งที่ 2/);
+    await page.evaluate(() => dispatchEvent(new Event("afterprint")));
+  });
+
+  await check("the contractor job sheet print: one floor, a server doc number, numbered rows, page x/y and the CS re-check signature", async () => {
+    const { page } = a, t = Date.now().toString(36);
+    for (const [u, f] of [["1104", 11], ["1204", 12]]) await A("PUT", `/api/doc/issues/ijp${u}${t}`, { k: "u" + u, u, i: 19, st: "open", t: "socket loose " + u, team: "", tr: "el", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#prF");
+    await page.selectOption("#pK", "fix"); await page.selectOption("#pT2", "el"); await page.selectOption("#pF2", "11"); await page.click("#prF button.pri");
+    await page.waitForFunction(() => window.__printed);
+    const p = await page.evaluate(() => ({ head: document.querySelector("#print .qhd").textContent, pages: [...document.querySelectorAll("#print .qpn")].map((x) => x.textContent), rows: [...document.querySelectorAll("#print td.qno")].map((x) => x.textContent), body: document.getElementById("print").textContent }));
+    assert.match(p.head, /GS-JOB-\d{4}-\d{4}/); assert.match(p.head, /ชั้น 11/);
+    assert.deepEqual(p.pages, ["หน้า 1/1"]); assert.deepEqual(p.rows, ["1"]);
+    assert.match(p.body, /socket loose 1104/); assert.doesNotMatch(p.body, /1204/); assert.match(p.body, /CS ผู้ตรวจซ้ำ/);
+    await page.evaluate(() => dispatchEvent(new Event("afterprint")));
+  });
+
+  await check("a customer visit records the next appointment date or why there is none", async () => {
+    const { page } = a, mine = async () => (await docs("cs_log")).filter((d) => d.data.k === "u527").map((d) => d.data);
+    await fresh(page); await openUnit(page, "527"); await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "cust");
+    await page.click("#csF button.pri");
+    await page.waitForFunction(() => /วันนัดตรวจครั้งถัดไป/.test(document.getElementById("csMsg").textContent));
+    await page.selectOption("#csWhy", "other"); await page.click("#csF button.pri");
+    await page.waitForFunction(() => /ระบุเหตุผล/.test(document.getElementById("csMsg").textContent));
+    assert.deepEqual(await mine(), [], "nothing saved yet");
+    await page.fill("#csWhyT", "buyer abroad until January");
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "cust"); await page.fill("#csNx", "2099-01-15");
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    const got = (await mine()).sort((x, y) => x.at - y.at).map((d) => [d.r, d.nx || "", d.why || "", d.whyT || ""]);
+    assert.deepEqual(got, [[1, "", "other", "buyer abroad until January"], [2, "2099-01-15", "", ""]]);
+    await page.click("#unit .csh summary");
+    const hist = await page.textContent("#unit .csh");
+    assert.match(hist, /ยังไม่มีนัด: อื่นๆ \(buyer abroad until January\)/); assert.match(hist, /นัดครั้งถัดไป 15 ม\.ค\./);
+  });
+
+  await check("customer items warn before their fix date (30 days, warned 7 before) in the unit view and fix list, and an admin can change both numbers", async () => {
+    const { page } = a, t = Date.now().toString(36), day = 864e5;
+    for (const [n, ago] of [["a", 25], ["b", 40], ["c", 1]]) await A("PUT", `/api/doc/issues/idl${n}${t}`, { k: "u528", u: "528", i: 3, st: "open", t: "cust " + n, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() - ago * day, src: "cu", rnd: 1 });
+    await fresh(page); await openUnit(page, "528");
+    assert.match(await page.textContent("#unit .csb .dlw"), /เลยกำหนดแก้ 1 · ใกล้ครบกำหนด 1 รายการ/);
+    await page.click("#back"); await page.click("#tFix");
+    const R = '#fixList section:has(button.fxh[data-k="u528"]) .dlw';
+    const tags = async () => page.$$eval(R, (x) => x.map((e) => e.textContent.replace(/ \(.*\)/, "")).sort());
+    await page.waitForFunction((R) => document.querySelectorAll(R).length === 2, R);
+    assert.deepEqual(await tags(), ["⏰ อีก 5 วันครบกำหนดแก้", "⏰ เลยกำหนดแก้ 10 วัน"]);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-cfg", (x) => x.click()); await page.waitForSelector("#cf-days");
+    await page.fill("#cf-days", "60"); await page.fill("#cf-warn", "21"); await page.click("#cfF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForFunction((R) => document.querySelectorAll(R).length === 1, R);
+    assert.deepEqual(await tags(), ["⏰ อีก 20 วันครบกำหนดแก้"]);
+    const cfg = (await docs("settings")).find((d) => d.id === "cfg").data;
+    assert.deepEqual([cfg.days, cfg.warn], [60, 21]);
+    await A("PUT", "/api/doc/settings/cfg", { by: "x", at: Date.now() });
+    await page.click("#tMap");
+  });
+
+  await check("a wrong locked step is voided by long-press: it stays, struck out with who and when, and no longer sets the stage", async () => {
+    const { page } = a, id = "lvf" + Date.now().toString(36);
+    await A("PUT", `/api/doc/cs_log/${id}`, { k: "u530", u: "530", s: "hand", d: "2026-12-02", t: "handover by mistake", ph: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "530");
+    assert.match(await page.textContent("#unit .csb .stp"), /ส่งมอบ/);
+    await page.click("#unit .csh summary");
+    await page.click(`#unit .lg[data-lg="${id}"]`, { button: "right" }); await page.click('#ctx [data-ca="lvoid"]');
+    await page.waitForTimeout(400);
+    assert.equal((await docs("cs_log")).some((d) => d.id === "v-" + id), false, "one tap does nothing yet");
+    await page.click('#ctx [data-ca="lvoid"]');
+    await page.waitForSelector("#unit .lg.voided .vdb");
+    assert.match(await page.textContent("#unit .lg.voided"), /ยกเลิกแล้ว โดย Alice ทดสอบ[^]*handover by mistake/);
+    assert.doesNotMatch(await page.textContent("#unit .csb .stp"), /ส่งมอบ/);
+    assert.equal((await docs("cs_log")).find((d) => d.id === id).data.t, "handover by mistake", "the entry itself is unchanged");
+    assert.equal(await page.$(`#unit .lg[data-lg="${id}"]`), null, "a voided entry offers no second void");
+  });
+
+  await check("tap targets on the unit screen and fix list are at least 44 px, the defect form says ผู้รับเหมา, and a floor almost done shows 99.x%, not 100%", async () => {
+    const { page } = a;
+    const small = () => page.evaluate(() => [...document.querySelectorAll("button, select, input:not([type=hidden]):not([type=file])")].filter((e) => { if (e.closest("#map")) return false; const r = e.getBoundingClientRect(); return r.width && r.height && (r.height < 44 || r.width < 44); }).map((e) => (e.id || e.className) + " " + Math.round(e.getBoundingClientRect().width) + "x" + Math.round(e.getBoundingClientRect().height)));
+    await fresh(page); await openUnit(page, "531");
+    assert.deepEqual(await small(), [], "unit screen");
+    await openItem(page, 3); await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmTr");
+    assert.match(await page.textContent("#ntF"), /ผู้รับเหมา/); assert.doesNotMatch(await page.textContent("#ntF"), /ผรม\./);
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.click("#back"); await page.click("#tFix");
+    assert.deepEqual(await small(), [], "fix list");
+    const us = (await A("GET", "/units.json")).body.filter((r) => r[1] === 57).map((r) => r[0]);
+    for (const [n, u] of us.entries()) {
+      await A("PUT", `/api/doc/r2/u${u}`, { b: (n ? "-" : "x") + "-".repeat(28), e: {}, c: false, d: "", by: "x", at: Date.now() });
+      await fresh(page); await openUnit(page, u);
+      page.once("dialog", (d) => d.accept());
+      const saved = page.waitForResponse((r) => r.url().includes(`/api/doc/r2/u${u}`) && r.status() === 200);
+      await page.click('#unit button.passR[data-pass="all"]'); await saved;
+    }
+    await fresh(page); await page.click("#tDash"); await page.waitForSelector('#dash [data-dfl="57"]');
+    const t = await page.getAttribute('#dash [data-dfl="57"]', "aria-label");
+    assert.match(t, /99\.\d%/); assert.doesNotMatch(t, /100%/);
+    await page.click("#tMap");
   });
 
   await check("a contractor name with script in it shows as text", async () => {
@@ -243,7 +486,7 @@ suite("frontend: phone UI", async ({ session, login }) => {
   await check("changing the date in Record step and cancelling writes nothing", async () => {
     const { page } = a;
     await fresh(page); await openUnit(page, "511"); await page.click("#csAdd"); await page.waitForSelector("#csF");
-    await page.fill("#sheet input[type=date]", "2026-12-01"); await page.dispatchEvent("#sheet input[type=date]", "change");
+    await page.fill("#csDate", "2026-12-01"); await page.dispatchEvent("#csDate", "change");
     await page.waitForTimeout(1000);
     assert.equal((await docs("r2")).find((d) => d.id === "u511"), undefined);
   });

@@ -7,3 +7,7 @@ CREATE TABLE IF NOT EXISTS sessions (h TEXT PRIMARY KEY, user TEXT NOT NULL, exp
 CREATE INDEX IF NOT EXISTS sessions_user ON sessions(user);
 -- A row means the user must choose a new password before using the app (set when an admin creates or resets the account).
 CREATE TABLE IF NOT EXISTS pwreset (id TEXT PRIMARY KEY);
+-- Document numbers: one counter per doc type and Buddhist-era year, and every number issued (functions/api/docno.js).
+CREATE TABLE IF NOT EXISTS docseq (type TEXT NOT NULL, year INTEGER NOT NULL, n INTEGER NOT NULL, PRIMARY KEY (type, year));
+CREATE TABLE IF NOT EXISTS docno (no TEXT PRIMARY KEY, type TEXT NOT NULL, ref TEXT NOT NULL, hash TEXT NOT NULL, at INTEGER NOT NULL, who TEXT NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS docno_ref ON docno(type, ref, hash);

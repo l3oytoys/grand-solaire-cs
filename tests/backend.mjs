@@ -61,6 +61,53 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.deepEqual((await audit(id)).map((r) => r.op), ["add"]);
   });
 
+  await check("project settings and checklist items are admin-only on the server; the per-unit mirror is not", async () => {
+    for (const [m, p] of [["PUT", "/api/doc/settings/groups"], ["PATCH", "/api/doc/settings/typeitems"], ["DELETE", "/api/doc/settings/hidden"], ["PUT", "/api/doc/items_extra/cadm1"], ["PUT", "/api/doc/settings/cfg"]])
+      assert.equal((await B(m, p, m === "DELETE" ? null : { by: "bob" })).status, 403, `bob ${m} ${p}`);
+    assert.equal((await B("PUT", "/api/doc/settings/mirror", { m: {}, by: "bob" })).status, 200, "mirror stays open");
+    assert.equal((await A("PUT", "/api/doc/items_extra/cadm1", { g: "0", th: "x", en: "x", tr: "ot" })).status, 200, "admin");
+    assert.equal((await audit("cadm1")).length, 1, "only the admin write is in the history");
+  });
+
+  await check("doc numbers: issued by the server in sequence, never twice under concurrent phones, the same for an unchanged reprint, logged in the audit", async () => {
+    const be = new Date(Date.now() + 7 * 36e5).getUTCFullYear() + 543;
+    const issue = (S, ref, hash, type = "ins") => S("POST", "/api/docno", { type, list: [{ ref, hash, k: "u508", u: "508" }] });
+    const rs = await Promise.all(Array.from({ length: 20 }, (_, n) => issue(n % 2 ? A : B, `u${600 + n}|R1`, "h" + n)));
+    assert.deepEqual(rs.map((r) => r.status), Array(20).fill(200));
+    const nos = rs.map((r) => r.body.nos[0]);
+    assert.equal(new Set(nos).size, 20, "no number twice");
+    assert.deepEqual(nos.slice().sort(), Array.from({ length: 20 }, (_, n) => `GS-INS-${be}-${String(n + 1).padStart(4, "0")}`));
+    assert.equal((await issue(A, "u600|R1", "h0")).body.nos[0], nos[0], "same sheet, same content: same number");
+    assert.equal((await issue(A, "u600|R1", "changed")).body.nos[0], `GS-INS-${be}-0021`, "content changed: next number");
+    assert.equal((await issue(B, "pl|12", "j1", "job")).body.nos[0], `GS-JOB-${be}-0001`, "each doc type has its own sequence");
+    assert.equal((await A("PUT", "/api/doc/settings/cfg", { pins: "ABC-INS", by: "a", at: 1 })).status, 200);
+    assert.equal((await issue(A, "u601|R2", "x")).body.nos[0], `ABC-INS-${be}-0022`, "admin-set prefix, same counter");
+    const rows = (await A("GET", "/api/audit?after=0")).body.rows.filter((r) => r.col === "docno");
+    assert.equal(rows.length, 23, "one audit row per number issued, none for the reprint");
+    const r0 = rows.find((r) => r.id === `GS-JOB-${be}-0001`);
+    assert.deepEqual([r0.op, r0.who, JSON.parse(r0.data).ref, JSON.parse(r0.data).type], ["issue", who(BOB), "pl|12", "job"]);
+    assert.equal((await A("POST", "/api/docno", { type: "x", list: [{ ref: "a", hash: "b" }] })).status, 400);
+    assert.equal((await A("POST", "/api/docno", { type: "ins", list: [{ ref: "a b", hash: "b" }] })).status, 400);
+  });
+
+  await check("a locked step is voided by a new add-only record: the entry stays unchanged, one void per entry, audited, and nothing else can pass as a void", async () => {
+    const id = "lv" + Date.now(), entry = { k: "u508", u: "508", s: "hand", d: "2026-12-01", t: "wrong unit", ph: [], by: "x", at: 1 };
+    assert.equal((await A("PUT", `/api/doc/cs_log/${id}`, entry)).status, 200);
+    const vd = { k: "u508", u: "508", s: "void", v: id, by: BOB.name, at: 2 };
+    assert.equal((await B("PUT", `/api/doc/cs_log/v-${id}`, vd)).status, 200);
+    assert.equal((await B("PUT", `/api/doc/cs_log/v-${id}`, vd)).status, 200, "a retry of the same void is fine");
+    assert.equal((await A("PUT", `/api/doc/cs_log/v-${id}`, { ...vd, at: 3 })).status, 409, "only one void per entry");
+    assert.deepEqual((await doc("cs_log", id)).data, entry, "the voided entry is unchanged");
+    assert.equal((await A("PATCH", `/api/doc/cs_log/${id}`, { void: 1 })).status, 409);
+    assert.equal((await A("DELETE", `/api/doc/cs_log/${id}`)).status, 409);
+    const rows = await audit(`v-${id}`);
+    assert.deepEqual(rows.map((r) => [r.op, r.who]), [["void", who(BOB)]]);
+    for (const [vid, body, why] of [[`v-nosuch${id}`, { ...vd, v: "nosuch" + id }, "no such entry"], [`v-x${id}`, { ...vd, v: id }, "id does not match"], [`v-v-${id}`, { ...vd, v: `v-${id}` }, "a void of a void"], [`v-${id}x`, { ...entry }, "a v- id that is not a void"], [`lother${id}`, { ...vd }, "a void under another id"]])
+      assert.equal((await A("PUT", `/api/doc/cs_log/${vid}`, body)).status, 400, why);
+    const id2 = "lw" + Date.now(); await A("PUT", `/api/doc/cs_log/${id2}`, entry);
+    assert.equal((await A("PUT", `/api/doc/cs_log/v-${id2}`, { ...vd, v: id2, k: "u509" })).status, 400, "a void for another unit");
+  });
+
   await check("audit who is `name (id)`, so a rename does not hide which account wrote", async () => {
     assert.equal((await A("PUT", "/api/users/bob", { name: ALICE.name })).status, 200);
     const id = "wh" + Date.now();
