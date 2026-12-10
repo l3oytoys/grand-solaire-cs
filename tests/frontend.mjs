@@ -80,24 +80,9 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.equal(await shown(), 1, "after the next sync");
   });
 
-  await check("pass the rest: one button per unit, one confirm, leaves marked items as they are", async () => {
-    const { page } = a, r2 = async () => (await docs("r2")).find((d) => d.id === "u523")?.data;
-    await A("PUT", "/api/doc/r2/u523", { b: "x" + "-".repeat(28), e: {}, c: false, d: "", by: "x", at: Date.now() });
-    await fresh(page); await openUnit(page, "523");
-    assert.equal(await page.locator("#unit .grp button.passR").count(), 0, "no per-category button");
-    const btn = page.locator('#unit button.passR[data-pass="all"]');
-    page.once("dialog", (d) => d.dismiss());
-    await btn.click(); await page.waitForTimeout(500);
-    assert.equal((await r2()).b, "x" + "-".repeat(28), "Cancel writes nothing");
-    let asked = "";
-    page.once("dialog", (d) => { asked = d.message(); d.accept(); });
-    const saved2 = page.waitForResponse((r) => r.url().includes("/api/doc/r2/u523") && r.status() === 200);
-    await btn.click(); await saved2;
-    assert.match(asked, /ผ่านที่เหลือทั้งหมด \d+ รายการ ทั้งห้อง/);
-    const all = await r2();
-    assert.equal(all.b[0], "x");
-    assert.equal([...all.b].filter((c) => c === "-").length, 0, "nothing unchecked is left");
-    assert.equal(await page.$$eval("#unit button.passR", (x) => x.length), 0, "the buttons go away when nothing is left");
+  await check("a unit has no pass-the-rest button", async () => {
+    const { page } = a; await fresh(page); await openUnit(page, "523");
+    assert.equal(await page.locator("#unit button.passR, #unit [data-pass]").count(), 0);
   });
 
   await check("the contractor job sheet can be limited to one floor, and marking sent marks only that floor", async () => {
@@ -274,11 +259,10 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.deepEqual(await small(), [], "fix list");
     const us = (await A("GET", "/units.json")).body.filter((r) => r[1] === 57).map((r) => r[0]);
     for (const [n, u] of us.entries()) {
-      await A("PUT", `/api/doc/r2/u${u}`, { b: (n ? "-" : "x") + "-".repeat(28), e: {}, c: false, d: "", by: "x", at: Date.now() });
       await fresh(page); await openUnit(page, u);
-      page.once("dialog", (d) => d.accept());
-      const saved = page.waitForResponse((r) => r.url().includes(`/api/doc/r2/u${u}`) && r.status() === 200);
-      await page.click('#unit button.passR[data-pass="all"]'); await saved;
+      const ids = await page.$$eval("#unit button.it", (x) => x.map((b) => b.dataset.i)), e = {};
+      for (const i of ids) if (!/^\d+$/.test(i)) e[i] = "1";
+      await A("PUT", `/api/doc/r2/u${u}`, { b: (n ? "1" : "x") + "1".repeat(28), e, c: false, d: "", by: "x", at: Date.now() });
     }
     await fresh(page); await page.click("#tDash"); await page.waitForSelector('#dash [data-dfl="57"]');
     const t = await page.getAttribute('#dash [data-dfl="57"]', "aria-label");
