@@ -168,6 +168,9 @@ body.vdash .filters,body.vdash #sum,body.vdash #tot{display:none}
 /* By item hides search and filter, so its buttons move up beside the tabs instead of taking a row of their own */
 @media(min-width:901px){body.vitem .filters{position:static;margin:-43px 0 -14px;padding-top:0;padding-bottom:0;border-bottom:0;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;pointer-events:none;justify-content:flex-end}body.vitem .filters>*{pointer-events:auto}}
 .dash{display:grid;gap:14px;padding-bottom:40px}
+.plans{padding-bottom:40px}.plans h2{font-size:17px;margin:14px 0 10px}.plg{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.plc{display:grid;gap:3px;text-align:left;padding:8px;border-radius:12px;background:var(--card,var(--bg));border:1px solid var(--line);min-height:0}.plc img{width:100%;aspect-ratio:1600/1138;object-fit:cover;border-radius:8px;background:#111}.plc small{color:var(--mute);font-size:12px;line-height:1.35}.plc .tyn{font-size:12px;color:var(--mute)}
+@media(max-width:600px){.plg{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .dhead{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}.dhead h2{margin:0;font-size:20px}.dhead .note{margin:2px 0 0}
 .dctl{display:flex;gap:8px}.dctl select{min-height:38px}.dctl button{display:inline-flex;gap:6px;align-items:center;min-height:38px}
 .dtop{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:14px}
@@ -717,7 +720,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
   <p class="sub" data-en="Tap a unit → tap an item → pick a status. Photos and notes are optional. Everyone signed in sees the same data and can update it.">แตะห้อง → แตะรายการ → เลือกสถานะ จะแนบรูปหรือจดเพิ่มก็ได้ ไม่บังคับ ทุกคนที่เข้าสู่ระบบเห็นข้อมูลเดียวกัน และแก้ไขได้</p>
   <div class="tot" id="tot"></div>
   <div id="warn" class="warn" hidden></div>
-  <div class="tabs" role="tablist"><button role="tab" id="tDash" aria-selected="false" data-en="Dashboard">สรุป</button><button role="tab" id="tMap" aria-selected="true" data-en="Unit map">แผนผังห้อง</button><button role="tab" id="tItem" aria-selected="false" data-en="By item">รายการ</button><button role="tab" id="tFix" aria-selected="false"><span data-en="Defects">งานแก้ไข</span> <span id="fixN"></span></button></div>
+  <div class="tabs" role="tablist"><button role="tab" id="tDash" aria-selected="false" data-en="Dashboard">สรุป</button><button role="tab" id="tMap" aria-selected="true" data-en="Unit map">แผนผังห้อง</button><button role="tab" id="tItem" aria-selected="false" data-en="By item">รายการ</button><button role="tab" id="tPlan" aria-selected="false" data-en="Plans">แปลน</button><button role="tab" id="tFix" aria-selected="false"><span data-en="Defects">งานแก้ไข</span> <span id="fixN"></span></button></div>
 </header>
 <div class="band filters">
   <input id="fQ" type="search" placeholder="พิมพ์เลขห้อง เช่น 1205" data-en-ph="Unit number, e.g. 1205" aria-label="ค้นหาห้อง" inputmode="numeric">
@@ -748,6 +751,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
   </aside>
 </main>
 <main class="band" id="vItem" hidden><section id="biMain"></section><aside class="side" id="biSide"></aside></main>
+<main class="band" id="vPlan" hidden><div class="plans" id="plans"></div></main>
 <main class="band" id="vDash" hidden><div class="dash" id="dash"></div></main>
 <main class="band" id="vFix" hidden><section id="fxMain">
   <div class="fxbar"><div class="fxseg" id="fxSeg" role="tablist"></div><div class="fxr"><select id="fTr" aria-label="ช่าง"></select><span class="note" id="fixCount"></span><button id="sendTeam" class="fxj"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-jobs"/></svg><span data-en="Text summary">สรุปข้อความ</span></button></div></div><div hidden><select id="fSt" aria-label="สถานะ"><option value="open" data-en="Needs fix (open)">ต้องแก้ (ค้าง)</option><option value="fixed" data-en="Fixed, awaiting check">แก้แล้ว รอตรวจ</option><option value="closed" data-en="Passed, closed">ตรวจผ่าน ปิดงาน</option><option value="note" data-en="Notes">บันทึกทั่วไป</option><option value="" data-en="All">ทั้งหมด</option></select></div>
@@ -813,6 +817,15 @@ const PLAN={"S-A":[20,1,0],"S-B":[20.5,1,0],"S-C":[20,1,0],"1B-A":[29,1,1],"1B-A
 const FPLAN=[[5,5,"5"],[6,6,"6"],[7,7,"7"],[8,35,"8-35"],[36,36,"36"],[37,37,"37"],[38,42,"38-42"],[43,43,"43"],[45,48,"45-48"],[49,49,"49"],[50,50,"50"],[51,55,"51-55"],[56,56,"56"],[57,61,"57-61"],[62,62,"62"],[63,64,"63-64"],[65,65,"65"],[66,66,"66"],[67,67,"67"]];
 // combined units: room X + studio X-S (sizes add up in our data: 28.5+20.5≈50, 25.5+20≈47, 27.5+20≈48)
 const PAIRT={"2B-B":["1B-E","S-B"],"2B-C":["1B-D","S-A"],"2B-E":["1B-F","S-C"]};
+// Rooms read off each unit plan (.audit/unit-plans.json): bedrooms, study, bathrooms, bathtubs, balconies, pool, garden, view.
+const PLANX={"S-A":[0,0,1,0,0,0,0,"Koh Larn and Jomtien Beach"],"S-B":[0,0,1,0,0,0,0,"Koh Larn"],"S-C":[0,0,1,0,0,0,0,"Jomtien Beach"],"1B-A":[1,0,1,0,1,0,0,"Pattaya Bay, Jomtien Beach or Koh Larn"],"1B-AA":[1,0,1,0,1,0,0,"Pattaya Bay, Jomtien Beach or Koh Larn"],"1B-B":[1,0,1,0,1,0,0,"Pattaya Bay, Jomtien Beach or Koh Larn"],"1B-BB":[1,0,1,0,1,0,0,"Pattaya Bay, Jomtien Beach or Koh Larn"],"1B-D":[1,0,1,0,1,0,0,"Koh Larn and Jomtien Beach"],"1B-E":[1,0,1,0,1,0,0,"Koh Larn"],"1B-F":[1,0,1,0,1,0,0,"Jomtien Beach"],"2B-A":[2,0,2,0,1,0,0,"Jomtien Beach or Koh Larn"],"2B-D":[2,0,1,0,1,0,0,"Jomtien Beach or Koh Larn"],"2B-F":[2,0,2,1,1,0,0,"Pattaya Bay or Jomtien Beach"],"2B-G":[2,0,1,0,1,0,0,"Koh Larn"],"2B-H":[2,0,2,0,1,0,0,"Jomtien Beach"],"3B-B":[3,0,3,1,1,0,0,"Pattaya Bay and Koh Larn"],"3B-C":[3,0,3,1,2,0,0,"Pattaya Bay and Jomtien Beach"],"V-2B-A":[2,0,2,1,1,1,1,"Pattaya Bay or Jomtien Beach or Koh Larn"],"V-2B-C":[2,0,1,0,1,1,1,"Koh Larn"],"V-2B-D":[2,0,2,1,1,1,1,"Pattaya Bay or Jomtien Beach"],"V-3B-A":[3,0,3,1,1,0,1,"Pattaya Bay and Koh Larn"],"V-3B-B":[3,0,3,1,2,0,1,"Pattaya Bay and Jomtien Beach"],"V-4B-A":[4,1,3,1,1,1,1,"Jomtien Beach or Koh Larn"]};
+function renderPlans(){const cnt={};for(const u of U)cnt[u.type||""]=(cnt[u.type||""]||0)+1;
+  const nf=x=>U.filter(u=>u.f>=x[0]&&u.f<=x[1]).length,fl=x=>x[0]===x[1]?x[0]:`${x[0]}–${x[1]}`;
+  const rooms=t=>{const r=PLANX[t];if(!r)return"";const[b,sd,ba,tb,bl,po,ga]=r;return[b?`${T("ห้องนอน","Bed")} ${b}`:T("สตูดิโอ","Studio"),sd?`${T("ห้องทำงาน","Study")} ${sd}`:"",`${T("ห้องน้ำ","Bath")} ${ba}`,tb?T("อ่างอาบน้ำ","Bathtub"):"",bl?`${T("ระเบียง","Balcony")} ${bl}`:"",po?T("สระ","Pool"):"",ga?T("สวน","Garden"):""].filter(Boolean).join(" · ")};
+  const card=(attr,img,h,sub,n)=>`<button class="plc" ${attr}><img src="${img}" alt="" loading="lazy"><b>${h}</b><small>${sub}</small><span class="tyn">${n} ${T("ห้อง","units")}</span></button>`;
+  const ts=[...Object.keys(PLAN),...Object.keys(PAIRT)].sort((a,b)=>(/^V-/.test(a)-/^V-/.test(b))||a.localeCompare(b,"en",{numeric:true}));
+  $("plans").innerHTML=`<h2>${T("แปลนตามชั้น","Floor plans")}</h2><div class="plg">${FPLAN.map(x=>card(`data-fplan="${x[0]}"`,`/plans/f-${x[2]}.webp`,`${T("ชั้น","Floor")} ${fl(x)}`,"",nf(x))).join("")}</div>
+  <h2>${T("แปลนตาม Type","Unit-type plans")}</h2><div class="plg">${ts.map(t=>{const pr=PAIRT[t],img=`/plans/u-${pr?pr[0]:t}.webp`;return card(`data-uplan="${esc(t)}"`,img,esc(t)+(PLAN[t]?` · ${PLAN[t][0]} ${T("ตร.ม.","sqm")}`:""),pr?`${T("ห้องรวม","Combined")} ${pr.join(" + ")}`:esc(rooms(t)),cnt[t]||0)}).join("")}</div>`}
 const fplanOf=f=>FPLAN.find(x=>f>=x[0]&&f<=x[1]),planOf=t=>PLAN[t]||PAIRT[t]?t:null;
 const BALC=["15","17"];
 // which side the bathroom is on, read from the floor plans: standing in the doorway facing out, 1 = bathroom on the right, 0 = on the left
@@ -931,7 +944,7 @@ function renderFix(){
   $("fixList").innerHTML=r.length?Object.entries(by).map(([k,list])=>{const u=byKey[k];return `<section class="fxu"><button class="fxh" data-k="${esc(k)}"><b>${esc(u.u)}</b><span>${T("ชั้น","Fl")} ${u.f}${u.type?` · ${esc(u.type)}`:""}</span>${teamPill(u.team)}<em>${list.length}</em>${icon("down")}</button>${list.map(([id,v])=>fxRow(id,v)).join("")}</section>`}).join(""):`<div class="empty">${icon("check")}<p>${T("ไม่มีรายการ","Nothing here")}</p></div>`;
 }
 const typing=()=>document.activeElement?.tagName==="TEXTAREA"||!!document.activeElement?.closest?.(".pf,.ad")||!!$("pfP")?.files?.length||Object.values(STASH).some(a=>a.length);
-function render(){if(EMITTING){RPEND=true;return}clearTimeout(RLATER);RLATER=0;MC.clear();placeUnit();renderTotals();renderMap();if($("sheet").hidden&&!typing())renderUnit();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView()}
+function render(){if(EMITTING){RPEND=true;return}clearTimeout(RLATER);RLATER=0;MC.clear();placeUnit();renderTotals();renderMap();if($("sheet").hidden&&!typing())renderUnit();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView();if(view==="plan")renderPlans()}
 function warn(m){$("warn").textContent=m;$("warn").hidden=!m}
 // fn(state) returns the patch. If someone else saved this unit since we last saw it, set() gets the newer copy and runs this again, so the patch is rebuilt from it.
 async function save(u,fn){
@@ -1101,8 +1114,8 @@ function pick(k){if(sel!==k)OPEN=null;sel=k;BI.back=view==="item";if(view==="fix
 function unpick(){document.body.classList.remove("uopen");if(BI.back){BI.back=false;setView("item")}if(!phone())sel=null;render();if(view==="fix"){scrollTo({top:FXY});return}const c=document.querySelector(".c.sel");if(c&&phone())c.scrollIntoView({block:"center"})}
 addEventListener("popstate",()=>{if($("lb"))return;if(!$("sheet").hidden){if(mayClose())closeSheet();if(document.body.classList.contains("uopen"))history.pushState({u:1},"");return}if(document.body.classList.contains("uopen"))unpick()});
 function placeUnit(){const open=!!byKey[sel]&&document.body.classList.contains("uopen"),on=view==="item"&&!phone()&&open,fx=view==="fix"&&open,to=on?$("biSide"):fx?$("fxSide"):document.querySelector("#vMap .side");$("vItem").classList.toggle("main",on);$("vFix").classList.toggle("main",fx);if($("unit").parentNode!==to)to.prepend($("unit"))}
-function setView(v){view=v;if(v==="item"&&document.body.classList.contains("uopen")){document.body.classList.remove("uopen");if(!phone())sel=null}for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tItem","vItem","item"],["tDash","vDash","dash"]]){$(t).setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");document.body.classList.toggle("vitem",v==="item");document.body.classList.toggle("vfix",v==="fix");$("fQ").inputMode=v==="fix"?"text":"numeric";$("fQ").placeholder=v==="fix"?T("ค้นหา ห้อง / รายการ","Search unit or item"):T("พิมพ์เลขห้อง เช่น 1205","Unit number, e.g. 1205");render()}
-$("tMap").onclick=()=>setView("map");$("tFix").onclick=()=>setView("fix");$("tDash").onclick=()=>setView("dash");$("tItem").onclick=()=>setView("item");
+function setView(v){view=v;if(v==="item"&&document.body.classList.contains("uopen")){document.body.classList.remove("uopen");if(!phone())sel=null}for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tItem","vItem","item"],["tDash","vDash","dash"],["tPlan","vPlan","plan"]]){$(t).setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");document.body.classList.toggle("vitem",v==="item");document.body.classList.toggle("vfix",v==="fix");$("fQ").inputMode=v==="fix"?"text":"numeric";$("fQ").placeholder=v==="fix"?T("ค้นหา ห้อง / รายการ","Search unit or item"):T("พิมพ์เลขห้อง เช่น 1205","Unit number, e.g. 1205");render()}
+$("tMap").onclick=()=>setView("map");$("tFix").onclick=()=>setView("fix");$("tDash").onclick=()=>setView("dash");$("tItem").onclick=()=>setView("item");$("tPlan").onclick=()=>setView("plan");
 // Typed text or picked photos that are not saved yet: a tap on the backdrop, Esc, ✕, ‹ or the back gesture asks before throwing them away.
 const sheetDirty=()=>[...$("sheet").querySelectorAll("textarea:not([readonly])")].some(t=>t.value.trim()!==t.defaultValue.trim())||Object.entries(STASH).some(([k,a])=>k!=="pfP"&&a.length);
 const mayClose=()=>!PWMUST&&(!sheetDirty()||confirm(T("ยังไม่ได้บันทึก ถ้าปิด ข้อความและรูปที่ใส่ไว้จะหาย ปิดเลยไหม?","Not saved yet. Closing loses the text and photos you added. Close anyway?")));
