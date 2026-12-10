@@ -532,7 +532,6 @@ header.band{border-bottom:0}
 #print .qlogo{width:12mm;height:12mm;margin-right:3mm;align-self:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pair{display:flex;gap:1px;padding:1px;border-radius:5px;box-shadow:0 0 0 1.5px var(--brand);margin:0 1px}
 .pair .c{border-radius:3px;flex:var(--n,1) 1 0;min-width:0}
-.mhd .cells span{font-size:10px;color:var(--mute);text-align:center;white-space:nowrap;overflow:hidden;border-bottom:1px solid var(--line,#ddd);line-height:1.4}
 
 .c.wide::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px var(--brand);z-index:1;pointer-events:none}
 .cmb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px;padding:8px 10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--brand) 45%,transparent);background:color-mix(in srgb,var(--brand) 7%,var(--card));font-size:14px}
@@ -875,40 +874,18 @@ function renderTotals(){
 }
 // Same look for a unit everywhere: progress fill, defect / fixed ring, priority dot, team or stage colour
 function cellLook(u){const s=st(u),p=pct(s),x=openOf(u.k)||has(s,"x"),fx=!x&&(fixedOf(u.k)||has(s,"f"));return{p,tc:MODE==="stage"?sColor(curStage(u).s):tColor(u.team),cls:`${u.pr?" prio":""}${x?" x":fx?" f":""}`}}
-// A unit takes as many cells as it has bedrooms (1B one, 2B two, 3B three); a combined unit takes at least two.
+// A unit takes as many cells as it has bedrooms (1B one, 2B two, 3B three), so the floor reads like its plan; a combined unit takes at least two.
+// Every floor shares one column scale and sits flush right, so the stack of floors has the tower's outline: one straight side, steps on the other.
 const cellN=u=>Math.max(isStudio(u.type)?1:bedN(u.type),u.of?2:1);
-// Where each unit sits on its floor plan (static/plans), so units stacked in the tower share a map column.
-// T/B: the plan's top and bottom rows, each unit's centre in 1B-A widths from the core; L/R: the two wings, from the core out. Floors 56+ are approximate.
-const GEO={"8-35":{"T":"01:-10.9 02:-10 03:-8.9 04:-7.9 05:-6.9 06:-5.9 07:-4.9 08:-3.9 09:-2.9 10:-1.9 11:-0.9 12:0.1 13:1.1 14:2.1 15:3.1 16:4.1 17:5.1 18:6.1 19:7.1 20:8.1 21:9.1 22:10.1 23:11.1 24:12.1","B":"50:-10.9 49:-10 48:-9 47:-8 46:-6.2 45:-5 44:-4 43:-3 43-S:-2.2 33-S:2.2 33:3 32:4.1 31:5.1 30:6.1 29:7.3 28:9.1 27:10.1 26:11.1 25:12.1","L":"42-S 42 41 40 39 38","R":"34 35 36 37"},"36":{"T":"01:-9 02:-6.9 03:-5.9 04:-4.9 05:-3.9 06:-2.9 07:-1.9 08:-0.9 09:0.1 10:1.1 11:2.1 12:3.1 13:4.2 14:5.2 15:6.2 16:7.2 17:8.2 18:10.2","B":"38:-9 37:-6.2 36:-5 35:-4 34:-3 34-S:-2.2 24-S:2.2 24:3.1 23:4.2 22:5.2 21:6.2 20:7.4 19:10.3","L":"33-S 33 32 31 30 29","R":"25 26 27 28"},"37":{"T":"01:-8.9 02:-7.9 03:-6.9 04:-5.9 05:-4.9 06:-3.9 07:-2.9 08:-2 09:-1 10:0.1 11:1.1 12:2.1 13:3.1 14:4.1 15:5.1 16:6.1 17:7.1 18:8.2 19:9.1 20:10.1","B":"42:-9 41:-8 40:-6.2 39:-5 38:-4 37:-2.8 37-S:-2.1 27-S:2.2 27:3 26:4.1 25:5.1 24:6.1 23:7.3 22:9.1 21:10.1","L":"36-S 36 35 34 33 32","R":"28 29 30 31"},"38-42":{"T":"01:-8.9 02:-7.9 03:-6.9 04:-5.9 05:-4.9 06:-3.9 07:-2.9 08-09:-1.4 10-11:0.6 12-13:2.6 14:4.1 15:5.1 16:6.1 17:7.1 18:8.2 19:9.2 20:10.1","B":"42:-9 41:-8 40:-6.2 39:-5 38:-4 37:-2.8 37-S:-2.1 27-S:2.2 27:3 26:4.1 25:5.1 24:6.1 23:7.3 22:9.1 21:10.1","L":"36-S 36 35 34 33 32","R":"28 29 30 31"},"43":{"T":"01:-6.9 02:-4.9 03:-3.9 04:-3 05-06:-1.4 07-08:0.6 09-10:2.5 11:4.1 12:5 13:6 14:7.6","B":"28:-4.1 27:-2.9 27-S:-2.1 17-S:2.1 17:3 16:4 15:5.2","L":"26-S 26 25 24 23 22","R":"18 19 20 21"},"45-48":{"T":"01:-6.9 02:-6 03-04:-4.5 05:-2.9 06-07:-1.4 08-09:0.7 10-11:2.6 12:4.1 13-14:5.6 15:7.2 16:8.2","B":"34:-7 33:-6 32:-4.2 31:-3 31-S:-2.1 21-S:2.2 21:3 20:4.1 19:5.3 18:7.2 17:8.2","L":"30-S 30 29 28 27 26","R":"22 23 24 25"},"50":{"T":"01:-4.4 02:-3 03-04:-1.4 05-06:0.6 07-08:2.5 09:4 10:5.6","B":"24:-4.4 23:-3 23-S:-2.2 13:3 12:4.1 11:5.6","L":"22-S 22 21 20 19 18","R":"14 15 16 17"},"51-55":{"T":"01:-5 02:-4 03:-3 04-05:-1.5 06-07:0.6 08-09:2.5 10:4 11:5 12:6","B":"28:-5 27:-4.1 26:-3 26-S:-2.2 16:3 15:4.1 14:4.9 13:6","L":"25-S 25 24 23 22 21","R":"17 18 19 20"},"56":{"T":"01:-3.8 02:-0.8 03-04:0.7 05:2.1 06:5","B":"17:-3.8 07:5","L":"16-S 16 15 14 13 12","R":"08 09 10 11"},"57-61":{"T":"01:-2.4 02:-0.9 03-04:0.5 05:2 06:3.6","B":"17:-3 07:3.6","L":"16-S 16 15 14 13 12","R":"08 09 10 11"},"62":{"T":"01:-1.5 02:1.5","L":"11-11S 09-10 07-08","R":"03-04 05-06"}},GEOP={};
-function geoOf(f){const k=f<=35?"8-35":f>=38&&f<=42?"38-42":f>=45&&f<=49?"45-48":f>=51&&f<=55?"51-55":f>=57&&f<=61?"57-61":f>=62&&f<=64?"62":String(f);
-  const g=GEO[k]||(f===65?{T:"01:0"}:null);if(!g)return null;
-  return GEOP[k]??={T:(g.T||"").split(" ").filter(Boolean).map(x=>{const[r,c]=x.split(":");return[r,+c]}),B:(g.B||"").split(" ").filter(Boolean).map(x=>{const[r,c]=x.split(":");return[r,+c]}),L:(g.L||"").split(" ").filter(Boolean),R:(g.R||"").split(" ").filter(Boolean)}}
-const SEGS=["T","B","L","R","X"];
-// One floor's units as [unit, segment, start column, cells]; units the plan doesn't draw go last (X).
-function floorSlots(f,us){const g=geoOf(f),names=new Set(us.map(u=>u.u)),pre=String(f),out=[];
-  const n=u=>PAIRT[u.type]&&names.has(u.u+"-S")?1:cellN(u); // 2B-B/C/E drawn as their 1B half when the data has the studio half as its own row
-  const rk=u=>{let r=String(u.u).replace(/\s+/g,"");if(r.startsWith(pre))r=r.slice(pre.length);return r.replace(/^(\d\d)-\d*(\d\d)$/,"$1-$2")};
-  const pos={},side={};if(g){for(const s of"TB")for(const[r,c]of g[s])pos[r]=[s,c];
-    for(const s of"TB")for(const[r,c]of g[s]){const m=/^(\d\d)-(\d\d)$/.exec(r);if(m){pos[m[1]]??=[s,c-.5];pos[m[2]]??=[s,c+.5]}} // the plan draws a pair the data splits
-    for(const s of"LR")g[s].forEach((r,i)=>side[r]=[s,i])}
-  const by={T:[],B:[],L:[],R:[],X:[]};
-  us.forEach((u,i)=>{const r=rk(u),p=pos[r],q=side[r];if(p)by[p[0]].push([u,p[1]]);else if(q)by[q[0]].push([u,q[1]]);else by.X.push([u,i])});
-  for(const s of SEGS){let end=-1e9;by[s].sort((a,b)=>a[1]-b[1]).forEach(([u,c])=>{const w=n(u),st=s==="T"||s==="B"?Math.max(Math.round(c-(w-1)/2),end):end===-1e9?0:end;end=st+w;out.push([u,s,st,w])})}
-  return out}
 function renderMap(){
   if(view!=="map")return;if(MODE==="stage")legend();
   if(phone()&&document.body.classList.contains("uopen"))return; // hidden behind the open unit; unpick() renders again
   const fl={},m=$("map");for(const u of U)(fl[u.f]??=[]).push(u);const fs=Object.keys(fl).map(Number).sort((a,b)=>b-a);
-  const sl={},lo={},hi={};for(const f of fs){sl[f]=floorSlots(f,fl[f]);for(const[,s,st,w]of sl[f]){lo[s]=Math.min(lo[s]??st,st);hi[s]=Math.max(hi[s]??st+w,st+w)}}
-  const off={};let W=0;for(const s of SEGS)if(s in lo){off[s]=W+1-lo[s];W+=hi[s]-lo[s]+1}W=Math.max(1,W-1); // one empty column between segments
-  const col=(s,st,w)=>`grid-row:1;grid-column:${off[s]+st}/span ${w}`;
-  const head=`<div class="fl mhd"><em></em><em class="fpc"></em><div class="cells" style="--W:${W}">${[["T",T("แถวบน","Top row")],["B",T("แถวล่าง","Bottom row")],["L",T("ปีกซ้าย","Left wing")],["R",T("ปีกขวา","Right wing")],["X",T("อื่นๆ","Other")]].filter(([s])=>s in lo).map(([s,t])=>`<span style="${col(s,lo[s],hi[s]-lo[s])}">${t}</span>`).join("")}</div></div>`;
-  const nw=[head,...fs.map(f=>{const us=fl[f],xs=sl[f].slice().sort((a,b)=>off[a[1]]+a[2]-off[b[1]]-b[2]);let tot=0;
-    const btn=(u,w,st)=>{const L=cellLook(u),p=L.p;tot+=p;return `<button style="--tc:${L.tc};--n:${w}${st?";"+st:""}" class="c${filtered(u)?"":" dim"}${u.of?" wide":""}${L.cls}${sel===u.k?" sel":""}" data-k="${u.k}" title="${esc(u.u)}" aria-label="${T("ห้อง","Unit")} ${esc(u.u)} ${pcs(p)}%"><i style="height:${p*100}%"></i></button>`};
-    let cells="";for(let i=0;i<xs.length;i++){const[u,s,st,w]=xs[i],nx=xs[i+1];
-      if(u.grp&&u.grp[0]===u.k&&nx&&nx[0].k===u.grp[1]&&nx[1]===s&&nx[2]===st+w){cells+=`<span class="pair" style="${col(s,st,w+nx[3])}" title="${T("Combine room","Combined")} ${esc(u.gname)}">${btn(u,w)}${btn(nx[0],nx[3])}</span>`;i++}
-      else cells+=btn(u,w,col(s,st,w))}
-    return `<div class="fl" data-f="${f}"><em${fplanOf(f)?` class="flp" data-fplan="${f}" title="${T("ดูแปลนชั้น","Floor plan")}"`:""}>${T("ชั้น","Fl")} ${f}</em><em class="fpc">${pcs(tot/us.length)}%</em><div class="cells" style="--W:${W}">${cells}</div></div>`})];
+  const fu=f=>fl[f].reduce((a,u)=>a+cellN(u),0),W=Math.max(1,...fs.map(fu));
+  const nw=fs.map(f=>{const us=fl[f],pad=W-fu(f);let tot=0;
+    const cells=us.map((u,ix)=>{const L=cellLook(u),p=L.p;tot+=p;const gi=u.grp?u.grp.indexOf(u.k):-1,pre=gi===0&&us[ix+1]?.k===u.grp[1]?`<span class="pair" style="grid-column:span ${cellN(u)+cellN(us[ix+1])}" title="${T("Combine room","Combined")} ${esc(u.gname)}">`:"",post=gi===1&&us[ix-1]?.k===u.grp[0]?"</span>":"";
+      return `<button style="--tc:${L.tc};--n:${cellN(u)}" class="c${filtered(u)?"":" dim"}${u.of?" wide":""}${L.cls}${sel===u.k?" sel":""}" data-k="${u.k}" title="${esc(u.u)}" aria-label="${T("ห้อง","Unit")} ${esc(u.u)} ${pcs(p)}%"><i style="height:${p*100}%"></i></button>${post}`.replace(/^/,pre)}).join("");
+    return `<div class="fl" data-f="${f}"><em${fplanOf(f)?` class="flp" data-fplan="${f}" title="${T("ดูแปลนชั้น","Floor plan")}"`:""}>${T("ชั้น","Fl")} ${f}</em><em class="fpc">${pcs(tot/us.length)}%</em><div class="cells" style="--W:${W}">${pad?`<i style="grid-column:span ${pad}"></i>`:""}${cells}</div></div>`});
   // Same floors as last time: replace only the floors whose HTML changed (one changed unit redraws one floor, not 2,479 cells).
   const old=m._fl;if(old&&old.fs===fs.join()&&m.children.length===nw.length)nw.forEach((h,j)=>{if(h!==old[j])m.children[j].outerHTML=h});else m.innerHTML=nw.join("");nw.fs=fs.join();m._fl=nw;
 }
