@@ -249,7 +249,12 @@ body.vdash .filters,body.vdash #sum,body.vdash #tot{display:none}
 #print.measure{display:block;position:absolute;left:-10000px;top:0;width:190mm;color:#000;background:#fff;font:11px/1.35 Sarabun,Figtree,sans-serif}
 #print .qdoc{font-size:10.5px}#print .qpage{height:274mm;display:flex;flex-direction:column;overflow:hidden;break-after:page;box-sizing:border-box}#print .qdoc:last-child .qpage:last-child{break-after:auto}
 #print .qbody{flex:1;min-height:0;overflow:hidden}#print .qfoot{display:flex;justify-content:space-between;gap:8px;align-items:baseline;border-top:1px solid #999;padding-top:3px;margin-top:3px;font-size:9px;color:#333}#print .qfoot .qpn{font-size:10px;color:#000;white-space:nowrap}#print .qfoot span:first-child{white-space:nowrap}
-#print .qct col.qcn{width:5%}#print .qjob .qct td{height:26px}#print .qjob .qty{display:block;font-size:8px;color:#444}#print .qjob .late{font-weight:700;color:#b91c1c}#print .qct .qno{text-align:center}#print .qadd{font-weight:700;margin-top:1px}#print .qcu h3{font-size:12px;margin:8px 0 2px}
+#print .qct col.qcn{width:5%}#print .qjob .qct td{height:26px}#print .qjob .qty{display:block;font-size:8px;color:#444}#print .qjob .late{font-weight:700;color:#b91c1c}#print .qct .qno{text-align:center}
+#print .qrm .qct td{height:19px}#print .qct col.qc2{width:11%}
+#print .qb{display:inline-block;width:11px;height:11px;border:1.3px solid #000;border-radius:2px;line-height:9px;font-size:10px;text-align:center;vertical-align:middle}
+#print .qb.on{color:#777;border-color:#777}
+#print .qct td.qln{border-bottom:1px dotted #555}
+#print .qhow{margin:0 0 4px;font-size:10px}#print .qadd{font-weight:700;margin-top:1px}#print .qcu h3{font-size:12px;margin:8px 0 2px}
 #print .qsig2{display:grid;grid-template-columns:1fr 1fr;gap:24px;text-align:center}#print .qsig2 div{border-top:1px solid #000;padding-top:3px;margin-top:34px;line-height:1.9}
 #print .pdoc{break-after:page;font-size:12px}#print .pdoc h1{text-align:center}#print .pdoc .hd{display:flex;justify-content:space-between;gap:10px;border:1px solid #000;padding:4px 8px;margin:6px 0}
 #print .pdoc td.bx2{width:34px;text-align:center}#print .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:22px;text-align:center}#print .sig div{border-top:1px solid #000;padding-top:3px;margin-top:34px}
@@ -1589,21 +1594,26 @@ function progOf(u){const s=st(u),its=allItems(s.ty),c={"1":0,x:0,f:0,w:0,"-":0};
 const progBar=p=>`<span class="qpb"><i style="width:${p}%"></i></span>`;
 const pD=()=>new Date().toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"});
 const uInfo=u=>[`${T("ชั้น","Floor")} ${u.f}`,u.type?`${T("แบบ","Type")} ${esc(u.type)}`:"",u.sqm?`${esc(u.sqm)} ${T("ตร.ม.","sqm")}`:"",u.view?esc(u.view):"",u.fu&&u.fu!=="NO"?`🛋 ${esc(u.fu)}`:"",u.pr?"⭐ Priority":""].filter(Boolean).join(" · ");
-// One A4 page per room: check table with a "what to fix / notes" column on every line
+// One A4 page per room, made to be filled in by hand: an empty box to tick under each status, and a dotted line for what to fix.
+// The three boxes are the same statuses as in the app, so the sheet is typed in later one tick per tap.
+// "Show current status" pre-ticks the boxes and writes the open defects in grey.
 function printRoom(){const us=pickRooms(),cur=$("pS").checked;if(!us.length)return T("เลือกห้องอย่างน้อย 1 ห้อง","Select at least one room");if(us.length>80)return T("เลือกได้ครั้งละไม่เกิน 80 ห้อง","At most 80 rooms at a time");
-  return us.map(u=>{const s=st(u),iss=issOf(u.k).filter(([,v])=>v.st==="open"||v.st==="fixed");
-    const mk=(i,c)=>cur&&sOf(s,i)===c?`<span class="qcur">${MK[c]}</span>`:"";
-    const note=i=>cur?iss.filter(([,v])=>v.i===i).map(([,v])=>`<span class="qcur">${esc(v.t||T("ต้องแก้","fix"))}</span>`).join("; "):"";
-    const rows=sections(s.ty).map(x=>{const its=x.its;return its.length?`<tr class="qgh"><th colspan="6">${esc(x.label)}</th></tr>`+its.map(i=>`<tr><td>${esc(P(nm(baseOf(i))))}</td><td class="qbx">${mk(i,"1")}</td><td class="qbx">${mk(i,"x")||mk(i,"f")}</td><td class="qbx">${mk(i,"w")}</td><td class="qtr">${esc(trName(trOf(i)))}</td><td>${note(i)}</td></tr>`).join(""):""}).join("");
-    const whole=cur?iss.filter(([,v])=>v.i===-1).map(([,v])=>`<tr><td>${T("ทั้งห้อง","Whole unit")}</td><td class="qbx"></td><td class="qbx"><span class="qcur">✗</span></td><td class="qbx"></td><td class="qtr"></td><td><span class="qcur">${esc(v.t)}</span></td></tr>`).join(""):"";
-    return `<div class="qpg qrm"><div class="qrh"><img class="qlogo" src="/gs-logo.jpg" alt=""><div style="flex:1"><div class="qk">${T("ใบตรวจห้อง","Room checklist")} · Grand Solaire</div><div class="qi">${uInfo(u)}</div></div><div class="qun">${esc(u.u)}${u.hn?`<small>${esc(u.hn)}</small>`:""}</div></div>
-    <div class="qprog">${(()=>{const g=progOf(u);return `<b>${T("ความคืบหน้า","Progress")} ${g.p}%</b>${progBar(g.p)}<span>✓ ${T("ผ่าน","OK")} ${g.c["1"]}/${g.n}</span><span>✗ ${T("ต้องแก้","Fix")} ${g.c.x+g.c.f}</span><span>… ${T("ไม่เสร็จ","WIP")} ${g.c.w}</span><span>${T("ยังไม่ตรวจ","Unchecked")} ${g.c["-"]}</span><span>${T("งานค้าง","Open defects")} ${g.open}</span><span class="qas">${T("ข้อมูล ณ","As of")} ${pD()}</span>`})()}</div>
-    <div class="qfl"><span>${T("วันที่","Date")} ______________</span><span>${T("ผู้ตรวจ","Inspector")} ____________________</span><span>${T("ตรวจครั้งที่","Round")} ____</span></div>
-    <table class="qct"><colgroup><col style="width:27%"><col class="qc1"><col class="qc1"><col class="qc1"><col style="width:13%"><col></colgroup>
-    <thead><tr><th>${T("รายการ","Item")}</th><th class="qbx">✓<small>${T("ผ่าน","OK")}</small></th><th class="qbx">✗<small>${T("แก้","Fix")}</small></th><th class="qbx">…<small>${T("ไม่เสร็จ","WIP")}</small></th><th>${T("ช่าง","Contractor")}</th><th>${T("ต้องแก้อะไร / หมายเหตุ","What to fix / notes")}</th></tr></thead>
-    <tbody>${rows}${whole}<tr class="qgh"><th colspan="6">${T("รายการเพิ่มเติม","Other items")}</th></tr>${"<tr><td></td><td class='qbx'></td><td class='qbx'></td><td class='qbx'></td><td></td><td></td></tr>".repeat(4)}</tbody></table>
-    <div class="qft2"><span>${T("สรุป","Result")}: ☐ ${T("ผ่านครบ","All OK")} &nbsp; ☐ ${T("มีงานต้องแก้","Has defects")} ____ ${T("รายการ","items")}</span><span>${T("ลงชื่อผู้ตรวจ","Inspector signature")} ______________________</span></div>
-    <div class="qlg">✓ ${T("ผ่าน","OK")} · ✗ ${T("ต้องแก้ไข (เขียนว่าแก้อะไรในช่องขวา)","needs fix (write what in the right column)")} · … ${T("ยังไม่เสร็จ","not finished")} · ${T("พิมพ์","Printed")} ${pD()}</div></div>`}).join("")}
+  const box=on=>`<span class="qb${on?" on":""}">${on?"✓":""}</span>`;
+  return us.map(u=>{const s=st(u),iss=issOf(u.k).filter(([,v])=>v.st==="open"||v.st==="fixed");let n=0;
+    const is=(i,...c)=>cur&&c.includes(sOf(s,i));
+    const note=i=>cur?iss.filter(([,v])=>v.i===i).map(([,v])=>`<span class="qcur">${esc(v.t||"")}</span>`).join("; "):"";
+    const row=(no,name,i)=>`<tr><td class="qno">${no}</td><td>${name}</td><td class="qbx">${box(i!=null&&is(i,"1"))}</td><td class="qbx">${box(i!=null&&is(i,"x","f"))}</td><td class="qbx">${box(i!=null&&is(i,"w"))}</td><td class="qln">${i!=null?note(i):""}</td></tr>`;
+    const rows=sections(s.ty).map(x=>x.its.length?`<tr class="qgh"><th colspan="6">${esc(x.label)}</th></tr>`+x.its.map(i=>row(++n,esc(P(nm(baseOf(i)))),i)).join(""):"").join("");
+    const whole=cur?iss.filter(([,v])=>v.i===-1).map(([,v])=>`<tr><td class="qno"></td><td>${T("ทั้งห้อง","Whole unit")}</td><td class="qbx">${box(0)}</td><td class="qbx">${box(1)}</td><td class="qbx">${box(0)}</td><td class="qln"><span class="qcur">${esc(v.t)}</span></td></tr>`).join(""):"";
+    const blank=`<tr><td class="qno"></td><td class="qln"></td><td class="qbx">${box(0)}</td><td class="qbx">${box(0)}</td><td class="qbx">${box(0)}</td><td class="qln"></td></tr>`;
+    return `<div class="qpg qrm"><div class="qrh"><img class="qlogo" src="/gs-logo.jpg" alt=""><div style="flex:1"><div class="qk">${T("ใบตรวจห้อง","Room checklist")} · Grand Solaire</div><div class="qi">${uInfo(u)}</div></div><div class="qun">${esc(u.u)}</div></div>
+    <div class="qfl"><span>${T("วันที่","Date")} ......../......../............</span><span>${T("ผู้ตรวจ","Inspector")} ..................................</span><span>${T("ตรวจครั้งที่","Round")} ........</span></div>
+    <p class="qhow">${T("ติ๊ก ✓ ในช่องเดียวต่อรายการ · ถ้าต้องแก้ ให้เขียนสั้นๆ ว่าแก้อะไร","Tick one box per item · if it needs fixing, write briefly what")}</p>
+    <table class="qct"><colgroup><col class="qcn"><col style="width:30%"><col class="qc1"><col class="qc1"><col class="qc2"><col></colgroup>
+    <thead><tr><th class="qno">${T("ที่","No.")}</th><th>${T("รายการ","Item")}</th><th class="qbx">${T("ผ่าน","OK")}</th><th class="qbx">${T("ต้องแก้","Fix")}</th><th class="qbx">${T("ยังไม่ติดตั้ง","Not installed")}</th><th>${T("ต้องแก้อะไร","What to fix")}</th></tr></thead>
+    <tbody>${rows}${whole}<tr class="qgh"><th colspan="6">${T("รายการอื่นที่พบ","Other findings")}</th></tr>${blank.repeat(3)}</tbody></table>
+    <div class="qft2"><span>${T("สรุป","Result")}: ${box(0)} ${T("ผ่านครบ","All OK")} &nbsp; ${box(0)} ${T("มีงานต้องแก้","Needs fixing")} ........ ${T("รายการ","items")}</span><span>${T("ลงชื่อผู้ตรวจ","Inspector")} ..................................</span></div>
+    <div class="qlg">${T("พิมพ์","Printed")} ${pD()}${cur?" · "+T("ช่องที่ติ๊กสีเทา = สถานะในระบบตอนพิมพ์","grey ticks = status in the app when printed"):""}</div></div>`}).join("")}
 // Whole floor on landscape pages: rooms down, items across
 function printFloor(){const f=$("pF").value;if(!f)return T("เลือกชั้นก่อน","Pick a floor first");const us=U.filter(u=>String(u.f)===f),cur=$("pS").checked;if(!us.length)return T("ไม่มีห้องในชั้นนี้","No rooms on this floor");
   const tys=[...new Set(us.map(u=>u.type||""))],G=sections(null,gk=>Math.max(...tys.map(t=>countOf(gk,t)))).map(x=>[[x.label,x.label],x.its.filter(i=>tys.some(t=>tyOk(i,t)))]).filter(x=>x[1].length),its=G.flatMap(x=>x[1]);
