@@ -164,6 +164,36 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: { "2B-A": { 0: 2 } }, by: "x", at: Date.now() });
   });
 
+  await check("a customer item added on a later day than the last visit needs a reason, and the inspection sheet prints it with a server doc number, item numbers and page x/y", async () => {
+    const { page } = a, k = "u526", text = "door scratch " + Date.now(), past = new Date(Date.now() - 3 * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
+    await A("PUT", "/api/doc/cs_log/lcu526" + Date.now().toString(36), { k, u: "526", s: "cust", r: 1, res: "fix", d: past, t: "", ph: [], by: "x", at: Date.now() - 3 * 864e5 });
+    await fresh(page); await openUnit(page, "526"); await openItem(page, 13);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmC");
+    await page.check("#cmC"); await page.fill("#cmT", text);
+    page.once("dialog", (d) => d.dismiss());
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => /ต้องมีหมายเหตุ/.test(document.getElementById("cmMsg").textContent));
+    const find = async () => (await docs("issues")).find((x) => x.data.t === text);
+    assert.equal(await find(), undefined, "no reason, nothing saved");
+    page.once("dialog", (d) => { assert.match(d.message(), /เพิ่มหลังลูกค้าตรวจครั้งที่ 1/); d.accept("buyer found it on a walk-through"); });
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    const d = (await find()).data;
+    assert.deepEqual([d.src, d.add, d.rk], ["cu", 1, "buyer found it on a walk-through"]);
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#prF");
+    await page.selectOption("#pK", "cust"); await page.click("#prF button.pri");
+    await page.waitForFunction(() => window.__printed);
+    const sheet = await page.evaluate(() => ({ head: document.querySelector("#print .qpage .qhd").textContent, pages: [...document.querySelectorAll("#print .qpn")].map((x) => x.textContent), nos: [...document.querySelectorAll("#print .qpage td.qno")].map((x) => x.textContent).filter(Boolean), body: document.getElementById("print").textContent }));
+    assert.match(sheet.head, /GS-INS-\d{4}-\d{4}/);
+    assert.deepEqual(sheet.pages, ["หน้า 1/1"]);
+    assert.deepEqual(sheet.nos, ["1"], "the one item raised, numbered");
+    assert.match(sheet.body, /เพิ่มหลังการตรวจครั้งที่ 1: buyer found it on a walk-through/);
+    assert.match(sheet.body, /ลงนาม การตรวจครั้งที่ 2/);
+    await page.evaluate(() => dispatchEvent(new Event("afterprint")));
+  });
+
   await check("a contractor name with script in it shows as text", async () => {
     const { page } = a; await fresh(page);
     page.once("dialog", (d) => d.accept("<img src=x onerror=__xss=1>"));

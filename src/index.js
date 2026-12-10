@@ -9,6 +9,7 @@ import { onRequestGet as sync } from "../functions/api/sync.js";
 import * as doc from "../functions/api/doc/[[path]].js";
 import { onRequestPost as upload } from "../functions/api/upload.js";
 import { onRequestGet as audit } from "../functions/api/audit.js";
+import { onRequestPost as docno } from "../functions/api/docno.js";
 import { onRequestGet as blob } from "../functions/api/blob/[id].js";
 import * as thumb from "../functions/api/thumb/[id].js";
 import { json, adminOnly } from "../functions/api/_shared.js";
@@ -50,6 +51,7 @@ export default {
       }
       if (p === "/api/sync" && m === "GET") return await sync({ request, env });
       if (p === "/api/audit" && m === "GET") return await audit({ request, env });
+      if (p === "/api/docno" && m === "POST") return await docno({ request, env, user });
       if (p === "/api/upload" && m === "POST") return await upload({ request, env });
       if (p.startsWith("/api/blob/") && m === "GET") return await blob({ request, env, params: { id: p.slice(10) } });
       if (p.startsWith("/api/thumb/") && (m === "GET" || m === "PUT")) return await (m === "GET" ? thumb.onRequestGet : thumb.onRequestPut)({ request, env, params: { id: p.slice(11) } });
