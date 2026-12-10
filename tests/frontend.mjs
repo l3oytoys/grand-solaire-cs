@@ -80,26 +80,20 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.equal(await shown(), 1, "after the next sync");
   });
 
-  await check("pass the rest: per category and per unit, one confirm each, leaves marked items as they are", async () => {
+  await check("pass the rest: one button per unit, one confirm, leaves marked items as they are", async () => {
     const { page } = a, r2 = async () => (await docs("r2")).find((d) => d.id === "u523")?.data;
     await A("PUT", "/api/doc/r2/u523", { b: "x" + "-".repeat(28), e: {}, c: false, d: "", by: "x", at: Date.now() });
     await fresh(page); await openUnit(page, "523");
-    const first = page.locator("#unit .grp").first().locator("button.passR");
+    assert.equal(await page.locator("#unit .grp button.passR").count(), 0, "no per-category button");
+    const btn = page.locator('#unit button.passR[data-pass="all"]');
     page.once("dialog", (d) => d.dismiss());
-    await first.click(); await page.waitForTimeout(500);
+    await btn.click(); await page.waitForTimeout(500);
     assert.equal((await r2()).b, "x" + "-".repeat(28), "Cancel writes nothing");
     let asked = "";
     page.once("dialog", (d) => { asked = d.message(); d.accept(); });
-    const saved = page.waitForResponse((r) => r.url().includes("/api/doc/r2/u523") && r.status() === 200);
-    await first.click(); await saved;
-    assert.match(asked, /ผ่านที่เหลือทั้งหมด 6 รายการ ในหมวด/);
-    const b = (await r2()).b;
-    assert.equal(b[0], "x", "the item marked Needs fix stays");
-    assert.deepEqual([...b.slice(1, 6), b[16]], ["1", "1", "1", "1", "1", "1"], "the rest of the bathroom is Done");
-    assert.equal(b[6], "-", "other categories untouched");
-    page.once("dialog", (d) => d.accept());
     const saved2 = page.waitForResponse((r) => r.url().includes("/api/doc/r2/u523") && r.status() === 200);
-    await page.click('#unit button.passR[data-pass="all"]'); await saved2;
+    await btn.click(); await saved2;
+    assert.match(asked, /ผ่านที่เหลือทั้งหมด \d+ รายการ ทั้งห้อง/);
     const all = await r2();
     assert.equal(all.b[0], "x");
     assert.equal([...all.b].filter((c) => c === "-").length, 0, "nothing unchecked is left");
