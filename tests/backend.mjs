@@ -61,6 +61,14 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.deepEqual((await audit(id)).map((r) => r.op), ["add"]);
   });
 
+  await check("project settings and checklist items are admin-only on the server; the per-unit mirror is not", async () => {
+    for (const [m, p] of [["PUT", "/api/doc/settings/groups"], ["PATCH", "/api/doc/settings/typeitems"], ["DELETE", "/api/doc/settings/hidden"], ["PUT", "/api/doc/items_extra/cadm1"], ["PUT", "/api/doc/settings/cfg"]])
+      assert.equal((await B(m, p, m === "DELETE" ? null : { by: "bob" })).status, 403, `bob ${m} ${p}`);
+    assert.equal((await B("PUT", "/api/doc/settings/mirror", { m: {}, by: "bob" })).status, 200, "mirror stays open");
+    assert.equal((await A("PUT", "/api/doc/items_extra/cadm1", { g: "0", th: "x", en: "x", tr: "ot" })).status, 200, "admin");
+    assert.equal((await audit("cadm1")).length, 1, "only the admin write is in the history");
+  });
+
   await check("audit who is `name (id)`, so a rename does not hide which account wrote", async () => {
     assert.equal((await A("PUT", "/api/users/bob", { name: ALICE.name })).status, 200);
     const id = "wh" + Date.now();

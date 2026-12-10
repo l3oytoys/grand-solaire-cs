@@ -141,6 +141,29 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.equal((await cur()).cb, ALICE.name);
   });
 
+  await check("project settings are admin-only: a non-admin's long-press offers no checklist changes and the menu has no settings; 'not in type' needs a second tap", async () => {
+    const { page } = b;
+    await fresh(page); await openUnit(page, "525");
+    await page.click("#unit button.it >> nth=0", { button: "right" }); await page.waitForSelector('#ctx [data-ca="byitem"]');
+    assert.deepEqual(await page.$$eval("#ctx [data-ca]", (x) => x.map((e) => e.dataset.ca)), ["byitem"]);
+    await page.keyboard.press("Escape"); await page.waitForSelector("#ctx", { state: "detached" });
+    await page.click("#unit h3.gh >> nth=0", { button: "right" }); await page.waitForTimeout(600);
+    assert.equal(await page.$("#ctx"), null, "no category menu");
+    assert.equal(await page.$("#unit [data-tyed2]"), null, "unit type is not a link to the type editor");
+    await page.$eval("#menu", (x) => x.click()); await page.waitForSelector("#m-pw");
+    assert.equal(await page.$("#m-types,#m-rooms,#m-trade"), null, "no settings in the menu");
+    await page.keyboard.press("Escape");
+    const { page: pa } = a, ty = async () => (await docs("settings")).find((d) => d.id === "typeitems")?.data.hide?.["1B-B"] || [];
+    await fresh(pa); await openUnit(pa, "525");
+    await pa.click("#unit button.it >> nth=0", { button: "right" }); await pa.click('#ctx [data-ca="tyoff"]');
+    await pa.waitForTimeout(500);
+    assert.deepEqual(await ty(), [], "one tap does nothing yet");
+    assert.match(await pa.textContent('#ctx [data-ca="tyoff"]'), /แตะอีกครั้ง/);
+    await pa.click('#ctx [data-ca="tyoff"]');
+    await pa.waitForFunction(async () => ((await (await fetch("/api/sync?since=0")).json()).docs.find((d) => d.id === "typeitems")?.data.hide?.["1B-B"] || []).length === 1, null, { polling: 300 });
+    await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: { "2B-A": { 0: 2 } }, by: "x", at: Date.now() });
+  });
+
   await check("a contractor name with script in it shows as text", async () => {
     const { page } = a; await fresh(page);
     page.once("dialog", (d) => d.accept("<img src=x onerror=__xss=1>"));

@@ -768,7 +768,7 @@ const DEFTR=["pl","pl","pl","pl","el","al","ti","ti","ti","pa","ce","do","do","a
 const trOf=i=>{i=baseOf(i);const k=TRMAP[String(i)]||(typeof i==="number"?(i>=0?DEFTR[i]:"ot"):CUST[i]?.tr)||"ot";return TRADES.some(t=>t[0]===k)?k:"ot"};
 const trName=k=>{const t=TRADES.find(x=>x[0]===k)||TRADES.at(-1);return LANG==="en"?t[2]:t[1]};
 const trPill=k=>`<span class="trp">🛠 ${esc(trName(k))}</span>`;
-const trOpts=v=>TRADES.map(t=>`<option value="${t[0]}"${t[0]===v?" selected":""}>${esc(LANG==="en"?t[2]:t[1])}</option>`).join("")+(v!==""?`<option value="__new">➕ ${T("เพิ่มช่างใหม่…","Add a contractor…")}</option>`:"");
+const trOpts=v=>TRADES.map(t=>`<option value="${t[0]}"${t[0]===v?" selected":""}>${esc(LANG==="en"?t[2]:t[1])}</option>`).join("")+(v!==""&&ADM()?`<option value="__new">➕ ${T("เพิ่มช่างใหม่…","Add a contractor…")}</option>`:"");
 const TRB=TRADES.slice();let TREX=[],TRSET={names:{},hide:[]};
 const trDoc=o=>({map:TRMAP,extra:TREX,names:TRSET.names,hide:TRSET.hide,...o,by:me,at:Date.now()});
 function setTrExtra(x){TREX=(Array.isArray(x)?x:[]).filter(t=>t&&/^x[0-9a-z]{1,20}$/.test(t.k)&&typeof t.th==="string"&&t.th.trim()).map(t=>({k:t.k,th:t.th.slice(0,30),en:String(t.en||t.th).slice(0,30)}));
@@ -785,6 +785,8 @@ async function addGroup(sel){const old=sel.dataset.prev||String(GROUPS.length-1)
   const ex=GRP().find(g=>g[0]===n||g[1]===n);if(ex){sel.value=ex[3];return}const k="g"+Date.now().toString(36);
   if(!(await saveGroups({...GSET,list:[...GSET.list,{k,th:n,en:n}]}))){sel.value=old;return}sel.insertBefore(new Option(n,k),sel.querySelector('option[value="__newg"]'));sel.value=k}
 let BASE=[],EXTRA={},U=[],byKey={},live={},ISS={},CUST={},sel=null,db=null,user=null,assets=null,me="",ME=null,names={},view="map";
+// Project settings (checklist items, categories, unit types, contractors per item, rooms) are for admins; the server refuses the rest.
+const ADM=()=>!!ME?.admin;
 const custIds=()=>Object.keys(CUST).sort((a,b)=>(CUST[a].at||0)-(CUST[b].at||0));
 const vis=i=>!HID.has(String(baseOf(i)));
 // official plans from grandsolaire.com (unit-plans / floor-plan pages): type -> [sqm, bathrooms, balcony, extras]
@@ -1267,10 +1269,10 @@ const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="poi
 
 /* ===== press-and-hold context menu (iOS style) ===== */
 let LP=null,LPX=0;
-const LPSEL=".it[data-i],.gh[data-gk],a[data-ph],.fxi[data-iss],.log[data-iss],.chb[data-iss],.cmE[data-iss],[data-bii],.bmg [data-gk]",lpOk=el=>el&&(el.matches(".it,.gh")?!!sel:true);let CTXU=true;
+const LPSEL=".it[data-i],.gh[data-gk],a[data-ph],.fxi[data-iss],.log[data-iss],.chb[data-iss],.cmE[data-iss],[data-bii],.bmg [data-gk]",lpOk=el=>el&&(el.matches(".gh,.bmg [data-gk]")?ADM()&&(!el.matches(".gh")||!!sel):el.matches(".it")?!!sel:true);let CTXU=true;
 function lpStart(e){const el=e.target.closest?.(LPSEL);if(!lpOk(el)||e.button>0||e.target.closest("#ctx,#lb"))return;lpCancel();
   const x=e.clientX,y=e.clientY,pt=e.pointerType;el.classList.add("pressing");
-  LP={el,x,y,t:setTimeout(()=>{el.classList.remove("pressing");LPX=Date.now();navigator.vibrate?.(12);if(el.matches(".it,.gh"))DRAG={el,x,y,on:false,item:el.classList.contains("it")};LP=null;ctxOpen(el)},430)}}
+  LP={el,x,y,t:setTimeout(()=>{el.classList.remove("pressing");LPX=Date.now();navigator.vibrate?.(12);if(el.matches(".it,.gh")&&ADM())DRAG={el,x,y,on:false,item:el.classList.contains("it")};LP=null;ctxOpen(el)},430)}}
 function lpCancel(){if(!LP)return;clearTimeout(LP.t);LP.el.classList.remove("pressing");LP=null}
 /* drag after hold: item -> another category; category heading -> new position */
 let DRAG=null;
@@ -1319,8 +1321,8 @@ function ctxOpen(el){ctxClose();$("ctx")?.remove();
   m.style.left=Math.min(Math.max(10,r.left),innerWidth-m.offsetWidth-10)+"px";m.style.transformOrigin=below?"top left":"bottom left";
   let dn=false;w.addEventListener("pointerdown",ev=>{dn=ev.target===w});w.addEventListener("click",ev=>{if(ev.target===w&&dn)ctxClose();dn=false})}
 const cRow=(act,ic,label,extra="")=>`<button class="cr${extra}" data-ca="${act}"><span>${label}</span>${icon(ic)}</button>`;
-function ctxItem(i){
-  return `<div class="ctxT">${esc(iName(i))}</div><div class="cg" data-ci="${esc(i)}">${cRow("byitem","byitem",T("ดูรายการนี้ทั้งชั้น","This item, whole floor"))}</div><div class="cg" data-ci="${esc(i)}">${cRow("rename","pen",T("แก้ชื่อ (Rename)","Rename"))}${cRow("move","grp",T("หมวด","Category")+` <em>${esc(P(GRP().find(g=>g[3]===itemGrp(i))||["",""]))}</em>`)}${cRow("trade","jobs",T("ผรม.","Job")+` <em>${esc(trName(trOf(i)))}</em>`)}</div>
+function ctxItem(i){const top=`<div class="ctxT">${esc(iName(i))}</div><div class="cg" data-ci="${esc(i)}">${cRow("byitem","byitem",T("ดูรายการนี้ทั้งชั้น","This item, whole floor"))}</div>`;if(!ADM())return top;
+  return `${top}<div class="cg" data-ci="${esc(i)}">${cRow("rename","pen",T("แก้ชื่อ (Rename)","Rename"))}${cRow("move","grp",T("หมวด","Category")+` <em>${esc(P(GRP().find(g=>g[3]===itemGrp(i))||["",""]))}</em>`)}${cRow("trade","jobs",T("ผรม.","Job")+` <em>${esc(trName(trOf(i)))}</em>`)}</div>
   <div class="cg" data-ci="${esc(i)}">${cRow("types","map",T("ใช้กับแบบห้อง (Type)","Unit types")+` <em>${esc(tyLabel(i))}</em>`)}${CTXU&&byKey[sel]?.type?cRow("tyoff","minus",T(`ไม่มีในแบบ ${esc(byKey[sel].type)}`,`Not in type ${esc(byKey[sel].type)}`)):""}</div>
   <div class="cg" data-ci="${esc(i)}">${cRow("hide","trash",T("เอาออกทุกห้อง (Remove)","Remove from all units"),' dng')}</div>`}
 const tyLabel=i=>{const ts=allTypes(),on=ts.filter(t=>tyOk(i,t));return on.length===ts.length?T("ทุกแบบ","all"):on.length?`${on.length}/${ts.length}`:T("ไม่มี","none")};
@@ -1369,7 +1371,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest?.("#ctx [da
     if(a==="move")return ctxList(T("หมวด","Category"),GRP().map(g=>[g[3],P(g)]),itemGrp(i),async k=>{const mv={...GSET.move};if(typeof i==="number")mv[String(i)]=k;else mv[i]=k;await saveGroups({move:mv})});
     if(a==="trade")return ctxList(T("ผรม.","Job"),TRADES.map(t=>[t[0],trName(t[0])]),trOf(i),async k=>{const map={...TRMAP,[String(i)]:k};try{await db.collection("settings").doc("trades").set(trDoc({map}));TRMAP=map;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}});
     if(a==="types")return ctxTypes(i);
-    if(a==="tyoff"){const ty=byKey[sel]?.type;if(!ty)return;ctxClose();await saveTyi({hide:{...TYI.hide,[ty]:[...new Set([...(TYI.hide[ty]||[]),String(i)])]}});return}
+    if(a==="tyoff"){const ty=byKey[sel]?.type;if(!ty||!sure(T(`แตะอีกครั้ง: ซ่อนรายการนี้ในทุกห้องแบบ ${ty}`,`Tap again: hide it in every ${ty} unit`)))return;ctxClose();await saveTyi({hide:{...TYI.hide,[ty]:[...new Set([...(TYI.hide[ty]||[]),String(i)])]}});return}
     if(a==="hide"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}ctxClose();await setHidden([...HID,String(i)]);return}}
   if(box?.dataset.cg!=null){const k=box.dataset.cg,G=GRP(),gi=G.findIndex(g=>g[3]===k),g=G[gi];
     if(a==="add")return ctxInput2(T("รายการใหม่ใน ","New item in ")+esc(P(g)),["",""],["เช่น ยาแนว","e.g. Grout"],async(th,en,only)=>{const id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d={g:k,th,en,tr:"ot",by:me,at:Date.now()};try{await db.collection(CCOL).doc(id).set(d);CUST[id]=d;if(only)await saveTyi({only:{...TYI.only,[id]:[only]}});render()}catch{warn(T("เพิ่มรายการไม่สำเร็จ","Item not added"))}});
@@ -1737,7 +1739,7 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="tyF")return;e.pre
   if(await saveTyi({hide,only,cnt})){$("tyMsg").textContent=T("บันทึกแล้ว","Saved");setTimeout(typesSheet,500)}else f.querySelector("button.pri").disabled=false},true);
 document.addEventListener("change",async e=>{if(e.target.id!=="ntT")return;const on=e.target.checked;if(!db){e.target.checked=!on;return}
   try{await db.collection("settings").doc("units").set({noteam:on,by:me,at:Date.now()});USET.noteam=on;BASE=ALL.filter(x=>x.team||on);rebuild();render();roomSheet()}catch{e.target.checked=!on;warn(T("บันทึกไม่สำเร็จ","Not saved"))}});
-function offList(u){const ty=u.type||"",all=[...ITEMS.map((_,i)=>i),...custIds()],off=all.filter(i=>vis(i)&&!tyOk(i,ty)),gone=all.filter(i=>!vis(i));
+function offList(u){if(!ADM())return"";const ty=u.type||"",all=[...ITEMS.map((_,i)=>i),...custIds()],off=all.filter(i=>vis(i)&&!tyOk(i,ty)),gone=all.filter(i=>!vis(i));
   if(!off.length&&!gone.length)return"";const b=(i,a,why)=>`<button class="offi" ${a}="${esc(String(i))}">↺ ${esc(iName(i))}${why?` <small>${why}</small>`:""}</button>`;
   return `<details class="grp offl"><summary><h3 style="display:inline">${T("รายการที่ไม่ได้ใช้กับห้องนี้","Items not used in this unit")} (${off.length+gone.length})</h3></summary><p class="note">${T("แตะเพื่อเอากลับมา","Tap to bring back")}</p><div class="items">${off.map(i=>b(i,"data-tyon",ty?T(`ไม่มีในแบบ ${ty}`,`not in ${ty}`):"")).join("")}${gone.map(i=>b(i,"data-restore",T("เอาออกทุกห้อง","removed everywhere"))).join("")}</div></details>`}
 function unitSheet(kind,keep){const u=byKey[sel],sh=$("sheet"),sc=sh.scrollTop,txt=keep?$("cmT")?.value||"":"",ph=keep?STASH.cmP:null,iss=issOf(u.k).filter(([,v])=>v.i===-1).sort((a,b)=>(b[1].at||0)-(a[1].at||0));UK=kind;
@@ -1776,7 +1778,7 @@ function renderUnitPhone(u){
   const grp=arr=>sections(s.ty).map(x=>{const its=x.its.filter(i=>arr.includes(i));return its.length?`<h4>${esc(x.label)}</h4>${its.map(i=>pRow(s,i,iss)).join("")}`:""}).join("");
   const sec=(icon,lab,arr,cls,open=true)=>arr.length?`<details class="ps ${cls}"${open?" open":""}><summary><h3>${icon} ${lab} <b>${arr.length}</b></h3></summary>${grp(arr)}</details>`:"";
   $("unit").innerHTML=`<div class="pu-top"><button class="pback" id="back" aria-label="${T("กลับ","Back")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:22px;height:22px"><path d="M15 18l-6-6 6-6"/></svg></button><span class="un"><b>${esc(u.u)}</b></span>${teamPill(u.team)}<span class="ring" style="--p:${p/100}" title="${p}%"><span>${p}%</span></span>${next?`<button class="pnext" data-k="${next.k}">${esc(next.u)} →</button>`:""}</div>
-  <div class="meta umeta"><span class="mch">${T("ชั้น","Floor")} <b>${u.f}</b></span>${u.hn?`<span class="mch">${T("บ้านเลขที่","House no.")} <b>${esc(u.hn)}</b></span>`:""}${u.type?`<button class="lnk tylnk mch" data-tyed2="${esc(u.type)}">${esc(u.type)}</button>`:""}${mirOf(u).v===1?` <span class="mirTag">Mirror</span>`:""}${planOf(u.type)?` <button class="lnk icb" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}" aria-label="${T("แปลน","Plan")}">📐</button>`:fplanOf(u.f)?` <button class="lnk icb" data-fplan="${u.f}" data-fu="${esc(u.k)}" aria-label="${T("แปลนชั้น","Floor plan")}">🏢</button>`:""} <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}" title="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${icon("pen")}</button></div>
+  <div class="meta umeta"><span class="mch">${T("ชั้น","Floor")} <b>${u.f}</b></span>${u.hn?`<span class="mch">${T("บ้านเลขที่","House no.")} <b>${esc(u.hn)}</b></span>`:""}${u.type?ADM()?`<button class="lnk tylnk mch" data-tyed2="${esc(u.type)}">${esc(u.type)}</button>`:`<span class="mch">${esc(u.type)}</span>`:""}${mirOf(u).v===1?` <span class="mirTag">Mirror</span>`:""}${planOf(u.type)?` <button class="lnk icb" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}" aria-label="${T("แปลน","Plan")}">📐</button>`:fplanOf(u.f)?` <button class="lnk icb" data-fplan="${u.f}" data-fu="${esc(u.k)}" aria-label="${T("แปลนชั้น","Floor plan")}">🏢</button>`:""} <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}" title="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${icon("pen")}</button></div>
   ${combBar(u)}${infoLine(u)}${csBlock(u)}
   <div class="cnt"><span class="c-0" title="${T("ยังไม่ตรวจ","Not checked")}"><i></i>${un.length}<small>${T("ยังไม่ตรวจ","Unchecked")}</small></span><span class="c-w" title="${T("ยังไม่ติดตั้ง","Not installed")}"><i></i>${wip.length}<small>${T("ยังไม่ติดตั้ง","Not installed")}</small></span><span class="c-x" title="${T("ต้องแก้","Needs fix")}"><i></i>${bad.length+whole.length}<small>${T("ต้องแก้ไข","Needs fix")}</small></span><span class="c-1" title="${T("เสร็จ","Done")}"><i></i>${done.length}<small>${T("เสร็จ","Done")}</small></span></div>
   ${sections(s.ty).map((x,j)=>{const n=x.its.filter(i=>sOf(s,i)==="-").length;return `<div class="grp"><h3 class="gh" data-gk="${x.g[3]}">${esc(x.label)}</h3><div class="items">${x.its.map(i=>chip(s,i)).join("")}</div>${n&&n<un.length?`<button class="passR" data-pass="${j}">✓ ${T(`ผ่านที่เหลือในหมวดนี้ (${n})`,`Pass the rest here (${n})`)}</button>`:""}</div>`}).join("")}${un.length?`<button class="passR" data-pass="all">✓ ${T(`ผ่านที่เหลือทั้งหมดทั้งห้อง (${un.length})`,`Pass all the rest in this unit (${un.length})`)}</button>`:""}${offList(u)}<p class="lphint">${icon("hand")}<span>${matchMedia("(pointer:fine)").matches?T("กดค้าง (หรือคลิกขวา) ที่รายการหรือชื่อหมวดเพื่อเปิดเมนู กดค้างแล้วลากเพื่อสลับลำดับ หรือย้ายไปหมวดอื่น","Press and hold (or right-click) an item or category for options; hold and drag to move it"):T("กดค้างที่รายการหรือชื่อหมวดเพื่อเปิดเมนู กดค้างแล้วลากเพื่อสลับลำดับ หรือย้ายไปหมวดอื่น","Press and hold an item or category for options; hold and drag to reorder or move it")}</span></p>
@@ -1893,8 +1895,8 @@ function menuSheet(){
   <div class="mwork"><h4 class="mh">${T("งาน","Work")}</h4><div class="mgrid">
   ${it("m-jobs","🛠","ใบงานส่งช่าง","Send to contractors")}${it("m-byitem","▦","ดูตามรายการ ทั้งชั้น","One item, whole floor")}${it("m-print","🖨","พิมพ์","Print")}${it("m-xlsx","📊","ส่งออก Excel","Export Excel")}</div></div>
   <h4 class="mh">${T("ประวัติ","History")}</h4><div class="mgrid">${it("m-log","📜","ใครทำอะไร (log)","Who did what (log)")}</div>
-  <h4 class="mh">${T("ตั้งค่า","Settings")}</h4><div class="mgrid">${it("m-types","🏠","แบบห้อง (Type)","Unit types")}
-  ${it("m-rooms","🏗","จัดการห้อง","Rooms")}${it("m-trade","⚙️","ช่างประจำรายการ","Contractor per item")}</div>
+  ${ADM()?`<h4 class="mh">${T("ตั้งค่า (ผู้ดูแล)","Settings (admin)")}</h4><div class="mgrid">${it("m-types","🏠","แบบห้อง (Type)","Unit types")}
+  ${it("m-rooms","🏗","จัดการห้อง","Rooms")}${it("m-trade","⚙️","ผู้รับเหมาประจำรายการ","Contractor per item")}</div>`:""}
   <h4 class="mh">${T("บัญชี","Account")}</h4><div class="mgrid">${it("m-pw","🔑","เปลี่ยนรหัสผ่าน","Change password")}${ME?.admin?it("m-users","👥","ผู้ใช้งาน","Users"):""}${it("m-logout","🚪","ออกจากระบบ","Sign out")}</div>
   <h4 class="mh mlang">${T("ภาษา","Language")}</h4><div class="mgrid mlang"><button class="mi" id="m-lang"><span>${icon("lang")}</span>${T("English","ภาษาไทย")}</button></div><div style="height:8px"></div>`);
 }
@@ -1966,7 +1968,7 @@ function metaSheet(){const u=byKey[sel];if(!u)return;
   <datalist id="saleList">${[...new Set(U.map(x=>x.sale).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join("")}</datalist><datalist id="viewList">${[...new Set(U.map(x=>x.view).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join("")}</datalist><datalist id="smList">${[...new Set(U.map(x=>x.sm).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join("")}</datalist>
   <datalist id="teamList">${teamsAll().map(t=>`<option value="${esc(t)}">`).join("")}</datalist><datalist id="csList">${[...new Set(U.map(x=>x.cs).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join("")}</datalist>
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="mtMsg"></p></form>
-  <p><button type="button" id="toRooms">🏗 ${T("จัดการห้อง: รวม / แยก / ซ่อน / บ้านเลขที่","Rooms: combine / split / hide / house no.")}</button></p>`)}
+  ${ADM()?`<p><button type="button" id="toRooms">🏗 ${T("จัดการห้อง: รวม / แยก / ซ่อน / บ้านเลขที่","Rooms: combine / split / hide / house no.")}</button></p>`:""}`)}
 
 /* ---------- Excel export (no library: a small .xlsx writer) ---------- */
 const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0}return b=>{let c=0xFFFFFFFF;for(let i=0;i<b.length;i++)c=t[(c^b[i])&255]^(c>>>8);return(c^0xFFFFFFFF)>>>0}})();
