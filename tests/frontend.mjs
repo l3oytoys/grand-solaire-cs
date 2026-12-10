@@ -67,6 +67,19 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 1);
   });
 
+  await check("a just-saved step shows once in the step history, before and after the next sync", async () => {
+    const { page } = a, text = "step once " + Date.now();
+    await fresh(page); await openUnit(page, "522");
+    await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "note"); await page.fill("#csT", text);
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    const shown = () => page.$$eval("#unit .csh .lg", (x, t) => x.filter((e) => e.textContent.includes(t)).length, text);
+    assert.equal(await shown(), 1, "right after saving");
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await page.waitForTimeout(1500);
+    assert.equal(await shown(), 1, "after the next sync");
+  });
+
   await check("a contractor name with script in it shows as text", async () => {
     const { page } = a; await fresh(page);
     page.once("dialog", (d) => d.accept("<img src=x onerror=__xss=1>"));
