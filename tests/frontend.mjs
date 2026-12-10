@@ -231,6 +231,26 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.match(hist, /ยังไม่มีนัด: อื่นๆ \(buyer abroad until January\)/); assert.match(hist, /นัดครั้งถัดไป 15 ม\.ค\./);
   });
 
+  await check("customer items warn before their fix date (30 days, warned 7 before) in the unit view and fix list, and an admin can change both numbers", async () => {
+    const { page } = a, t = Date.now().toString(36), day = 864e5;
+    for (const [n, ago] of [["a", 25], ["b", 40], ["c", 1]]) await A("PUT", `/api/doc/issues/idl${n}${t}`, { k: "u528", u: "528", i: 3, st: "open", t: "cust " + n, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() - ago * day, src: "cu", rnd: 1 });
+    await fresh(page); await openUnit(page, "528");
+    assert.match(await page.textContent("#unit .csb .dlw"), /เลยกำหนดแก้ 1 · ใกล้ครบกำหนด 1 รายการ/);
+    await page.click("#back"); await page.click("#tFix");
+    const R = '#fixList section:has(button.fxh[data-k="u528"]) .dlw';
+    const tags = async () => page.$$eval(R, (x) => x.map((e) => e.textContent.replace(/ \(.*\)/, "")).sort());
+    await page.waitForFunction((R) => document.querySelectorAll(R).length === 2, R);
+    assert.deepEqual(await tags(), ["⏰ อีก 5 วันครบกำหนดแก้", "⏰ เลยกำหนดแก้ 10 วัน"]);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-cfg", (x) => x.click()); await page.waitForSelector("#cf-days");
+    await page.fill("#cf-days", "60"); await page.fill("#cf-warn", "21"); await page.click("#cfF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForFunction((R) => document.querySelectorAll(R).length === 1, R);
+    assert.deepEqual(await tags(), ["⏰ อีก 20 วันครบกำหนดแก้"]);
+    const cfg = (await docs("settings")).find((d) => d.id === "cfg").data;
+    assert.deepEqual([cfg.days, cfg.warn], [60, 21]);
+    await A("PUT", "/api/doc/settings/cfg", { by: "x", at: Date.now() });
+    await page.click("#tMap");
+  });
+
   await check("a contractor name with script in it shows as text", async () => {
     const { page } = a; await fresh(page);
     page.once("dialog", (d) => d.accept("<img src=x onerror=__xss=1>"));
