@@ -2259,7 +2259,7 @@ function custSheet(u){const n=custRounds(u.k)+1,prev=issOf(u.k).filter(([,v])=>v
   return{n,prev,secs,ref:`${u.k}|R${n}`,hash:fnv(JSON.stringify([n,secs.map(x=>x.its),prev.map(([id,v])=>[id,v.i,v.t||"",v.add||0,v.rk||""])]))}}
 function printCust(nos){const us=pickRooms();if(!us.length)return T("เลือกห้องอย่างน้อย 1 ห้อง","Select at least one room");if(us.length>40)return T("เลือกได้ครั้งละไม่เกิน 40 ห้อง","At most 40 rooms at a time");
   return us.map((u,j)=>{const{n,prev,secs}=custSheet(u),doc=nos?.[j]||"",L=(c,k)=>`<tr><td class="qno"></td><td></td>${"<td class='qbx'></td>".repeat(k)}<td></td></tr>`.repeat(c);let no=0;
-    const row=(name,det,k=2)=>`<tr><td class="qno">${++no}</td><td>${name}</td>${"<td class='qbx'>☐</td>".repeat(k)}<td>${det}</td></tr>`;
+    const row=(name,det,k=2)=>`<tr><td class="qno">${++no}</td><td>${name}</td>${"<td class='qbx'></td>".repeat(k)}<td>${det}</td></tr>`;
     const head=(a,b,c)=>`<colgroup><col class="qcn"><col style="width:30%"><col class="qc1"><col class="qc1"><col></colgroup><thead><tr><th class="qno">${T("ที่","No.")}</th><th>${T("รายการ","Item")}</th><th class="qbx">${a}</th><th class="qbx">${b}</th><th>${c}</th></tr></thead>`;
     const added=prev.some(([,v])=>v.add);
     return `<div class="qdoc qcu"><div class="qhd qrh"><img class="qlogo" src="/gs-logo.jpg" alt=""><div style="flex:1"><div class="qk">${T("บันทึกการตรวจรับห้องชุด","Unit inspection & handover record")}</div><div class="qi">Grand Solaire · ${T("เลขที่เอกสาร","Doc no.")} <b>${esc(doc)}</b></div></div><div class="qun">${esc(u.u)}<small>${T("ตรวจครั้งที่","Visit no.")} ${n}</small></div></div>
