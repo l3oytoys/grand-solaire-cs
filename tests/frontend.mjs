@@ -482,7 +482,7 @@ suite("frontend: phone UI", async ({ session, login }) => {
     const CAROL = { id: "carol", name: "Carol", pw: "temp-pass-1" }, mine = "carol-own-pw";
     assert.equal((await A("PUT", "/api/users/carol", { name: CAROL.name, pw: CAROL.pw })).status, 200);
     const signIn = async (pw) => {
-      const ctx = await a.ctx.browser().newContext({ ...pwDevice }), page = await ctx.newPage();
+      const ctx = await a.ctx.browser().newContext({ ...pwDevice, timezoneId: "Asia/Bangkok" }), page = await ctx.newPage();
       await page.goto(new URL("/", a.page.url()).href); await page.fill("#id", CAROL.id); await page.fill("#pw", pw); await page.click("button[type=submit]");
       return { ctx, page };
     };

@@ -60,6 +60,8 @@ export async function suite(name, body) {
     const login = async (u, { phone = false } = {}) => {
       const opts = phone ? { ...pw.devices["iPhone 13"] } : { viewport: { width: 1100, height: 900 } };
       delete opts.defaultBrowserType;
+      // The team works on Bangkok time; the fix-date counts mix server Bangkok dates with the browser's day.
+      opts.timezoneId = "Asia/Bangkok";
       const ctx = await browser.newContext(opts), page = await ctx.newPage(), errors = [];
       page.on("pageerror", (e) => errors.push(e.message));
       page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(m.text()); });
