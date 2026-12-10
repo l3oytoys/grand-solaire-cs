@@ -1096,11 +1096,6 @@ async function submitIssue(f){
   try{await db.collection(ICOL).doc(id).set(doc);issSet(id,doc);if(kind==="open"&&i!==-1)await setItem(u,i,"x");msg.textContent=T("บันทึกแล้ว","Saved");
     if(i!==-1)itemSheet(i);else closeSheet()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");f.querySelector("button").disabled=false}
 }
-function fixSheet(id){
-  const v=ISS[id];openSheet(`<div class="uh"><h2 id="shT">${T("ผู้รับเหมาแจ้งแก้แล้ว","Contractor says fixed")} · ${T("ห้อง","Unit")} ${esc(v.u)} · ${esc(v.i===-1?T("ทั้งห้อง","Whole unit"):iName(v.i))}</h2>${xBtn}</div><p>${esc(v.t)}</p>
-  <form class="form" id="fxF" data-id="${id}"><label>${T("แก้อะไรไป (ถ้ามี)","What was fixed")}<textarea id="fxT" maxlength="500" placeholder="${T("เช่น เปลี่ยนกระเบื้องใหม่ 2 แผ่น","e.g. replaced 2 tiles")}"></textarea></label>
-  <div class="phw"><span>${T("รูปหลังแก้","Photos after the fix")}</span>${phIn("fxP")}</div><button class="pri" type="submit">${T("บันทึก รอ CS ตรวจซ้ำ","Save, CS to re-check")}</button><p class="note" id="fxMsg"></p></form>`);
-}
 let ED_BACK=null;
 function editSheet(id,stay){
   const v=ISS[id],sh=$("sheet");if(!stay)ED_BACK=!sh.hidden&&$("ntF")?{i:pI(sh.dataset.i),sc:sh.scrollTop}:!sh.hidden&&$("unF")?{u:1,sc:sh.scrollTop}:null;const nt=v.st==="note";setTimeout(()=>{if(!$("sheet").hidden&&$("edF")?.dataset.id===id)$("sheet").dataset.iss=id});openSheet(`<div class="uh"><h2 id="shT">${T("ห้อง","Unit")} ${esc(v.u)} · ${esc(iName(v.i))}</h2>${xBtn}</div>
@@ -1213,7 +1208,6 @@ document.addEventListener("click",async e=>{
   if(t.dataset.tyon!=null){const u=byKey[sel],ty=u?.type||"",k=t.dataset.tyon,h={...TYI.hide},o={...TYI.only};h[ty]=(h[ty]||[]).filter(x=>x!==k);if(!h[ty].length)delete h[ty];if(Array.isArray(o[k])&&o[k].length&&!o[k].includes(ty))o[k]=[...o[k],ty];await saveTyi({hide:h,only:o});return}
   if(t.dataset.tyed2!=null){typeSheet(t.dataset.tyed2);return}
   if(t.dataset.restore!=null){await setHidden([...HID].filter(x=>x!==t.dataset.restore));return}
-  if(t.dataset.fix){fixSheet(t.dataset.fix);return}
   if(t.dataset.close){const id=t.dataset.close;if(await upd(id,{st:"closed",cb:me,cat:Date.now()}))await itemAfter(ISS[id]);return}
   if(t.dataset.reopen){const id=t.dataset.reopen;if(await upd(id,{st:"open",cat:0,fat:0}))await itemAfter(ISS[id]);return}
   if(t.id==="rmUnit"&&sel){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent=T("แตะอีกครั้งเพื่อลบห้อง ","Tap again to remove ")+byKey[sel].u;return}
@@ -1242,8 +1236,6 @@ document.addEventListener("submit",async e=>{
     const L0=LANG;LANG=document.querySelector('[data-plang][aria-pressed="true"]')?.dataset.plang||LANG;let h;try{h=k==="room"?printRoom():k==="floor"?printFloor():k==="cust"?printCust(nos):k==="sum"?printSum():printFix(nos)}finally{LANG=L0}
     if(!h.startsWith("<")){$("pMsg").textContent=h;return}closeSheet();doPrint(h);return}
   if(e.target.id==="isF"){e.preventDefault();submitIssue(e.target)}
-  if(e.target.id==="fxF"){e.preventDefault();const f=e.target,id=f.dataset.id;f.querySelector("button").disabled=true;
-    const ph2=await uploadAll($("fxP"),$("fxMsg"));if(!ph2){f.querySelector("button").disabled=false;return}const fn=$("fxT").value.trim().slice(0,500),fat=Date.now();if(await upd(id,c=>({st:"fixed",fn,ph2:[...(c.ph2||[]),...ph2],fb:me,fat}))){await itemAfter(ISS[id]);closeSheet()}else f.querySelector("button").disabled=false}
     if(e.target.id==="edF"){e.preventDefault();const f=e.target,id=f.dataset.id,sb=f.querySelector("button.pri");f.querySelectorAll("button").forEach(b=>b.disabled=true);f.classList.add("busy");sb.innerHTML=`<span class="spn"></span>${T("กำลังบันทึก…","Saving…")}`;
     const idle=()=>{f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)};
     const ph=await uploadAll($("edP"),$("edMsg"));if(!ph){idle();return}const p={t:$("edT").value.trim().slice(0,1000)};if($("edTr")){p.tr=$("edTr").value;p.due=$("edDue").value}
@@ -1427,7 +1419,6 @@ document.addEventListener("click",async e=>{const b=e.target.closest?.("#ctx [da
     if(a==="pdel"){if(!sure(T("แตะอีกครั้งเพื่อยืนยันการลบรูป","Tap again to delete")))return;ctxClose();await delPh(ref);return}}
   if(box?.dataset.cx){const id=box.dataset.cx;
     if(a==="iedit"){ctxClose();editSheet(id);return}
-    if(a==="ifix"){ctxClose();fixSheet(id);return}
     if(a==="ipass"){ctxClose();if(await upd(id,{st:"closed",cb:me,cat:Date.now()}))await itemAfter(ISS[id]);return}
     if(a==="idel"){if(!sure(T("แตะอีกครั้งเพื่อยืนยันการลบ","Tap again to delete")))return;ctxClose();if(await delIss(id)&&$("sheet").dataset.iss===id)closeSheet();return}}
   if(b.dataset.cs!=null){const i=pI(box.dataset.ci);b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));navigator.vibrate?.(8);await applyStatus(i,b.dataset.cs);setTimeout(ctxClose,120);return}
@@ -2393,7 +2384,7 @@ async function auditExport(){let after=0,rows=[];for(let i=0;i<40;i++){const r=a
     [a.n,new Date(a.at).toLocaleString(loc()),COLN[a.col]||a.col,OPN[a.op]||a.op,un,a.who||nameOf(d.cb||d.fb||d.by||""),a.data.slice(0,3000)].forEach((x,c)=>g.set(r,c,x));r++}
   const blob=await xlsx([{name:T("ประวัติทั้งหมด","History"),cells:g.m,freeze:1,widths:[[1,18],[2,14],[3,12],[6,80]]}]);
   const el=document.createElement("a");el.href=URL.createObjectURL(blob);el.download=`GS_history_${today()}.xlsx`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},2000);$("exMsg").textContent=T(`ดาวน์โหลดแล้ว ${rows.length} รายการ`,`Downloaded ${rows.length} rows`)}
-addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);fixSheet=shWrap(fixSheet);grpSheet=shWrap(grpSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);pwSheet=shWrap(pwSheet);usersSheet=shWrap(usersSheet);
+addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);grpSheet=shWrap(grpSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);pwSheet=shWrap(pwSheet);usersSheet=shWrap(usersSheet);
 async function start(){
   $("map").innerHTML=`<p class="note">${T("กำลังโหลดห้อง…","Loading units…")}</p>`;
   // Ask for the account, the unit list and the first sync at once. The server refuses the last two until a forced password change is done, so they are asked again after it.
