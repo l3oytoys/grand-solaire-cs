@@ -1,7 +1,7 @@
 import html from "../public/index.html";
 import loginHtml from "../public/login.html";
 import units from "../public/units.json";
-import logo from "../public/gs-logo.jpg";
+import logo from "../public/gs-logo-gold.png";
 import logoDark from "../public/gs-logo.png";
 import fav from "../public/favicon.png";
 import touch from "../public/apple-touch-icon.png";
@@ -31,7 +31,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url), p = url.pathname, m = request.method;
     try {
-      if (p === "/gs-logo.jpg") return img(logo, "image/jpeg");
+      if (p === "/gs-logo-gold.png") return img(logo, "image/png");
       if (p === "/gs-logo.png") return img(logoDark, "image/png");
       if (p === "/favicon.png" || p === "/favicon.ico") return img(fav, "image/png");
       if (p === "/apple-touch-icon.png") return img(touch, "image/png");

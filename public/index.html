@@ -18,7 +18,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,Sarabun,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(16px,3vw,32px) max(4vw,14px)}
 h1{font-weight:800;font-size:clamp(24px,3.2vw,32px);line-height:1.05;margin:0;letter-spacing:-.01em}
-.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1}.brand>div{min-width:0}.band .sub{margin-top:8px}.brand .logo{width:46px;height:46px;flex:none}.brand .lg-l{border-radius:12px;box-shadow:0 2px 8px #0f2a3d33}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1}.brand>div{min-width:0}.band .sub{margin-top:8px}.brand .logo{width:46px;height:46px;flex:none}
 .brand h1 .cs{font-size:.55em;font-weight:800;vertical-align:.35em;padding:2px 8px;border-radius:999px;background:#f59e0b;color:#0f2a3d;letter-spacing:.04em}
 .brand h1{white-space:nowrap}.brand .tag{font-size:13px;color:var(--mut,#667);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h2{font-size:20px;margin:0}h3{font-size:14px;margin:0 0 6px;color:var(--mute);font-weight:600}
@@ -528,7 +528,7 @@ header.band{border-bottom:0}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) header.band{background:radial-gradient(120% 140% at 50% -40%,#a8885b1f,transparent 60%)}}
 :root[data-theme=dark] header.band{background:radial-gradient(120% 140% at 50% -40%,#a8885b1f,transparent 60%)}
 
-.brand .logo{object-fit:cover;background:#000;width:42px;height:42px;border-radius:11px}@media(max-width:900px){.brand .logo{width:36px;height:36px;border-radius:9px}}
+.brand .logo{width:42px;height:42px;border-radius:11px}@media(max-width:900px){.brand .logo{width:36px;height:36px;border-radius:9px}}
 #print .qlogo{width:12mm;height:12mm;margin-right:3mm;align-self:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pair{display:flex;gap:1px;padding:1px;border-radius:5px;box-shadow:0 0 0 1.5px var(--brand);margin:0 1px}
 .pair .c{border-radius:3px;flex:var(--n,1) 1 0;min-width:0}
@@ -714,7 +714,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 </defs></svg>
 <header class="band" style="padding-bottom:0">
-  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div class="brand"><img class="logo lg-l" src="/gs-logo.jpg" alt="Grand Solaire" width="40" height="40"><img class="logo lg-d" src="/gs-logo.png" alt="Grand Solaire" width="40" height="40">
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div class="brand"><img class="logo lg-l" src="/gs-logo-gold.png" alt="Grand Solaire" width="40" height="40"><img class="logo lg-d" src="/gs-logo.png" alt="Grand Solaire" width="40" height="40">
   <div><h1>Grand Solaire <span class="cs">CS</span></h1><div class="tag" data-en="Unit Inspection & Handover System">ระบบตรวจรับและส่งมอบห้องชุด</div></div></div><span style="display:flex;gap:6px;flex:none"><button id="who" aria-label="บัญชีของฉัน / My account"></button><button id="menu" class="hbtn" aria-label="เมนู / Menu"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="M4 8h16M4 16h16"/></svg></button><button id="lang" aria-label="Language / ภาษา">EN</button></span></div>
   <p class="sub" data-en="Tap a unit → tap an item → pick a status. Photos and notes are optional. Everyone signed in sees the same data and can update it.">แตะห้อง → แตะรายการ → เลือกสถานะ จะแนบรูปหรือจดเพิ่มก็ได้ ไม่บังคับ ทุกคนที่เข้าสู่ระบบเห็นข้อมูลเดียวกัน และแก้ไขได้</p>
   <div class="tot" id="tot"></div>
@@ -1633,7 +1633,7 @@ function printRoom(){const us=pickRooms(),cur=$("pS").checked;if(!us.length)retu
     const rows=sections(s.ty).map(x=>x.its.length?`<tr class="qgh"><th colspan="6">${esc(x.label)}</th></tr>`+x.its.map(i=>row(++n,esc(P(nm(baseOf(i)))),i)).join(""):"").join("");
     const whole=cur?iss.filter(([,v])=>v.i===-1).map(([,v])=>`<tr><td class="qno"></td><td>${T("ทั้งห้อง","Whole unit")}</td><td class="qbx">${cell(0)}</td><td class="qbx">${cell(1)}</td><td class="qbx">${cell(0)}</td><td class="qln"><span class="qcur">${esc(v.t)}</span></td></tr>`).join(""):"";
     const blank=`<tr><td class="qno"></td><td class="qln"></td><td class="qbx">${cell(0)}</td><td class="qbx">${cell(0)}</td><td class="qbx">${cell(0)}</td><td class="qln"></td></tr>`;
-    return `<div class="qpg qrm"><div class="qrh"><img class="qlogo" src="/gs-logo.jpg" alt=""><div style="flex:1"><div class="qk">${T("ใบตรวจห้อง","Room checklist")} · Grand Solaire</div><div class="qi">${uInfo(u)}</div></div><div class="qun">${esc(u.u)}</div></div>
+    return `<div class="qpg qrm"><div class="qrh"><img class="qlogo" src="/gs-logo-gold.png" alt=""><div style="flex:1"><div class="qk">${T("ใบตรวจห้อง","Room checklist")} · Grand Solaire</div><div class="qi">${uInfo(u)}</div></div><div class="qun">${esc(u.u)}</div></div>
     <div class="qfl"><span>${T("วันที่","Date")} ......../......../............</span><span>${T("ผู้ตรวจ","Inspector")} ..................................</span><span>${T("ตรวจครั้งที่","Round")} ........</span></div>
     <p class="qhow">${T("ติ๊ก ✓ ช่องเดียวต่อรายการ · ถ้าต้องแก้ ให้เขียนสั้นๆ ว่าแก้อะไร","Tick one box per item · if it needs fixing, write briefly what")}</p>
     <table class="qct"><colgroup><col class="qcn"><col style="width:30%"><col class="qc1"><col class="qc1"><col class="qc2"><col></colgroup>
@@ -1646,7 +1646,7 @@ function printFloor(){const f=$("pF").value;if(!f)return T("เลือกช�
   const tys=[...new Set(us.map(u=>u.type||""))],G=sections(null,gk=>Math.max(...tys.map(t=>countOf(gk,t)))).map(x=>[[x.label,x.label],x.its.filter(i=>tys.some(t=>tyOk(i,t)))]).filter(x=>x[1].length),its=G.flatMap(x=>x[1]);
   const head=`<tr><th rowspan="2" class="qrn">${T("ห้อง","Room")}</th>${G.map(([g,a])=>`<th colspan="${a.length}" class="qgg">${esc(P(g))}</th>`).join("")}<th rowspan="2" class="qpc">%</th><th rowspan="2" class="qnt">${T("ต้องแก้อะไร / หมายเหตุ","What to fix / notes")}</th></tr><tr>${its.map(i=>`<th class="qvt"><span>${esc(P(nm(baseOf(i))))}</span></th>`).join("")}</tr>`;
   const body=us.map(u=>{const s=st(u),op=cur?issOf(u.k).filter(([,v])=>v.st==="open"||v.st==="fixed"):[];return `<tr><td class="qrn"><b>${esc(u.u)}</b><small>${esc(u.type||"")}${u.pr?" ⭐":""}</small></td>${its.map(i=>!tyOk(i,s.ty)?`<td class="qbx qna">–</td>`:`<td class="qbx">${cur&&sOf(s,i)!=="-"?`<span class="qcur">${MK[sOf(s,i)]}</span>`:""}</td>`).join("")}<td class="qpc">${(()=>{const g=progOf(u);return `<b>${g.p}%</b>${progBar(g.p)}`})()}</td><td class="qnt">${op.map(([,v])=>`<span class="qcur">${esc(iName(v.i))}${v.t?": "+esc(v.t):""}</span>`).join("; ")}</td></tr>`}).join("");
-  return `<div class="qland"><div class="qrh"><img class="qlogo" src="/gs-logo.jpg" alt=""><div style="flex:1"><div class="qk">${T("ตารางเช็คทั้งชั้น","Whole-floor check table")} · Grand Solaire</div><div class="qi">${us.length} ${T("ห้อง","rooms")} · ✓ ${T("ผ่าน","OK")} · ✗ ${T("ต้องแก้","fix")} · … ${T("ยังไม่เสร็จ","not finished")} · ${T("พิมพ์","Printed")} ${pD()}</div></div><div class="qun">${T("ชั้น","Floor")} ${esc(f)}<small>${T("เฉลี่ย","Avg.")} ${pcs(us.reduce((a,u)=>a+pct(st(u)),0)/us.length)}% · ${T("ผ่านครบ","Done")} ${us.filter(u=>pct(st(u))===1).length}/${us.length}</small></div></div>
+  return `<div class="qland"><div class="qrh"><img class="qlogo" src="/gs-logo-gold.png" alt=""><div style="flex:1"><div class="qk">${T("ตารางเช็คทั้งชั้น","Whole-floor check table")} · Grand Solaire</div><div class="qi">${us.length} ${T("ห้อง","rooms")} · ✓ ${T("ผ่าน","OK")} · ✗ ${T("ต้องแก้","fix")} · … ${T("ยังไม่เสร็จ","not finished")} · ${T("พิมพ์","Printed")} ${pD()}</div></div><div class="qun">${T("ชั้น","Floor")} ${esc(f)}<small>${T("เฉลี่ย","Avg.")} ${pcs(us.reduce((a,u)=>a+pct(st(u)),0)/us.length)}% · ${T("ผ่านครบ","Done")} ${us.filter(u=>pct(st(u))===1).length}/${us.length}</small></div></div>
   <div class="qfl"><span>${T("วันที่","Date")} ______________</span><span>${T("ผู้ตรวจ","Inspector")} ____________________</span><span>${T("ถ้าเขียนไม่พอ ใช้ใบเช็คห้อง","Need more room? Use the room checklist")}</span></div>
   <table class="qft"><thead>${head}</thead><tbody>${body}</tbody></table></div>`}
 function printSum(){
@@ -1667,7 +1667,7 @@ function fixSets(){const fl=$("pF2").value,all=jobsFor({tr:$("pT2").value,fl,fx:
   return trs.map(k=>{const rows=all.filter(j=>j.tr===k);return{k,fl,rows,ref:`${k}|${fl||"*"}`,hash:fnv(JSON.stringify(rows.map(j=>[j.id||j.u.k+"/"+j.i,j.t,j.due])))}})}
 function printFix(nos){const sets=fixSets(),d=pD(),td=today();if(!sets.length)return T("ไม่มีงานค้างสำหรับผู้รับเหมา/ชั้นที่เลือก","No open jobs for this contractor and floor");
   return sets.map(({k,fl,rows},n)=>{const rooms=[...new Set(rows.map(j=>j.u.u))],doc=nos?.[n]||"";
-    return `<div class="qdoc qjob"><div class="qhd qrh"><img class="qlogo" src="/gs-logo.jpg" alt=""><div style="flex:1"><div class="qk">${T("ใบงานผู้รับเหมา","Contractor job sheet")}: ${esc(trName(k))}</div><div class="qi">Grand Solaire · ${T("เลขที่เอกสาร","Doc no.")} <b>${esc(doc)}</b></div></div><div class="qun">${fl?`${T("ชั้น","Floor")} ${esc(fl)}`:T("ทุกชั้น","All floors")}<small>${rooms.length} ${T("ห้อง","units")} · ${rows.length} ${T("รายการ","jobs")}</small></div></div>
+    return `<div class="qdoc qjob"><div class="qhd qrh"><img class="qlogo" src="/gs-logo-gold.png" alt=""><div style="flex:1"><div class="qk">${T("ใบงานผู้รับเหมา","Contractor job sheet")}: ${esc(trName(k))}</div><div class="qi">Grand Solaire · ${T("เลขที่เอกสาร","Doc no.")} <b>${esc(doc)}</b></div></div><div class="qun">${fl?`${T("ชั้น","Floor")} ${esc(fl)}`:T("ทุกชั้น","All floors")}<small>${rooms.length} ${T("ห้อง","units")} · ${rows.length} ${T("รายการ","jobs")}</small></div></div>
     <p class="qi">${T("วันที่ออก","Issued")} ${d} · ${T("ห้อง","Units")}: ${esc(rooms.join(", "))}</p>
     <table class="qct qsplit"><colgroup><col class="qcn"><col style="width:9%"><col style="width:17%"><col><col style="width:10%"><col style="width:12%"><col style="width:16%"></colgroup>
     <thead><tr><th class="qno">${T("ที่","No.")}</th><th>${T("ห้อง","Unit")}</th><th>${T("รายการ","Item")}</th><th>${T("รายละเอียด","Details")}</th><th>${T("กำหนด","Due")}</th><th>${T("แก้เสร็จวันที่","Fixed on")}</th><th>${T("CS ตรวจผ่าน / ลงชื่อ","CS passed / sign")}</th></tr></thead>
@@ -2289,7 +2289,7 @@ function printCust(nos){const us=pickRooms();if(!us.length)return T("เลื�
     const row=(name,det,k=2)=>`<tr><td class="qno">${++no}</td><td>${name}</td>${"<td class='qbx'></td>".repeat(k)}<td>${det}</td></tr>`;
     const head=(a,b,c)=>`<colgroup><col class="qcn"><col style="width:30%"><col class="qc1"><col class="qc1"><col></colgroup><thead><tr><th class="qno">${T("ที่","No.")}</th><th>${T("รายการ","Item")}</th><th class="qbx">${a}</th><th class="qbx">${b}</th><th>${c}</th></tr></thead>`;
     const added=prev.some(([,v])=>v.add);
-    return `<div class="qdoc qcu"><div class="qhd qrh"><img class="qlogo" src="/gs-logo.jpg" alt=""><div style="flex:1"><div class="qk">${T("บันทึกการตรวจรับห้องชุด","Unit inspection & handover record")}</div><div class="qi">Grand Solaire · ${T("เลขที่เอกสาร","Doc no.")} <b>${esc(doc)}</b></div></div><div class="qun">${esc(u.u)}<small>${T("ตรวจครั้งที่","Visit no.")} ${n}</small></div></div>
+    return `<div class="qdoc qcu"><div class="qhd qrh"><img class="qlogo" src="/gs-logo-gold.png" alt=""><div style="flex:1"><div class="qk">${T("บันทึกการตรวจรับห้องชุด","Unit inspection & handover record")}</div><div class="qi">Grand Solaire · ${T("เลขที่เอกสาร","Doc no.")} <b>${esc(doc)}</b></div></div><div class="qun">${esc(u.u)}<small>${T("ตรวจครั้งที่","Visit no.")} ${n}</small></div></div>
     <table class="qkv"><tr><td>${T("ชั้น","Floor")} <b>${u.f}</b></td><td>${T("Type","Type")} <b>${esc(u.type||"-")}</b></td><td>${T("พื้นที่","Area")} <b>${esc(u.sqm||"____")}</b> ${T("ตร.ม.","sqm")}</td><td>${T("ตรวจครั้งที่","Visit no.")} <b>${n}</b></td></tr>
     <tr><td colspan="2">${T("วันที่","Date")} ____/____/________ ${T("เวลา","Time")} ________</td><td colspan="2">${T("เจ้าหน้าที่ CS","CS staff")} ______________________</td></tr>
     <tr><td colspan="4">${T("ผู้ซื้อ / ผู้รับมอบอำนาจ (ชื่อ-สกุล ตัวบรรจง)","Buyer / authorised person (print name)")} __________________________________________ ${T("โทร","Tel")} ________________</td></tr></table>
