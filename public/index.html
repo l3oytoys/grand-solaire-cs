@@ -811,7 +811,7 @@ async function addTrade(sel){const old=sel.dataset.prev||"ot";const n=(prompt(T(
     for(const el of document.querySelectorAll("select")){if(![...el.options].some(o=>o.value==="__new"||o.value==="el"))continue;const v=el===sel?k:el.value,hasNew=[...el.options].some(o=>o.value==="__new"),first=el.options[0]?.value===""?el.options[0].outerHTML:"";el.innerHTML=first+trOpts(hasNew?v:"");el.value=v}
   }catch{sel.value=old;warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
 document.addEventListener("focusin",e=>{if(e.target.tagName==="SELECT")e.target.dataset.prev=e.target.value});
-document.addEventListener("change",e=>{if(e.target.tagName==="SELECT"&&e.target.value==="__new")addTrade(e.target);if(e.target.tagName==="SELECT"&&e.target.value==="__newg")addGroup(e.target)});
+document.addEventListener("change",e=>{if(e.target.tagName==="SELECT"&&e.target.value==="__new")addTrade(e.target);if(e.target.tagName==="SELECT"&&e.target.value==="__newg")addGroup(e.target);if(e.target.value==="__oth"){const x=e.target,i=document.createElement("input");i.id=x.id;i.maxLength=+x.dataset.mx||20;x.replaceWith(i);i.focus()}});
 async function addGroup(sel){const old=sel.dataset.prev||String(GROUPS.length-1),n=(prompt(T("ชื่อหมวดใหม่ เช่น ระเบียง","New category name, e.g. Balcony"))||"").trim().slice(0,40);if(!n){sel.value=old;return}
   const ex=GRP().find(g=>g[0]===n||g[1]===n);if(ex){sel.value=ex[3];return}const k="g"+Date.now().toString(36);
   if(!(await saveGroups({...GSET,list:[...GSET.list,{k,th:n,en:n}]}))){sel.value=old;return}sel.insertBefore(new Option(n,k),sel.querySelector('option[value="__newg"]'));sel.value=k}
@@ -2085,17 +2085,18 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="usF")return;e.pre
 
 
 const P2=f=>T(MLBL[f][0],MLBL[f][1]);
+// Unit-info fields pick from values already in use (a datalist hides every option that doesn't match what's typed); "other" swaps in a text box.
+const mtOpts=f=>f==="type"?allTypes():f==="team"?teamsAll():[...new Set(U.map(x=>x[f]).filter(Boolean))].sort();
+const mtDD=(f,v,mx)=>{const o=mtOpts(f);if(v&&!o.includes(v))o.unshift(v);return `<select id="mt-${f}" data-mx="${mx}"><option value="">-</option>${o.map(t=>`<option value="${esc(t)}"${t===v?" selected":""}>${esc(t)}</option>`).join("")}<option value="__oth">➕ ${T("อื่นๆ (พิมพ์เอง)","Other (type it)")}</option></select>`};
 function metaSheet(){const u=byKey[sel];if(!u)return;
   openSheet(`<div class="uh"><h2 id="shT">${T("ข้อมูลห้อง","Unit info")} ${esc(u.u)}</h2>${xBtn}</div>
   <form class="form" id="mtF"><p class="note">${T("ข้อมูลตั้งต้นมาจากไฟล์ GS CS แก้ในนี้ได้ ทุกการแก้ไขบันทึกในประวัติว่าใครแก้","Starting values come from the GS CS file. Edits are saved to the history with who made them.")}</p>
-  <label>${P2("type")}<input id="mt-type" list="typeList" maxlength="20" value="${esc(u.type||"")}"></label>
-  <div class="two"><label>${P2("team")}<input id="mt-team" list="teamList" maxlength="20" value="${esc(u.team||"")}"></label><label class="cs-only">CS<input id="mt-cs" list="csList" maxlength="20" value="${esc(u.cs||"")}"></label><label>${P2("pr")}<select id="mt-pr"><option value="n">${T("ไม่ใช่","No")}</option><option value="y"${u.pr?" selected":""}>⭐ Priority</option></select></label></div>
-  <div class="two"><label>${P2("sale")}<input id="mt-sale" list="saleList" maxlength="20" value="${esc(u.sale||"")}"></label><label>${P2("view")}<input id="mt-view" list="viewList" maxlength="20" value="${esc(u.view||"")}"></label></div>
+  <label>${P2("type")}${mtDD("type",u.type||"",20)}</label>
+  <div class="two"><label>${P2("team")}${mtDD("team",u.team||"",20)}</label><label class="cs-only">CS${mtDD("cs",u.cs||"",20)}</label><label>${P2("pr")}<select id="mt-pr"><option value="n">${T("ไม่ใช่","No")}</option><option value="y"${u.pr?" selected":""}>⭐ Priority</option></select></label></div>
+  <div class="two"><label>${P2("sale")}${mtDD("sale",u.sale||"",20)}</label><label>${P2("view")}${mtDD("view",u.view||"",20)}</label></div>
   <div class="two"><label>${P2("sqm")}<input id="mt-sqm" inputmode="decimal" maxlength="8" value="${esc(u.sqm??"")}"></label><label>${P2("fu")}<select id="mt-fu">${["","1BR","2BR","3BR","NO"].map(v=>`<option value="${v}"${(u.fu||"")===v?" selected":""}>${v===""?"-":v==="NO"?T("ไม่มี","None"):v}</option>`).join("")}</select></label></div>
-  <div class="two"><label>${P2("own")}<select id="mt-own">${[["","-"],["FR",T("ต่างชาติ (FR)","Foreign (FR)")],["THAI",T("ไทย (THAI)","Thai (THAI)")]].map(([v,l])=>`<option value="${v}"${(u.own||"")===v?" selected":""}>${l}</option>`).join("")}</select></label><label>${P2("sm")}<input id="mt-sm" list="smList" maxlength="30" value="${esc(u.sm||"")}"></label></div>
+  <div class="two"><label>${P2("own")}<select id="mt-own">${[["","-"],["FR",T("ต่างชาติ (FR)","Foreign (FR)")],["THAI",T("ไทย (THAI)","Thai (THAI)")]].map(([v,l])=>`<option value="${v}"${(u.own||"")===v?" selected":""}>${l}</option>`).join("")}</select></label><label>${P2("sm")}${mtDD("sm",u.sm||"",30)}</label></div>
   <div class="two"><label>${P2("res")}<input id="mt-res" type="date" value="${esc(u.res||"")}"></label><label>${P2("con")}<input id="mt-con" type="date" value="${esc(u.con||"")}"></label></div>
-  <datalist id="saleList">${[...new Set(U.map(x=>x.sale).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join("")}</datalist><datalist id="viewList">${[...new Set(U.map(x=>x.view).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join("")}</datalist><datalist id="smList">${[...new Set(U.map(x=>x.sm).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join("")}</datalist>
-  <datalist id="teamList">${teamsAll().map(t=>`<option value="${esc(t)}">`).join("")}</datalist><datalist id="csList">${[...new Set(U.map(x=>x.cs).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join("")}</datalist>
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="mtMsg"></p></form>
   ${ADM()?`<p><button type="button" id="toRooms">🏗 ${T("จัดการห้อง: Combine room / แยก / ซ่อน","Rooms: combine / split / hide")}</button></p>`:""}`)}
 
