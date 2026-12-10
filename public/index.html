@@ -919,7 +919,7 @@ function renderMap(){
   const fl={},m=$("map");for(const u of U)(fl[u.f]??=[]).push(u);const fs=Object.keys(fl).map(Number).sort((a,b)=>b-a);
   const nw=fs.map(f=>{const us=fl[f];let tot=0;
     const cells=us.map((u,ix)=>{const L=cellLook(u),p=L.p;tot+=p;const gi=u.grp?u.grp.indexOf(u.k):-1,pre=gi===0&&us[ix+1]?.k===u.grp[1]?`<span class="pair" title="${T("Combine room","Combined")} ${esc(u.gname)}">`:"",post=gi===1&&us[ix-1]?.k===u.grp[0]?"</span>":"";
-      return `<button style="--tc:${L.tc};--n:${cellN(u)}" class="c${filtered(u)?"":" dim"}${u.of?" wide":""}${L.cls}${sel===u.k?" sel":""}" data-k="${u.k}" title="${esc(u.u)}" aria-label="${T("ห้อง","Unit")} ${esc(u.u)} ${pcs(p)}%"><i style="height:${p*100}%"></i></button>${post}`.replace(/^/,pre)}).join("");
+      return `<button style="--tc:${L.tc};--n:${cellN(u)}" class="c${filtered(u)?"":" dim"}${u.of&&!u.of.some(k=>/-S$/.test(k))?" wide":""}${L.cls}${sel===u.k?" sel":""}" data-k="${u.k}" title="${esc(u.u)}" aria-label="${T("ห้อง","Unit")} ${esc(u.u)} ${pcs(p)}%"><i style="height:${p*100}%"></i></button>${post}`.replace(/^/,pre)}).join("");
     return `<div class="fl" data-f="${f}"><em${fplanOf(f)?` class="flp" data-fplan="${f}" title="${T("ดูแปลนชั้น","Floor plan")}"`:""}>${T("ชั้น","Fl")} ${f}</em><em class="fpc">${pcs(tot/us.length)}%</em><div class="cells">${cells}</div></div>`});
   // Same floors as last time: replace only the floors whose HTML changed (one changed unit redraws one floor, not 2,479 cells).
   const old=m._fl;if(old&&old.fs===fs.join()&&m.children.length===nw.length)nw.forEach((h,j)=>{if(h!==old[j])m.children[j].outerHTML=h});else m.innerHTML=nw.join("");nw.fs=fs.join();m._fl=nw;
@@ -1275,6 +1275,10 @@ function rebuild(){fillTr();
   const seen=new Set(BASE.map(u=>u.k));U=BASE.map(u=>({...u}));
   for(const[k,v]of Object.entries(EXTRA)){if(seen.has(k))continue;seen.add(k);U.push({u:v.u,f:v.f,type:v.type||"",team:v.team||"",cs:v.cs||"",k,added:true})}
   for(const u of U){const m=META[u.k];if(m){for(const f of MSTR)if(typeof m[f]==="string")u[f]=m[f];if(m.pr==="y"||m.pr==="n")u.pr=m.pr==="y"}const x=EXTRA[u.k];if(x&&Array.isArray(x.of))u.of=x.of;if(u.added&&x){for(const f of MSTR)if(typeof x[f]==="string"&&x[f])u[f]=x[f];if(x.pr==="y"||x.pr==="n")u.pr=x.pr==="y"}u.hn=String((m&&m.hn)||(x&&x.hn)||"").slice(0,30)}
+  // A combined room with no checks of its own starts from its parts' Excel results: not installed in any part wins, then passed.
+  const B0=new Map(BASE.map(b=>[b.k,b.s0]));for(const u of U)if(u.of&&!u.s0){const ps=u.of.map(k=>B0.get(k)).filter(Boolean);if(ps.length)u.s0=[...EMPTY].map((_,j)=>ps.some(p=>p[j]==="w")?"w":ps.some(p=>p[j]==="1")?"1":"-").join("")}
+  // Each part keeps its own house number; a combined room without one of its own shows both.
+  for(const u of U)if(u.of&&!u.hn)u.hn=u.of.map(k=>String(META[k]?.hn||"")).filter(Boolean).join(", ")
   GONE=U.filter(u=>META[u.k]?.gone);U=U.filter(u=>!META[u.k]?.gone);
   U.sort((a,b)=>a.f-b.f||String(a.u).localeCompare(String(b.u),undefined,{numeric:true}));byKey={};for(const u of U)byKey[u.k]=u;
   for(const u of U){const m=/^(\d+)\s*-\s*(\d+)$/.exec(String(u.u).trim()),b=m&&byKey[key(m[2])];if(b&&!b.grp&&b!==u){u.grp=b.grp=[u.k,b.k];u.gname=b.gname=m[1]+" + "+m[2]}}
