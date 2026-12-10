@@ -251,6 +251,23 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await page.click("#tMap");
   });
 
+  await check("a wrong locked step is voided by long-press: it stays, struck out with who and when, and no longer sets the stage", async () => {
+    const { page } = a, id = "lvf" + Date.now().toString(36);
+    await A("PUT", `/api/doc/cs_log/${id}`, { k: "u530", u: "530", s: "hand", d: "2026-12-02", t: "handover by mistake", ph: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "530");
+    assert.match(await page.textContent("#unit .csb .stp"), /ส่งมอบ/);
+    await page.click("#unit .csh summary");
+    await page.click(`#unit .lg[data-lg="${id}"]`, { button: "right" }); await page.click('#ctx [data-ca="lvoid"]');
+    await page.waitForTimeout(400);
+    assert.equal((await docs("cs_log")).some((d) => d.id === "v-" + id), false, "one tap does nothing yet");
+    await page.click('#ctx [data-ca="lvoid"]');
+    await page.waitForSelector("#unit .lg.voided .vdb");
+    assert.match(await page.textContent("#unit .lg.voided"), /ยกเลิกแล้ว โดย Alice ทดสอบ[^]*handover by mistake/);
+    assert.doesNotMatch(await page.textContent("#unit .csb .stp"), /ส่งมอบ/);
+    assert.equal((await docs("cs_log")).find((d) => d.id === id).data.t, "handover by mistake", "the entry itself is unchanged");
+    assert.equal(await page.$(`#unit .lg[data-lg="${id}"]`), null, "a voided entry offers no second void");
+  });
+
   await check("a contractor name with script in it shows as text", async () => {
     const { page } = a; await fresh(page);
     page.once("dialog", (d) => d.accept("<img src=x onerror=__xss=1>"));

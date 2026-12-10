@@ -90,6 +90,24 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await A("POST", "/api/docno", { type: "ins", list: [{ ref: "a b", hash: "b" }] })).status, 400);
   });
 
+  await check("a locked step is voided by a new add-only record: the entry stays unchanged, one void per entry, audited, and nothing else can pass as a void", async () => {
+    const id = "lv" + Date.now(), entry = { k: "u508", u: "508", s: "hand", d: "2026-12-01", t: "wrong unit", ph: [], by: "x", at: 1 };
+    assert.equal((await A("PUT", `/api/doc/cs_log/${id}`, entry)).status, 200);
+    const vd = { k: "u508", u: "508", s: "void", v: id, by: BOB.name, at: 2 };
+    assert.equal((await B("PUT", `/api/doc/cs_log/v-${id}`, vd)).status, 200);
+    assert.equal((await B("PUT", `/api/doc/cs_log/v-${id}`, vd)).status, 200, "a retry of the same void is fine");
+    assert.equal((await A("PUT", `/api/doc/cs_log/v-${id}`, { ...vd, at: 3 })).status, 409, "only one void per entry");
+    assert.deepEqual((await doc("cs_log", id)).data, entry, "the voided entry is unchanged");
+    assert.equal((await A("PATCH", `/api/doc/cs_log/${id}`, { void: 1 })).status, 409);
+    assert.equal((await A("DELETE", `/api/doc/cs_log/${id}`)).status, 409);
+    const rows = await audit(`v-${id}`);
+    assert.deepEqual(rows.map((r) => [r.op, r.who]), [["void", who(BOB)]]);
+    for (const [vid, body, why] of [[`v-nosuch${id}`, { ...vd, v: "nosuch" + id }, "no such entry"], [`v-x${id}`, { ...vd, v: id }, "id does not match"], [`v-v-${id}`, { ...vd, v: `v-${id}` }, "a void of a void"], [`v-${id}x`, { ...entry }, "a v- id that is not a void"], [`lother${id}`, { ...vd }, "a void under another id"]])
+      assert.equal((await A("PUT", `/api/doc/cs_log/${vid}`, body)).status, 400, why);
+    const id2 = "lw" + Date.now(); await A("PUT", `/api/doc/cs_log/${id2}`, entry);
+    assert.equal((await A("PUT", `/api/doc/cs_log/v-${id2}`, { ...vd, v: id2, k: "u509" })).status, 400, "a void for another unit");
+  });
+
   await check("audit who is `name (id)`, so a rename does not hide which account wrote", async () => {
     assert.equal((await A("PUT", "/api/users/bob", { name: ALICE.name })).status, 200);
     const id = "wh" + Date.now();

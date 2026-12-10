@@ -211,7 +211,7 @@ body.vdash .filters,body.vdash #sum,body.vdash #tot{display:none}
 .csb{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0;padding:8px 10px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
 .stp{display:inline-flex;align-items:center;gap:4px;padding:2px 10px;border-radius:999px;font-weight:600;font-size:14px;background:color-mix(in srgb,var(--sc) 18%,transparent);color:var(--ink);border:1.5px solid var(--sc)}
 .csb #csAdd{margin-left:auto;min-height:38px}
-.lg{border-left:3px solid var(--sc,var(--line));padding:4px 0 6px 10px;margin:6px 0}.lg .by{display:block}
+.lg{border-left:3px solid var(--sc,var(--line));padding:4px 0 6px 10px;margin:6px 0}.lg.voided>:not(.vdb){text-decoration:line-through;opacity:.6}.lg .vdb{font-size:13px;font-weight:600;color:var(--sx)}.lg[data-lg]{-webkit-touch-callout:none;user-select:none}.lg .by{display:block}
 .cu{display:inline-flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}.cu input{width:18px;height:18px;min-height:0}
 .cub{font-size:12px;padding:1px 8px;border-radius:999px;background:#0891b21f;border:1px solid #0891b2;color:var(--ink)}
 .rmL{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.rmL button{min-height:34px;padding:0 10px;font-size:14px}
@@ -1278,7 +1278,7 @@ const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="poi
 
 /* ===== press-and-hold context menu (iOS style) ===== */
 let LP=null,LPX=0;
-const LPSEL=".it[data-i],.gh[data-gk],a[data-ph],.fxi[data-iss],.log[data-iss],.chb[data-iss],.cmE[data-iss],[data-bii],.bmg [data-gk]",lpOk=el=>el&&(el.matches(".gh,.bmg [data-gk]")?ADM()&&(!el.matches(".gh")||!!sel):el.matches(".it")?!!sel:true);let CTXU=true;
+const LPSEL=".lg[data-lg],.it[data-i],.gh[data-gk],a[data-ph],.fxi[data-iss],.log[data-iss],.chb[data-iss],.cmE[data-iss],[data-bii],.bmg [data-gk]",lpOk=el=>el&&(el.matches(".gh,.bmg [data-gk]")?ADM()&&(!el.matches(".gh")||!!sel):el.matches(".it")?!!sel:true);let CTXU=true;
 function lpStart(e){const el=e.target.closest?.(LPSEL);if(!lpOk(el)||e.button>0||e.target.closest("#ctx,#lb"))return;lpCancel();
   const x=e.clientX,y=e.clientY,pt=e.pointerType;el.classList.add("pressing");
   LP={el,x,y,t:setTimeout(()=>{el.classList.remove("pressing");LPX=Date.now();navigator.vibrate?.(12);if(el.matches(".it,.gh")&&ADM())DRAG={el,x,y,on:false,item:el.classList.contains("it")};LP=null;ctxOpen(el)},430)}}
@@ -1323,8 +1323,8 @@ const ctxHead=t=>`<div class="ctxH"><button type="button" class="ctxBk" data-ca=
 function ctxClose(){const c=$("ctx");if(!c)return;c.classList.add("out");setTimeout(()=>c.remove(),160)}
 function ctxOpen(el){ctxClose();$("ctx")?.remove();
   const r=el.getBoundingClientRect(),isItem=el.classList.contains("it")||el.dataset.bii!=null,w=document.createElement("div");w.id="ctx";w.setAttribute("role","dialog");w.setAttribute("aria-modal","true");
-  const ghost=el.cloneNode(true);ghost.classList.add("ctxGhost");ghost.removeAttribute("data-i");ghost.removeAttribute("data-gk");ghost.removeAttribute("data-ph");ghost.removeAttribute("data-iss");ghost.removeAttribute("data-bii");CTXU=!el.closest("#vItem");ghost.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
-  const m=document.createElement("div");m.className="ctxM";m.innerHTML=el.dataset.ph?ctxPhoto(el.dataset.ph,el):el.dataset.iss?ctxIss(el.dataset.iss):isItem?ctxItem(pI(el.dataset.i??el.dataset.bii)):ctxGroup(el.dataset.gk);w._home=m.innerHTML;
+  const ghost=el.cloneNode(true);ghost.classList.add("ctxGhost");ghost.removeAttribute("data-i");ghost.removeAttribute("data-gk");ghost.removeAttribute("data-ph");ghost.removeAttribute("data-iss");ghost.removeAttribute("data-bii");ghost.removeAttribute("data-lg");CTXU=!el.closest("#vItem");ghost.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px`;
+  const m=document.createElement("div");m.className="ctxM";m.innerHTML=el.dataset.lg?ctxLog(el.dataset.lg):el.dataset.ph?ctxPhoto(el.dataset.ph,el):el.dataset.iss?ctxIss(el.dataset.iss):isItem?ctxItem(pI(el.dataset.i??el.dataset.bii)):ctxGroup(el.dataset.gk);w._home=m.innerHTML;
   w.append(ghost,m);document.body.append(w);
   const mh=m.offsetHeight,below=r.bottom+10+mh<innerHeight-10;m.style.top=(below?r.bottom+10:Math.max(10,r.top-10-mh))+"px";
   m.style.left=Math.min(Math.max(10,r.left),innerWidth-m.offsetWidth-10)+"px";m.style.transformOrigin=below?"top left":"bottom left";
@@ -1340,6 +1340,11 @@ function ctxTypes(i){const m=document.querySelector("#ctx .ctxM");if(!m)return;c
   const f=m.querySelector("form");f.querySelectorAll("[data-tyall]").forEach(b=>b.onclick=()=>f.querySelectorAll(".tyc input").forEach(x=>x.checked=b.dataset.tyall==="1"));
   f.onsubmit=async ev=>{ev.preventDefault();const on=[...f.querySelectorAll(".tyc input")].filter(x=>x.checked).map(x=>x.value);const h={};for(const[t,a]of Object.entries(TYI.hide)){const r=a.filter(x=>x!==k);if(r.length)h[t]=r}const o={...TYI.only};
     if(on.length===ts.length)delete o[k];else o[k]=on.length?on:["~none"];f.querySelectorAll("button").forEach(x=>x.disabled=true);await saveTyi({hide:h,only:o});ctxClose()}}
+// A wrong locked step is voided, never changed: a new add-only record "v-<id>" (the server checks it, see functions/api/doc).
+const logById=id=>Object.values(LOG).flat().find(x=>x.id===id);
+function ctxLog(id){const a=logById(id);if(!a)return"";return `<div class="ctxT">${esc(stName(a.s))}${a.r?` ${T("ครั้งที่","no.")} ${esc(a.r)}`:""} · ${a.d?fmtD(a.d):fmt(a.at)}</div><div class="cg" data-cl="${esc(id)}">${cRow("lvoid","x",T("ยกเลิก (ขีดฆ่า เก็บไว้เป็นหลักฐาน)","Void (struck out, kept on record)"),' dng')}</div>`}
+async function voidLog(id){const a=logById(id);if(!a||a.void||!db)return;
+  try{await db.collection("cs_log").doc("v-"+id).set({k:a.k,u:a.u,s:"void",v:id,by:me,at:Date.now()});render()}catch(e){if(e.status===409)await pull().catch(()=>{});warn(e.status===409?T("รายการนี้ถูกยกเลิกไปแล้ว","This entry was already voided"):T("ยกเลิกไม่สำเร็จ","Not voided"))}}
 function ctxPhoto(ref,el){const id=ref.split("|")[0],v=ISS[id];if(!v)return"";
   return `<div class="ctxT">${esc(iName(v.i))} · ${ref.split("|")[1]==="ph2"?T("รูปหลังแก้","After photo"):T("รูปก่อนแก้","Before photo")}</div><div class="cg" data-cp="${esc(ref)}">${cRow("pview","camera",T("ดูรูป","View"))}${cRow("psave","save",T("บันทึกรูป","Save photo"))}</div><div class="cg" data-cp="${esc(ref)}">${cRow("pdel","trash",T("ลบรูปนี้","Delete photo"),' dng')}</div>`}
 function ctxIss(id){const v=ISS[id];if(!v)return"";const u=byKey[v.k];
@@ -1361,9 +1366,10 @@ function ctxList(title,opts,cur,cb){const m=document.querySelector("#ctx .ctxM")
   m.innerHTML=`${ctxHead(title)}<div class="cg cscroll">${opts.map(([v,l])=>`<button class="cr" data-pick="${esc(v)}"${v===cur?' aria-pressed="true"':""}><span>${esc(l)}</span>${v===cur?icon("check"):""}</button>`).join("")}</div>`;
   m.querySelectorAll("[data-pick]").forEach(b=>b.onclick=async()=>{await cb(b.dataset.pick);ctxClose()})}
 document.addEventListener("click",async e=>{const b=e.target.closest?.("#ctx [data-cs],#ctx [data-ca]");if(!b)return;e.preventDefault();e.stopPropagation();
-  const box=b.closest("[data-ci],[data-cg],[data-cp],[data-cx]"),a=b.dataset.ca;if(a==="cancel"){ctxClose();return}
+  const box=b.closest("[data-ci],[data-cg],[data-cp],[data-cx],[data-cl]"),a=b.dataset.ca;if(a==="cancel"){ctxClose();return}
   if(a==="back"){const w=$("ctx"),m=w?.querySelector(".ctxM");if(m&&w._home!=null){m.innerHTML=w._home;navigator.vibrate?.(6)}return}
   const sure=msg=>{if(b.dataset.sure==="1")return true;b.dataset.sure="1";b.querySelector("span").textContent=msg;navigator.vibrate?.(8);return false};
+  if(box?.dataset.cl&&a==="lvoid"){if(!sure(T("แตะอีกครั้งเพื่อยกเลิกรายการนี้ (ถาวร)","Tap again to void it (permanent)")))return;ctxClose();await voidLog(box.dataset.cl);return}
   if(box?.dataset.cp){const ref=box.dataset.cp,url="/api/blob/"+encodeURIComponent(ref.split("|")[2]);
     if(a==="pview"||a==="psave"){ctxClose();const all=[...document.querySelectorAll(`a[data-ph^="${ref.split("|")[0]}|"]`)].map(x=>x.getAttribute("href")).filter((v,i,arr)=>arr.indexOf(v)===i);const L=all.includes(url)?all:[url];lbOpen(L,L.indexOf(url));if(a==="psave")lbSave();return}
     if(a==="pdel"){if(!sure(T("แตะอีกครั้งเพื่อยืนยันการลบรูป","Tap again to delete")))return;ctxClose();await delPh(ref);return}}
@@ -1792,7 +1798,7 @@ async function unitSubmit(f){const u=byKey[sel],msg=$("cmMsg"),t=$("cmT").value.
     delete STASH.cmP;const sh=$("sheet"),here=!sh.hidden&&$("unF")===f,sc=sh.scrollTop;render();
     if(here){unitSheet(UK);sh.scrollTop=sc;const m=$("cmMsg");if(m){m.innerHTML=`<span class="svd">✓ ${T("บันทึกแล้ว","Saved")}</span>`;setTimeout(()=>{if(m.isConnected)m.textContent=""},2500)}}else toastSaved()}
   catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");idle()}}
-let UHO=false;document.addEventListener("toggle",e=>{if(e.target.classList?.contains("uhd"))UHO=e.target.open},true);
+let UHO=false,CSO=false;document.addEventListener("toggle",e=>{if(e.target.classList?.contains("uhd"))UHO=e.target.open;if(e.target.classList?.contains("csh"))CSO=e.target.open},true);
 function unitHist(u,iss){const h=iss.slice().sort((a,b)=>(b[1].at||0)-(a[1].at||0));if(!h.length)return"";
   return `<details class="grp uhd"${UHO?" open":""}><summary><h3>${T("ประวัติ","History")} <small class="note">(${h.length})</small></h3></summary><div class="cmL">${h.map(([id,v])=>{const lab=v.i===-1?T("ทั้งห้อง","Whole unit"):iName(v.i);
     return `<div class="uhi"${v.i!==-1?` role="button" tabindex="0" data-uk="${u.k}" data-ui="${esc(String(v.i))}"`:""}>${cmBubble(id,v,lab)}</div>`}).join("")}</div></details>`}
@@ -2128,20 +2134,20 @@ const sColor=k=>stOf(k)?.[4]||"#cbd5e1";
 const stPill=k=>`<span class="stp" style="--sc:${sColor(k)}"><i class="sdot"></i>${esc(stName(k))}</span>`;
 // Steps are in the order they happened: "Date it happened" (d), then save time. Bangkok has no daylight saving, so +7 h gives its date.
 const dayOf=x=>/^\d{4}-\d\d-\d\d$/.test(x.d)?x.d:new Date((x.at||0)+7*36e5).toISOString().slice(0,10);
-const custRounds=k=>(LOG[k]||[]).filter(x=>x.s==="cust").length;
+const custRounds=k=>(LOG[k]||[]).filter(x=>x.s==="cust"&&!x.void).length;
 // The customer flag for a defect ({src,rnd}). Once a customer visit is logged, an item raised on a later day is added beyond
 // that visit: it needs a remark (rk), asked here, and the inspection sheet marks it. null = no remark given, so nothing is saved.
-function cuFlag(k){const L=(LOG[k]||[]).filter(x=>x.s==="cust"),last=L.at(-1),f={src:"cu",rnd:L.length||1};if(!last||today()<=dayOf(last))return f;
+function cuFlag(k){const L=(LOG[k]||[]).filter(x=>x.s==="cust"&&!x.void),last=L.at(-1),f={src:"cu",rnd:L.length||1};if(!last||today()<=dayOf(last))return f;
   const rk=(prompt(T(`รายการนี้เพิ่มหลังลูกค้าตรวจครั้งที่ ${L.length} ใส่หมายเหตุว่าทำไมเพิ่ม (จะพิมพ์ในใบตรวจรับห้อง)`,`This item is added after customer visit ${L.length}. Give the reason (it is printed on the inspection sheet).`))||"").trim().slice(0,200);
   return rk?{...f,add:L.length,rk}:null}
 const NORK=()=>T("ยังไม่ได้บันทึก: รายการที่เพิ่มหลังการตรวจครั้งก่อนต้องมีหมายเหตุ","Not saved: an item added after the last visit needs a reason");
-function curStage(u){const l=(LOG[u.k]||[]).filter(x=>x.s!=="note").at(-1);if(l)return{s:l.s,auto:false,l};
+function curStage(u){const l=(LOG[u.k]||[]).filter(x=>x.s!=="note"&&!x.void).at(-1);if(l)return{s:l.s,auto:false,l};
   if(u.sale==="SOLD")return{s:"sold",auto:true};const s=st(u);if(pct(s)===1)return{s:"ready",auto:true};if(u.ds||touched(s))return{s:"insp",auto:true};return{s:"",auto:true}}
 const SIDX=k=>STG.findIndex(x=>x[0]===k);
 const custOn=u=>!!u&&SIDX(curStage(u).s)>=SIDX("sold")&&curStage(u).s!=="note";
-function logRow(a){const x=stOf(a.s);return `<div class="lg" style="--sc:${x[4]}"><b>${x[1]} ${esc(stName(a.s))}${a.s==="cust"&&a.r?` ${T("ครั้งที่","round")} ${esc(a.r)}`:""}</b>${a.res?` · ${esc(P(RES[a.res]))}`:""}${a.s==="cust"&&nextTxt(a)?` · ${esc(nextTxt(a))}`:""} <span class="by">${a.d?fmtD(a.d)+" · ":""}${T("บันทึกโดย","by")} ${esc(nameOf(a.by))} · ${fmt(a.at)} 🔒</span>${a.t?`<div>${esc(a.t)}</div>`:""}${photos(a.ph)}</div>`}
+function logRow(a){const x=stOf(a.s);return `<div class="lg${a.void?" voided":""}" style="--sc:${x[4]}"${a.void?"":` data-lg="${esc(a.id)}"`}>${a.void?`<div class="vdb">🚫 ${T("ยกเลิกแล้ว โดย","Voided by")} ${esc(nameOf(a.void.by))} · ${fmt(a.void.at)}</div>`:""}<b>${x[1]} ${esc(stName(a.s))}${a.s==="cust"&&a.r?` ${T("ครั้งที่","round")} ${esc(a.r)}`:""}</b>${a.res?` · ${esc(P(RES[a.res]))}`:""}${a.s==="cust"&&nextTxt(a)?` · ${esc(nextTxt(a))}`:""} <span class="by">${a.d?fmtD(a.d)+" · ":""}${T("บันทึกโดย","by")} ${esc(nameOf(a.by))} · ${fmt(a.at)} 🔒</span>${a.t?`<div>${esc(a.t)}</div>`:""}${photos(a.ph)}</div>`}
 function csBlock(u){const c=curStage(u),L=LOG[u.k]||[],n=custRounds(u.k),dl=issOf(u.k).map(([,v])=>dlOf(v)).filter(x=>x&&x.left<=cfgN("warn")),late=dl.filter(x=>x.left<0).length;
-  return `<div class="csb">${stPill(c.s)}${c.auto&&c.s?`<span class="by">${T("(จากไฟล์ Excel / ผลตรวจ)","(from Excel / checks)")}</span>`:""}${n?`<span class="cub">${T(`ลูกค้าตรวจแล้ว ${n} ครั้ง`,`${n} customer visit(s)`)}</span>`:""}${dl.length?`<span class="dlw${late?" over":""}">⏰ ${T(`งานลูกค้า ${late?`เลยกำหนดแก้ ${late}`:""}${late&&dl.length>late?" · ":""}${dl.length>late?`ใกล้ครบกำหนด ${dl.length-late}`:""} รายการ`,`Customer items: ${late?`${late} past the fix date`:""}${late&&dl.length>late?", ":""}${dl.length>late?`${dl.length-late} due soon`:""}`)}</span>`:""}${u.sale?`<span class="by">${T("สถานะขาย","Sale")}: ${esc(u.sale)}</span>`:""}${u.of?`<span class="by">${T("รวมจาก","combined from")} ${u.of.map(k=>esc(GONE.find(x=>x.k===k)?.u||k.slice(1))).join(" + ")}</span>`:""}<button id="csAdd">+ ${T("บันทึกขั้นตอน","Record step")}</button>${L.length?`<details class="csh"><summary>${T("ประวัติขั้นตอน","Step history")} <b>${L.length}</b></summary>${L.slice().reverse().map(logRow).join("")}</details>`:""}</div>`}
+  return `<div class="csb">${stPill(c.s)}${c.auto&&c.s?`<span class="by">${T("(จากไฟล์ Excel / ผลตรวจ)","(from Excel / checks)")}</span>`:""}${n?`<span class="cub">${T(`ลูกค้าตรวจแล้ว ${n} ครั้ง`,`${n} customer visit(s)`)}</span>`:""}${dl.length?`<span class="dlw${late?" over":""}">⏰ ${T(`งานลูกค้า ${late?`เลยกำหนดแก้ ${late}`:""}${late&&dl.length>late?" · ":""}${dl.length>late?`ใกล้ครบกำหนด ${dl.length-late}`:""} รายการ`,`Customer items: ${late?`${late} past the fix date`:""}${late&&dl.length>late?", ":""}${dl.length>late?`${dl.length-late} due soon`:""}`)}</span>`:""}${u.sale?`<span class="by">${T("สถานะขาย","Sale")}: ${esc(u.sale)}</span>`:""}${u.of?`<span class="by">${T("รวมจาก","combined from")} ${u.of.map(k=>esc(GONE.find(x=>x.k===k)?.u||k.slice(1))).join(" + ")}</span>`:""}<button id="csAdd">+ ${T("บันทึกขั้นตอน","Record step")}</button>${L.length?`<details class="csh"${CSO?" open":""}><summary>${T("ประวัติขั้นตอน","Step history")} <b>${L.length}</b></summary>${L.slice().reverse().map(logRow).join("")}</details>`:""}</div>`}
 function csSheet(){const u=byKey[sel];if(!u)return;const c=curStage(u),nx=STG[Math.min(SIDX(c.s)+1,STG.length-2)]?.[0]||"insp",n=custRounds(u.k);
   openSheet(`<div class="uh"><h2 id="shT">${T("บันทึกขั้นตอน ห้อง","Record a step, unit")} ${esc(u.u)}</h2>${xBtn}</div>
   <form class="form" id="csF"><label>${T("ขั้นตอน","Step")}<select id="csS">${STG.map(x=>`<option value="${x[0]}"${x[0]===nx?" selected":""}>${x[1]} ${esc(LANG==="en"?x[3]:x[2])}</option>`).join("")}</select></label>
@@ -2153,7 +2159,7 @@ function csSheet(){const u=byKey[sel];if(!u)return;const c=curStage(u),nx=STG[Ma
   <label>${T("รายละเอียด","Details")}<textarea id="csT" maxlength="1000" rows="3" placeholder="${T("เช่น ผู้รับเหมาที่ส่ง, ใครมาด้วย, ตกลงอะไรไว้","e.g. which contractor, who came, what was agreed")}"></textarea></label>
   <div class="phw"><span>${T("รูป / เอกสารที่เซ็นแล้ว","Photos / signed form")}</span>${phIn("csP")}</div>
   <button class="pri" type="submit">🔒 ${T("บันทึก","Save")}</button>
-  <p class="note" id="csMsg">${T("บันทึกแล้วแก้ไขหรือลบไม่ได้ (เก็บเป็นหลักฐาน) ถ้าผิดให้บันทึกเพิ่มอีกรายการเพื่อแก้ข้อความ","Saved steps cannot be changed or deleted (kept as a record). To correct one, add another entry.")}</p></form>`);
+  <p class="note" id="csMsg">${T("บันทึกแล้วแก้ไขหรือลบไม่ได้ (เก็บเป็นหลักฐาน) ถ้าผิด กดค้างที่รายการในประวัติขั้นตอน แล้วเลือก ยกเลิก","Saved steps cannot be changed or deleted (kept as a record). If one is wrong, press and hold it in the step history and choose Void.")}</p></form>`);
   const sw=()=>{$("csCu").hidden=$("csS").value!=="cust";$("csWhyT").hidden=$("csWhy").value!=="other"};$("csS").onchange=sw;$("csWhy").onchange=sw;sw()}
 // The one question before a step is saved for good: what is saved, and at handover what is still missing.
 function csAsk(u,s,d,nph){const L=[T("บันทึกถาวร แก้ไขหรือลบไม่ได้","This is saved for good and cannot be changed or deleted."),`${T("ห้อง","Unit")} ${u.u} · ${stName(s)}${s==="cust"?` ${T("ครั้งที่","no.")} ${custRounds(u.k)+1}`:""} · ${fmtD(d)}`];
@@ -2273,6 +2279,7 @@ function descLog(r){const d=pj(r),i=LOGROWS.indexOf(r),pr=LOGROWS.slice(i+1).fin
     if(d.sent&&d.sent!==p.sent)return"📤 "+T("ส่งช่างแล้ว","Sent to contractor")+": "+it+` (${trName(d.tr||trOf(d.i))})`;
     return"✏️ "+T("แก้รายละเอียดงาน","Edited defect")+": "+it+(d.t?" — "+d.t:"")}
   if(r.col==="docno"){const[a,b]=String(d.ref||"").split("|");return"🧾 "+(d.type==="job"?T("ออกเลขใบงานผู้รับเหมา ","Issued job sheet no. ")+r.id+` · ${trName(a)}${b&&b!=="*"?` · ${T("ชั้น","floor")} ${b}`:""}`:T("ออกเลขใบตรวจรับห้อง ","Issued inspection sheet no. ")+r.id+` · ${T("ครั้งที่","visit")} ${(b||"").slice(1)}`)}
+  if(r.col==="cs_log"&&d.s==="void"){const t=logById(d.v);return"🚫 "+T("ยกเลิกรายการ ","Voided ")+(t?stName(t.s)+(t.d?" "+fmtD(t.d):""):d.v)}
   if(r.col==="cs_log")return"🔒 "+stName(d.s)+(d.r?` ${T("ครั้งที่","no.")} ${d.r}`:"")+(d.res?` · ${P(RES[d.res])}`:"")+(d.s==="cust"&&nextTxt(d)?" · "+nextTxt(d):"")+(d.t?" — "+d.t:"");
   if(r.col==="unit_meta"){if((p?.gone||"")!==(d.gone||""))return d.gone==="x"?"🙈 "+T("ซ่อนห้อง","Hid room"):d.gone?"🔗 "+T("รวมเข้าห้อง ","Combined into ")+(byKey[d.gone]?.u||d.gone.slice(1)):"↩️ "+T("คืนห้อง","Restored room");
     if((p?.hn||"")!==(d.hn||""))return"🏠 "+T("บ้านเลขที่","House no.")+" → "+(d.hn||"-");
@@ -2325,7 +2332,7 @@ async function start(){
       db.collection("settings").doc("cfg").onSnapshot(d=>{const v=d.exists?d.data():null;CFG=v&&typeof v==="object"?v:{};render()},()=>{});
       db.collection("settings").doc("typeitems").onSnapshot(d=>{const v=d.exists?d.data():null,arr=a=>Array.isArray(a)?a.filter(x=>typeof x==="string").slice(0,500):[],obj=o=>{const r={};if(o&&typeof o==="object")for(const[k,a]of Object.entries(o)){const x=arr(a);if(x.length)r[k]=x}return r};const cnt={};if(v?.cnt&&typeof v.cnt==="object")for(const[t,o]of Object.entries(v.cnt))if(o&&typeof o==="object"){const r={};for(const[g,n]of Object.entries(o))if(Number.isInteger(n)&&n>=0&&n<=6)r[g]=n;cnt[t]=r}TYI={hide:obj(v?.hide),only:obj(v?.only),cnt};render()},()=>{});
       db.collection("settings").doc("groups").onSnapshot(d=>{const v=d.exists?d.data():null,ok=x=>typeof x==="string"&&x.length<=40;GSET={list:Array.isArray(v?.list)?v.list.filter(x=>x&&/^g[0-9a-z]{1,20}$/.test(x.k)&&ok(x.th)&&ok(x.en)):[],move:v?.move&&typeof v.move==="object"?v.move:{},names:v?.names&&typeof v.names==="object"?v.names:{},order:Array.isArray(v?.order)?v.order.filter(x=>typeof x==="string").slice(0,100):[],inames:v?.inames&&typeof v.inames==="object"?v.inames:{},hideg:Array.isArray(v?.hideg)?v.hideg.filter(x=>typeof x==="string"):[],iord:v?.iord&&typeof v.iord==="object"?v.iord:{},...(Array.isArray(v?.rep)?{rep:v.rep.filter(x=>typeof x==="string")}:{})};render()},()=>{});
-      db.collection("cs_log").onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.k==="string"&&STG.some(x=>x[0]===v.s))(n[v.k]??=[]).push({...v,id:d.id,ph:Array.isArray(v.ph)?v.ph.filter(x=>typeof x==="string"):[]})}for(const a of Object.values(n))a.sort((x,y)=>dayOf(x).localeCompare(dayOf(y))||(x.at||0)-(y.at||0));LOG=n;render()},()=>{});
+      db.collection("cs_log").onSnapshot(s=>{const n={},vd={};for(const d of s.docs){const v=d.data();if(v?.s==="void"&&typeof v.v==="string")vd[v.v]=v;else if(v&&typeof v.k==="string"&&STG.some(x=>x[0]===v.s))(n[v.k]??=[]).push({...v,id:d.id,ph:Array.isArray(v.ph)?v.ph.filter(x=>typeof x==="string"):[]})}for(const a of Object.values(n))for(const x of a)if(vd[x.id])x.void=vd[x.id];for(const a of Object.values(n))a.sort((x,y)=>dayOf(x).localeCompare(dayOf(y))||(x.at||0)-(y.at||0));LOG=n;render()},()=>{});
       db.collection(CCOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&/^c[0-9a-z]+$/.test(d.id)&&/^(\d{1,2}|g[0-9a-z]{1,20})$/.test(String(v.g))&&(typeof v.th==="string"||typeof v.en==="string"))n[d.id]={g:String(v.g),th:String(v.th||v.en).slice(0,40),en:String(v.en||v.th).slice(0,40),tr:TRADES.some(t=>t[0]===v.tr)?v.tr:"ot",at:v.at||0}}CUST=n;render()},()=>{});
       db.collection("unit_meta").onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v==="object"){const o={gone:typeof v.gone==="string"?v.gone.slice(0,64):"",hn:typeof v.hn==="string"?v.hn.slice(0,30):""};for(const f of MSTR)if(typeof v[f]==="string")o[f]=v[f].slice(0,30);if(v.pr==="y"||v.pr==="n")o.pr=v.pr;n[d.id]=o}}META=n;rebuild();render()},()=>{});
       db.collection(XCOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.u==="string"&&Number.isFinite(v.f))n[d.id]=v}EXTRA=n;rebuild();render()},()=>{});

@@ -26,9 +26,16 @@ export async function onRequestPut({ request, env, params, user }) {
   let v; try { v = await body(request); } catch (e) { return json({ error: e.message }, 400); }
   const at = Date.now(), s = JSON.stringify(v);
   if (LOCKED.has(k.col)) {
+    // A void is its own add-only record, id "v-<entry id>", that strikes out one entry of the same unit. The entry itself is never
+    // changed, so the lock holds; the id makes one void per entry, and a void cannot be voided.
+    const isVoid = v.s === "void" || k.id.startsWith("v-");
+    if (isVoid) {
+      const t = typeof v.v === "string" && k.id === "v-" + v.v ? await current(env, { col: k.col, id: v.v }) : null, td = t && !t.del ? JSON.parse(t.data) : null;
+      if (v.s !== "void" || !td || td.s === "void" || td.k !== v.k) return json({ error: "bad void" }, 400);
+    }
     const [w] = await env.DB.batch([
       env.DB.prepare("INSERT OR IGNORE INTO docs (col,id,data,at,del) VALUES (?,?,?,?,0)").bind(k.col, k.id, s, at),
-      audited(env, k, "add", s, at, user.who)]);
+      audited(env, k, isVoid ? "void" : "add", s, at, user.who)]);
     if (w.meta.changes) return json({ ok: true, at });
     // A retry of a save whose answer was lost sends the same data again: that is the same record, not a change.
     const cur = await current(env, k);
