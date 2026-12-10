@@ -5,6 +5,7 @@ import logo from "../public/gs-logo-gold.png";
 import logoDark from "../public/gs-logo.png";
 import fav from "../public/favicon.png";
 import touch from "../public/apple-touch-icon.png";
+import sw from "../public/sw.txt";
 const img = (b, t) => new Response(b, { headers: { "content-type": t, "cache-control": "public, max-age=604800" } });
 import { onRequestGet as sync } from "../functions/api/sync.js";
 import * as doc from "../functions/api/doc/[[path]].js";
@@ -21,8 +22,8 @@ import * as users from "../functions/api/users.js";
 // Cloudflare weakens the ETag (W/) when it compresses the response, so the comparison ignores W/.
 const tags = new Map();
 const tagOf = (body) => { let t = tags.get(body); if (!t) { let h = 2166136261; for (let i = 0; i < body.length; i++) h = Math.imul(h ^ body.charCodeAt(i), 16777619); t = `"${(h >>> 0).toString(36)}${body.length.toString(36)}"`; tags.set(body, t); } return t; };
-const page = (request, body, type) => {
-  const etag = tagOf(body), headers = { "content-type": type, "cache-control": "no-cache", "x-content-type-options": "nosniff", etag };
+const page = (request, body, type, extra) => {
+  const etag = tagOf(body), headers = { "content-type": type, "cache-control": "no-cache", "x-content-type-options": "nosniff", etag, ...extra };
   const seen = (request.headers.get("if-none-match") || "").split(",").some((t) => t.trim().replace(/^W\//, "") === etag);
   return seen ? new Response(null, { status: 304, headers }) : new Response(body, { headers });
 };
@@ -35,10 +36,11 @@ export default {
       if (p === "/gs-logo.png") return img(logoDark, "image/png");
       if (p === "/favicon.png" || p === "/favicon.ico") return img(fav, "image/png");
       if (p === "/apple-touch-icon.png") return img(touch, "image/png");
+      if (p === "/sw.js") return page(request, sw, "text/javascript; charset=utf-8");
       if (p === "/api/login" && m === "POST") return await login(request, env);
       if (p === "/api/logout" && m === "POST") return await logout(request, env);
       const user = await authenticate(request, env);
-      if (p === "/" || p === "/index.html") return page(request, user ? html : loginHtml, "text/html; charset=utf-8");
+      if (p === "/" || p === "/index.html") return page(request, user ? html : loginHtml, "text/html; charset=utf-8", user ? { "x-gs-page": "app" } : {});
       if (!user) return json({ error: "auth" }, 401);
       // Until a new password is chosen, only /api/me and /api/password answer (logout is handled above).
       if (user.must && p !== "/api/me" && p !== "/api/password") return json({ error: "pwchange" }, 403);

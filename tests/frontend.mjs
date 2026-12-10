@@ -307,7 +307,8 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT");
     await page.fill("#cmT", text); await page.setInputFiles("#cmP", PNG);
   };
-  const defect = async (text) => (await docs("issues")).find((d) => d.data.t === text);
+  // A save reaches the server from the phone's outbox a moment after the screen shows it, so wait for it (wait=false: expect none).
+  const defect = async (text, wait = true) => { for (let n = 0; ; n++) { const d = (await docs("issues")).find((d) => d.data.t === text); if (d || !wait || n > 40) return d; await new Promise((r) => setTimeout(r, 250)); } };
 
   await check("a failed photo upload blocks the save with a visible error and keeps the photo for a retry", async () => {
     const { page } = a, text = "crack by window, see photo " + Date.now();
@@ -315,7 +316,7 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await needsFix(page, "508", 7, text);
     await page.click("#ntF button.pri");
     await page.waitForFunction(() => /chat not found/.test(document.getElementById("cmMsg")?.textContent), null, { timeout: 60000 });
-    assert.equal(await defect(text), undefined, "nothing saved");
+    assert.equal(await defect(text, false), undefined, "nothing saved");
     assert.equal(await page.$$eval('#sheet [data-phg="cmP"] .pht.bad', (x) => x.length), 1, "photo still picked, marked failed");
     assert.equal(await page.inputValue("#cmT"), text);
     await page.unroute("**/api/upload*");
@@ -337,18 +338,39 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await page.waitForSelector(`#sheet a[href="/api/blob/${enc}"] img[src="/api/thumb/${enc}"]`);
   });
 
-  await check("a failed save keeps the uploaded photo, and the retry saves it without uploading again", async () => {
+  await check("a save the network drops waits on the phone, shows as waiting to send, and is sent later without uploading the photo again", async () => {
     const { page } = a, text = "plaster patch " + Date.now();
     let uploads = 0, failed = false;
     page.on("request", (r) => { if (r.url().includes("/api/upload")) uploads++; });
     await needsFix(page, "509", 7, text);
     await page.route("**/api/doc/issues/*", (r) => { if (!failed && r.request().method() !== "GET") { failed = true; return r.abort("connectionreset"); } return r.continue(); });
     await page.click("#ntF button.pri");
-    await page.waitForFunction(() => /ไม่สำเร็จ|Not saved/.test(document.getElementById("cmMsg")?.textContent));
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    await page.waitForFunction(() => /รอส่ง|to send/.test(document.getElementById("offB")?.textContent) && !document.getElementById("offB").hidden);
+    await page.unroute("**/api/doc/issues/*");
+    await page.evaluate(() => document.getElementById("offB").click());
+    await page.waitForFunction(() => document.getElementById("offB").hidden);
+    assert.deepEqual([(await defect(text))?.data.ph.length, uploads], [1, 1]);
+  });
+
+  await check("offline: checks and a defect with a photo are kept on the phone, survive a reload, and are sent when the network is back", async () => {
+    const { page } = a, ctx = page.context(), text = "offline crack " + Date.now();
+    await fresh(page); await page.waitForFunction(() => navigator.serviceWorker?.controller);
+    await fresh(page); await page.waitForTimeout(1500); // this load goes through /sw.js, which keeps the page and the unit list
+    await ctx.setOffline(true);
+    await needsFix(page, "513", 7, text);
     await page.click("#ntF button.pri");
     await page.waitForFunction(() => !document.getElementById("cmT")?.value);
-    await page.unroute("**/api/doc/issues/*");
-    assert.deepEqual([(await defect(text))?.data.ph.length, uploads], [1, 1]);
+    await page.waitForFunction(() => /ออฟไลน์|Offline/.test(document.getElementById("offB")?.textContent));
+    assert.equal(await defect(text, false), undefined, "not on the server yet");
+    await fresh(page);
+    await page.waitForFunction(() => /รอส่ง|to send/.test(document.getElementById("offB")?.textContent));
+    await ctx.setOffline(false);
+    await page.evaluate(() => document.getElementById("offB").click());
+    await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    const d = await defect(text);
+    assert.equal(d?.data.ph.length, 1, "sent with its photo");
+    assert.ok(!d.data.ph[0].startsWith("l-"), "the photo has the server's id");
   });
 
   await check("a sheet closed with a photo picked does not show that photo again when reopened", async () => {

@@ -386,6 +386,7 @@ header.band{padding-top:clamp(14px,2.4vw,28px)}
 .hbtn{display:inline-grid;place-items:center;min-width:40px;min-height:40px;padding:0;border-radius:12px;background:transparent;border:1px solid transparent;color:var(--ink)}
 .hbtn:hover{background:var(--s-);border-color:transparent}
 .hbtn .ic{width:20px;height:20px}
+.offb{position:fixed;z-index:60;left:12px;bottom:calc(env(safe-area-inset-bottom) + 12px);min-height:40px;border-radius:999px;padding:0 16px;border:1px solid var(--line);background:var(--bg,#fff);box-shadow:0 4px 16px rgba(0,0,0,.15);font-size:13px;font-weight:600;white-space:nowrap}.offb.on{background:#fef3c7;border-color:#f59e0b;color:#92400e}
 #who{min-height:40px;border-radius:999px;padding:0 12px 0 4px;display:inline-flex;align-items:center;gap:8px;background:transparent;border:1px solid var(--line);font-size:14px;font-weight:500}
 #who .av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:var(--ink);color:var(--bg);font-size:13px;font-weight:600}
 #lang{display:none!important}
@@ -732,7 +733,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
   <div class="tot" id="tot"></div>
   <div id="warn" class="warn" hidden></div>
   <div class="tabs" role="tablist"><button role="tab" id="tDash" aria-selected="false" data-en="Dashboard">สรุป</button><button role="tab" id="tMap" aria-selected="true" data-en="Unit map">แผนผังห้อง</button><button role="tab" id="tItem" aria-selected="false" data-en="By item">รายการ</button><button role="tab" id="tPlan" aria-selected="false" data-en="Plans">แปลน</button><button role="tab" id="tFix" aria-selected="false"><span data-en="Defects">งานแก้ไข</span> <span id="fixN"></span></button></div>
-</header>
+</header><button id="offB" class="offb" type="button" hidden></button>
 <div class="band filters">
   <input id="fQ" type="search" placeholder="พิมพ์เลขห้อง เช่น 1205" data-en-ph="Unit number, e.g. 1205" aria-label="ค้นหาห้อง" inputmode="numeric">
   <button id="fBtn" aria-expanded="false" aria-controls="fMore" aria-label="ตัวกรอง / Filter"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-filter"/></svg><b id="fN" hidden></b></button>
@@ -976,10 +977,14 @@ const typing=()=>document.activeElement?.tagName==="TEXTAREA"||!!document.active
 function render(){if(EMITTING){RPEND=true;return}clearTimeout(RLATER);RLATER=0;MC.clear();placeUnit();renderTotals();renderMap();if($("sheet").hidden&&!typing())renderUnit();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView();if(view==="plan")renderPlans()}
 function warn(m){$("warn").textContent=m;$("warn").hidden=!m}
 // fn(state) returns the patch. If someone else saved this unit since we last saw it, set() gets the newer copy and runs this again, so the patch is rebuilt from it.
+// The change is queued as the items it touched (see the outbox below), so it lands on whatever the server has when it is sent.
 async function save(u,fn){
   if(!db){warn(T("ยังเชื่อมต่อไม่ได้ ลองรีโหลดหน้า","Not connected. Reload the page."));return false}
-  let doc;try{await db.collection(COL).doc(u.k).set(()=>{const s=st(u);doc={b:s.b,e:{...s.e},c:s.c,d:s.d,...fn(s),by:me,at:Date.now()};live[u.k]=doc;render();return doc},()=>live[u.k]===doc);warn("");return true}
-  catch{emit(new Set([COL]));warn(T("บันทึกไม่สำเร็จ เช็กอินเทอร์เน็ตแล้วลองใหม่","Not saved. Check the connection and try again."));return false}
+  const s=st(u),doc={b:s.b,e:{...s.e},c:s.c,d:s.d,...fn(s)},o={};
+  for(let i=0;i<N;i++)if(doc.b[i]!==s.b[i])(o.b??={})[i]=doc.b[i];
+  for(const k of Object.keys(doc.e))if(doc.e[k]!==s.e[k])(o.e??={})[k]=doc.e[k];
+  if(doc.c!==s.c)o.c=doc.c;if(doc.d!==s.d)o.d=doc.d;
+  if(Object.keys(o).length)qPush({t:"r",c:COL,id:u.k,o,by:me,at:Date.now()});warn("");return true
 }
 const setItem=(u,i,c)=>save(u,s=>typeof i==="number"?{b:s.b.slice(0,i)+c+s.b.slice(i+1)}:{e:{...s.e,[i]:c}});
 // The photo at 1400 px for upload, with a 240 px copy for the photo grids in ._th (none if the browser cannot decode it).
@@ -1002,7 +1007,9 @@ async function uploadAll(input,msg,cap){
   const th=[...document.querySelectorAll(`[data-phg="${id}"] .pht:not(.add)`)];let bad=0,why="";
   const bar=n=>{msg.innerHTML=`<div class="upb"><i style="width:${Math.round(n/fs.length*100)}%"></i></div>${T("กำลังอัปโหลดรูป","Uploading photo")} ${Math.min(n+1,fs.length)}/${fs.length}${bad?` · ${T("ไม่สำเร็จ","failed")} ${bad}`:""}`};
   for(let n=0;n<fs.length;n++){const f=fs[n];bar(n);if(f._id){th[n]?.classList.add("ok");continue}th[n]?.classList.remove("bad","ok");th[n]?.classList.add("up");
-    try{const b=await shrink(f);f._id=(await assets.upload(b,cap||($("sheet").querySelector("h2")?.textContent||"").replace(/\s+/g," ").trim())).id;if(b._th)await assets.thumb(f._id,b._th);th[n]?.classList.replace("up","ok")}catch(e){bad++;why=e.message;th[n]?.classList.replace("up","bad")}}
+    const c1=cap||($("sheet").querySelector("h2")?.textContent||"").replace(/\s+/g," ").trim();let b;
+    try{b=await shrink(f);f._id=(await assets.upload(b,c1)).id;if(b._th)await assets.thumb(f._id,b._th);th[n]?.classList.replace("up","ok")}
+    catch(e){if(b&&isNet(e)&&await keepPh(f,b,c1))th[n]?.classList.replace("up","ok");else{bad++;why=e.message;th[n]?.classList.replace("up","bad")}}}
   if(!bad){bar(fs.length);return fs.map(f=>f._id)}
   msg.textContent=T(`รูปที่ขึ้น ! อัปโหลดไม่สำเร็จ ${bad} รูป ยังไม่ได้บันทึก กดบันทึกอีกครั้งเพื่อลองใหม่ หรือเอารูปนั้นออก`,`${bad} photo(s) marked ! did not upload, so nothing was saved. Press Save to try again, or remove the photo.`)+(why&&!/^\d+$/.test(why)?` (${why})`:"");
   return null;
@@ -1323,14 +1330,16 @@ function emit(cols){if(cols&&!cols.size)return;EMITTING=true;try{for(const s of 
 const authed=r=>{if(r.status===401){location.reload();throw new Error(401)}return r};
 async function api(m,path,b,h){const r=authed(await fetch("/api/"+path,{method:m,headers:{...(b?{"content-type":"application/json"}:{}),...h},body:b?JSON.stringify(b):undefined}));if(!r.ok)throw Object.assign(new Error(r.status),{status:r.status,body:await r.json().catch(()=>null)});return r.json()}
 async function pull(){
-  const q=SYNC0||api("GET","sync?since="+(LAST?LAST-15000:0));SYNC0=null;const r=await q,ch=new Set();
+  const q=SYNC0||api("GET","sync?since="+(LAST?LAST-15000:0));SYNC0=null;let r;
+  try{r=await q}catch(e){OFF=isNet(e);offUI();if(!SYNCED&&OFF&&await snapLoad()){for(const x of Q)qApply(x);SYNCED=true;emit(null);return}throw e}
+  const ch=new Set();OFF=false;offUI();
   for(const d of r.docs){const c=(STORE[d.col]??={}),k=d.col+"/"+d.id;if(ATS[k]===d.at)continue;ATS[k]=d.at;ch.add(d.col);if(d.del)delete c[d.id];else c[d.id]=d.data}
-  LAST=r.now;const first=!SYNCED;SYNCED=true;emit(first?null:ch);
+  LAST=r.now;const first=!SYNCED;SYNCED=true;for(const x of Q)if(first||ch.has(x.c))qApply(x);if(first||ch.size)snapSave();emit(first?null:ch);
 }
 // Poll every 15 s while the page is on screen; stop while hidden and catch up as soon as it is shown again (keeps Cloudflare usage low).
 let LT=null,LBUSY=false;
-function loop(){clearTimeout(LT);LT=null;if(document.hidden||LBUSY)return;LBUSY=true;pull().catch(()=>{if(!SYNCED)for(const s of SUBS)s.err?.()}).finally(()=>{LBUSY=false;if(!document.hidden)LT=setTimeout(loop,15000)})}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)loop()});
+function loop(){clearTimeout(LT);LT=null;if(document.hidden||LBUSY)return;LBUSY=true;flush().then(pull).catch(()=>{if(!SYNCED)for(const s of SUBS)s.err?.()}).finally(()=>{LBUSY=false;if(!document.hidden)LT=setTimeout(loop,15000)})}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)loop()});addEventListener("online",()=>loop());
 function showName(){$("who").innerHTML=me?`<span class="av">${esc([...me][0].toUpperCase())}</span>${esc(me)}`:""}
 const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="pointer-events:none"><use href="#i-${k}"/></svg>`;
 // The one back button: a round ‹ everywhere (unit header, sheets, menus).
@@ -1535,24 +1544,65 @@ function setTheme(t,ev){
 document.addEventListener("click",e=>{const b=e.target.closest?.("[data-theme-set]");if(b)setTheme(b.dataset.themeSet,e)});
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>setTimeout(themeMeta,50));
 setTimeout(themeMeta,0);
-$("who").onclick=()=>menuSheet();
+$("who").onclick=()=>menuSheet();$("offB").onclick=()=>loop();
 const fillMe=v=>{v={...v};for(const k of["by","fb","cb"])if(k in v&&!v[k])v[k]=me;return v};
-function makeDB(){
-  // set/update take a value, or a function of the stored doc (a copy, undefined if none) that returns it. shown() true: the screen already shows the value sent, so the ack needs no emit. Every write sends x-base, the doc's `at` as this phone last saw it;
+// set/update take a value, or a function of the stored doc (a copy, undefined if none) that returns it. shown() true: the screen already shows the value sent, so the ack needs no emit. Every write sends x-base, the doc's `at` as this phone last saw it;
   // if someone else saved since, the server answers 409 with its copy, which is stored here, and the write is rebuilt from it (up to 3 times). A plain value is sent again as is.
-  const write=async(c,id,m,v,shown)=>{const k=c+"/"+id;for(let n=0;;n++){const cur=STORE[c]?.[id],x=fillMe(typeof v==="function"?v(cur&&JSON.parse(JSON.stringify(cur))):v);
+const write=async(c,id,m,v,shown)=>{const k=c+"/"+id;for(let n=0;;n++){const cur=STORE[c]?.[id],x=fillMe(typeof v==="function"?v(cur&&JSON.parse(JSON.stringify(cur))):v);
     try{const r=await api(m,`doc/${c}/${encodeURIComponent(id)}`,x,{"x-base":String(ATS[k]||0)});ATS[k]=r.at;(STORE[c]??={})[id]=r.data||x;if(r.data||!shown?.())emit(new Set([c]));return}
     catch(e){if(e.status!==409||e.body?.error!=="stale"||n>=3)throw e;ATS[k]=e.body.at;if(e.body.data)(STORE[c]??={})[id]=e.body.data;else delete STORE[c]?.[id];emit(new Set([c]))}}};
+const delDoc=async(c,id)=>{const r=await api("DELETE",`doc/${c}/${encodeURIComponent(id)}`);ATS[c+"/"+id]=r.at;delete STORE[c]?.[id];emit(new Set([c]))};
+function makeDB(){
   const doc=(c,id)=>({
-    set:(v,shown)=>write(c,id,"PUT",v,shown),
-    update:v=>write(c,id,"PATCH",v),
-    delete:async()=>{const r=await api("DELETE",`doc/${c}/${encodeURIComponent(id)}`);ATS[c+"/"+id]=r.at;delete STORE[c]?.[id];emit(new Set([c]))},
+    set:(v,shown)=>OFFC.has(c)?qDoc(c,id,"PUT",v):write(c,id,"PUT",v,shown),
+    update:v=>OFFC.has(c)?qDoc(c,id,"PATCH",v):write(c,id,"PATCH",v),
+    delete:()=>OFFC.has(c)?qDoc(c,id,"DELETE"):delDoc(c,id),
     onSnapshot:(fn,err)=>{SUBS.push({c,id,fn,err});if(SYNCED)fn(snapDoc(c,id))}
   });
   return{collection:c=>({doc:id=>doc(c,id),onSnapshot:(fn,err)=>{SUBS.push({c,fn,err});if(SYNCED)fn(snapCol(c))}})};
 }
+// ===== offline. What is saved goes into an outbox Q kept on the phone (IndexedDB "gs-off") and is sent in order when the network answers.
+// A room entry holds only the items it changed (o.b: position → status, o.e: added item → status, o.c, o.d), put on the server's copy
+// when sent, so two phones that checked one room offline both keep their ticks; for the same item the later send wins.
+// A defect entry holds the whole record (x), and in this session also the function that rebuilds it from the server's copy (fn).
+// A photo taken offline waits in "ph" with id l-<local id> (/sw.js shows it from there) and is uploaded before any entry that names it.
+const IDB=(()=>{let p;const open=()=>p??=new Promise((ok,no)=>{const r=indexedDB.open("gs-off",1);r.onupgradeneeded=()=>{for(const x of["q","ph","kv"])r.result.createObjectStore(x)};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+  const tx=(x,m,f)=>open().then(d=>new Promise((ok,no)=>{const t=d.transaction(x,m),q=f(t.objectStore(x));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)}));
+  return{get:(x,k)=>tx(x,"readonly",o=>o.get(k)),put:(x,k,v)=>tx(x,"readwrite",o=>o.put(v,k)),del:(x,k)=>tx(x,"readwrite",o=>o.delete(k)),keys:x=>tx(x,"readonly",o=>o.getAllKeys())}})();
+const OFFC=new Set([COL,ICOL]),isNet=e=>e instanceof TypeError;let Q=[],OFF=false,FL=null,SNT=0;
+const qSave=()=>IDB.put("kv","q",Q.map(({fn,busy,...e})=>e)).catch(()=>{});
+const snapSave=()=>{clearTimeout(SNT);SNT=setTimeout(()=>IDB.put("kv","snap",{STORE,ATS,LAST}).catch(()=>{}),800)};
+async function snapLoad(){const v=await IDB.get("kv","snap").catch(()=>null);if(!v?.STORE)return false;Object.assign(STORE,v.STORE);Object.assign(ATS,v.ATS||{});LAST=v.LAST||0;return true}
+function roomOps(cur,e){let b=cur?norm(cur.b):byKey[e.id]?.s0||EMPTY;for(const[i,ch]of Object.entries(e.o.b||{}))b=b.slice(0,+i)+ch+b.slice(+i+1);
+  return{...cur,b,e:{...(cur?.e&&typeof cur.e==="object"?cur.e:{}),...e.o.e},c:"c"in e.o?e.o.c:!!cur?.c,d:"d"in e.o?e.o.d:cur?.d||"",by:e.by,at:e.at}}
+function qApply(e){const S=(STORE[e.c]??={});if(e.t==="r")S[e.id]=roomOps(S[e.id],e);else if(e.m==="DELETE")delete S[e.id];else S[e.id]=e.m==="PATCH"?{...S[e.id],...e.x}:e.x}
+function qPush(e){const p=e.t==="r"&&Q.find(x=>x.t==="r"&&x.id===e.id&&!x.busy);
+  if(p){p.o={...p.o,...e.o,b:{...p.o.b,...e.o.b},e:{...p.o.e,...e.o.e}};p.by=e.by;p.at=e.at}else Q.push(e);
+  qApply(e);emit(new Set([e.c]));render();qSave();snapSave();offUI();flush()}
+function qDoc(c,id,m,v){const cur=STORE[c]?.[id];qPush({t:"d",c,id,m,base:ATS[c+"/"+id]||0,x:m==="DELETE"?null:fillMe(typeof v==="function"?v(cur&&JSON.parse(JSON.stringify(cur))):v),fn:typeof v==="function"?v:null});return Promise.resolve()}
+// After a photo uploads, its local id l-… becomes the server's id in every entry and record that names it.
+function swapId(a,b){const A=JSON.stringify(a),f=v=>JSON.parse(JSON.stringify(v).split(A).join(JSON.stringify(b)));
+  for(const e of Q)if(e.x&&JSON.stringify(e.x).includes(A)){e.x=f(e.x);e.fn=null}
+  for(const c of OFFC)for(const[id,v]of Object.entries(STORE[c]||{}))if(JSON.stringify(v).includes(A))STORE[c][id]=f(v);emit(new Set(OFFC))}
+// A defect is first sent as made, against the copy it was made from; if someone saved it since, fn rebuilds it from theirs.
+// (The local copy already holds this change, so fn must never run on it.)
+const sendQ=e=>{if(e.t==="r")return write(COL,e.id,"PUT",cur=>roomOps(cur,e));if(e.m==="DELETE")return delDoc(e.c,e.id);
+  let n=0;ATS[e.c+"/"+e.id]=e.base;return write(e.c,e.id,e.m,cur=>n++&&e.fn?e.fn(cur):e.x)};
+function flush(){return FL??=flush1().catch(()=>{}).finally(()=>{FL=null;offUI()})}
+async function flush1(){
+  for(const lid of await IDB.keys("ph").catch(()=>[])){const r=await IDB.get("ph",lid);if(!r)continue;let id;
+    try{id=(await upOnce(r.b,r.cap)).id}catch(e){OFF=isNet(e);return}
+    if(r.th)await assets.thumb(id,r.th);swapId("l-"+lid,id);await qSave();await IDB.del("ph",lid)}
+  while(Q.length){const e=Q[0];e.busy=true;
+    try{await sendQ(e)}catch(err){e.busy=false;if(isNet(err)){OFF=true;return}if(err.status!==404)warn(T("บันทึกบางรายการไม่สำเร็จ","Some changes were not saved")+(e.t==="r"?": "+(byKey[e.id]?.u||""):""))}
+    Q.shift();for(const x of Q)if(x.c===e.c&&x.id===e.id)qApply(x);emit(new Set([e.c]));await qSave()}
+  OFF=false;snapSave()}
+// Keeps a photo that could not upload for lack of network on the phone; it uploads with the outbox.
+async function keepPh(f,b,cap){try{const lid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);await IDB.put("ph",lid,{b,th:b._th||null,cap});f._id="l-"+lid;offUI();return true}catch{return false}}
+function offUI(){const b=$("offB");if(!b)return;IDB.keys("ph").catch(()=>[]).then(k=>{const n=Q.length+k.length;b.hidden=!OFF&&!n;b.classList.toggle("on",OFF);
+  b.textContent=[OFF?T("ออฟไลน์","Offline"):"",n?T(`รอส่ง ${n}`,`${n} to send`):""].filter(Boolean).join(" · ");b.title=T("บันทึกไว้ในเครื่องแล้ว จะส่งเองเมื่อมีเน็ต แตะเพื่อส่งตอนนี้","Saved on this phone; sent when there is a network. Tap to send now.")})}
 // thumb: best effort; a photo without its thumbnail shows full size in the grids.
-function makeAssets(){return{upload:async(b,cap)=>{for(let n=0;;n++){try{return await upOnce(b,cap)}catch(e){if(n>=3)throw e;await new Promise(r=>setTimeout(r,[2000,5000,10000][n]))}}},
+function makeAssets(){return{upload:async(b,cap)=>{for(let n=0;;n++){try{return await upOnce(b,cap)}catch(e){if(n>=3||isNet(e))throw e;await new Promise(r=>setTimeout(r,[2000,5000,10000][n]))}}},
   thumb:(id,b)=>fetch("/api/thumb/"+encodeURIComponent(id),{method:"PUT",headers:{"content-type":"image/jpeg"},body:b}).catch(()=>{})}}
 async function upOnce(b,cap){{const r=authed(await fetch("/api/upload?cap="+encodeURIComponent((cap||"").slice(0,200)),{method:"POST",headers:{"content-type":b.type||"image/jpeg"},body:b}));if(!r.ok)throw new Error((await r.json().catch(()=>null))?.error||r.status);return r.json()}}
 
@@ -2419,8 +2469,9 @@ async function start(){
   $("map").innerHTML=`<p class="note">${T("กำลังโหลดห้อง…","Loading units…")}</p>`;
   // Ask for the account, the unit list and the first sync at once. The server refuses the last two until a forced password change is done, so they are asked again after it.
   const ask=()=>{const a=[fetch("units.json"),api("GET","sync?since=0")];for(const x of a)x.catch(()=>{});return a};let[uP,sP]=ask();
-  try{ME=await(authed(await fetch("/api/me"))).json();me=ME.name}
-  catch{$("map").innerHTML=`<p class="note">${T("โหลดบัญชีไม่สำเร็จ ลองรีโหลดหน้า","Could not load your account. Reload the page.")}</p>`;return}
+  navigator.serviceWorker?.register("/sw.js").catch(()=>{});Q=await IDB.get("kv","q").catch(()=>null)||[];
+  try{ME=await(authed(await fetch("/api/me"))).json();me=ME.name;IDB.put("kv","me",ME).catch(()=>{})}
+  catch(e){if(isNet(e)&&(ME=await IDB.get("kv","me").catch(()=>null))){me=ME.name}else{$("map").innerHTML=`<p class="note">${T("โหลดบัญชีไม่สำเร็จ ลองรีโหลดหน้า","Could not load your account. Reload the page.")}</p>`;return}}
   if(ME.must){await new Promise(r=>{PWMUST=r;pwSheet(true)});[uP,sP]=ask()}
   try{const raw=await (authed(await uP)).json();ALL=raw.map(a=>({u:a[0],f:a[1],view:a[2],type:a[3],sale:a[4],team:a[5],cs:a[6],bits:typeof a[7]==="string"&&a[7].length===N?a[7]:"-".repeat(N),ds:a[8]===1,dt:a[9]||"",row:a[10]||0,res:a[11]||"",sm:a[12]||"",con:a[13]||"",sqm:a[14]||"",fu:a[15]||"",pr:a[16]===1,own:a[17]||"",k:key(a[0])}));for(const x of ALL)x.s0=x.bits.replace(/1/g,"#").replace(/0/g,"w").replace(/#/g,"1");BASE=ALL}
   catch{$("map").innerHTML=`<p class="note">${T("โหลดรายชื่อห้องไม่สำเร็จ ลองรีโหลดหน้า","Units did not load. Reload the page.")}</p>`;return}
