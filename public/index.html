@@ -1789,7 +1789,7 @@ function planDefaults(){const cnt=JSON.parse(JSON.stringify(TYI.cnt||{})),hide=J
     if(!pl[2]){const h=new Set(hide[t]||[]),add=BALC.filter(i=>!h.has(i));if(add.length){hide[t]=[...h,...add];ch.push(`${t}: ${T("ไม่มีระเบียง","no balcony")}`)}}}
   return{cnt,hide,ch}}
 function typesSheet(){const ts=allTypes(),cnt=t=>U.filter(u=>(u.type||"")===t).length,G=GRP();
-  const sum=t=>G.filter(g=>g[3]!==FG).map(g=>[g,countOf(g[3],t)]).filter(([g,n])=>n!==1).map(([g,n])=>`${esc(P(g))} ${n}`).join(" · ");
+  const sum=t=>G.filter(g=>g[3]!==FG).map(g=>[g,countOf(g[3],t)]).filter(([g,n])=>n>1).map(([g,n])=>`${esc(P(g))} ${n}`).join(" · ");
   const off=t=>(TYI.hide[t]||[]).length;
   openSheet(`<div class="uh"><h2 id="shT">${T("Type","Unit types")}</h2>${xBtn}</div><p class="note">${T("แตะ Type เพื่อตั้งจำนวนห้องนอน/ห้องน้ำ และรายการที่มีในแบบนั้น","Tap a type to set how many of each category it has and which items it includes")}</p>
   ${(()=>{const d=planDefaults();return d.ch.length?`<div class="card" style="padding:10px 12px;margin:8px 0"><b>📐 ${T("ปรับตามแปลนจากเว็บโครงการ","Match the official unit plans")}</b><p class="note">${esc(d.ch.join(" · "))}</p><button type="button" id="tyPlanB" class="pri">${T("ใช้ค่าตามแปลน","Apply")}</button></div>`:`<p class="note">📐 ${T("จำนวนห้องน้ำและระเบียงตรงกับแปลนโครงการแล้ว","Bathrooms and balconies already match the official plans")}</p>`})()}
