@@ -201,6 +201,16 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await page.click("#shX");
   });
 
+  await check("every unit shows, including ones with no team, and the Rooms sheet has no count block or house-number form", async () => {
+    const { page } = a;
+    await fresh(page);
+    await openUnit(page, "534"); await page.click("#back");
+    await page.click("#menu"); await page.click("#m-rooms"); await page.waitForSelector("#cmF");
+    assert.equal(await page.locator("#sheet .ucount, #sheet #hnF, #sheet #ntT").count(), 0);
+    assert.match(await page.textContent("#cmF h3"), /Combine room/);
+    await page.click("#shX");
+  });
+
   await check("closing the contractor job sheet does not ask, because it holds nothing to save", async () => {
     const { page } = a;
     await fresh(page);
