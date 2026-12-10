@@ -2082,8 +2082,14 @@ function csSheet(){const u=byKey[sel];if(!u)return;const c=curStage(u),nx=STG[Ma
   <button class="pri" type="submit">🔒 ${T("บันทึก","Save")}</button>
   <p class="note" id="csMsg">${T("บันทึกแล้วแก้ไขหรือลบไม่ได้ (เก็บเป็นหลักฐาน) ถ้าผิดให้บันทึกเพิ่มอีกรายการเพื่อแก้ข้อความ","Saved steps cannot be changed or deleted (kept as a record). To correct one, add another entry.")}</p></form>`);
   const sw=()=>{$("csCu").hidden=$("csS").value!=="cust"};$("csS").onchange=sw;sw()}
+// The one question before a step is saved for good: what is saved, and at handover what is still missing.
+function csAsk(u,s,d,nph){const L=[T("บันทึกถาวร แก้ไขหรือลบไม่ได้","This is saved for good and cannot be changed or deleted."),`${T("ห้อง","Unit")} ${u.u} · ${stName(s)}${s==="cust"?` ${T("ครั้งที่","no.")} ${custRounds(u.k)+1}`:""} · ${fmtD(d)}`];
+  if(s==="hand"){const op=issOf(u.k).filter(([,v])=>v.st==="open"||v.st==="fixed").length;if(op)L.push("⚠ "+T(`ห้องนี้ยังมีงานต้องแก้ ${op} รายการ`,`This unit still has ${op} open defect(s)`));if(!nph)L.push("⚠ "+T("ยังไม่ได้แนบรูปเอกสารที่เซ็นแล้ว","No photo of the signed document is attached"))}
+  return L.join("\n")+"\n\n"+T("ยืนยันบันทึก?","Save it?")}
 // The id, time and round are fixed on the first try, so a retry after a lost answer sends the same record and the server keeps one copy.
-async function saveCs(f){const u=byKey[sel],m=$("csMsg");if(!u||!db)return;f.querySelector("button.pri").disabled=true;
+async function saveCs(f){const u=byKey[sel],m=$("csMsg");if(!u||!db)return;
+  if(!f._cs&&!confirm(csAsk(u,$("csS").value,$("csDate").value||today(),(STASH.csP||[]).length)))return;
+  f.querySelector("button.pri").disabled=true;
   const fx=f._cs||={id:"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),n:custRounds(u.k)+1};
   const s=$("csS").value,t=$("csT").value.trim().slice(0,1000),d=$("csDate").value||today(),r=s==="cust"?fx.n:0;
   const ph=await uploadAll($("csP"),m,`${T("ห้อง","Unit")} ${u.u} · ${stName(s)}${r?" "+r:""} · ${d}${t?" · "+t:""}`);if(!ph){f.querySelector("button.pri").disabled=false;return}

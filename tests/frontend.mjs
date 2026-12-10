@@ -41,11 +41,29 @@ suite("frontend: phone UI", async ({ session, login }) => {
       if (!first) return route.continue();
       first = false; await route.fetch(); await route.abort("connectionreset"); // the server saved it, the phone never heard back
     });
+    page.once("dialog", (d) => d.accept()); // the one confirm; the retry below does not ask again
     await page.click("#csF button.pri");
     await page.waitForFunction(() => /ไม่สำเร็จ|Not saved/.test(document.getElementById("csMsg")?.textContent));
     await page.click("#csF button.pri");
     await page.waitForSelector("#sheet", { state: "hidden" });
     await page.unroute("**/api/doc/cs_log/*");
+    assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 1);
+  });
+
+  await check("saving a locked step asks once, Cancel writes nothing, and a handover warns about open defects and no signed document", async () => {
+    const { page } = a, k = "u521", text = "handover " + Date.now();
+    await A("PUT", "/api/doc/issues/icf" + Date.now().toString(36), { k, u: "521", i: 3, st: "open", t: "shower leaks", team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "521"); await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "hand"); await page.fill("#csT", text);
+    let asked = "";
+    page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
+    await page.click("#csF button.pri");
+    await page.waitForTimeout(800);
+    assert.match(asked, /ถาวร/); assert.match(asked, /521/); assert.match(asked, /งานต้องแก้ 1 รายการ/); assert.match(asked, /เอกสารที่เซ็น/);
+    assert.equal(await page.isVisible("#csF"), true, "the form stays open");
+    assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 0, "nothing saved");
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
     assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 1);
   });
 
