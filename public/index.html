@@ -18,7 +18,7 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,Sarabun,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(16px,3vw,32px) max(4vw,14px)}
 h1{font-weight:800;font-size:clamp(24px,3.2vw,32px);line-height:1.05;margin:0;letter-spacing:-.01em}
-.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1}.brand>div{min-width:0}.band .sub{margin-top:8px}.brand .logo{width:46px;height:46px;flex:none;border-radius:12px;box-shadow:0 2px 8px #0f2a3d33}
+.brand{display:flex;align-items:center;gap:12px;min-width:0;flex:1}.brand>div{min-width:0}.band .sub{margin-top:8px}.brand .logo{width:46px;height:46px;flex:none}.brand .lg-l{border-radius:12px;box-shadow:0 2px 8px #0f2a3d33}
 .brand h1 .cs{font-size:.55em;font-weight:800;vertical-align:.35em;padding:2px 8px;border-radius:999px;background:#f59e0b;color:#0f2a3d;letter-spacing:.04em}
 .brand h1{white-space:nowrap}.brand .tag{font-size:13px;color:var(--mut,#667);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 h2{font-size:20px;margin:0}h3{font-size:14px;margin:0 0 6px;color:var(--mute);font-weight:600}
@@ -669,6 +669,10 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 /* 44 px minimum tap targets for one-handed use on site */
 .tabs button,#fxSeg button,.pnext,.pnav button,.csb #csAdd,.fxa,#shX,#shB,#editMeta,.umeta .icb,.umeta .tylnk,#mP,#mT,#mS,#menu,#who,.mode button,.seg button,.rmL button{min-height:44px}
 #shX,#shB,#editMeta,.umeta .icb,#menu,#mP,#mT,#mS{min-width:44px}.umeta #editMeta{min-height:44px}#fTr,#sendTeam,.filters select{min-height:44px}
+
+/* The logo: the original (black square) on light backgrounds, the cut-out one on dark */
+.lg-d{display:none;background:none!important;box-shadow:none!important}[data-theme=dark] .lg-l{display:none}[data-theme=dark] .lg-d{display:inline-block}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lg-l{display:none}:root:not([data-theme=light]) .lg-d{display:inline-block}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-types" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
@@ -704,7 +708,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 </defs></svg>
 <header class="band" style="padding-bottom:0">
-  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div class="brand"><img class="logo" src="/gs-logo.jpg" alt="Grand Solaire" width="40" height="40">
+  <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div class="brand"><img class="logo lg-l" src="/gs-logo.jpg" alt="Grand Solaire" width="40" height="40"><img class="logo lg-d" src="/gs-logo.png" alt="Grand Solaire" width="40" height="40">
   <div><h1>Grand Solaire <span class="cs">CS</span></h1><div class="tag" data-en="Unit Inspection & Handover System">ระบบตรวจรับและส่งมอบห้องชุด</div></div></div><span style="display:flex;gap:6px;flex:none"><button id="who" aria-label="บัญชีของฉัน / My account"></button><button id="menu" class="hbtn" aria-label="เมนู / Menu"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="M4 8h16M4 16h16"/></svg></button><button id="lang" aria-label="Language / ภาษา">EN</button></span></div>
   <p class="sub" data-en="Tap a unit → tap an item → pick a status. Photos and notes are optional. Everyone signed in sees the same data and can update it.">แตะห้อง → แตะรายการ → เลือกสถานะ จะแนบรูปหรือจดเพิ่มก็ได้ ไม่บังคับ ทุกคนที่เข้าสู่ระบบเห็นข้อมูลเดียวกัน และแก้ไขได้</p>
   <div class="tot" id="tot"></div>

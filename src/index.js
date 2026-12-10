@@ -2,6 +2,7 @@ import html from "../public/index.html";
 import loginHtml from "../public/login.html";
 import units from "../public/units.json";
 import logo from "../public/gs-logo.jpg";
+import logoDark from "../public/gs-logo.png";
 import fav from "../public/favicon.png";
 import touch from "../public/apple-touch-icon.png";
 const img = (b, t) => new Response(b, { headers: { "content-type": t, "cache-control": "public, max-age=604800" } });
@@ -31,6 +32,7 @@ export default {
     const url = new URL(request.url), p = url.pathname, m = request.method;
     try {
       if (p === "/gs-logo.jpg") return img(logo, "image/jpeg");
+      if (p === "/gs-logo.png") return img(logoDark, "image/png");
       if (p === "/favicon.png" || p === "/favicon.ico") return img(fav, "image/png");
       if (p === "/apple-touch-icon.png") return img(touch, "image/png");
       if (p === "/api/login" && m === "POST") return await login(request, env);
