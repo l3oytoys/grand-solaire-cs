@@ -198,6 +198,7 @@ body.vdash .filters,body.vdash #sum,body.vdash #tot{display:none}
 .hb[data-dtr]{cursor:pointer;border-radius:8px}.hb[data-dtr]:hover{background:var(--s-)}
 .hl{display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.hl .sdot{flex:none}
 .hb .tr{height:8px;background:var(--s-);border-radius:4px;overflow:hidden}.hb .tr i{display:block;height:100%;border-radius:0 4px 4px 0;background:var(--c,var(--s1));transition:width .5s var(--ease)}
+.sb{grid-template-columns:minmax(90px,40%) 1fr 6.4em}.sb em small{font-weight:400;color:var(--mute);margin-left:4px}
 .hb em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;font-weight:600}.hb em .over{font-size:11px;margin-left:3px}
 .dtbl{overflow-x:auto}.dtbl table{width:100%;border-collapse:collapse;font-size:13px}.dtbl th{text-align:left;color:var(--mute);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .dtbl td{padding:8px;border-bottom:1px solid var(--line);white-space:nowrap}.dtbl .num{text-align:right;font-variant-numeric:tabular-nums}.dtbl tbody tr{cursor:pointer}.dtbl tbody tr:hover{background:var(--s-)}
@@ -1680,7 +1681,7 @@ function renderDash(){const box=$("dash");if(!box)return;const td=today(),teams=
   const fls=Object.keys(fl).map(Number).sort((a,b)=>a-b);
   const cols=fls.map(f=>{const r=fl[f],p=r.p/r.n;return `<button class="fc" data-dfl="${f}" data-tip="${esc(`${T("ชั้น","Floor")} ${f} · ${pc(p)}\n${T("ห้อง","Units")} ${r.n} · ${T("ตรวจแล้ว","checked")} ${r.c} · ${T("ผ่านครบ","ready")} ${r.r}`)}" aria-label="${T("ชั้น","Floor")} ${f} ${pc(p)}"><i style="height:${Math.max(p?3:0,p*100)}%"></i><span>${f}</span></button>`}).join("");
   // stages
-  const stg=[["",T("ยังไม่เริ่ม","Not started"),"#cbd5e1"],...STG.filter(x=>x[0]!=="note").map(x=>[x[0],LANG==="en"?x[3]:x[2],x[4]])],smax=Math.max(1,...stg.map(x=>stc[x[0]]||0));
+  const stg=[["",T("ยังไม่เริ่ม","Not started"),"#cbd5e1"],...STG.filter(x=>x[0]!=="note").map(x=>[x[0],LANG==="en"?x[3]:x[2],x[4]])];
   // trades
   const trs=TRADES.map(t=>{const o=open.filter(v=>(v.tr||trOf(v.i))===t[0]);return[t[0],o.length,o.filter(v=>v.due&&v.due<td).length,fixed.filter(v=>(v.tr||trOf(v.i))===t[0]).length]}).filter(r=>r[1]||r[3]).sort((a,b)=>b[1]-a[1]),tmax=Math.max(1,...trs.map(r=>r[1]));
   // top items
@@ -1698,7 +1699,7 @@ function renderDash(){const box=$("dash");if(!box)return;const td=today(),teams=
     ${kpi(n(hand),T("ส่งมอบแล้ว","Handed over"),pc(UU.length?hand/UU.length:0))}</div></div>
   <div class="dcard"><h3>${T("ความคืบหน้าแยกชั้น","Progress by floor")}<span class="note">${T("แตะแท่งเพื่อดูชั้นนั้น","Tap a bar to open that floor")}</span></h3><div class="fcols" style="--n:${fls.length}">${cols}</div></div>
   <div class="dgrid">
-    <div class="dcard"><h3>${T("ขั้นตอน CS","CS stages")}</h3>${stg.map(([k,l,c])=>hb(`<i class="sdot" style="--sc:${c}"></i>${esc(l)}`,stc[k]||0,smax,n(stc[k]||0),"var(--brand)",`${l}: ${stc[k]||0} ${T("ห้อง","units")}`)).join("")}</div>
+    <div class="dcard"><h3>${T("ขั้นตอน CS","CS stages")}<span class="note">${T(`% ของห้องทั้งหมด ${n(UU.length)} ห้อง ที่อยู่ขั้นนี้ตอนนี้ (รวมกัน 100%)`,`% of all ${n(UU.length)} units at each stage now (adds up to 100%)`)}</span></h3>${stg.map(([k,l,c])=>{const v=stc[k]||0,f=UU.length?v/UU.length:0;return `<div class="hb sb" data-tip="${esc(`${l}: ${n(v)} ${T("ห้อง","units")} · ${pc(f)}`)}"><span class="hl"><i class="sdot" style="--sc:${c}"></i>${esc(l)}</span><span class="tr" style="--c:${c}"><i style="width:${v?Math.max(1,f*100):0}%"></i></span><em>${pc(f)}<small>${n(v)}</small></em></div>`}).join("")}</div>
     <div class="dcard"><h3>${T("งานแก้ค้าง แยกช่าง","Open defects by contractor")}</h3>${trs.length?trs.map(([k,o,l,f])=>hb(esc(trName(k)),o,tmax,`${o}${l?` <span class="over">${l}</span>`:""}`,"var(--sx)",`${trName(k)}: ${o} ${T("ค้าง","open")} · ${l} ${T("เลยกำหนด","overdue")} · ${f} ${T("รอ re-check","to re-check")}`,` data-dtr="${k}" role="button" tabindex="0"`)).join("")+`<p class="note">${T("ตัวเลขสีส้ม = เลยกำหนด · แตะเพื่อดูรายการ","Orange number = overdue · tap to see the list")}</p>`:`<p class="note">${T("ไม่มีงานค้าง","No open defects")}</p>`}</div>
     <div class="dcard"><h3>${T("รายการที่เจอบ่อย","Most common defects")}</h3>${top.length?top.map(([i,c])=>hb(esc(iName(pI(i))),c,imax,c,"var(--sx)",`${iName(pI(i))}: ${c} ${T("จุด","open")}`)).join(""):`<p class="note">${T("ไม่มีงานค้าง","No open defects")}</p>`}</div>
   </div>
