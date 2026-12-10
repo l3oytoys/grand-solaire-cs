@@ -92,4 +92,23 @@ suite("smoke: fresh local database, two users (alice is admin)", async (t) => {
   assert.deepEqual(bobRows, [{ who: "(command line)", did: ["script"] }, { who: who(ALICE), did: ["off"] }]);
   await a.page.click("#shX"); await a.page.click("#menu"); await a.page.click("#m-log");
   await a.page.waitForFunction((n) => document.querySelector("#lgL")?.textContent.includes("ปิดใช้งานผู้ใช้ " + n), BOB.name);
+
+  step("adding a user and resetting a password show a generated temporary password that signs in and must be changed");
+  await a.page.click("#shX"); await a.page.click("#menu"); await a.page.click("#m-users");
+  await a.page.waitForSelector(`[data-u="${BOB.id}"]`);
+  await a.page.fill("#usI", "carol"); await a.page.fill("#usN", "Carol");
+  const pre = await a.page.inputValue("#usP");
+  assert.match(pre, /^[a-z2-9]{8}$/, "the add form comes with a generated password");
+  await a.page.click('#usF button[type="submit"]');
+  await a.page.waitForFunction((p) => document.querySelector("#usPwV")?.textContent === p, pre);
+  const signIn = async (pw) => fetch(base + "/api/login", { method: "POST", body: JSON.stringify({ id: "carol", pw }) });
+  assert.equal((await signIn(pre)).status, 200, "the shown password signs in");
+  await a.page.click('[data-u="carol"] [data-ua=pw]'); await a.page.click('[data-u="carol"] [data-ua=pw]');
+  await a.page.waitForFunction((p) => document.querySelector("#usPwV") && document.querySelector("#usPwV").textContent !== p && document.querySelector("#usPw").textContent.includes("carol"), pre);
+  const reset = await a.page.textContent("#usPwV");
+  assert.equal((await signIn(pre)).status, 401, "the old temporary password stops working");
+  const res = await signIn(reset);
+  assert.equal(res.status, 200, "the new temporary password signs in");
+  const me = await (await fetch(base + "/api/me", { headers: { cookie: res.headers.get("set-cookie").split(";")[0] } })).json();
+  assert.equal(me.must, true, "the user must choose a new password");
 });

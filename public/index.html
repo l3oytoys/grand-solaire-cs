@@ -1073,7 +1073,7 @@ function placeUnit(){const on=view==="item"&&!phone()&&!!byKey[sel]&&document.bo
 function setView(v){view=v;if(v==="item"&&document.body.classList.contains("uopen")){document.body.classList.remove("uopen");if(!phone())sel=null}for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tItem","vItem","item"],["tDash","vDash","dash"]]){$(t).setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");document.body.classList.toggle("vitem",v==="item");document.body.classList.toggle("vfix",v==="fix");render()}
 $("tMap").onclick=()=>setView("map");$("tFix").onclick=()=>setView("fix");$("tDash").onclick=()=>setView("dash");$("tItem").onclick=()=>setView("item");
 // Typed text or picked photos that are not saved yet: a tap on the backdrop, Esc, ✕, ‹ or the back gesture asks before throwing them away.
-const sheetDirty=()=>[...$("sheet").querySelectorAll("textarea")].some(t=>t.value.trim()!==t.defaultValue.trim())||Object.entries(STASH).some(([k,a])=>k!=="pfP"&&a.length);
+const sheetDirty=()=>[...$("sheet").querySelectorAll("textarea:not([readonly])")].some(t=>t.value.trim()!==t.defaultValue.trim())||Object.entries(STASH).some(([k,a])=>k!=="pfP"&&a.length);
 const mayClose=()=>!PWMUST&&(!sheetDirty()||confirm(T("ยังไม่ได้บันทึก ถ้าปิด ข้อความและรูปที่ใส่ไว้จะหาย ปิดเลยไหม?","Not saved yet. Closing loses the text and photos you added. Close anyway?")));
 $("scrim").onclick=()=>{if(mayClose())closeSheet()};document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden&&!$("ctx")&&mayClose())closeSheet()});
 document.addEventListener("click",e=>{const r=e.target.closest(".bir[data-rk]");if(r&&!e.target.closest("a"))biCell(r.dataset.rk,r.dataset.ri)});
@@ -1914,33 +1914,37 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="pwF")return;e.pre
   catch(err){m.textContent=err.body?.error==="same"?T("รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม","The new password must differ from the current one"):err.message==="403"?T("รหัสผ่านเดิมไม่ถูกต้อง หรือใส่ผิดหลายครั้ง: รอ 15 นาที","The current password is wrong, or too many tries: wait 15 minutes"):T("บันทึกไม่สำเร็จ","Not saved")}});
 let USERS=[];
 async function usersSheet(){
-  openSheet(`<div class="uh"><h2 id="shT">${T("ผู้ใช้งาน","Users")}</h2>${xBtn}</div><div id="usL"><p class="note">${T("กำลังโหลด…","Loading…")}</p></div><p class="note" id="usErr" role="alert"></p>
+  openSheet(`<div class="uh"><h2 id="shT">${T("ผู้ใช้งาน","Users")}</h2>${xBtn}</div><div id="usPw" class="lgr" style="display:none" role="status"></div><div id="usL"><p class="note">${T("กำลังโหลด…","Loading…")}</p></div><p class="note" id="usErr" role="alert"></p>
   <form class="form" id="usF"><h3>${T("เพิ่มผู้ใช้","Add a user")}</h3>
   <div class="two"><label>${T("รหัสผู้ใช้ (a-z 0-9 . _ -)","User ID (a-z 0-9 . _ -)")}<input id="usI" pattern="[a-z0-9._\\-]{2,32}" maxlength="32" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>
   <label>${T("ชื่อที่แสดง","Display name")}<input id="usN" maxlength="40" autocomplete="off" required></label></div>
-  <label>${T("รหัสผ่านชั่วคราว (อย่างน้อย 6 ตัว)","Temporary password (at least 6 characters)")}<input id="usP" minlength="6" maxlength="200" autocomplete="off" required></label>
+  <label>${T("รหัสผ่านชั่วคราว (อย่างน้อย 6 ตัว)","Temporary password (at least 6 characters)")}<input id="usP" minlength="6" maxlength="200" autocomplete="off" required value="${tempPw()}"></label>
   <label style="flex-direction:row;align-items:center;gap:8px"><input id="usA" type="checkbox" style="min-height:0;width:auto">${T("ผู้ดูแลระบบ (admin)","Admin")}</label>
   <button class="pri" type="submit">${T("เพิ่มผู้ใช้","Add user")}</button><p class="note" id="usMsg" role="alert"></p></form>`);
   await loadUsers()}
+// Temporary passwords are made here, shown once to the admin to pass on, and must be changed at first sign-in.
+function tempPw(){const A="abcdefghjkmnpqrstuvwxyz23456789",v=crypto.getRandomValues(new Uint32Array(8));return Array.from(v,x=>A[x%A.length]).join("")}
+function showTempPw(u,pw){const el=$("usPw");el.style.display="block";el.innerHTML=`<div class="note">${T("รหัสผ่านชั่วคราวของ","Temporary password for")} ${esc(u)} ${T("(แจ้งผู้ใช้ ระบบจะให้ตั้งรหัสใหม่เมื่อเข้าครั้งแรก)","(give it to the user; they must choose a new one at first sign-in)")}</div><div class="rmL"><code id="usPwV" style="font-size:1.4em;letter-spacing:.08em;flex:1;user-select:all">${esc(pw)}</code><button type="button" id="usPwC">${T("คัดลอก","Copy")}</button></div>`;
+  $("usPwC").onclick=async()=>{try{await navigator.clipboard.writeText(pw);$("usPwC").textContent=T("คัดลอกแล้ว","Copied")}catch{getSelection().selectAllChildren($("usPwV"))}};el.scrollIntoView({block:"nearest"})}
 async function loadUsers(){const el=$("usL");if(!el)return;
   try{USERS=(await api("GET","users")).users}catch{el.innerHTML=`<p class="note">${T("โหลดไม่สำเร็จ","Could not load")}</p>`;return}
   el.innerHTML=USERS.map(u=>{const self=u.id===ME.id;return `<div class="lgr" data-u="${esc(u.id)}" style="display:block${u.off?";opacity:.6":""}">
   <div class="rmL"><input data-un value="${esc(u.name)}" maxlength="40" aria-label="${T("ชื่อที่แสดง","Display name")}" style="flex:1"><button data-ua="name">${T("แก้ชื่อ","Rename")}</button></div>
   <div class="note">${esc(u.id)}${u.admin?` · ${T("ผู้ดูแล","Admin")}`:""}${u.off?` · ${T("ปิดใช้งาน","Disabled")}`:""}${u.locked?` · ${T("ถูกล็อก","Locked")}`:""}${self?` · ${T("คุณ","You")}`:""}</div>
-  ${self?"":`<div class="rmL"><input data-upw autocomplete="off" placeholder="${T("รหัสผ่านชั่วคราวใหม่","New temporary password")}" style="flex:1"><button data-ua="pw">${T("ตั้งรหัสผ่านใหม่","Reset password")}</button></div>
-  <div class="rmL"><button data-ua="adm">${u.admin?T("ถอนสิทธิ์ผู้ดูแล","Remove admin"):T("ให้เป็นผู้ดูแล","Make admin")}</button><button data-ua="off">${u.off?T("เปิดใช้งาน","Enable"):T("ปิดใช้งาน","Disable")}</button></div>`}</div>`}).join("")}
+  ${self?"":`<div class="rmL"><button data-ua="pw">${T("ตั้งรหัสผ่านชั่วคราวใหม่","New temporary password")}</button><button data-ua="adm">${u.admin?T("ถอนสิทธิ์ผู้ดูแล","Remove admin"):T("ให้เป็นผู้ดูแล","Make admin")}</button><button data-ua="off">${u.off?T("เปิดใช้งาน","Enable"):T("ปิดใช้งาน","Disable")}</button></div>`}</div>`}).join("")}
 document.addEventListener("click",async e=>{const b=e.target.closest?.("[data-ua]");if(!b)return;const row=b.closest("[data-u]"),u=USERS.find(x=>x.id===row.dataset.u),a=b.dataset.ua,m=$("usErr");if(!u)return;
   const o={name:u.name,admin:u.admin,off:u.off};m.textContent="";
   if(a==="name"){o.name=row.querySelector("[data-un]").value.trim();if(!o.name||o.name===u.name)return}
-  if(a==="pw"){const v=row.querySelector("[data-upw]").value;if(v.length<6){m.textContent=T("รหัสผ่านอย่างน้อย 6 ตัว","The password needs at least 6 characters");return}o.pw=v}
+  if(a==="pw"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}o.pw=tempPw()}
   if(a==="adm")o.admin=!u.admin;
   if(a==="off"){if(!u.off&&b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}o.off=!u.off}
   b.disabled=true;
-  try{await api("PUT","users/"+encodeURIComponent(u.id),o);if(u.id===ME.id&&a==="name"){ME.name=me=o.name;showName()}await loadUsers();m.textContent=a==="pw"?T("ตั้งรหัสผ่านใหม่แล้ว ผู้ใช้ต้องเข้าสู่ระบบใหม่","Password reset. The user must sign in again."):""}
+  try{await api("PUT","users/"+encodeURIComponent(u.id),o);if(u.id===ME.id&&a==="name"){ME.name=me=o.name;showName()}await loadUsers();if(a==="pw")showTempPw(o.name+" ("+u.id+")",o.pw)}
   catch{m.textContent=T("บันทึกไม่สำเร็จ","Not saved");b.disabled=false}});
 document.addEventListener("submit",async e=>{if(e.target.id!=="usF")return;e.preventDefault();const m=$("usMsg"),id=$("usI").value.trim().toLowerCase();
   if(USERS.some(x=>x.id===id)){m.textContent=T("รหัสผู้ใช้นี้มีอยู่แล้ว","That user ID already exists");return}
-  try{await api("PUT","users/"+encodeURIComponent(id),{name:$("usN").value.trim(),pw:$("usP").value,admin:$("usA").checked,off:false});e.target.reset();await loadUsers();m.textContent=T("เพิ่มแล้ว","Added")}
+  const name=$("usN").value.trim(),pw=$("usP").value;
+  try{await api("PUT","users/"+encodeURIComponent(id),{name,pw,admin:$("usA").checked,off:false});e.target.reset();$("usP").value=tempPw();await loadUsers();m.textContent=T("เพิ่มแล้ว","Added");showTempPw(name+" ("+id+")",pw)}
   catch{m.textContent=T("เพิ่มไม่สำเร็จ","Not added")}});
 
 
