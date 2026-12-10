@@ -827,7 +827,7 @@ let BASE=[],EXTRA={},U=[],byKey={},live={},ISS={},CUST={},sel=null,db=null,user=
 // Project settings (checklist items, categories, unit types, contractors per item, rooms) are for admins; the server refuses the rest.
 const ADM=()=>!!ME?.admin;
 const custIds=()=>Object.keys(CUST).sort((a,b)=>(CUST[a].at||0)-(CUST[b].at||0));
-const vis=i=>!HID.has(String(baseOf(i)));
+const vis=i=>!HID.has(String(baseOf(i)))&&grpOn(itemGrp(i));
 // official plans from grandsolaire.com (unit-plans / floor-plan pages): type -> [sqm, bathrooms, balcony, extras]
 const PLAN={"S-A":[20,1,0],"S-B":[20.5,1,0],"S-C":[20,1,0],"1B-A":[29,1,1],"1B-AA":[29,1,1],"1B-B":[40,1,1],"1B-BB":[45,1,1],"1B-D":[25.5,1,1],"1B-E":[28.5,1,1],"1B-F":[27.5,1,1],"2B-A":[60.5,2,1],"2B-D":[41,1,1],"2B-F":[73,2,1],"2B-G":[62.5,1,1],"2B-H":[58,2,1],"3B-B":[150,3,1],"3B-C":[145,3,1],"V-2B-A":[148,2,1,"pool"],"V-2B-C":[137,1,1,"pool"],"V-2B-D":[147,2,1,"pool"],"V-3B-A":[213,3,1,"garden"],"V-3B-B":[225,3,1,"garden"],"V-4B-A":[267,3,1,"pool"]};
 const FPLAN=[[5,5,"5"],[6,6,"6"],[7,7,"7"],[8,35,"8-35"],[36,36,"36"],[37,37,"37"],[38,42,"38-42"],[43,43,"43"],[45,48,"45-48"],[49,49,"49"],[50,50,"50"],[51,55,"51-55"],[56,56,"56"],[57,61,"57-61"],[62,62,"62"],[63,64,"63-64"],[65,65,"65"],[66,66,"66"],[67,67,"67"]];
@@ -865,15 +865,18 @@ const allItems=ty=>mc("a|"+ty,()=>_allItems(ty)).slice(),_allItems=ty=>{const a=
 const sections=(ty,nmax)=>GRP().flatMap((g,gi)=>{const n=nmax?nmax(g[3]):countOf(g[3],ty);if(n<1)return[];const its=groupItems(gi,nmax?null:ty);if(n<2)return[{g,gi,k:1,label:P(g),its}];return Array.from({length:n},(_,x)=>({g,gi,k:x+1,label:`${P(g)} ${x+1}`,its:x?its.map(i=>`${i}~${x+1}`):its}))});
 const allTypes=()=>[...new Set(U.map(u=>u.type||""))].filter(Boolean).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
 async function saveTyi(v){if(!db)return false;const n={hide:v.hide??TYI.hide,only:v.only??TYI.only,cnt:v.cnt??TYI.cnt??{}};try{await db.collection("settings").doc("typeitems").set({...n,by:me,at:Date.now()});TYI=n;render();return true}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"));return false}}
-const nm=i=>{if(repOf(i)>1){const b=nm(baseOf(i)),g=GRP().find(x=>x[3]===itemGrp(baseOf(i)))||["",""],r=repOf(i);return[`${b[0]} · ${g[0]} ${r}`,`${b[1]} · ${g[1]} ${r}`]}if(typeof i==="number"){const o=GSET.inames?.[String(i)];return i>=0?(Array.isArray(o)?o:ITEMS[i]):["ทั้งห้อง","Whole unit"]}const c=CUST[i];return c?[c.th||c.en,c.en||c.th]:["(รายการที่ลบแล้ว)","(removed item)"]};
+const nm=i=>{if(repOf(i)>1){const b=nm(baseOf(i)),g=GALL().find(x=>x[3]===itemGrp(baseOf(i)))||["",""],r=repOf(i);return[`${b[0]} · ${g[0]} ${r}`,`${b[1]} · ${g[1]} ${r}`]}if(typeof i==="number"){const o=GSET.inames?.[String(i)];return i>=0?(Array.isArray(o)?o:ITEMS[i]):["ทั้งห้อง","Whole unit"]}const c=CUST[i];return c?[c.th||c.en,c.en||c.th]:["(รายการที่ลบแล้ว)","(removed item)"]};
 const iName=i=>P(nm(i)),
 // "ห้องนอน 2 · แอร์": the item with its category, numbered when the unit has more than one of that category
-iWhere=(i,u)=>{const b=baseOf(i),g=GRP().find(x=>x[3]===itemGrp(b));if(!g)return iName(i);const n=countOf(g[3],u?st(u).ty:null);return `${P(g)}${n>1?" "+repOf(i):""} · ${P(nm(b))}`},iSub=i=>{const n=nm(i);return LANG==="en"?n[0]:n[1]};
+iWhere=(i,u)=>{const b=baseOf(i),g=GALL().find(x=>x[3]===itemGrp(b));if(!g)return iName(i);const n=countOf(g[3],u?st(u).ty:null);return `${P(g)}${n>1?" "+repOf(i):""} · ${P(nm(b))}`},iSub=i=>{const n=nm(i);return LANG==="en"?n[0]:n[1]};
 let GSET={list:[],move:{},names:{},order:[],inames:{},hideg:[],iord:{}},LOG={},CFG={};
 let MC=new Map();const mc=(k,f)=>{let v=MC.get(k);if(v===undefined){if(!MC.size)queueMicrotask(()=>MC.clear());v=f();MC.set(k,v)}return v};
-const GRP=()=>mc("G",_GRP),_GRP=()=>{const nmz=k=>{const v=GSET.names[k];return Array.isArray(v)?v:null};const base=GROUPS.map((g,i)=>[...(nmz(String(i))||[g[0],g[1]]),g[2],String(i)]);const hg=Array.isArray(GSET.hideg)?GSET.hideg:[],a=[...base.slice(0,-1),...GSET.list.map(x=>[...(nmz(x.k)||[x.th,x.en]),[],x.k]),base.at(-1)].filter(g=>!hg.includes(g[3])),o=Array.isArray(GSET.order)?GSET.order:[];return o.length?a.map((g,ix)=>[g,o.includes(g[3])?o.indexOf(g[3]):1000+ix]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]):a};
+// GALL: every category, hidden ones too (an item keeps its category, and its name, when that category is hidden). GRP: the ones shown.
+const GALL=()=>mc("GA",()=>{const nmz=k=>{const v=GSET.names[k];return Array.isArray(v)?v:null};const base=GROUPS.map((g,i)=>[...(nmz(String(i))||[g[0],g[1]]),g[2],String(i)]);return[...base.slice(0,-1),...GSET.list.map(x=>[...(nmz(x.k)||[x.th,x.en]),[],x.k]),base.at(-1)]});
+const grpOn=k=>mc("go"+k,()=>GRP().some(g=>g[3]===k));
+const GRP=()=>mc("G",_GRP),_GRP=()=>{const hg=Array.isArray(GSET.hideg)?GSET.hideg:[],a=GALL().filter(g=>!hg.includes(g[3])),o=Array.isArray(GSET.order)?GSET.order:[];return o.length?a.map((g,ix)=>[g,o.includes(g[3])?o.indexOf(g[3]):1000+ix]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]):a};
 const OTH=()=>{const G=GRP(),o=String(GROUPS.length-1);return G.some(g=>g[3]===o)?o:G.at(-1)?.[3]??o};
-const itemGrp=i=>mc("ig"+i,()=>_itemGrp(i)),_itemGrp=i=>{i=baseOf(i);const m=GSET.move[String(i)];if(m&&GRP().some(g=>g[3]===m))return m;if(typeof i==="number"){const gi=GROUPS.findIndex(g=>g[2].includes(i)),k=String(gi<0?GROUPS.length-1:gi);return GRP().some(x=>x[3]===k)?k:OTH()}const g=String(CUST[i]?.g??"");return GRP().some(x=>x[3]===g)?g:OTH()};
+const itemGrp=i=>mc("ig"+i,()=>_itemGrp(i)),_itemGrp=i=>{i=baseOf(i);const has=k=>GALL().some(g=>g[3]===k),m=GSET.move[String(i)];if(m&&has(m))return m;if(typeof i==="number"){const gi=GROUPS.findIndex(g=>g[2].includes(i));return String(gi<0?GROUPS.length-1:gi)}const g=String(CUST[i]?.g??"");return has(g)?g:OTH()};
 const groupItems=(gi,ty)=>mc("gi"+gi+"|"+ty,()=>_groupItems(gi,ty)).slice(),_groupItems=(gi,ty)=>{const k=GRP()[gi]?.[3];const a=[...ITEMS.map((_,i)=>i),...custIds()].filter(i=>vis(i)&&tyOk(i,ty)&&itemGrp(i)===k),o=Array.isArray(GSET.iord?.[k])?GSET.iord[k]:[];return o.length?a.map((i,ix)=>[i,o.indexOf(String(i))<0?1000+ix:o.indexOf(String(i))]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]):a};
 const norm=b=>typeof b==="string"&&b.length===N?b.replace(/0/g,"x"):EMPTY;
 // Furniture is checked after the room is done: its group joins a furnished unit once the rest of the room is 90% passed.
