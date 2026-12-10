@@ -274,12 +274,12 @@ body.vdash .filters,body.vdash #sum,body.vdash #tot{display:none}
 
 .tp{display:inline-block;border-radius:6px;padding:0 7px;font-size:12px;font-weight:800;letter-spacing:.02em;color:#fff;background:var(--tc,var(--tX));white-space:nowrap;vertical-align:1px}
 .c.prio::after{content:"";position:absolute;top:1px;right:1px;width:5px;height:5px;border-radius:50%;background:#f59e0b}
-.map.team .c{background:color-mix(in srgb,var(--tc,var(--tX)) 70%,transparent)}.map.team .c i{display:none}
+.map.team .c{background:color-mix(in srgb,var(--tc,var(--tX)) 70%,transparent)}.map.tym .c{background:var(--tc);color:#222}.tyd{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--yc);box-shadow:inset 0 0 0 1px rgba(0,0,0,.18);margin-right:4px;vertical-align:-1px;flex:none}.map.team .c i{display:none}
 .mode{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;margin-left:auto}
 .mode button{min-height:32px;border:0;border-radius:0;font-size:13px;padding:0 10px;background:var(--card)}
 .mode button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .key{align-items:center}
-.tlegend{display:none;gap:10px}.map.team~.tl .tlegend,.key.team .tlegend{display:inline-flex}.key.team .slegend{display:none}
+.tlegend{display:none;gap:10px}.map.team~.tl .tlegend,.key.team .tlegend{display:inline-flex}.key.tym .tlegend{flex-wrap:wrap;gap:4px 10px;font-size:12px}.tlegend>span{white-space:nowrap}.key.team .slegend{display:none}
 
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 .ch{min-height:40px;font-size:15px;padding:0 12px}.ch b{border-radius:8px;padding:0 6px;font-size:12px;color:#fff}.cx{background:var(--sx)}.cf{background:var(--sf)}
@@ -735,7 +735,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 <main class="band main" id="vMap">
   <section>
     
-    <div class="key" id="key"><span class="slegend" style="display:contents"><span><i class="dot" style="background:var(--s1)"></i><span data-en="Green fill = % passed">สีเขียวเติมขึ้น = ผ่านแล้วกี่ %</span></span><span><i class="dot" style="box-shadow:inset 0 0 0 2px var(--sx)"></i><span data-en="Has defects">มีงานต้องแก้</span></span></span><span class="tlegend" id="tleg"></span><span class="mode"><button id="mP" aria-pressed="true" data-en="Progress">ความคืบหน้า</button><button id="mT" aria-pressed="false" data-en="Team">ทีม</button><button id="mS" aria-pressed="false" data-en="Stage">ขั้นตอน</button></span></div>
+    <div class="key" id="key"><span class="slegend" style="display:contents"><span><i class="dot" style="background:var(--s1)"></i><span data-en="Green fill = % passed">สีเขียวเติมขึ้น = ผ่านแล้วกี่ %</span></span><span><i class="dot" style="box-shadow:inset 0 0 0 2px var(--sx)"></i><span data-en="Has defects">มีงานต้องแก้</span></span></span><span class="tlegend" id="tleg"></span><span class="mode"><button id="mP" aria-pressed="true" data-en="Progress">ความคืบหน้า</button><button id="mT" aria-pressed="false" data-en="Team">ทีม</button><button id="mS" aria-pressed="false" data-en="Stage">ขั้นตอน</button><button id="mY" aria-pressed="false" data-en="Type">Type</button></span></div>
     <div class="map" id="map"></div>
     <p class="note" style="margin-top:14px" data-en="Units come from the GS CS file (DATA sheet, 2,024 units with a team). No client names, phone numbers or prices.">รายชื่อห้องมาจากไฟล์ GS CS (DATA, 2,024 ห้องที่มีทีม) ไม่มีชื่อลูกค้า เบอร์โทร หรือราคา</p>
   </section>
@@ -829,7 +829,7 @@ function renderPlans(){const cnt={};for(const u of U)cnt[u.type||""]=(cnt[u.type
   const card=(attr,img,h,sub,n)=>`<button class="plc" ${attr}>${pimg(img)}<b>${h}</b><small>${sub}</small><span class="tyn">${n} ${T("ห้อง","units")}</span></button>`;
   const ts=[...new Set([...Object.keys(PLAN),...Object.keys(PAIRT),...allTypes()])].filter(t=>t!=="S VIP"||cnt[t]).sort((a,b)=>(/^V-/.test(a)-/^V-/.test(b))||a.localeCompare(b,"en",{numeric:true}));
   $("plans").innerHTML=`<h2>${T("แปลนตามชั้น","Floor plans")}</h2><div class="plg">${FPLAN.map(x=>card(`data-fplan="${x[0]}"`,pname("f",x[2]),`${T("ชั้น","Floor")} ${fl(x)}`,"",nf(x))).join("")}</div>
-  <h2>${T("แปลนตาม Type","Unit-type plans")}</h2><div class="plg">${ts.map(t=>{const pr=PAIRT[t],img=pname("u",pr?pr[0]:t);return card(`data-uplan="${esc(t)}"`,img,esc(t)+(PLAN[t]?` · ${PLAN[t][0]} ${T("ตร.ม.","sqm")}`:""),pr?`${T("ห้องรวม","Combined")} ${pr.join(" + ")}`:esc(rooms(t)),cnt[t]||0)}).join("")}</div>`}
+  <h2>${T("แปลนตาม Type","Unit-type plans")}</h2><div class="plg">${ts.map(t=>{const pr=PAIRT[t],img=pname("u",pr?pr[0]:t);return card(`data-uplan="${esc(t)}"`,img,tyDot(t)+esc(t)+(PLAN[t]?` · ${PLAN[t][0]} ${T("ตร.ม.","sqm")}`:""),pr?`${T("ห้องรวม","Combined")} ${pr.join(" + ")}`:esc(rooms(t)),cnt[t]||0)}).join("")}</div>`}
 // Plan pictures live in R2 as plans/<name>.webp. settings/plans {v:{name:time}} records admin uploads (time busts the browser cache) and removals (0).
 let PV={};const pname=(k,t)=>k+"-"+String(t).replace(/[^\w.-]/g,"_"),psrc=n=>PV[n]>0?`/plans/${n}.webp?v=${PV[n]}`:PV[n]!==0&&porig().has(n)?`/plans/${n}.webp`:"";
 // pictures that shipped with the app: every official unit plan, its pre-revision copy, and each floor plan
@@ -895,7 +895,7 @@ function renderTotals(){
   $("fixN").textContent=op?`(${op})`:"";
 }
 // Same look for a unit everywhere: progress fill, defect / fixed ring, priority dot, team or stage colour
-function cellLook(u){const s=st(u),p=pct(s),x=openOf(u.k)||has(s,"x"),fx=!x&&(fixedOf(u.k)||has(s,"f"));return{p,tc:MODE==="stage"?sColor(curStage(u).s):tColor(u.team),cls:`${u.pr?" prio":""}${x?" x":fx?" f":""}`}}
+function cellLook(u){const s=st(u),p=pct(s),x=openOf(u.k)||has(s,"x"),fx=!x&&(fixedOf(u.k)||has(s,"f"));return{p,tc:MODE==="stage"?sColor(curStage(u).s):MODE==="type"?tyColor(u.type):tColor(u.team),cls:`${u.pr?" prio":""}${x?" x":fx?" f":""}`}}
 // A unit takes as many cells as it has bedrooms (1B one, 2B two, 3B three), so the floor reads like its plan; a combined unit takes at least two.
 const cellN=u=>Math.max(isStudio(u.type)?1:bedN(u.type),u.of?2:1);
 function renderMap(){
@@ -1158,7 +1158,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.delg){const k=t.dataset.delg;if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent=T("ลบ?","Delete?");$("grMsg").textContent=T("แตะอีกครั้งเพื่อลบ รายการในหมวดจะย้ายไป อื่นๆ","Tap again to delete; its items move to Other");return}await delGroup(k);grpSheet();return}
   if(t.dataset.hidi){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.style.color="var(--sx)";$("grMsg").textContent=T("แตะถังขยะอีกครั้งเพื่อลบ ","Tap the bin again to remove ")+iName(pI(t.dataset.hidi));return}await setHidden([...HID,t.dataset.hidi]);grpSheet();return}
   if(t.dataset.ung){await saveGroups({hideg:(GSET.hideg||[]).filter(x=>x!==t.dataset.ung)});grpSheet();return}
-  if(t.id==="mP"||t.id==="mT"||t.id==="mS"){setMode(t.id==="mT"?"team":t.id==="mS"?"stage":"prog");return}
+  if(t.id==="mP"||t.id==="mT"||t.id==="mS"||t.id==="mY"){setMode(t.id==="mT"?"team":t.id==="mS"?"stage":t.id==="mY"?"type":"prog");return}
   if(t.id==="prt"){printSheet();return}
   if(t.id==="byi"){byItemSheet();return}
   if(t.id==="xls"){exportSheet();return}
@@ -1749,11 +1749,14 @@ async function issueNos(type,list){return list.length?(await api("POST","docno",
 const fnv=t=>{let h=2166136261;for(let i=0;i<t.length;i++)h=Math.imul(h^t.charCodeAt(i),16777619);return(h>>>0).toString(36)+t.length.toString(36)};
 addEventListener("afterprint",()=>{document.body.classList.remove("printing");$("print").innerHTML=""});
 
+// Each type's fill colour on the official floor plans (sampled from the plan pictures); types without a plan are grey.
+const TYC={"1B-A":"#f6de7e","1B-AA":"#fcf0c6","1B-B":"#deccd2","1B-BB":"#dec6d2","1B-D":"#fcf000","1B-E":"#fcea06","1B-F":"#fcf000","S-A":"#f6ba00","S-B":"#f6ba06","S-C":"#fcba00","2B-A":"#9cc0d2","2B-B":"#f6ba72","2B-C":"#a2cccc","2B-D":"#f6ba78","2B-F":"#7eccf0","2B-G":"#c0b49c","2B-H":"#c6e4f6","2B-J":"#c6aed2","2B-K":"#fcf096","3B-B":"#aebad2","3B-C":"#d8b47e","3B-D":"#9cd2d8","3B-E":"#cce4c6","V-2B-A":"#aebad2","V-2B-C":"#ccc6de","V-2B-D":"#e4e4e4","V-3B-A":"#96a8c0","V-3B-B":"#e4ccae","V-4B-A":"#eac036"},tyColor=t=>TYC[t]||"#cbd5e1",tyDot=t=>`<i class="tyd" style="--yc:${tyColor(t)}"></i>`;
 const tColor=t=>["POY","MOTI"].includes(t)?`var(--t${t})`:"var(--tX)";
 const teamPill=t=>t?`<span class="tp" style="--tc:${tColor(t)}">${esc(t)}</span>`:"";
-let MODE=["team","stage"].includes(LS.get("gsMode"))?LS.get("gsMode"):"prog";
-function setMode(m){MODE=m;LS.set("gsMode",m);$("mP").setAttribute("aria-pressed",m==="prog");$("mT").setAttribute("aria-pressed",m==="team");$("mS").setAttribute("aria-pressed",m==="stage");$("key").classList.toggle("team",m!=="prog");$("map").classList.toggle("team",m!=="prog");legend();renderMap()}
-function legend(){if(MODE==="stage"){const c={};for(const u of U){const x=curStage(u).s;c[x]=(c[x]||0)+1}
+let MODE=["team","stage","type"].includes(LS.get("gsMode"))?LS.get("gsMode"):"prog";
+function setMode(m){MODE=m;LS.set("gsMode",m);$("mP").setAttribute("aria-pressed",m==="prog");$("mT").setAttribute("aria-pressed",m==="team");$("mS").setAttribute("aria-pressed",m==="stage");$("mY").setAttribute("aria-pressed",m==="type");$("map").classList.toggle("tym",m==="type");$("key").classList.toggle("tym",m==="type");$("key").classList.toggle("team",m!=="prog");$("map").classList.toggle("team",m!=="prog");legend();renderMap()}
+function legend(){if(MODE==="type"){const c={};for(const u of U)c[u.type||""]=(c[u.type||""]||0)+1;$("tleg").innerHTML=allTypes().map(t=>`<span>${tyDot(t)}${esc(t)} ${c[t].toLocaleString()}</span>`).join("");return}
+  if(MODE==="stage"){const c={};for(const u of U){const x=curStage(u).s;c[x]=(c[x]||0)+1}
     $("tleg").innerHTML=[["",null],...STG.filter(x=>x[0]!=="note")].map(x=>{const k=x[0],n=c[k]||0;return n?`<span>${stPill(k)} ${n.toLocaleString()}</span>`:""}).join("");return}
   $("tleg").innerHTML=teamsAll().map(t=>`<span>${teamPill(t)} ${U.filter(u=>u.team===t).length.toLocaleString()} ${T("ห้อง","units")}</span>`).join("")}
 
@@ -1813,7 +1816,7 @@ function typesSheet(){const ts=allTypes(),cnt=t=>U.filter(u=>(u.type||"")===t).l
   const off=t=>(TYI.hide[t]||[]).length;
   openSheet(`<div class="uh"><h2 id="shT">${T("Type","Unit types")}</h2>${xBtn}</div><p class="note">${T("แตะ Type เพื่อตั้งจำนวนห้องนอน/ห้องน้ำ และรายการที่มีในแบบนั้น","Tap a type to set how many of each category it has and which items it includes")}</p>
   ${(()=>{const d=planDefaults();return d.ch.length?`<div class="card" style="padding:10px 12px;margin:8px 0"><b>📐 ${T("ปรับตามแปลนจากเว็บโครงการ","Match the official unit plans")}</b><p class="note">${esc(d.ch.join(" · "))}</p><button type="button" id="tyPlanB" class="pri">${T("ใช้ค่าตามแปลน","Apply")}</button></div>`:`<p class="note">📐 ${T("จำนวนห้องน้ำและระเบียงตรงกับแปลนโครงการแล้ว","Bathrooms and balconies already match the official plans")}</p>`})()}
-  <div class="tylist">${ts.map(t=>`<button class="tyrow" data-tyed="${esc(t)}"><b>${esc(t)}</b><span class="tyn">${cnt(t)} ${T("ห้อง","units")}</span><small>${sum(t)||T("ค่าปกติ","default")}${off(t)?` · ${off(t)} ${T("รายการไม่มี","items off")}`:""}</small>${icon("right")}</button>`).join("")}</div>`);$("sheet").scrollTop=0}
+  <div class="tylist">${ts.map(t=>`<button class="tyrow" data-tyed="${esc(t)}"><b>${tyDot(t)}${esc(t)}</b><span class="tyn">${cnt(t)} ${T("ห้อง","units")}</span><small>${sum(t)||T("ค่าปกติ","default")}${off(t)?` · ${off(t)} ${T("รายการไม่มี","items off")}`:""}</small>${icon("right")}</button>`).join("")}</div>`);$("sheet").scrollTop=0}
 function typeSheet(t){const G=GRP(),us=U.filter(u=>(u.type||"")===t),base=[...ITEMS.map((_,i)=>i),...custIds()].filter(vis),h=new Set(TYI.hide[t]||[]);
   openSheet(`<div class="uh"><h2 id="shT">${T("Type","Type")} ${esc(t)}</h2>${xBtn}</div><p class="note">${us.length} ${T("ห้อง","units")} · ${T("เช่น","e.g.")} ${esc(us.slice(0,6).map(u=>u.u).join(", "))}</p>
   ${PLAN[t]?`<div class="typlan"><button type="button" class="lnk" data-uplan="${esc(t)}" style="padding:0">${pimg(pname("u",t))}</button><p class="note">${PLAN[t][0]} ${T("ตร.ม.","sqm")} · ${T("ห้องน้ำ","bathrooms")} ${PLAN[t][1]} · ${PLAN[t][2]?T("มีระเบียง","balcony"):T("ไม่มีระเบียง","no balcony")}</p></div>`:`<p class="note">${T("ไม่มีแปลนแบบนี้บนเว็บโครงการ","No official plan for this type")}</p>`}
@@ -1875,7 +1878,7 @@ function renderUnitPhone(u){
   const grp=arr=>sections(s.ty).map(x=>{const its=x.its.filter(i=>arr.includes(i));return its.length?`<h4>${esc(x.label)}</h4>${its.map(i=>pRow(s,i,iss)).join("")}`:""}).join("");
   const sec=(icon,lab,arr,cls,open=true)=>arr.length?`<details class="ps ${cls}"${open?" open":""}><summary><h3>${icon} ${lab} <b>${arr.length}</b></h3></summary>${grp(arr)}</details>`:"";
   $("unit").innerHTML=`<div class="pu-top"><button class="pback" id="back" aria-label="${T("กลับ","Back")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:22px;height:22px"><path d="M15 18l-6-6 6-6"/></svg></button><span class="un"><b>${esc(u.u)}</b></span>${teamPill(u.team)}<span class="ring" style="--p:${p/100}" title="${p}%"><span>${p}%</span></span>${next?`<button class="pnext" data-k="${next.k}">${esc(next.u)} →</button>`:""}</div>
-  <div class="meta umeta"><span class="mch">${T("ชั้น","Floor")} <b>${u.f}</b></span>${u.hn?`<span class="mch">${T("บ้านเลขที่","House no.")} <b>${esc(u.hn)}</b></span>`:""}${u.type?ADM()?`<button class="lnk tylnk mch" data-tyed2="${esc(u.type)}">${esc(u.type)}</button>`:`<span class="mch">${esc(u.type)}</span>`:""}${mirOf(u).v===1?` <span class="mirTag">Mirror</span>`:""}${planOf(u.type)?` <button class="lnk icb" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}" aria-label="${T("แปลน","Plan")}">📐</button>`:fplanOf(u.f)?` <button class="lnk icb" data-fplan="${u.f}" data-fu="${esc(u.k)}" aria-label="${T("แปลนชั้น","Floor plan")}">🏢</button>`:""} <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}" title="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${icon("pen")}</button></div>
+  <div class="meta umeta"><span class="mch">${T("ชั้น","Floor")} <b>${u.f}</b></span>${u.hn?`<span class="mch">${T("บ้านเลขที่","House no.")} <b>${esc(u.hn)}</b></span>`:""}${u.type?ADM()?`<button class="lnk tylnk mch" data-tyed2="${esc(u.type)}">${tyDot(u.type)}${esc(u.type)}</button>`:`<span class="mch">${tyDot(u.type)}${esc(u.type)}</span>`:""}${mirOf(u).v===1?` <span class="mirTag">Mirror</span>`:""}${planOf(u.type)?` <button class="lnk icb" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}" aria-label="${T("แปลน","Plan")}">📐</button>`:fplanOf(u.f)?` <button class="lnk icb" data-fplan="${u.f}" data-fu="${esc(u.k)}" aria-label="${T("แปลนชั้น","Floor plan")}">🏢</button>`:""} <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}" title="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${icon("pen")}</button></div>
   ${combBar(u)}${infoLine(u)}${csBlock(u)}
   <div class="cnt"><span class="c-0" title="${T("ยังไม่ตรวจ","Not checked")}"><i></i>${un.length}<small>${T("ยังไม่ตรวจ","Unchecked")}</small></span><span class="c-w" title="${T("ยังไม่ติดตั้ง","Not installed")}"><i></i>${wip.length}<small>${T("ยังไม่ติดตั้ง","Not installed")}</small></span><span class="c-x" title="${T("ต้องแก้","Needs fix")}"><i></i>${bad.length+whole.length}<small>${T("ต้องแก้ไข","Needs fix")}</small></span><span class="c-1" title="${T("เสร็จ","Done")}"><i></i>${done.length}<small>${T("เสร็จ","Done")}</small></span></div>
   ${sections(s.ty).map(x=>`<div class="grp"><h3 class="gh" data-gk="${x.g[3]}">${esc(x.label)}</h3><div class="items">${x.its.map(i=>chip(s,i)).join("")}</div></div>`).join("")}${offList(u)}<p class="lphint">${icon("hand")}<span>${matchMedia("(pointer:fine)").matches?T("กดค้าง (หรือคลิกขวา) ที่รายการหรือชื่อหมวดเพื่อเปิดเมนู กดค้างแล้วลากเพื่อสลับลำดับ หรือย้ายไปหมวดอื่น","Press and hold (or right-click) an item or category for options; hold and drag to move it"):T("กดค้างที่รายการหรือชื่อหมวดเพื่อเปิดเมนู กดค้างแล้วลากเพื่อสลับลำดับ หรือย้ายไปหมวดอื่น","Press and hold an item or category for options; hold and drag to reorder or move it")}</span></p>

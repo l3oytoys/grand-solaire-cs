@@ -8,7 +8,7 @@ const src = readFileSync(new URL("../public/index.html", import.meta.url), "utf8
 // Values people can type: contractor, category and item names, display names, unit fields, defect and CS-step fields.
 const USER = /\btrName\(|\biName\(|\bnm\(|\bnameOf\(|\bP\((?!ST\b|STB\b|RES\b|IST\b)|\b[a-z]\w*\??\.(t|u|type|fu|sqm|hn|team|cs|sale|view|sm|rnd|r|st|due|fn|name|was|th|en|label|gname)\b(?!\s*\()|\]\??\.(type|fu|sqm|hn|team|cs|sale|view|sm|u)\b/;
 const TAG = /<\/?[a-z][a-z0-9]*[\s>/]/i;
-const WRAP = /\b(n|esc|xe|encodeURIComponent|fmtD|fmtY|fmt|teamPill|trPill|stPill|sPill|photos|tColor|sColor|countOf)\(/;
+const WRAP = /\b(n|esc|xe|encodeURIComponent|fmtD|fmtY|fmt|teamPill|trPill|stPill|sPill|photos|tColor|sColor|tyDot|countOf)\(/;
 // Removes what cannot leak user text: string literals, calls that escape or format, comparisons and lengths.
 function strip(e) {
   let s = e.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '""');
