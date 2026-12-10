@@ -2201,12 +2201,14 @@ function infoLine(u){const a=[u.sqm?`${u.sqm} ${T("ตร.ม.","sqm")}`:"",u.vi
   b=[u.sm?T("เซล ","Sales ")+esc(u.sm):"",u.res?T("จอง ","Reserved ")+fmtY(u.res):"",u.con?T("สัญญา ","Contract ")+fmtY(u.con):"",u.own?(u.own==="THAI"?T("โควตาไทย","Thai quota"):T("โควตาต่างชาติ","Foreign quota")):""].filter(Boolean);
   return (a.length||b.length||u.pr)?`<div class="inf">${u.pr?`<span class="pbadge">⭐ Priority</span>`:""}${a.map(esc).join(" · ")}${b.length?`<div>${b.join(" · ")}</div>`:""}</div>`:""}
 // ===== CS steps: inspection → contractor → ready → sold → customer inspections → handover (add-only log)
-const STG=[["insp","🔎","CS ตรวจห้อง","CS inspected","#8b5cf6"],["con","📤","ส่งผู้รับเหมาแก้","Sent to contractor","#f97316"],["cdone","🔨","ผู้รับเหมาแจ้งแก้เสร็จ","Contractor reports done","#eab308"],["ready","✅","ห้องพร้อม (Room Ready)","Room ready","#22c55e"],["sold","🏷","ขายแล้ว","Sold","#3b82f6"],["cust","👤","ลูกค้าเข้าตรวจห้อง","Customer inspection","#06b6d4"],["hand","🔑","ส่งมอบ / โอนแล้ว","Handed over","#0f766e"],["note","📝","บันทึกอื่นๆ","Other note","#94a3b8"]];
+const STG=[["insp","🔎","CS ตรวจห้อง","CS inspected","#8b5cf6"],["ready","✅","ห้องพร้อม (Room Ready)","Room ready","#22c55e"],["sold","🏷","ขายแล้ว","Sold","#3b82f6"],["cust","👤","ลูกค้าเข้าตรวจห้อง","Customer inspection","#06b6d4"],["hand","🔑","ส่งมอบ / โอนแล้ว","Handed over","#0f766e"],["note","📝","บันทึกอื่นๆ","Other note","#94a3b8"]];
 const RES={ok:["ลูกค้ารับห้อง","Customer accepted"],fix:["มีจุดให้แก้","Has items to fix"],no:["ลูกค้าไม่มา / เลื่อน","No-show / postponed"]};
 // A customer visit records the next appointment (nx), or why there is none (why, with whyT for "other").
 const WHY={post:["ขอเลื่อน","Customer postponed"],noshow:["นัดแล้วไม่มา","Did not come"],other:["อื่นๆ","Other"]};
 const nextTxt=a=>a.nx?`${T("นัดครั้งถัดไป","Next visit")} ${fmtD(a.nx)}`:WHY[a.why]?`${T("ยังไม่มีนัด","No next visit")}: ${P(WHY[a.why])}${a.why==="other"&&a.whyT?` (${a.whyT})`:""}`:"";
-const stOf=k=>STG.find(x=>x[0]===k);
+// Steps no longer offered; old log entries keep their names in the history but no longer set a room's current step.
+const STG_OLD=[["con","📤","ส่งผู้รับเหมาแก้","Sent to contractor","#f97316"],["cdone","🔨","ผู้รับเหมาแจ้งแก้เสร็จ","Contractor reports done","#eab308"]];
+const stOf=k=>STG.find(x=>x[0]===k)||STG_OLD.find(x=>x[0]===k);
 const stName=k=>{const x=stOf(k);return x?(LANG==="en"?x[3]:x[2]):T("ยังไม่เริ่ม","Not started")};
 const sColor=k=>stOf(k)?.[4]||"#cbd5e1";
 const stPill=k=>`<span class="stp" style="--sc:${sColor(k)}"><i class="sdot"></i>${esc(stName(k))}</span>`;
@@ -2219,7 +2221,7 @@ function cuFlag(k){const L=(LOG[k]||[]).filter(x=>x.s==="cust"&&!x.void),last=L.
   const rk=(prompt(T(`รายการนี้เพิ่มหลังลูกค้าตรวจครั้งที่ ${L.length} ใส่หมายเหตุว่าทำไมเพิ่ม (จะพิมพ์ในใบตรวจรับห้อง)`,`This item is added after customer visit ${L.length}. Give the reason (it is printed on the inspection sheet).`))||"").trim().slice(0,200);
   return rk?{...f,add:L.length,rk}:null}
 const NORK=()=>T("ยังไม่ได้บันทึก: รายการที่เพิ่มหลังการตรวจครั้งก่อนต้องมีหมายเหตุ","Not saved: an item added after the last visit needs a reason");
-function curStage(u){const l=(LOG[u.k]||[]).filter(x=>x.s!=="note"&&!x.void).at(-1);if(l)return{s:l.s,auto:false,l};
+function curStage(u){const l=(LOG[u.k]||[]).filter(x=>x.s!=="note"&&!x.void&&SIDX(x.s)>=0).at(-1);if(l)return{s:l.s,auto:false,l};
   if(u.sale==="SOLD")return{s:"sold",auto:true};const s=st(u);if(pct(s)===1)return{s:"ready",auto:true};if(u.ds||touched(s))return{s:"insp",auto:true};return{s:"",auto:true}}
 const SIDX=k=>STG.findIndex(x=>x[0]===k);
 const custOn=u=>!!u&&SIDX(curStage(u).s)>=SIDX("sold")&&curStage(u).s!=="note";
