@@ -916,11 +916,13 @@ function renderMap(){
   // Same floors as last time: replace only the floors whose HTML changed (one changed unit redraws one floor, not 2,479 cells).
   const old=m._fl;if(old&&old.fs===fs.join()&&m.children.length===nw.length)nw.forEach((h,j)=>{if(h!==old[j])m.children[j].outerHTML=h});else m.innerHTML=nw.join("");nw.fs=fs.join();m._fl=nw;
 }
+// A defect's photos as one set: older records also hold "after" photos (ph2) from the removed contractor step.
+const issPh=(v,id)=>[...(v.ph||[]).map(f=>[f,`${id}|ph|${f}`]),...(v.ph2||[]).map(f=>[f,`${id}|ph2|${f}`])];
 function photos(ids,label,iid,k){return ids&&ids.length?`<div class="ph">${label?`<span>${label}</span>`:""}${ids.map((x,j)=>{const[id,rf]=Array.isArray(x)?x:[x,iid?`${iid}|${k}|${x}`:""];return `<a href="/api/blob/${encodeURIComponent(id)}" target="_blank" rel="noopener"${ids.length>4&&j>3?' class="phx"':""}${ids.length>4&&j===3?` data-more="+${ids.length-3}"`:""}${rf?` data-ph="${esc(rf)}" draggable="false"`:""}><img src="/api/thumb/${encodeURIComponent(id)}" alt="${T("รูป","photo")}" loading="lazy"></a>`}).join("")}</div>`:""}
 function issueHTML(id,v,withUnit){
   const u=byKey[v.k],late=v.st==="open"&&v.due&&v.due<today();
   return `<div class="log${withUnit?" card":""}" data-iss="${id}"><div class="h">${v.st==="note"?"":sPill(v.st==="closed"?"1":"x")}${withUnit?`<button data-k="${esc(v.k)}" style="min-height:32px;padding:0 10px">${T("ห้อง","Unit")} ${esc(u?u.u:v.u)}</button>`:""}${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}${v.rnd?` ${T("รอบ","round")} ${esc(v.rnd)}`:""}</span>`:""}<strong>${esc(iName(v.i))}</strong>${v.st!=="note"?trPill(v.tr||trOf(v.i)):""}${v.sent?`<span class="sent">📤 ${T("ส่งช่างแล้ว","sent")} ${fmtD(v.sent)}</span>`:""}${v.due?`<span class="${late?"over":""}">${T("กำหนด","Due")} ${fmtD(v.due)}${late?T(" (เลยกำหนด)"," (overdue)"):""}</span>`:""}</div>
-  <div>${v.t?esc(v.t):`<span class="note">${T("(ไม่มีรายละเอียด)","(no details)")}</span>`}</div>${photos(v.ph,T("ก่อน","Before"),id,"ph")}${photos(v.ph2,T("หลังแก้","After"),id,"ph2")}${v.fn?`<div class="note">${T("แก้","Fix")}: ${esc(v.fn)}</div>`:""}
+  <div>${v.t?esc(v.t):`<span class="note">${T("(ไม่มีรายละเอียด)","(no details)")}</span>`}</div>${photos(issPh(v,id))}${v.fn?`<div class="note">${T("แก้","Fix")}: ${esc(v.fn)}</div>`:""}
   <div class="note">${T("จดโดย","By")} ${esc(nameOf(v.by))} ${fmt(v.at)}${v.fat?` · ${T("แก้แล้วโดย","fixed by")} ${esc(nameOf(v.fb))} ${fmt(v.fat)}`:""}${v.cat?` · ${T("ตรวจผ่านโดย","passed by")} ${esc(nameOf(v.cb))} ${fmt(v.cat)}`:""}</div>
   <div class="row" style="margin-top:2px">${v.st==="open"?`<button data-edit="${id}">+ ${T("รูป / รายละเอียด","Photo / details")}</button>`:""}${v.st==="fixed"?`<button data-close="${id}">${T("ตรวจผ่าน","Pass")}</button><button data-reopen="${id}">${T("ยังไม่ผ่าน","Not passed")}</button>`:""}</div></div>`;
 }
@@ -1041,7 +1043,7 @@ function cmBubble(id,v,lab){const L=lab?`<div class="uhn">${esc(lab)}</div>`:"";
   if(v.ev||emptyDf(v)){const e=v.ev||"x";return `<div class="cmE" data-iss="${id}">${L}<div class="cmh"><b>${esc(nameOf(v.by))}</b><span>${fmt(v.at)}</span>${sPill(e)}</div></div>`}
   const late=v.st==="open"&&v.due&&v.due<today();
   return `<div class="chb${v.st!=="note"?" cm-df":""}" data-iss="${id}">${L}<div class="cmh"><b>${esc(nameOf(v.by))}</b><span>${fmt(v.at)}</span>${v.st!=="note"?sPill("x"):""}${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}${v.add?` ★ ${T("เพิ่มหลังครั้งที่","added after visit")} ${esc(v.add)}`:""}</span>`:""}</div>${v.rk?`<div class="note">${T("หมายเหตุที่เพิ่ม","Reason added")}: ${esc(v.rk)}</div>`:""}${dlTag(v)}
-  ${v.t?`<div class="cmt">${esc(v.t)}</div>`:v.st==="note"?"":`<div class="note">${T("(ไม่มีรายละเอียด)","(no details)")}</div>`}${photos(v.ph,"",id,"ph")}${photos(v.ph2,T("หลังแก้","After"),id,"ph2")}${v.fn?`<div class="note">${T("แก้","Fix")}: ${esc(v.fn)}</div>`:""}
+  ${v.t?`<div class="cmt">${esc(v.t)}</div>`:v.st==="note"?"":`<div class="note">${T("(ไม่มีรายละเอียด)","(no details)")}</div>`}${photos(issPh(v,id))}${v.fn?`<div class="note">${T("แก้","Fix")}: ${esc(v.fn)}</div>`:""}
   ${v.st!=="note"&&(v.due||v.tr)?`<div class="note">${esc(trName(v.tr||trOf(v.i)))}${v.due?` · ${T("กำหนด","Due")} ${fmtD(v.due)}`:""}</div>`:""}</div>`}
 document.addEventListener("input",e=>{if(e.target.id==="cmT"){const t=e.target;t.style.height="auto";t.style.height=Math.min(t.scrollHeight+2,140)+"px"}});
 async function cmSubmit(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("cmMsg"),t=$("cmT").value.trim().slice(0,1000);if(!db){msg.textContent=T("ต้องเข้าสู่ระบบก่อน","Sign in first");return}
@@ -1107,7 +1109,7 @@ function editSheet(id,stay){
   <div class="row"><button type="button" class="dngb" data-deliss="${id}">${icon("trash")}${T("ลบรายการงานแก้นี้","Delete this defect")}</button></div><p class="note">${T("ลบแล้วยังเก็บไว้ในประวัติ (log) ตามหลักฐาน","Deleted records stay in the history log")}</p>`);
 }
 function phEdit(id){const v=ISS[id],g=(k,l)=>(v[k]||[]).length?`<div class="phe"><span>${l}</span><div>${v[k].map(f=>`<span class="phx"><a href="/api/blob/${encodeURIComponent(f)}" data-ph="${id}|${k}|${esc(f)}" draggable="false"><img src="/api/thumb/${encodeURIComponent(f)}" alt="" loading="lazy" draggable="false"></a></span>`).join("")}</div></div>`:"";
-  const h=g("ph",T("รูปก่อนแก้","Before"))+g("ph2",T("รูปหลังแก้","After"));return h?h+`<p class="note">${T("กดค้างที่รูปเพื่อบันทึกหรือลบ","Press and hold a photo to save or delete it")}</p>`:""}
+  const h=g("ph",T("รูป","Photos"))+g("ph2","");return h?h+`<p class="note">${T("กดค้างที่รูปเพื่อบันทึกหรือลบ","Press and hold a photo to save or delete it")}</p>`:""}
 async function setHidden(ids){if(!db){warn(T("ต้องเข้าสู่ระบบก่อน","Sign in first"));return}const old=HID;HID=new Set(ids);render();
   try{await db.collection("settings").doc("hidden").set({ids:[...HID],by:me,at:Date.now()})}catch{HID=old;render();warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
 async function delIss(id){const v=ISS[id];if(!v)return false;
@@ -1392,7 +1394,7 @@ function ctxLog(id){const a=logById(id);if(!a)return"";return `<div class="ctxT"
 async function voidLog(id){const a=logById(id);if(!a||a.void||!db)return;
   try{await db.collection("cs_log").doc("v-"+id).set({k:a.k,u:a.u,s:"void",v:id,by:me,at:Date.now()});render()}catch(e){if(e.status===409)await pull().catch(()=>{});warn(e.status===409?T("รายการนี้ถูกยกเลิกไปแล้ว","This entry was already voided"):T("ยกเลิกไม่สำเร็จ","Not voided"))}}
 function ctxPhoto(ref,el){const id=ref.split("|")[0],v=ISS[id];if(!v)return"";
-  return `<div class="ctxT">${esc(iName(v.i))} · ${ref.split("|")[1]==="ph2"?T("รูปหลังแก้","After photo"):T("รูปก่อนแก้","Before photo")}</div><div class="cg" data-cp="${esc(ref)}">${cRow("pview","camera",T("ดูรูป","View"))}${cRow("psave","save",T("บันทึกรูป","Save photo"))}</div><div class="cg" data-cp="${esc(ref)}">${cRow("pdel","trash",T("ลบรูปนี้","Delete photo"),' dng')}</div>`}
+  return `<div class="ctxT">${esc(iName(v.i))} · ${T("รูป","Photo")}</div><div class="cg" data-cp="${esc(ref)}">${cRow("pview","camera",T("ดูรูป","View"))}${cRow("psave","save",T("บันทึกรูป","Save photo"))}</div><div class="cg" data-cp="${esc(ref)}">${cRow("pdel","trash",T("ลบรูปนี้","Delete photo"),' dng')}</div>`}
 function ctxIss(id){const v=ISS[id];if(!v)return"";const u=byKey[v.k];
   return `<div class="ctxT">${esc(u?u.u:v.u||"")} · ${v.i===-1?T("ทั้งห้อง","Whole unit"):esc(iName(v.i))}</div>${v.ev||emptyDf(v)?"":`<div class="cg" data-cx="${id}">${cRow("iedit","pen",T("แก้ไข / เพิ่มรูป","Edit / add photos"))}</div>`}<div class="cg" data-cx="${id}">${cRow("idel","trash",T("ลบบันทึกนี้","Delete this record"),' dng')}</div>`}
 function ctxGroup(k){const G=GRP(),gi=G.findIndex(g=>g[3]===k),g=G[gi];
@@ -2171,8 +2173,8 @@ function buildExport(day,allDays){
     const ready=s&&pct(s)===1;if(ready){g2.set(a.row,"DP",1);if(l)g2.set(a.row,"DR",{d:dOf(l.at)})}
     if(a.ds||l)g2.set(a.row,"DS",1);const dt=a.dt||(l?dOf(l.at):"");if(dt)g2.set(a.row,"DT",{d:dt});if(l)changed++}
   // 3) open jobs
-  const IH=[T("ห้อง","Unit"),T("ชั้น","Floor"),T("บ้านเลขที่","House no."),T("แบบ","Type"),T("ทีม","Team"),T("รายการ","Item"),T("รายละเอียด","Details"),T("ผู้รับเหมา","Contractor"),T("สถานะ","Status"),T("แจ้งโดย","Source"),T("ส่งช่างแล้ว","Sent"),T("กำหนดเสร็จ","Due"),T("เลยกำหนด","Overdue"),T("จดโดย","Noted by"),T("วันที่จด","Noted on"),T("แก้โดย","Fixed by"),T("วันที่แก้","Fixed on"),T("ตรวจผ่านโดย","Passed by"),T("วันที่ผ่าน","Passed on"),T("วิธีแก้","Fix note"),T("รูปก่อนแก้","Photos before"),T("รูปหลังแก้","Photos after")];
-  const issRow=(u,v,i,id)=>[u.u,u.f,u.hn||"",u.type||"",(v&&v.team)||u.team||"",i!==-1?iName(i):T("ทั้งห้อง","Whole unit"),v?.t||"",trName((v&&v.tr)||trOf(i)),P(IST[v?.st||"open"]),v?.src==="cu"?T("ลูกค้า","Customer")+(v.rnd?` R${v.rnd}`:""):"CS",v?.sent?{d:v.sent}:"",v?.due?{d:v.due}:"",v&&v.st==="open"&&v.due&&v.due<td?"YES":"",v?nameOf(v.by):"",v?.at?{d:dOf(v.at)}:"",v?.fb?nameOf(v.fb):"",v?.fat?{d:dOf(v.fat)}:"",v?.cb?nameOf(v.cb):"",v?.cat?{d:dOf(v.cat)}:"",v?.fn||"",phs(v?.ph),phs(v?.ph2)];
+  const IH=[T("ห้อง","Unit"),T("ชั้น","Floor"),T("บ้านเลขที่","House no."),T("แบบ","Type"),T("ทีม","Team"),T("รายการ","Item"),T("รายละเอียด","Details"),T("ผู้รับเหมา","Contractor"),T("สถานะ","Status"),T("แจ้งโดย","Source"),T("ส่งช่างแล้ว","Sent"),T("กำหนดเสร็จ","Due"),T("เลยกำหนด","Overdue"),T("จดโดย","Noted by"),T("วันที่จด","Noted on"),T("แก้โดย","Fixed by"),T("วันที่แก้","Fixed on"),T("ตรวจผ่านโดย","Passed by"),T("วันที่ผ่าน","Passed on"),T("วิธีแก้","Fix note"),T("รูป","Photos")];
+  const issRow=(u,v,i,id)=>[u.u,u.f,u.hn||"",u.type||"",(v&&v.team)||u.team||"",i!==-1?iName(i):T("ทั้งห้อง","Whole unit"),v?.t||"",trName((v&&v.tr)||trOf(i)),P(IST[v?.st||"open"]),v?.src==="cu"?T("ลูกค้า","Customer")+(v.rnd?` R${v.rnd}`:""):"CS",v?.sent?{d:v.sent}:"",v?.due?{d:v.due}:"",v&&v.st==="open"&&v.due&&v.due<td?"YES":"",v?nameOf(v.by):"",v?.at?{d:dOf(v.at)}:"",v?.fb?nameOf(v.fb):"",v?.fat?{d:dOf(v.fat)}:"",v?.cb?nameOf(v.cb):"",v?.cat?{d:dOf(v.cat)}:"",v?.fn||"",phs([...(v?.ph||[]),...(v?.ph2||[])])];
   const g3=grid();IH.forEach((h,c)=>g3.set(1,c,{b:h}));let r=2;
   for(const j of jobs(true)){issRow(j.u,j.id?ISS[j.id]:null,j.i,j.id).forEach((x,c)=>g3.set(r,c,x));r++}
   // 3b) every defect and note ever recorded (for the record)
