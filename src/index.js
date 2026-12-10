@@ -43,7 +43,20 @@ export default {
       // Until a new password is chosen, only /api/me and /api/password answer (logout is handled above).
       if (user.must && p !== "/api/me" && p !== "/api/password") return json({ error: "pwchange" }, 403);
       if (p === "/units.json") return page(request, units, "application/json");
-      if (p.startsWith("/plans/") && m === "GET") { const k = p.slice(7); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 }); const o = await env.PHOTOS.get("plans/" + k); return o ? new Response(o.body, { headers: { "content-type": "image/webp", "cache-control": "private, max-age=86400" } }) : new Response("Not found", { status: 404 }); }
+      if (p.startsWith("/plans/")) {
+        const k = p.slice(7); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 });
+        if (m === "GET") { const o = await env.PHOTOS.get("plans/" + k); return o ? new Response(o.body, { headers: { "content-type": o.httpMetadata?.contentType || "image/webp", "cache-control": "private, max-age=86400" } }) : new Response("Not found", { status: 404 }); }
+        // Admins replace or remove a plan picture; the type or floor itself is untouched.
+        if (!user.admin) return json({ error: "admin only" }, 403);
+        if (m === "DELETE") { await env.PHOTOS.delete("plans/" + k); return json({ ok: true }); }
+        if (m === "PUT") {
+          const type = (request.headers.get("content-type") || "").split(";")[0].trim();
+          if (!["image/jpeg", "image/png", "image/webp"].includes(type)) return json({ error: "images only" }, 415);
+          const buf = await request.arrayBuffer();
+          if (!buf.byteLength || buf.byteLength > 8 * 1024 * 1024) return json({ error: "size" }, 413);
+          await env.PHOTOS.put("plans/" + k, buf, { httpMetadata: { contentType: type } }); return json({ ok: true });
+        }
+      }
       if (p === "/api/me" && m === "GET") return me({ user });
       if (p === "/api/password" && m === "POST") return await changePassword({ request, env, user });
       if (p === "/api/users" || p.startsWith("/api/users/")) {
