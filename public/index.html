@@ -51,6 +51,7 @@ button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .card{background:var(--card);border-radius:12px;padding:16px}
 .uh{display:flex;justify-content:space-between;gap:12px;align-items:baseline}.uh b{font-size:30px;font-weight:800;line-height:1}
 .meta{color:var(--mute);font-size:14px;margin:4px 0 10px}
+.passR{display:block;width:100%;min-height:44px;margin-top:8px;font-weight:600;color:var(--ink);border:1.5px dashed var(--s1)!important;background:color-mix(in srgb,var(--s1) 10%,transparent)}
 .grp{margin-top:14px}.items{display:flex;flex-wrap:wrap;gap:6px}.addIt{min-height:44px;min-width:44px;border-style:dashed!important;border-radius:22px;font-size:18px;color:var(--mute)}
 .it{min-height:44px;padding:4px 12px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:15px;line-height:1.15;text-align:left}
 .it small{display:block;font-weight:400;font-size:11px;opacity:.8}
@@ -1109,6 +1110,7 @@ document.addEventListener("click",async e=>{
   if(t.id==="sCopy"){copyText($("sTxt").value,$("sMsg"));return}
   if(t.id==="sMark"){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}t.disabled=true;await markSent(sOpt(),$("sMsg"));$("sTxt").value=tradeText(sOpt());return}
   if(t.id==="trSet"){trSetSheet();return}
+  if(t.dataset.pass!=null&&sel){await passRest(t.dataset.pass);return}
   if(t.dataset.q!=null&&sel){t.closest(".seg")?.querySelectorAll("button").forEach(b=>b.disabled=true);await quick(pI(t.dataset.i),t.dataset.q);return}
   if(t.dataset.nf!=null&&sel){adFlush();OPEN=OPEN===t.dataset.nf?null:t.dataset.nf;renderUnit();setTimeout(()=>document.querySelector("#unit .adT")?.focus(),30);return}
   if(t.id==="menu"){menuSheet();return}
@@ -1774,7 +1776,7 @@ function renderUnitPhone(u){
   <div class="meta umeta"><span class="mch">${T("ชั้น","Floor")} <b>${u.f}</b></span>${u.hn?`<span class="mch">${T("บ้านเลขที่","House no.")} <b>${esc(u.hn)}</b></span>`:""}${u.type?`<button class="lnk tylnk mch" data-tyed2="${esc(u.type)}">${esc(u.type)}</button>`:""}${mirOf(u).v===1?` <span class="mirTag">Mirror</span>`:""}${planOf(u.type)?` <button class="lnk icb" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}" aria-label="${T("แปลน","Plan")}">📐</button>`:fplanOf(u.f)?` <button class="lnk icb" data-fplan="${u.f}" data-fu="${esc(u.k)}" aria-label="${T("แปลนชั้น","Floor plan")}">🏢</button>`:""} <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}" title="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${icon("pen")}</button></div>
   ${combBar(u)}${infoLine(u)}${csBlock(u)}
   <div class="cnt"><span class="c-0" title="${T("ยังไม่ตรวจ","Not checked")}"><i></i>${un.length}<small>${T("ยังไม่ตรวจ","Unchecked")}</small></span><span class="c-w" title="${T("ยังไม่ติดตั้ง","Not installed")}"><i></i>${wip.length}<small>${T("ยังไม่ติดตั้ง","Not installed")}</small></span><span class="c-x" title="${T("ต้องแก้","Needs fix")}"><i></i>${bad.length+whole.length}<small>${T("ต้องแก้ไข","Needs fix")}</small></span><span class="c-1" title="${T("เสร็จ","Done")}"><i></i>${done.length}<small>${T("เสร็จ","Done")}</small></span></div>
-  ${sections(s.ty).map(x=>`<div class="grp"><h3 class="gh" data-gk="${x.g[3]}">${esc(x.label)}${x.k===1&&isRep(x.g[3])&&bedN(s.ty)>1?"":""}</h3><div class="items">${x.its.map(i=>chip(s,i)).join("")}</div></div>`).join("")}${offList(u)}<p class="lphint">${icon("hand")}<span>${matchMedia("(pointer:fine)").matches?T("กดค้าง (หรือคลิกขวา) ที่รายการหรือชื่อหมวดเพื่อเปิดเมนู กดค้างแล้วลากเพื่อสลับลำดับ หรือย้ายไปหมวดอื่น","Press and hold (or right-click) an item or category for options; hold and drag to move it"):T("กดค้างที่รายการหรือชื่อหมวดเพื่อเปิดเมนู กดค้างแล้วลากเพื่อสลับลำดับ หรือย้ายไปหมวดอื่น","Press and hold an item or category for options; hold and drag to reorder or move it")}</span></p>
+  ${sections(s.ty).map((x,j)=>{const n=x.its.filter(i=>sOf(s,i)==="-").length;return `<div class="grp"><h3 class="gh" data-gk="${x.g[3]}">${esc(x.label)}</h3><div class="items">${x.its.map(i=>chip(s,i)).join("")}</div>${n&&n<un.length?`<button class="passR" data-pass="${j}">✓ ${T(`ผ่านที่เหลือในหมวดนี้ (${n})`,`Pass the rest here (${n})`)}</button>`:""}</div>`}).join("")}${un.length?`<button class="passR" data-pass="all">✓ ${T(`ผ่านที่เหลือทั้งหมดทั้งห้อง (${un.length})`,`Pass all the rest in this unit (${un.length})`)}</button>`:""}${offList(u)}<p class="lphint">${icon("hand")}<span>${matchMedia("(pointer:fine)").matches?T("กดค้าง (หรือคลิกขวา) ที่รายการหรือชื่อหมวดเพื่อเปิดเมนู กดค้างแล้วลากเพื่อสลับลำดับ หรือย้ายไปหมวดอื่น","Press and hold (or right-click) an item or category for options; hold and drag to move it"):T("กดค้างที่รายการหรือชื่อหมวดเพื่อเปิดเมนู กดค้างแล้วลากเพื่อสลับลำดับ หรือย้ายไปหมวดอื่น","Press and hold an item or category for options; hold and drag to reorder or move it")}</span></p>
   <div class="legend">${ORD.map(k=>`<span><i class="dot" style="background:var(--s${k})"></i>${P(ST[k])}</span>`).join("")}</div>
 
   ${unitHist(u,iss)}
@@ -1782,6 +1784,11 @@ function renderUnitPhone(u){
   <div class="who">${s.at?`${T("อัปเดตล่าสุด","Last update")}: ${esc(nameOf(s.by))} ${fmt(s.at)}`:s.seed?T(`ผลตั้งต้นจากไฟล์ Excel${u.dt?" (CS ตรวจ "+fmtD(u.dt)+")":""}`,`Starting status from the Excel file${u.dt?" (CS checked "+fmtD(u.dt)+")":""}`):""}</div>
   <div class="pnav">${prev?`<button data-k="${prev.k}">← ${esc(prev.u)}</button>`:"<span></span>"}${next?`<button data-k="${next.k}" class="pri">${esc(next.u)} →</button>`:""}</div>`;
 }
+// "Pass the rest": every unchecked item of one section (its index in sections()), or of the whole unit ("all"), becomes Done in one save after one confirm.
+// The items are picked again from the newest copy if a teammate saved the unit meanwhile, so an item they marked is left as they marked it.
+async function passRest(which){const u=byKey[sel],s=st(u),x=which==="all"?null:sections(s.ty)[+which],its=x?x.its:allItems(s.ty),left=its.filter(i=>sOf(s,i)==="-");if(!left.length)return;
+  if(!confirm(T(`ผ่านที่เหลือทั้งหมด ${left.length} รายการ${x?` ในหมวด ${x.label}`:" ทั้งห้อง"}?\nรายการที่ยังไม่ตรวจจะเป็น ✓ เสร็จ`,`Mark the ${left.length} unchecked item(s)${x?` in ${x.label}`:" in this unit"} as Done?`)))return;
+  await save(u,c=>{const b=[...c.b],e={...c.e};for(const i of its)if(sOf(c,i)==="-"){if(typeof i==="number")b[i]="1";else e[i]="1"}return{b:b.join(""),e}});renderUnit()}
 async function quick(i,c){const u=byKey[sel],k=String(i),cur=sOf(st(u),i);
   if(c==="1"){if(cur==="1"){await setItem(u,i,"-");renderUnit();return}await passItem(i);return}
   if(c==="x"){adFlush();if(cur!=="x"||!issOf(u.k).some(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed")))await applyStatus(i,"x");OPEN=OPEN===k&&cur==="x"?null:k;renderUnit();setTimeout(()=>document.querySelector("#unit .adT")?.focus(),30)}
