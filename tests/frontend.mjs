@@ -268,6 +268,30 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.equal(await page.$(`#unit .lg[data-lg="${id}"]`), null, "a voided entry offers no second void");
   });
 
+  await check("tap targets on the unit screen and fix list are at least 44 px, the defect form says ผู้รับเหมา, and a floor almost done shows 99.x%, not 100%", async () => {
+    const { page } = a;
+    const small = () => page.evaluate(() => [...document.querySelectorAll("button, select, input:not([type=hidden]):not([type=file])")].filter((e) => { if (e.closest("#map")) return false; const r = e.getBoundingClientRect(); return r.width && r.height && (r.height < 44 || r.width < 44); }).map((e) => (e.id || e.className) + " " + Math.round(e.getBoundingClientRect().width) + "x" + Math.round(e.getBoundingClientRect().height)));
+    await fresh(page); await openUnit(page, "531");
+    assert.deepEqual(await small(), [], "unit screen");
+    await openItem(page, 3); await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmTr");
+    assert.match(await page.textContent("#ntF"), /ผู้รับเหมา/); assert.doesNotMatch(await page.textContent("#ntF"), /ผรม\./);
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.click("#back"); await page.click("#tFix");
+    assert.deepEqual(await small(), [], "fix list");
+    const us = (await A("GET", "/units.json")).body.filter((r) => r[1] === 57).map((r) => r[0]);
+    for (const [n, u] of us.entries()) {
+      await A("PUT", `/api/doc/r2/u${u}`, { b: (n ? "-" : "x") + "-".repeat(28), e: {}, c: false, d: "", by: "x", at: Date.now() });
+      await fresh(page); await openUnit(page, u);
+      page.once("dialog", (d) => d.accept());
+      const saved = page.waitForResponse((r) => r.url().includes(`/api/doc/r2/u${u}`) && r.status() === 200);
+      await page.click('#unit button.passR[data-pass="all"]'); await saved;
+    }
+    await fresh(page); await page.click("#tDash"); await page.waitForSelector('#dash [data-dfl="57"]');
+    const t = await page.getAttribute('#dash [data-dfl="57"]', "aria-label");
+    assert.match(t, /99\.\d%/); assert.doesNotMatch(t, /100%/);
+    await page.click("#tMap");
+  });
+
   await check("a contractor name with script in it shows as text", async () => {
     const { page } = a; await fresh(page);
     page.once("dialog", (d) => d.accept("<img src=x onerror=__xss=1>"));

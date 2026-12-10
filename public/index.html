@@ -609,7 +609,7 @@ h3.ctxGhost{width:auto!important;background:var(--card);padding:4px 10px;border-
 .fxi+.fxi{border-top:1px solid var(--line)}
 .fxd{width:8px;height:8px;border-radius:50%;flex:none;background:var(--mute);align-self:flex-start;margin-top:8px}
 .st-open .fxd{background:var(--sx)}.st-fixed .fxd{background:var(--sf)}.st-closed .fxd{background:var(--s1)}
-.fxb{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;background:transparent;padding:0;min-height:0;text-align:left;font-weight:400}
+.fxb{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;background:transparent;padding:0;min-height:44px;text-align:left;font-weight:400}
 .fxb:active{transform:none}
 .fxt{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.fxt b{font-size:15px;font-weight:600}
 .fxtr{font-size:11.5px;color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:0 6px}.fxtr.cu{color:#0891b2;border-color:#0891b255}
@@ -664,6 +664,9 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 22%,transparent) transparent}}
 .uhd>summary{list-style:none;cursor:pointer;display:flex;align-items:center}.uhd>summary::-webkit-details-marker{display:none}.uhd>summary h3{margin:0}.uhd>summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .2s}.uhd[open]>summary::after{transform:rotate(180deg)}
 .ntAdd{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:16px 0 4px;padding:0 14px;border:1px dashed color-mix(in srgb,var(--ink) 22%,transparent);border-radius:12px;background:transparent;color:var(--ink);font-size:15px;font-weight:600;text-align:left}.ntAdd .ic{width:18px;height:18px}.ntAdd span{flex:1}.ntAdd .ic:last-child{color:var(--mute)}.ntAdd:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}#ntF{margin-top:14px}
+/* 44 px minimum tap targets for one-handed use on site */
+.tabs button,#fxSeg button,.pnext,.pnav button,.csb #csAdd,.fxa,#shX,#shB,#editMeta,.umeta .icb,.umeta .tylnk,#mP,#mT,#mS,#menu,#who,.mode button,.seg button,.rmL button{min-height:44px}
+#shX,#shB,#editMeta,.umeta .icb,#menu,#mP,#mT,#mS{min-width:44px}.umeta #editMeta{min-height:44px}#fTr,#sendTeam,.filters select{min-height:44px}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-types" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
@@ -827,6 +830,8 @@ const groupItems=(gi,ty)=>mc("gi"+gi+"|"+ty,()=>_groupItems(gi,ty)).slice(),_gro
 const norm=b=>typeof b==="string"&&b.length===N?b.replace(/0/g,"x"):EMPTY;
 const st=u=>{const l=live[u.k],ty=u.type||"";return l?{b:norm(l.b),e:l.e&&typeof l.e==="object"?l.e:{},c:!!l.c,d:l.d||"",by:l.by,at:l.at,ty}:{b:u.s0||EMPTY,e:{},c:false,d:"",seed:!!u.s0,ty}};
 const sOf=(s,i)=>{const c=typeof i==="number"?s.b[i]:s.e[i];return c==="1"?"1":c==="x"||c==="f"?"x":c==="w"?"w":"-"};
+// A share as a percent for display: rounded, but never shown as 100 before everything is done (99.5, not 100).
+const pcs=x=>{const r=Math.round(x*100);return r<100||x>=1?String(r):String(Math.floor(x*1000)/10)};
 const pct=s=>{const a=allItems(s.ty);return a.length?a.filter(i=>sOf(s,i)==="1").length/a.length:0};
 const touched=s=>allItems(s.ty).some(i=>sOf(s,i)!=="-");
 const has=(s,c)=>allItems(s.ty).some(i=>sOf(s,i)===c);
@@ -863,8 +868,8 @@ function renderMap(){
   const fl={},m=$("map");for(const u of U)(fl[u.f]??=[]).push(u);const fs=Object.keys(fl).map(Number).sort((a,b)=>b-a);
   const nw=fs.map(f=>{const us=fl[f];let tot=0;
     const cells=us.map((u,ix)=>{const L=cellLook(u),p=L.p;tot+=p;const gi=u.grp?u.grp.indexOf(u.k):-1,pre=gi===0&&us[ix+1]?.k===u.grp[1]?`<span class="pair" title="${T("Combine room","Combined")} ${esc(u.gname)}">`:"",post=gi===1&&us[ix-1]?.k===u.grp[0]?"</span>":"";
-      return `<button style="--tc:${L.tc}" class="c${filtered(u)?"":" dim"}${u.of?" wide":""}${L.cls}${sel===u.k?" sel":""}" data-k="${u.k}" title="${esc(u.u)}" aria-label="${T("ห้อง","Unit")} ${esc(u.u)} ${Math.round(p*100)}%"><i style="height:${p*100}%"></i></button>${post}`.replace(/^/,pre)}).join("");
-    return `<div class="fl" data-f="${f}"><em${fplanOf(f)?` class="flp" data-fplan="${f}" title="${T("ดูแปลนชั้น","Floor plan")}"`:""}>${T("ชั้น","Fl")} ${f}</em><em class="fpc">${Math.round(tot/us.length*100)}%</em><div class="cells">${cells}</div></div>`});
+      return `<button style="--tc:${L.tc}" class="c${filtered(u)?"":" dim"}${u.of?" wide":""}${L.cls}${sel===u.k?" sel":""}" data-k="${u.k}" title="${esc(u.u)}" aria-label="${T("ห้อง","Unit")} ${esc(u.u)} ${pcs(p)}%"><i style="height:${p*100}%"></i></button>${post}`.replace(/^/,pre)}).join("");
+    return `<div class="fl" data-f="${f}"><em${fplanOf(f)?` class="flp" data-fplan="${f}" title="${T("ดูแปลนชั้น","Floor plan")}"`:""}>${T("ชั้น","Fl")} ${f}</em><em class="fpc">${pcs(tot/us.length)}%</em><div class="cells">${cells}</div></div>`});
   // Same floors as last time: replace only the floors whose HTML changed (one changed unit redraws one floor, not 2,479 cells).
   const old=m._fl;if(old&&old.fs===fs.join()&&m.children.length===nw.length)nw.forEach((h,j)=>{if(h!==old[j])m.children[j].outerHTML=h});else m.innerHTML=nw.join("");nw.fs=fs.join();m._fl=nw;
 }
@@ -881,7 +886,7 @@ function renderUnit(){
   const u=byKey[sel];
   if(u&&(!phone()||document.body.classList.contains("uopen"))){renderUnitPhone(u);return}
   if(!u){$("unit").innerHTML=`<h2>${T("เลือกห้อง","Pick a unit")}</h2><p class="note">${T("แตะสี่เหลี่ยมบนแผนผัง หรือพิมพ์เลขห้องด้านบน","Tap a square on the map, or type a unit number above.")}</p>`;return}
-  const s=st(u),p=Math.round(pct(s)*100),iss=issOf(u.k);
+  const s=st(u),p=pcs(pct(s)),iss=issOf(u.k);
   $("unit").innerHTML=`<button class="back" id="back">← ${T("กลับไปแผนผัง","Back to map")}</button><div class="uh"><b>${esc(u.u)}</b><span>${T("ผ่าน","Passed")} <strong>${p}%</strong></span></div>
   <div class="meta">${T("ชั้น","Floor")} ${u.f}${u.hn?` · <span class="mk">${T("บ้านเลขที่","House no.")}</span> <b>${esc(u.hn)}</b>`:""} · <b>${u.type?esc(u.type):T("ไม่ระบุแบบ","no type")}</b> · ${teamPill(u.team)}<span class="cs-only"> · CS ${esc(u.cs)}</span>${u.added?T(" · เพิ่มเอง"," · added"):""} <button id="editMeta" class="lnk">✏️ ${T("แก้ไข","Edit")}</button></div><div class="bar"><i style="width:${p}%"></i></div>
   ${sections(s.ty).map(x=>`<div class="grp"><h3 class="gh" data-gk="${x.g[3]}">${esc(x.label)}</h3><div class="items">${x.its.map(i=>chip(s,i)).join("")}</div></div>`).join("")}
@@ -964,7 +969,7 @@ const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="
 function formHTML(u,i,kind){
   return `<form class="form" id="isF" data-i="${esc(i)}"><label>${kind==="note"?T("จดว่าทำอะไร / เห็นอะไร","What was done or seen"):T("ต้องแก้อะไร (ไม่ต้องจดก็ได้)","What needs fixing (optional)")}<textarea id="isT" maxlength="1000" placeholder="${kind==="note"?T("เช่น ติดตั้งแอร์เสร็จ เทสแล้วเย็นดี","e.g. AC installed and tested, cools fine"):T("เช่น กระเบื้องห้องน้ำแตก 2 แผ่น มุมซ้ายใกล้ประตู","e.g. 2 bathroom tiles cracked, left corner by the door")}"></textarea></label>
   <div class="phw"><span>${T("แนบรูป","Photos")}</span>${phIn("isP")}</div>
-  ${kind==="note"?`<input type="hidden" id="isK" value="note">`:`<div class="two"><label>${T("ผรม.","Job")}<select id="isTr">${trOpts(trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="isDue"></label></div><input type="hidden" id="isK" value="open">`}
+  ${kind==="note"?`<input type="hidden" id="isK" value="note">`:`<div class="two"><label>${T("ผู้รับเหมา","Contractor")}<select id="isTr">${trOpts(trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="isDue"></label></div><input type="hidden" id="isK" value="open">`}
   ${custOn(byKey[sel])?`<label class="cu"><input type="checkbox" id="isC" ${kind==="note"?"":"checked"}> 👤 ${T("ลูกค้าแจ้ง","From customer")}</label>`:""}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="isMsg"></p></form>`;
 }
@@ -978,7 +983,7 @@ function itemSheet(i){const ntOpen=NTO===sel+"|"+i;
   ${ntOpen?"":`<button type="button" class="ntAdd" id="ntOpen">${icon("plus")}<span>${T("เพิ่มบันทึก / รูป","Add note / photo")}</span>${icon("camera")}</button>`}
   <form class="form cm" id="ntF" data-i="${esc(String(i))}"${ntOpen?"":" hidden"}><label>${c==="x"?T("ต้องแก้อะไร","What needs fixing"):T("รายละเอียด","Details")}<textarea id="cmT" rows="3" maxlength="1000" placeholder="${c==="x"?T("เช่น กระเบื้องแตก 2 แผ่น มุมซ้าย","e.g. 2 cracked tiles, left corner"):T("เช่น ช่างนัดเข้าติดตั้งวันพฤหัส","e.g. installer booked for Thursday")}"></textarea></label>
   <div class="phw"><span>${T("แนบรูป","Photos")}</span>${phIn("cmP")}</div>
-  ${c==="x"?`<div class="two"><label>${T("ผรม.","Job")}<select id="cmTr">${trOpts(op?.[1].tr||trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="cmDue" value="${esc(op?.[1].due||"")}"></label></div>${custOn(u)?`<label class="cu"><input type="checkbox" id="cmC"${op?.[1].src==="cu"?" checked":""}> 👤 ${T("ลูกค้าแจ้ง","Reported by customer")}</label>`:""}`:""}
+  ${c==="x"?`<div class="two"><label>${T("ผู้รับเหมา","Contractor")}<select id="cmTr">${trOpts(op?.[1].tr||trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="cmDue" value="${esc(op?.[1].due||"")}"></label></div>${custOn(u)?`<label class="cu"><input type="checkbox" id="cmC"${op?.[1].src==="cu"?" checked":""}> 👤 ${T("ลูกค้าแจ้ง","Reported by customer")}</label>`:""}`:""}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="cmMsg"></p></form>
   <h3 class="ish">${T("ประวัติ","History")} <small class="note">(${iss.length})</small></h3>
   <div class="cmL">${iss.length?iss.map(([id,v])=>cmBubble(id,v)).join(""):`<p class="note">${T("ยังไม่มีประวัติ","No history yet")}</p>`}</div>
@@ -1015,7 +1020,7 @@ async function cmNote(u,i,t,ph,ev){const id="i"+Date.now().toString(36)+Math.ran
 /* auto-saving defect editor: text, photos, trade, due */
 function adHTML(id,close){const v=ISS[id];if(!v)return"";const u=byKey[v.k];
   return `<div class="ad" data-ad="${id}">${v.st==="fixed"?`<span class="sent">${T("ช่างแจ้งแก้แล้ว รอตรวจ","Fixed, to check")}</span>`:""}<textarea class="adT" maxlength="1000" rows="2" placeholder="${T("เสียอะไร เช่น กระเบื้องแตก (ไม่ใส่ก็ได้)","What's wrong (optional)")}">${esc(v.t||"")}</textarea>
-  <div class="adPh">${phEdit(id)}</div><div class="adR">${phIn("adP",true)}<select class="adTr" aria-label="${T("ผรม.","Job")}">${trOpts(v.tr||trOf(v.i))}</select><input type="date" class="adDue" value="${esc(v.due||"")}" aria-label="${T("กำหนดเสร็จ","Due date")}">${custOn(u)?`<label class="cu"><input type="checkbox" class="adC"${v.src==="cu"?" checked":""}> 👤 ${T("ลูกค้าแจ้ง","Customer")}</label>`:""}${close?`<button type="button" data-nf="${esc(close)}" aria-label="${T("ปิด","Close")}">✕</button>`:""}</div>
+  <div class="adPh">${phEdit(id)}</div><div class="adR">${phIn("adP",true)}<select class="adTr" aria-label="${T("ผู้รับเหมา","Contractor")}">${trOpts(v.tr||trOf(v.i))}</select><input type="date" class="adDue" value="${esc(v.due||"")}" aria-label="${T("กำหนดเสร็จ","Due date")}">${custOn(u)?`<label class="cu"><input type="checkbox" class="adC"${v.src==="cu"?" checked":""}> 👤 ${T("ลูกค้าแจ้ง","Customer")}</label>`:""}${close?`<button type="button" data-nf="${esc(close)}" aria-label="${T("ปิด","Close")}">✕</button>`:""}</div>
   <p class="note adM">${T("บันทึกอัตโนมัติ","Saves automatically")}</p></div>`}
 async function adSave(a){clearTimeout(a._t);a._t=null;const id=a.dataset.ad,v=ISS[id];if(!v)return;const t=a.querySelector(".adT").value.trim().slice(0,1000);if(v.t===t)return;
   const m=a.querySelector(".adM");m.textContent=T("กำลังบันทึก…","Saving…");m.textContent=await upd(id,{t})?T("บันทึกแล้ว ✓","Saved ✓"):T("บันทึกไม่สำเร็จ","Not saved")}
@@ -1031,7 +1036,7 @@ function addItemSheet(g){
   <p class="note">${T("รายการใหม่จะขึ้นในทุกห้อง","The new item shows in every unit.")}</p>
   <form class="form" id="itF"><label>${T("ชื่อภาษาไทย","Thai name")}<input id="itTh" maxlength="40" placeholder="${T("เช่น ยาแนว","e.g. ยาแนว")}"></label>
   <label>${T("ชื่อภาษาอังกฤษ (ถ้ามี)","English name")}<input id="itEn" maxlength="40" placeholder="${T("เช่น Grout","e.g. Grout")}"></label>
-  <label>${T("ผรม.","Job")}<select id="itTr">${trOpts("ot")}</select></label>
+  <label>${T("ผู้รับเหมา","Contractor")}<select id="itTr">${trOpts("ot")}</select></label>
   <label>${T("หมวด","Group")}<select id="itG">${GRP().map((x,gi)=>`<option value="${x[3]}"${gi===g?" selected":""}>${esc(P(x))}</option>`).join("")}<option value="__newg">➕ ${T("เพิ่มหมวดใหม่…","New category…")}</option></select></label>
   <button class="pri" type="submit">${T("เพิ่มรายการ","Add item")}</button><p class="note" id="itMsg"></p></form>`);
 }
@@ -1057,7 +1062,7 @@ function editSheet(id,stay){
   <form class="form" id="edF" data-id="${id}"><label>${nt?T("รายละเอียด","Details"):T("ต้องแก้อะไร","What needs fixing")}<textarea id="edT" maxlength="1000">${esc(v.t)}</textarea></label>
   ${phEdit(id)}
   <div class="phw"><span>${T("เพิ่มรูป","Add photos")}</span>${phIn("edP")}</div>
-  ${nt?"":`<div class="two"><label>${T("ผรม.","Job")}<select id="edTr">${trOpts(v.tr||trOf(v.i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="edDue" value="${esc(v.due||"")}"></label></div>`}
+  ${nt?"":`<div class="two"><label>${T("ผู้รับเหมา","Contractor")}<select id="edTr">${trOpts(v.tr||trOf(v.i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="edDue" value="${esc(v.due||"")}"></label></div>`}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="edMsg"></p></form>
   <div class="row"><button type="button" class="dngb" data-deliss="${id}">${icon("trash")}${T("ลบรายการงานแก้นี้","Delete this defect")}</button></div><p class="note">${T("ลบแล้วยังเก็บไว้ในประวัติ (log) ตามหลักฐาน","Deleted records stay in the history log")}</p>`);
 }
@@ -1331,7 +1336,7 @@ function ctxOpen(el){ctxClose();$("ctx")?.remove();
   let dn=false;w.addEventListener("pointerdown",ev=>{dn=ev.target===w});w.addEventListener("click",ev=>{if(ev.target===w&&dn)ctxClose();dn=false})}
 const cRow=(act,ic,label,extra="")=>`<button class="cr${extra}" data-ca="${act}"><span>${label}</span>${icon(ic)}</button>`;
 function ctxItem(i){const top=`<div class="ctxT">${esc(iName(i))}</div><div class="cg" data-ci="${esc(i)}">${cRow("byitem","byitem",T("ดูรายการนี้ทั้งชั้น","This item, whole floor"))}</div>`;if(!ADM())return top;
-  return `${top}<div class="cg" data-ci="${esc(i)}">${cRow("rename","pen",T("แก้ชื่อ (Rename)","Rename"))}${cRow("move","grp",T("หมวด","Category")+` <em>${esc(P(GRP().find(g=>g[3]===itemGrp(i))||["",""]))}</em>`)}${cRow("trade","jobs",T("ผรม.","Job")+` <em>${esc(trName(trOf(i)))}</em>`)}</div>
+  return `${top}<div class="cg" data-ci="${esc(i)}">${cRow("rename","pen",T("แก้ชื่อ (Rename)","Rename"))}${cRow("move","grp",T("หมวด","Category")+` <em>${esc(P(GRP().find(g=>g[3]===itemGrp(i))||["",""]))}</em>`)}${cRow("trade","jobs",T("ผู้รับเหมา","Contractor")+` <em>${esc(trName(trOf(i)))}</em>`)}</div>
   <div class="cg" data-ci="${esc(i)}">${cRow("types","map",T("ใช้กับ Type","Unit types")+` <em>${esc(tyLabel(i))}</em>`)}${CTXU&&byKey[sel]?.type?cRow("tyoff","minus",T(`ไม่มีในแบบ ${esc(byKey[sel].type)}`,`Not in type ${esc(byKey[sel].type)}`)):""}</div>
   <div class="cg" data-ci="${esc(i)}">${cRow("hide","trash",T("เอาออกทุกห้อง (Remove)","Remove from all units"),' dng')}</div>`}
 const tyLabel=i=>{const ts=allTypes(),on=ts.filter(t=>tyOk(i,t));return on.length===ts.length?T("ทุกแบบ","all"):on.length?`${on.length}/${ts.length}`:T("ไม่มี","none")};
@@ -1384,7 +1389,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest?.("#ctx [da
     if(a==="byitem"){ctxClose();byItemSheet(baseOf(i),CTXU?byKey[sel]?.f:BI.f);return}
     if(a==="rename")return ctxInput2(T("แก้ชื่อรายการ","Rename item"),nm(i),[],async(th,en)=>{if(typeof i==="number"){await saveGroups({inames:{...(GSET.inames||{}),[String(i)]:[th,en]}})}else if(CUST[i]){const d={...CUST[i],th,en,by:me};try{await db.collection(CCOL).doc(i).set(d);CUST[i]=d;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}}});
     if(a==="move")return ctxList(T("หมวด","Category"),GRP().map(g=>[g[3],P(g)]),itemGrp(i),async k=>{const mv={...GSET.move};if(typeof i==="number")mv[String(i)]=k;else mv[i]=k;await saveGroups({move:mv})});
-    if(a==="trade")return ctxList(T("ผรม.","Job"),TRADES.map(t=>[t[0],trName(t[0])]),trOf(i),async k=>{const map={...TRMAP,[String(i)]:k};try{await db.collection("settings").doc("trades").set(trDoc({map}));TRMAP=map;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}});
+    if(a==="trade")return ctxList(T("ผู้รับเหมา","Contractor"),TRADES.map(t=>[t[0],trName(t[0])]),trOf(i),async k=>{const map={...TRMAP,[String(i)]:k};try{await db.collection("settings").doc("trades").set(trDoc({map}));TRMAP=map;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}});
     if(a==="types")return ctxTypes(i);
     if(a==="tyoff"){const ty=byKey[sel]?.type;if(!ty||!sure(T(`แตะอีกครั้ง: ซ่อนรายการนี้ในทุกห้องแบบ ${ty}`,`Tap again: hide it in every ${ty} unit`)))return;ctxClose();await saveTyi({hide:{...TYI.hide,[ty]:[...new Set([...(TYI.hide[ty]||[]),String(i)])]}});return}
     if(a==="hide"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}ctxClose();await setHidden([...HID,String(i)]);return}}
@@ -1571,7 +1576,7 @@ function printSheet(){
 // Pick rooms: floor + optional list like "501-510, 515" (blank = whole floor)
 function pickRooms(){return[...$("pRooms").querySelectorAll("input:checked")].map(x=>byKey[x.value]).filter(Boolean)}
 const MK={"-":"","w":"…","x":"✗","f":"!","1":"✓"};
-function progOf(u){const s=st(u),its=allItems(s.ty),c={"1":0,x:0,f:0,w:0,"-":0};for(const i of its)c[sOf(s,i)]=(c[sOf(s,i)]||0)+1;return{p:Math.round(pct(s)*100),n:its.length,c,open:openOf(u.k)}}
+function progOf(u){const s=st(u),its=allItems(s.ty),c={"1":0,x:0,f:0,w:0,"-":0};for(const i of its)c[sOf(s,i)]=(c[sOf(s,i)]||0)+1;return{p:pcs(pct(s)),n:its.length,c,open:openOf(u.k)}}
 const progBar=p=>`<span class="qpb"><i style="width:${p}%"></i></span>`;
 const pD=()=>new Date().toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"});
 const uInfo=u=>[`${T("ชั้น","Floor")} ${u.f}`,u.type?`${T("แบบ","Type")} ${esc(u.type)}`:"",u.sqm?`${esc(u.sqm)} ${T("ตร.ม.","sqm")}`:"",u.view?esc(u.view):"",u.fu&&u.fu!=="NO"?`🛋 ${esc(u.fu)}`:"",u.pr?"⭐ Priority":""].filter(Boolean).join(" · ");
@@ -1595,7 +1600,7 @@ function printFloor(){const f=$("pF").value;if(!f)return T("เลือกช�
   const tys=[...new Set(us.map(u=>u.type||""))],G=sections(null,gk=>Math.max(...tys.map(t=>countOf(gk,t)))).map(x=>[[x.label,x.label],x.its.filter(i=>tys.some(t=>tyOk(i,t)))]).filter(x=>x[1].length),its=G.flatMap(x=>x[1]);
   const head=`<tr><th rowspan="2" class="qrn">${T("ห้อง","Room")}</th>${G.map(([g,a])=>`<th colspan="${a.length}" class="qgg">${esc(P(g))}</th>`).join("")}<th rowspan="2" class="qpc">%</th><th rowspan="2" class="qnt">${T("ต้องแก้อะไร / หมายเหตุ","What to fix / notes")}</th></tr><tr>${its.map(i=>`<th class="qvt"><span>${esc(P(nm(baseOf(i))))}</span></th>`).join("")}</tr>`;
   const body=us.map(u=>{const s=st(u),op=cur?issOf(u.k).filter(([,v])=>v.st==="open"||v.st==="fixed"):[];return `<tr><td class="qrn"><b>${esc(u.u)}</b><small>${esc(u.type||"")}${u.pr?" ⭐":""}</small></td>${its.map(i=>!tyOk(i,s.ty)?`<td class="qbx qna">–</td>`:`<td class="qbx">${cur&&sOf(s,i)!=="-"?`<span class="qcur">${MK[sOf(s,i)]}</span>`:""}</td>`).join("")}<td class="qpc">${(()=>{const g=progOf(u);return `<b>${g.p}%</b>${progBar(g.p)}`})()}</td><td class="qnt">${op.map(([,v])=>`<span class="qcur">${esc(iName(v.i))}${v.t?": "+esc(v.t):""}</span>`).join("; ")}</td></tr>`}).join("");
-  return `<div class="qland"><div class="qrh"><img class="qlogo" src="/gs-logo.jpg" alt=""><div style="flex:1"><div class="qk">${T("ตารางเช็คทั้งชั้น","Whole-floor check table")} · Grand Solaire</div><div class="qi">${us.length} ${T("ห้อง","rooms")} · ✓ ${T("ผ่าน","OK")} · ✗ ${T("ต้องแก้","fix")} · … ${T("ยังไม่เสร็จ","not finished")} · ${T("พิมพ์","Printed")} ${pD()}</div></div><div class="qun">${T("ชั้น","Floor")} ${esc(f)}<small>${T("เฉลี่ย","Avg.")} ${Math.round(us.reduce((a,u)=>a+pct(st(u)),0)/us.length*100)}% · ${T("ผ่านครบ","Done")} ${us.filter(u=>pct(st(u))===1).length}/${us.length}</small></div></div>
+  return `<div class="qland"><div class="qrh"><img class="qlogo" src="/gs-logo.jpg" alt=""><div style="flex:1"><div class="qk">${T("ตารางเช็คทั้งชั้น","Whole-floor check table")} · Grand Solaire</div><div class="qi">${us.length} ${T("ห้อง","rooms")} · ✓ ${T("ผ่าน","OK")} · ✗ ${T("ต้องแก้","fix")} · … ${T("ยังไม่เสร็จ","not finished")} · ${T("พิมพ์","Printed")} ${pD()}</div></div><div class="qun">${T("ชั้น","Floor")} ${esc(f)}<small>${T("เฉลี่ย","Avg.")} ${pcs(us.reduce((a,u)=>a+pct(st(u)),0)/us.length)}% · ${T("ผ่านครบ","Done")} ${us.filter(u=>pct(st(u))===1).length}/${us.length}</small></div></div>
   <div class="qfl"><span>${T("วันที่","Date")} ______________</span><span>${T("ผู้ตรวจ","Inspector")} ____________________</span><span>${T("ถ้าเขียนไม่พอ ใช้ใบเช็คห้อง","Need more room? Use the room checklist")}</span></div>
   <table class="qft"><thead>${head}</thead><tbody>${body}</tbody></table></div>`}
 function printSum(){
@@ -1607,7 +1612,7 @@ function printSum(){
   <table style="width:auto;margin-top:8px"><tr><th>${T("ห้องทั้งหมด","Units")}</th><th>${T("ตรวจแล้ว","Checked")}</th><th>${T("ผ่านครบ","All passed")}</th><th>${T("งานค้างแก้","Open defects")}</th><th>${T("รอตรวจ","To check")}</th></tr>
   <tr><td class="num">${U.length}</td><td class="num">${chk}</td><td class="num">${ready}</td><td class="num">${open.length}</td><td class="num">${iv.filter(v=>v.st==="fixed").length}</td></tr></table>
   <h2>${T("แยกตามทีม","By team")}</h2><table><tr><th>${T("ทีม","Team")}</th><th class="num">${T("ค้างแก้","Open")}</th><th class="num">${T("เลยกำหนด","Overdue")}</th><th class="num">${T("รอตรวจ","To check")}</th><th class="num">${T("ปิดแล้ว","Closed")}</th></tr>${teams.map(r=>`<tr><td>${esc(r[0])}</td>${r.slice(1).map(x=>`<td class="num">${x}</td>`).join("")}</tr>`).join("")}</table>
-  <h2>${T("แยกตามชั้น","By floor")}</h2><table><tr><th>${T("ชั้น","Floor")}</th><th class="num">${T("ห้อง","Units")}</th><th class="num">${T("ตรวจแล้ว","Checked")}</th><th class="num">${T("ผ่านครบ","All passed")}</th><th class="num">${T("ความคืบหน้า","Progress")}</th></tr>${Object.keys(fl).map(Number).sort((a,b)=>a-b).map(f=>{const r=fl[f];return `<tr><td>${f}</td><td class="num">${r.n}</td><td class="num">${r.c}</td><td class="num">${r.r}</td><td class="num">${Math.round(r.p/r.n*100)}%</td></tr>`}).join("")}</table>
+  <h2>${T("แยกตามชั้น","By floor")}</h2><table><tr><th>${T("ชั้น","Floor")}</th><th class="num">${T("ห้อง","Units")}</th><th class="num">${T("ตรวจแล้ว","Checked")}</th><th class="num">${T("ผ่านครบ","All passed")}</th><th class="num">${T("ความคืบหน้า","Progress")}</th></tr>${Object.keys(fl).map(Number).sort((a,b)=>a-b).map(f=>{const r=fl[f];return `<tr><td>${f}</td><td class="num">${r.n}</td><td class="num">${r.c}</td><td class="num">${r.r}</td><td class="num">${pcs(r.p/r.n)}%</td></tr>`}).join("")}</table>
   <h2>${T("งานค้างแก้","Open defects")} (${open.length})</h2>${fixTable(open)}`;
 }
 function fixTable(rows){const td=today();return rows.length?`<table><tr><th>${T("ห้อง","Unit")}</th><th>${T("รายการ","Item")}</th><th>${T("รายละเอียด","Details")}</th><th>${T("ทีม","Team")}</th><th>${T("กำหนด","Due")}</th><th>${T("แก้แล้ว","Done")}</th></tr>${rows.map(v=>`<tr><td>${esc(v.u)}</td><td>${esc(v.i!==-1?iName(v.i):T("ทั้งห้อง","Whole unit"))}</td><td>${esc(v.t)}${v.ph?.length?` 📷${v.ph.length}`:""}</td><td>${esc(v.team||byKey[v.k]?.team||"")}</td><td class="${v.due&&v.due<td?"late":""}">${fmtD(v.due)}</td><td><span class="bx"></span></td></tr>`).join("")}</table>`:`<p>${T("ไม่มี","None")}</p>`}
@@ -1630,7 +1635,7 @@ function renderDash(){const box=$("dash");if(!box)return;const td=today(),teams=
   let chk=0,ready=0,sum=0;const fl={},stc={};
   for(const u of UU){const s=st(u),p=pct(s),t=touched(s);sum+=p;if(t)chk++;if(p===1)ready++;const r=(fl[u.f]??={n:0,c:0,r:0,p:0});r.n++;r.p+=p;if(t)r.c++;if(p===1)r.r++;const c=curStage(u).s||"";stc[c]=(stc[c]||0)+1}
   const open=iv.filter(v=>v.st==="open"),late=open.filter(v=>v.due&&v.due<td),fixed=iv.filter(v=>v.st==="fixed"),closed=iv.filter(v=>v.st==="closed");
-  const avg=UU.length?sum/UU.length:0,n=x=>x.toLocaleString(),pc=x=>Math.round(x*100)+"%";
+  const avg=UU.length?sum/UU.length:0,n=x=>x.toLocaleString(),pc=x=>pcs(x)+"%";
   const sold=UU.filter(u=>u.sale==="SOLD"||SIDX(curStage(u).s)>=SIDX("sold")&&curStage(u).s!=="note").length,hand=stc.hand||0;
   const kpi=(v,l,sub="",cls="",tip="")=>`<div class="kpi ${cls}"${tip?` data-tip="${esc(tip)}"`:""}><b>${v}</b><span>${l}</span>${sub?`<small>${sub}</small>`:""}</div>`;
   const R=34,C=2*Math.PI*R,ring=`<svg viewBox="0 0 84 84" class="ring" aria-hidden="true"><circle cx="42" cy="42" r="${R}" class="rt"/><circle cx="42" cy="42" r="${R}" class="rv" stroke-dasharray="${(C*avg).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 42 42)"/></svg>`;
@@ -1782,7 +1787,7 @@ function unitSheet(kind,keep){const u=byKey[sel],sh=$("sheet"),sc=sh.scrollTop,t
   <h3 class="ish">${T("บันทึก","Add a record")}</h3>
   <form class="form cm" id="unF"><label>${kind==="open"?T("ต้องแก้อะไร","What needs fixing"):T("รายละเอียด","Details")}<textarea id="cmT" rows="3" maxlength="1000" placeholder="${kind==="open"?T("เช่น ห้องมีกลิ่นอับ ต้องทำความสะอาดทั้งห้อง","e.g. musty smell, needs a full clean"):T("เช่น ลูกค้านัดเข้าตรวจวันเสาร์","e.g. customer visiting Saturday")}"></textarea></label>
   <div class="phw"><span>${T("แนบรูป","Photos")}</span>${phIn("cmP")}</div>
-  ${kind==="open"?`<div class="two"><label>${T("ผรม.","Job")}<select id="cmTr">${trOpts("ot")}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="cmDue"></label></div>`:""}
+  ${kind==="open"?`<div class="two"><label>${T("ผู้รับเหมา","Contractor")}<select id="cmTr">${trOpts("ot")}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="cmDue"></label></div>`:""}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="cmMsg"></p></form>
   <h3 class="ish">${T("ประวัติ","History")} <small class="note">(${iss.length})</small></h3>
   <div class="cmL">${iss.length?iss.map(([id,v])=>cmBubble(id,v)).join(""):`<p class="note">${T("ยังไม่มีประวัติ","No history yet")}</p>`}</div>`);
@@ -1805,7 +1810,7 @@ function unitHist(u,iss){const h=iss.slice().sort((a,b)=>(b[1].at||0)-(a[1].at||
 function phRefs(list){return list.flatMap(([id,v])=>["ph","ph2"].flatMap(k=>(v[k]||[]).map(f=>[f,`${id}|${k}|${f}`])))}
 const id0=v=>Object.keys(ISS).find(k=>ISS[k]===v);
 function renderUnitPhone(u){
-  const s=st(u),p=Math.round(pct(s)*100),iss=issOf(u.k),all=allItems(s.ty);
+  const s=st(u),p=pcs(pct(s)),iss=issOf(u.k),all=allItems(s.ty);
   const isBad=i=>["x","f"].includes(sOf(s,i))||iss.some(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed"));
   const bad=all.filter(isBad),wip=all.filter(i=>!isBad(i)&&sOf(s,i)==="w"),un=all.filter(i=>!isBad(i)&&sOf(s,i)==="-"),done=all.filter(i=>!isBad(i)&&sOf(s,i)==="1");
   const whole=iss.filter(([,v])=>v.i===-1&&(v.st==="open"||v.st==="fixed")),opn=iss.filter(([,v])=>v.st==="open"||v.st==="fixed"),old=iss.filter(([,v])=>!v.ev).filter(([,v])=>v.st!=="open"&&v.st!=="fixed");
@@ -2060,7 +2065,7 @@ function buildExport(day,allDays){
   const itemCols=us=>{const tys=[...new Set(us.map(u=>u.type||""))];return sections(null,gk=>Math.max(...tys.map(t=>countOf(gk,t)),0)).flatMap(x=>{const many=Math.max(...tys.map(t=>countOf(x.g[3],t)))>1;return x.its.filter(i=>tys.some(t=>tyOk(i,t))).map(i=>({i,h:many?`${P(nm(baseOf(i)))} · ${x.label}`:iName(i)}))})};
   const UH=[T("ห้อง","Unit"),T("ชั้น","Floor"),T("บ้านเลขที่","House no."),T("แบบ","Type"),T("ทีม","Team"),T("สถานะขาย","Sale"),T("ขั้นตอน CS","CS stage"),"Priority",T("ผ่าน %","Passed %"),T("ผ่าน","Passed"),T("ยังไม่เสร็จ","Not finished"),T("ต้องแก้ไข","Needs fix"),T("ยังไม่ตรวจ","Not checked"),T("รายการทั้งหมด","Items"),T("งานแก้ค้าง","Open defects"),T("เลยกำหนด","Overdue"),T("รอ re-check","To re-check"),T("รายการที่ต้องแก้","Defect list"),T("อัปเดตโดย","Updated by"),T("อัปเดตล่าสุด","Last update"),T("กลับด้านจากแปลน","Mirrored")];
   const unitRow=u=>{const s=st(u),a=allItems(s.ty),cnt=c=>a.filter(i=>sOf(s,i)===c).length,iss=issOf(u.k),op=iss.filter(([,v])=>v.st==="open");
-    return[u.u,u.f,u.hn||"",u.type||"",u.team||"",u.sale||"",stName(curStage(u).s),u.pr?"YES":"",Math.round(pct(s)*100),cnt("1"),cnt("w"),cnt("x")+cnt("f"),cnt("-"),a.length,op.length,op.filter(([,v])=>v.due&&v.due<td).length,iss.filter(([,v])=>v.st==="fixed").length,defects(u.k),s.by?nameOf(s.by):"",s.at?fmt(s.at):"",(m=>m.v===1?"YES":m.v===0?"NO":"")(mirOf(u))]};
+    return[u.u,u.f,u.hn||"",u.type||"",u.team||"",u.sale||"",stName(curStage(u).s),u.pr?"YES":"",+pcs(pct(s)),cnt("1"),cnt("w"),cnt("x")+cnt("f"),cnt("-"),a.length,op.length,op.filter(([,v])=>v.due&&v.due<td).length,iss.filter(([,v])=>v.st==="fixed").length,defects(u.k),s.by?nameOf(s.by):"",s.at?fmt(s.at):"",(m=>m.v===1?"YES":m.v===0?"NO":"")(mirOf(u))]};
   const unitSheet=(g,us,title)=>{const cols=itemCols(us);g.set(1,0,{b:title});[...UH,...cols.map(c=>c.h)].forEach((h,c)=>g.set(3,c,{b:h}));let r=4;
     for(const u of us){const s=st(u);unitRow(u).forEach((v,c)=>g.set(r,c,v));cols.forEach((c,j)=>{const v=tyOk(c.i,s.ty)?sOf(s,c.i):"n";if(v!=="-")g.set(r,UH.length+j,v==="n"?"–":P(ST[v]))});r++}return r};
   // 0) overview
@@ -2068,11 +2073,11 @@ function buildExport(day,allDays){
     const iv=Object.values(ISS).filter(v=>byKey[v.k]&&v.st!=="note"),op=iv.filter(v=>v.st==="open");for(const v of op){const m=tm[byKey[v.k].team||T("ไม่มีทีม","No team")];if(m){m.o++;if(v.due&&v.due<td)m.l++}}
     let r=1;const row=a=>{a.forEach((v,c)=>g0.set(r,c,v));r++};
     g0.set(r++,0,{b:T("สรุปภาพรวม Grand Solaire · ข้อมูล ณ ","Grand Solaire overview · as of ")+new Date().toLocaleString(loc())});r++;
-    for(const[k,v]of[[T("ห้องทั้งหมด","Units"),U.length],[T("ตรวจแล้ว","Checked"),chk],[T("Room Ready (ผ่านครบ)","Room ready"),rdy],[T("ความคืบหน้ารวม %","Overall progress %"),U.length?Math.round(sum/U.length*100):0],[T("งานแก้ค้าง","Open defects"),op.length],[T("เลยกำหนด","Overdue"),op.filter(v=>v.due&&v.due<td).length],[T("แก้แล้ว รอ re-check","Fixed, to re-check"),iv.filter(v=>v.st==="fixed").length],[T("ปิดแล้ว","Closed"),iv.filter(v=>v.st==="closed").length]])row([{b:k},v]);
-    r++;row([T("ทีม","Team"),T("ห้อง","Units"),T("ตรวจแล้ว","Checked"),"Ready",T("ความคืบหน้า %","Progress %"),T("ค้างแก้","Open"),T("เลยกำหนด","Overdue")].map(b=>({b})));for(const[k,m]of Object.entries(tm))row([k,m.n,m.c,m.r,Math.round(m.p/m.n*100),m.o,m.l]);
+    for(const[k,v]of[[T("ห้องทั้งหมด","Units"),U.length],[T("ตรวจแล้ว","Checked"),chk],[T("Room Ready (ผ่านครบ)","Room ready"),rdy],[T("ความคืบหน้ารวม %","Overall progress %"),U.length?pcs(sum/U.length):0],[T("งานแก้ค้าง","Open defects"),op.length],[T("เลยกำหนด","Overdue"),op.filter(v=>v.due&&v.due<td).length],[T("แก้แล้ว รอ re-check","Fixed, to re-check"),iv.filter(v=>v.st==="fixed").length],[T("ปิดแล้ว","Closed"),iv.filter(v=>v.st==="closed").length]])row([{b:k},v]);
+    r++;row([T("ทีม","Team"),T("ห้อง","Units"),T("ตรวจแล้ว","Checked"),"Ready",T("ความคืบหน้า %","Progress %"),T("ค้างแก้","Open"),T("เลยกำหนด","Overdue")].map(b=>({b})));for(const[k,m]of Object.entries(tm))row([k,m.n,m.c,m.r,+pcs(m.p/m.n),m.o,m.l]);
     r++;row([T("ผู้รับเหมา","Contractor"),T("ค้างแก้","Open"),T("เลยกำหนด","Overdue"),T("รอ re-check","To re-check")].map(b=>({b})));for(const t of TRADES){const o=op.filter(v=>(v.tr||trOf(v.i))===t[0]),f=iv.filter(v=>v.st==="fixed"&&(v.tr||trOf(v.i))===t[0]);if(o.length||f.length)row([trName(t[0]),o.length,o.filter(v=>v.due&&v.due<td).length,f.length])}
     r++;row([T("ขั้นตอน CS","CS stage"),T("ห้อง","Units")].map(b=>({b})));const sc={};for(const u of U){const k=curStage(u).s||"";sc[k]=(sc[k]||0)+1}row([T("ยังไม่เริ่ม","Not started"),sc[""]||0]);for(const x of STG)if(x[0]!=="note")row([stName(x[0]),sc[x[0]]||0]);
-    r++;row([T("ชั้น","Floor"),T("ห้อง","Units"),T("ตรวจแล้ว","Checked"),"Ready",T("ความคืบหน้า %","Progress %")].map(b=>({b})));for(const f of Object.keys(fl).map(Number).sort((a,b)=>a-b)){const m=fl[f];row([f,m.n,m.c,m.r,Math.round(m.p/m.n*100)])}}
+    r++;row([T("ชั้น","Floor"),T("ห้อง","Units"),T("ตรวจแล้ว","Checked"),"Ready",T("ความคืบหน้า %","Progress %")].map(b=>({b})));for(const f of Object.keys(fl).map(Number).sort((a,b)=>a-b)){const m=fl[f];row([f,m.n,m.c,m.r,+pcs(m.p/m.n)])}}
   // 1) summary of the day
   const g1=grid(),units=U.filter(active);
   unitSheet(g1,units,(allDays?T("สรุปผลตรวจทั้งหมดในเว็บ","All inspections in the app"):T("สรุปผลตรวจวันที่ ","Inspections on ")+day)+" · GS room-ready");
