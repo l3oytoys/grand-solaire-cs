@@ -174,6 +174,33 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await page.keyboard.press("Escape"); await page.waitForSelector("#sheet", { state: "hidden" });
   });
 
+  await check("the unit plan has one Mirror toggle that flips the saved setting each tap", async () => {
+    const { page } = a;
+    await fresh(page);
+    await openUnit(page, "802"); await page.click('#unit [data-uplan]');
+    await page.waitForSelector(".mirBox");
+    const key = await page.getAttribute(".mirBox", "data-mk");
+    assert.ok(key);
+    assert.equal(await page.locator(".mirBox button").count(), 1, "one button, no separate As plan button");
+    const saved = async () => (await docs("settings")).find((d) => d.id === "mirror")?.data.m?.[key];
+    const before = await page.getAttribute(".mirBox button", "aria-pressed");
+    await page.click(".mirBox button");
+    await page.waitForFunction((b) => document.querySelector(".mirBox button")?.getAttribute("aria-pressed") !== b, before);
+    assert.equal(await saved(), before === "true" ? 0 : 1);
+    await page.click(".mirBox button");
+    await page.waitForFunction((b) => document.querySelector(".mirBox button")?.getAttribute("aria-pressed") === b, before);
+    assert.equal(await saved(), before === "true" ? 1 : 0);
+    const planState = () => page.evaluate(() => { const i = document.querySelector("#sheet .planImg img"); return i.classList.contains("mir") + "|" + i.getAttribute("src"); });
+    const shown = await planState();
+    await page.click(".mirBox button");
+    await page.waitForFunction((b) => document.querySelector(".mirBox button")?.getAttribute("aria-pressed") !== b, before);
+    assert.notEqual(await planState(), shown, "the plan picture follows the toggle");
+    await page.click(".mirBox button");
+    await page.waitForFunction((b) => document.querySelector(".mirBox button")?.getAttribute("aria-pressed") === b, before);
+    assert.equal(await planState(), shown);
+    await page.click("#shX");
+  });
+
   await check("closing the contractor job sheet does not ask, because it holds nothing to save", async () => {
     const { page } = a;
     await fresh(page);
