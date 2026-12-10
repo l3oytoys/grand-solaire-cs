@@ -40,8 +40,8 @@ button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .map{display:flex;flex-direction:column;gap:3px}
 .fl{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}
 .fl em{font-style:normal;font-size:13px;color:var(--mute);text-align:right;white-space:nowrap}
-.cells{display:flex;flex-wrap:wrap;gap:2px}
-.c{width:14px;height:14px;border-radius:3px;border:0;padding:0;min-height:0;background:var(--s-);position:relative;overflow:hidden}
+.cells{display:flex;flex-wrap:wrap;gap:var(--cg);--cw:14px;--cg:2px}
+.c{width:calc(var(--n,1)*var(--cw) + (var(--n,1) - 1)*var(--cg));height:var(--cw);border-radius:3px;border:0;padding:0;min-height:0;background:var(--s-);position:relative;overflow:hidden}
 .c i{position:absolute;left:0;bottom:0;width:100%;background:var(--s1)}
 .c.sel{outline:2px solid var(--ink);outline-offset:1px}.c.dim{opacity:.16}
 .c.x{box-shadow:inset 0 0 0 2px var(--sx)}.c.f{box-shadow:inset 0 0 0 2px var(--sf)}
@@ -82,7 +82,7 @@ body.vitem #byi{display:none}body.vitem #fQ,body.vitem #fBtn,body.vitem #fMore{d
 .warn{background:light-dark(#fff4e5,#2b2215);border-radius:8px;padding:8px 12px;font-size:14px;margin-top:10px}
 .addf{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:10px}.addf label{display:flex;flex-direction:column;font-size:14px;color:var(--mute);gap:4px}.addf .note,.addf button{grid-column:1/-1}
 details summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
-@media(max-width:600px){.c{width:12px;height:12px}.fl{grid-template-columns:30px minmax(0,1fr) 36px;gap:4px}}
+@media(max-width:600px){.cells{--cw:12px}.fl{grid-template-columns:30px minmax(0,1fr) 36px;gap:4px}}
 @media(prefers-reduced-motion:no-preference){.c i,.bar i{transition:height .3s,width .3s}}
 
 /* ---- responsive rework ---- */
@@ -104,7 +104,7 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
 .sheet{padding-bottom:max(24px,env(safe-area-inset-bottom))}
 .sheet>.uh:first-child{position:sticky;top:-16px;margin:-16px 0 0;padding:14px 0 10px;background:var(--bg);z-index:1;align-items:center}
 .sheet>.uh:first-child h2{font-size:18px;line-height:1.25}
-@media(min-width:1100px){.c{width:18px;height:18px}.cells{gap:3px}.map{gap:4px}}
+@media(min-width:1100px){.cells{--cw:18px;--cg:3px}.map{gap:4px}}
 @media(min-width:520px){.stbtns{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(max-width:900px){
   .filters{flex-wrap:wrap;gap:6px}
@@ -532,7 +532,7 @@ header.band{border-bottom:0}
 #print .qlogo{width:12mm;height:12mm;margin-right:3mm;align-self:center;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .pair{display:inline-flex;gap:1px;padding:1px;border-radius:5px;box-shadow:0 0 0 1.5px var(--brand);margin:0 1px}
 .pair .c{border-radius:3px}
-.c.wide{width:30px}@media(max-width:600px){.c.wide{width:26px}}@media(min-width:1100px){.c.wide{width:39px}}
+
 .c.wide::before{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1.5px var(--brand);z-index:1;pointer-events:none}
 .cmb{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 10px;padding:8px 10px;border-radius:12px;border:1px solid color-mix(in srgb,var(--brand) 45%,transparent);background:color-mix(in srgb,var(--brand) 7%,var(--card));font-size:14px}
 .cmb .cmbL{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--gold-ink);margin-right:4px}
@@ -874,13 +874,15 @@ function renderTotals(){
 }
 // Same look for a unit everywhere: progress fill, defect / fixed ring, priority dot, team or stage colour
 function cellLook(u){const s=st(u),p=pct(s),x=openOf(u.k)||has(s,"x"),fx=!x&&(fixedOf(u.k)||has(s,"f"));return{p,tc:MODE==="stage"?sColor(curStage(u).s):tColor(u.team),cls:`${u.pr?" prio":""}${x?" x":fx?" f":""}`}}
+// A unit takes as many cells as it has bedrooms (1B one, 2B two, 3B three), so the floor reads like its plan; a combined unit takes at least two.
+const cellN=u=>Math.max(isStudio(u.type)?1:bedN(u.type),u.of?2:1);
 function renderMap(){
   if(view!=="map")return;if(MODE==="stage")legend();
   if(phone()&&document.body.classList.contains("uopen"))return; // hidden behind the open unit; unpick() renders again
   const fl={},m=$("map");for(const u of U)(fl[u.f]??=[]).push(u);const fs=Object.keys(fl).map(Number).sort((a,b)=>b-a);
   const nw=fs.map(f=>{const us=fl[f];let tot=0;
     const cells=us.map((u,ix)=>{const L=cellLook(u),p=L.p;tot+=p;const gi=u.grp?u.grp.indexOf(u.k):-1,pre=gi===0&&us[ix+1]?.k===u.grp[1]?`<span class="pair" title="${T("Combine room","Combined")} ${esc(u.gname)}">`:"",post=gi===1&&us[ix-1]?.k===u.grp[0]?"</span>":"";
-      return `<button style="--tc:${L.tc}" class="c${filtered(u)?"":" dim"}${u.of?" wide":""}${L.cls}${sel===u.k?" sel":""}" data-k="${u.k}" title="${esc(u.u)}" aria-label="${T("ห้อง","Unit")} ${esc(u.u)} ${pcs(p)}%"><i style="height:${p*100}%"></i></button>${post}`.replace(/^/,pre)}).join("");
+      return `<button style="--tc:${L.tc};--n:${cellN(u)}" class="c${filtered(u)?"":" dim"}${u.of?" wide":""}${L.cls}${sel===u.k?" sel":""}" data-k="${u.k}" title="${esc(u.u)}" aria-label="${T("ห้อง","Unit")} ${esc(u.u)} ${pcs(p)}%"><i style="height:${p*100}%"></i></button>${post}`.replace(/^/,pre)}).join("");
     return `<div class="fl" data-f="${f}"><em${fplanOf(f)?` class="flp" data-fplan="${f}" title="${T("ดูแปลนชั้น","Floor plan")}"`:""}>${T("ชั้น","Fl")} ${f}</em><em class="fpc">${pcs(tot/us.length)}%</em><div class="cells">${cells}</div></div>`});
   // Same floors as last time: replace only the floors whose HTML changed (one changed unit redraws one floor, not 2,479 cells).
   const old=m._fl;if(old&&old.fs===fs.join()&&m.children.length===nw.length)nw.forEach((h,j)=>{if(h!==old[j])m.children[j].outerHTML=h});else m.innerHTML=nw.join("");nw.fs=fs.join();m._fl=nw;
