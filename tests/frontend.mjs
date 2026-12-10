@@ -120,6 +120,27 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.deepEqual(sent, [["1103", false], ["1203", true]]);
   });
 
+  await check("contractor says fixed (with an after photo), then CS re-checks: not passed reopens, pass closes", async () => {
+    const { page } = a, id = "ifx" + Date.now().toString(36), cur = async () => (await docs("issues")).find((d) => d.id === id).data;
+    await A("PUT", `/api/doc/issues/${id}`, { k: "u524", u: "524", i: 3, st: "open", t: "shower drips", team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await page.click("#tFix");
+    const report = async () => {
+      await page.click(`#fixList [data-fix="${id}"]`); await page.waitForSelector("#fxF");
+      await page.fill("#fxT", "changed the shower valve"); await page.setInputFiles("#fxP", PNG);
+      await page.click("#fxF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+      await page.waitForSelector(`#fixList [data-reopen="${id}"]`);
+    };
+    await report();
+    let d = await cur();
+    assert.deepEqual([d.st, d.fn, d.ph2.length, d.fb], ["fixed", "changed the shower valve", 1, ALICE.name]);
+    await page.click(`#fixList [data-reopen="${id}"]`); await page.waitForSelector(`#fixList [data-fix="${id}"]`);
+    d = await cur(); assert.deepEqual([d.st, d.ph2.length], ["open", 1], "not passed: open again, the after photo kept");
+    await report();
+    await page.click(`#fixList [data-fdone="${id}"]`);
+    await page.waitForFunction(async (id) => (await (await fetch("/api/sync?since=0")).json()).docs.some((x) => x.id === id && x.data.st === "closed"), id, { polling: 300 });
+    assert.equal((await cur()).cb, ALICE.name);
+  });
+
   await check("a contractor name with script in it shows as text", async () => {
     const { page } = a; await fresh(page);
     page.once("dialog", (d) => d.accept("<img src=x onerror=__xss=1>"));

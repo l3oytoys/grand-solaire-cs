@@ -613,6 +613,7 @@ h3.ctxGhost{width:auto!important;background:var(--card);padding:4px 10px;border-
 .fxp{position:relative;flex:none;width:48px;height:48px;border-radius:10px;overflow:hidden;background:var(--s-)}
 .fxp img{width:100%;height:100%;object-fit:cover;display:block}
 .fxp span{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;font-weight:700;background:#0008;color:#fff}.fxp.fxh{display:none}
+.fxas{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;align-items:center;flex:none}@media(max-width:520px){.fxas{order:6;flex-basis:100%}}
 .fxa{flex:none;min-height:36px;padding:0 12px;border-radius:999px;font-size:13.5px}
 .fxa.ok{background:var(--s1);border-color:var(--s1);color:#fff}
 .empty{grid-column:1/-1;display:grid;place-items:center;padding:48px 0;color:var(--mute)}.empty .ic{width:36px;height:36px;color:var(--s1)}
@@ -891,14 +892,16 @@ function renderRecent(){
   $("recent").innerHTML=(fx.length?`<h3>${T("ห้องที่มีงานต้องแก้","Units with defects")} (${fx.length})</h3><div class="chips">`+fx.slice(0,60).map(k=>{const n=openOf(k),f=fixedOf(k);return `<button data-k="${k}" class="ch">${esc(byKey[k].u)}${n?` <b class="cx">${n}</b>`:""}${f?` <b class="cf">${f}</b>`:""}</button>`}).join("")+"</div>":"")+(r.length?`<h3>${T("อัปเดตล่าสุด","Recently updated")}</h3>`:"")+r.map(([k])=>`<button data-k="${k}" style="min-height:36px;margin:0 6px 6px 0;font-size:14px">${esc(byKey[k].u)}</button>`).join("");
 }
 function fxRow(id,v){const late=v.st==="open"&&v.due&&v.due<today(),ph=[...(v.ph||[]).map(f=>["ph",f]),...(v.ph2||[]).map(f=>["ph2",f])];
-  const act=v.st==="open"||v.st==="fixed"?`<button class="fxa ok" data-fdone="${id}">${T("เสร็จ","Done")}</button>`:"";
+  // The contractor's "fixed" report goes in first (with after photos), then CS re-checks on site: pass closes it, not passed reopens it.
+  const act=v.st==="open"?`<span class="fxas"><button class="fxa" data-fix="${id}">${T("ผู้รับเหมาแจ้งแก้แล้ว","Contractor says fixed")}</button><button class="fxa ok" data-fdone="${id}">${T("ตรวจผ่าน","Pass")}</button></span>`
+    :v.st==="fixed"?`<span class="fxas"><span class="sent">${T("รอตรวจซ้ำ","To re-check")}</span><button class="fxa ok" data-fdone="${id}">${T("ตรวจผ่าน","Pass")}</button><button class="fxa" data-reopen="${id}">${T("ไม่ผ่าน","Not passed")}</button></span>`:"";
   return `<div class="fxi st-${esc(v.st)}" data-iss="${id}"><i class="fxd"></i><button class="fxb" data-edit="${id}"><span class="fxt"><b>${esc(iName(v.i))}</b>${v.st==="note"?"":sPill(v.st==="closed"?"1":"x")}${v.st!=="note"?`<span class="fxtr">${esc(trName(v.tr||trOf(v.i)))}</span>`:""}${v.src==="cu"?`<span class="fxtr cu">${T("ลูกค้า","Customer")}${v.rnd?` R${esc(v.rnd)}`:""}</span>`:""}</span>${v.t?`<span class="fxn">${esc(v.t)}</span>`:""}<span class="fxm">${esc(nameOf(v.by))} · ${fmt(v.at)}${v.sent?` · ${T("ส่งช่าง ","sent ")}${fmtD(v.sent)}`:""}${v.due?` · <span class="${late?"over":""}">${T("กำหนด ","due ")}${fmtD(v.due)}</span>`:""}</span></button>${ph.length?`<div class="fxps">${ph.map(([k,f],n)=>`<a class="fxp${ph.length>4&&n>3?" fxh":""}" href="/api/blob/${encodeURIComponent(f)}" data-ph="${id}|${k}|${esc(f)}" draggable="false"><img src="/api/thumb/${encodeURIComponent(f)}" alt="" loading="lazy">${n===3&&ph.length>4?`<span>+${ph.length-3}</span>`:""}</a>`).join("")}</div>`:""}${act}</div>`}
 function renderFix(){
   if(view!=="fix")return;const f=$("fSt").value,t=$("fTeam").value,c=$("fCs").value,q=$("fQ").value.trim();
   const r=Object.entries(ISS).filter(([,v])=>{const u=byKey[v.k];if(!u)return false;if(f&&!(f==="open"?v.st==="open"||v.st==="fixed":v.st===f))return false;{const tr=$("fTr").value;if(tr&&(v.tr||trOf(v.i))!==tr)return false}if(t&&(v.team||u.team)!==t)return false;if(c&&u.cs!==c)return false;if(q&&!u.u.includes(q))return false;return true})
     .sort((a,b)=>f==="open"?String(a[1].due||"9").localeCompare(String(b[1].due||"9"))||(a[1].at-b[1].at):(b[1].at||0)-(a[1].at||0));
   $("fixCount").textContent=`${r.length} ${T("รายการ","items")}`;
-  {const cnt=k=>Object.values(ISS).filter(v=>byKey[v.k]&&(!k||(k==="open"?v.st==="open"||v.st==="fixed":v.st===k))).length;$("fxSeg").innerHTML=[["open",T("ต้องแก้","Open")],["closed",T("เสร็จแล้ว","Done")],["",T("ทั้งหมด","All")]].map(([k,l])=>`<button role="tab" data-fst="${k}" aria-selected="${f===k}">${l}<b>${cnt(k)}</b></button>`).join("")}
+  {const cnt=k=>Object.values(ISS).filter(v=>byKey[v.k]&&(!k||(k==="open"?v.st==="open"||v.st==="fixed":v.st===k))).length;$("fxSeg").innerHTML=[["open",T("ต้องแก้","Open")],["fixed",T("รอตรวจซ้ำ","To re-check")],["closed",T("เสร็จแล้ว","Done")],["",T("ทั้งหมด","All")]].map(([k,l])=>`<button role="tab" data-fst="${k}" aria-selected="${f===k}">${l}<b>${cnt(k)}</b></button>`).join("")}
   const by={};for(const[id,v]of r.slice(0,300))(by[v.k]??=[]).push([id,v]);
   $("fixList").innerHTML=r.length?Object.entries(by).map(([k,list])=>{const u=byKey[k];return `<section class="fxu"><button class="fxh" data-k="${esc(k)}"><b>${esc(u.u)}</b><span>${T("ชั้น","Fl")} ${u.f}${u.type?` · ${esc(u.type)}`:""}</span>${teamPill(u.team)}<em>${list.length}</em>${icon("down")}</button>${list.map(([id,v])=>fxRow(id,v)).join("")}</section>`}).join(""):`<div class="empty">${icon("check")}<p>${T("ไม่มีรายการ","Nothing here")}</p></div>`;
 }
@@ -1036,9 +1039,9 @@ async function submitIssue(f){
     if(i!==-1)itemSheet(i);else closeSheet()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");f.querySelector("button").disabled=false}
 }
 function fixSheet(id){
-  const v=ISS[id];openSheet(`<div class="uh"><h2 id="shT">${T("แก้แล้ว","Fixed")} · ${T("ห้อง","Unit")} ${esc(v.u)}</h2>${xBtn}</div><p>${esc(v.t)}</p>
+  const v=ISS[id];openSheet(`<div class="uh"><h2 id="shT">${T("ผู้รับเหมาแจ้งแก้แล้ว","Contractor says fixed")} · ${T("ห้อง","Unit")} ${esc(v.u)} · ${esc(v.i===-1?T("ทั้งห้อง","Whole unit"):iName(v.i))}</h2>${xBtn}</div><p>${esc(v.t)}</p>
   <form class="form" id="fxF" data-id="${id}"><label>${T("แก้อะไรไป (ถ้ามี)","What was fixed")}<textarea id="fxT" maxlength="500" placeholder="${T("เช่น เปลี่ยนกระเบื้องใหม่ 2 แผ่น","e.g. replaced 2 tiles")}"></textarea></label>
-  <div class="phw"><span>${T("รูปหลังแก้","Photos after the fix")}</span>${phIn("fxP")}</div><button class="pri" type="submit">${T("ส่งให้ตรวจ","Send for check")}</button><p class="note" id="fxMsg"></p></form>`);
+  <div class="phw"><span>${T("รูปหลังแก้","Photos after the fix")}</span>${phIn("fxP")}</div><button class="pri" type="submit">${T("บันทึก รอ CS ตรวจซ้ำ","Save, CS to re-check")}</button><p class="note" id="fxMsg"></p></form>`);
 }
 let ED_BACK=null;
 function editSheet(id,stay){
