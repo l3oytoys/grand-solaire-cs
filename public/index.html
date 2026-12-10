@@ -36,6 +36,8 @@ textarea{width:100%;min-height:84px;padding:8px 10px;line-height:1.45}
 button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 :focus-visible{outline:3px solid var(--s1);outline-offset:2px}
 .main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:24px;align-items:start;padding-top:14px}
+/* งานแก้ไข keeps its side column when no unit is open, so the list does not change width */
+.fxph{display:grid;place-items:center;min-height:240px;color:var(--mute);font-size:14px;text-align:center;border:1px dashed var(--line);box-shadow:none!important;background:transparent}#fxSide:has(#unit) .fxph{display:none}@media(max-width:900px){.fxph{display:none!important}}
 @media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}body.uopen .side{order:-1}}
 .map{display:flex;flex-direction:column;gap:3px}
 .fl{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;align-items:center}
@@ -759,7 +761,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 <main class="band" id="vFix" hidden><section id="fxMain">
   <div class="fxbar"><div class="fxseg" id="fxSeg" role="tablist"></div><div class="fxr"><select id="fTr" aria-label="ช่าง"></select><span class="note" id="fixCount"></span><button id="sendTeam" class="fxj"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-jobs"/></svg><span data-en="Text summary">สรุปข้อความ</span></button></div></div><div hidden><select id="fSt" aria-label="สถานะ"><option value="open" data-en="Needs fix (open)">ต้องแก้ (ค้าง)</option><option value="fixed" data-en="Fixed, awaiting check">แก้แล้ว รอตรวจ</option><option value="closed" data-en="Passed, closed">ตรวจผ่าน ปิดงาน</option><option value="note" data-en="Notes">บันทึกทั่วไป</option><option value="" data-en="All">ทั้งหมด</option></select></div>
   <div class="list" id="fixList" style="margin-top:12px"></div>
-</section><aside class="side" id="fxSide"></aside>
+</section><aside class="side" id="fxSide"><div class="card fxph" data-en="Tap a unit to open its checklist here">แตะห้องเพื่อเปิดใบตรวจตรงนี้</div></aside>
 </main>
 <div id="print" aria-hidden="true"></div>
 <div class="scrim" id="scrim" hidden></div>
@@ -863,7 +865,8 @@ const OTH=()=>{const G=GRP(),o=String(GROUPS.length-1);return G.some(g=>g[3]===o
 const itemGrp=i=>mc("ig"+i,()=>_itemGrp(i)),_itemGrp=i=>{i=baseOf(i);const m=GSET.move[String(i)];if(m&&GRP().some(g=>g[3]===m))return m;if(typeof i==="number"){const gi=GROUPS.findIndex(g=>g[2].includes(i)),k=String(gi<0?GROUPS.length-1:gi);return GRP().some(x=>x[3]===k)?k:OTH()}const g=String(CUST[i]?.g??"");return GRP().some(x=>x[3]===g)?g:OTH()};
 const groupItems=(gi,ty)=>mc("gi"+gi+"|"+ty,()=>_groupItems(gi,ty)).slice(),_groupItems=(gi,ty)=>{const k=GRP()[gi]?.[3];const a=[...ITEMS.map((_,i)=>i),...custIds()].filter(i=>vis(i)&&tyOk(i,ty)&&itemGrp(i)===k),o=Array.isArray(GSET.iord?.[k])?GSET.iord[k]:[];return o.length?a.map((i,ix)=>[i,o.indexOf(String(i))<0?1000+ix:o.indexOf(String(i))]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]):a};
 const norm=b=>typeof b==="string"&&b.length===N?b.replace(/0/g,"x"):EMPTY;
-const st=u=>{const l=live[u.k],ty=tyKey(u);return l?{b:norm(l.b),e:l.e&&typeof l.e==="object"?l.e:{},c:!!l.c,d:l.d||"",by:l.by,at:l.at,ty}:{b:u.s0||EMPTY,e:{},c:false,d:"",seed:!!u.s0,ty}};
+// Furniture is checked after the room is done: its group joins a furnished unit once the rest of the room is 90% passed.
+const st=u=>{const l=live[u.k],fk=tyKey(u),ty=bty(fk),s=l?{b:norm(l.b),e:l.e&&typeof l.e==="object"?l.e:{},c:!!l.c,d:l.d||"",by:l.by,at:l.at,ty}:{b:u.s0||EMPTY,e:{},c:false,d:"",seed:!!u.s0,ty};if(fk!==ty&&pct(s)>=.9)s.ty=fk;return s};
 const sOf=(s,i)=>{const c=typeof i==="number"?s.b[i]:s.e[i];return c==="1"?"1":c==="x"||c==="f"?"x":c==="w"?"w":"-"};
 // A share as a percent for display: rounded, but never shown as 100 before everything is done (99.5, not 100).
 const pcs=x=>{const r=Math.round(x*100);return r<100||x>=1?String(r):String(Math.floor(x*1000)/10)};
@@ -1126,7 +1129,7 @@ function pick(k){if(sel!==k)OPEN=null;sel=k;BI.back=view==="item";if(view==="fix
   if(phone()){if(!was)history.pushState({u:1},"");scrollTo({top:0})}}
 function unpick(){document.body.classList.remove("uopen");if(BI.back){BI.back=false;setView("item")}if(!phone())sel=null;render();if(view==="fix"){scrollTo({top:FXY});return}const c=document.querySelector(".c.sel");if(c&&phone())c.scrollIntoView({block:"center"})}
 addEventListener("popstate",()=>{if($("lb"))return;if(!$("sheet").hidden){if(mayClose())closeSheet();if(document.body.classList.contains("uopen"))history.pushState({u:1},"");return}if(document.body.classList.contains("uopen"))unpick()});
-function placeUnit(){const open=!!byKey[sel]&&document.body.classList.contains("uopen"),on=view==="item"&&!phone()&&open,fx=view==="fix"&&open,to=on?$("biSide"):fx?$("fxSide"):document.querySelector("#vMap .side");$("vItem").classList.toggle("main",on);$("vFix").classList.toggle("main",fx);if($("unit").parentNode!==to)to.prepend($("unit"))}
+function placeUnit(){const open=!!byKey[sel]&&document.body.classList.contains("uopen"),on=view==="item"&&!phone()&&open,fx=view==="fix"&&open,to=on?$("biSide"):fx?$("fxSide"):document.querySelector("#vMap .side");$("vItem").classList.toggle("main",on);$("vFix").classList.toggle("main",fx||view==="fix"&&!phone());if($("unit").parentNode!==to)to.prepend($("unit"))}
 function setView(v){view=v;if(v==="item"&&document.body.classList.contains("uopen")){document.body.classList.remove("uopen");if(!phone())sel=null}for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tItem","vItem","item"],["tDash","vDash","dash"],["tPlan","vPlan","plan"]]){$(t)?.setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");document.body.classList.toggle("vitem",v==="item");document.body.classList.toggle("vfix",v==="fix");$("fQ").inputMode=v==="fix"?"text":"numeric";$("fQ").placeholder=v==="fix"?T("ค้นหา ห้อง / รายการ","Search unit or item"):T("พิมพ์เลขห้อง เช่น 1205","Unit number, e.g. 1205");render()}
 $("tMap").onclick=()=>setView("map");$("tFix").onclick=()=>setView("fix");$("tDash").onclick=()=>setView("dash");$("tItem").onclick=()=>setView("item");
 // Typed text or picked photos that are not saved yet: a tap on the backdrop, Esc, ✕, ‹ or the back gesture asks before throwing them away.
@@ -1396,7 +1399,7 @@ function ctxPhoto(ref,el){const id=ref.split("|")[0],v=ISS[id];if(!v)return"";
 function ctxIss(id){const v=ISS[id];if(!v)return"";const u=byKey[v.k];
   return `<div class="ctxT">${esc(u?u.u:v.u||"")} · ${v.i===-1?T("ทั้งห้อง","Whole unit"):esc(iName(v.i))}</div>${v.ev||emptyDf(v)?"":`<div class="cg" data-cx="${id}">${cRow("iedit","pen",T("แก้ไข / เพิ่มรูป","Edit / add photos"))}</div>`}<div class="cg" data-cx="${id}">${cRow("idel","trash",T("ลบบันทึกนี้","Delete this record"),' dng')}</div>`}
 function ctxGroup(k){const G=GRP(),gi=G.findIndex(g=>g[3]===k),g=G[gi];
-  return `<div class="ctxT">${esc(P(g))}</div><div class="cg" data-cg="${k}">${cRow("add","plus",T("เพิ่มรายการในหมวดนี้","Add item here"))}${cRow("grename","pen",T("แก้ชื่อหมวด","Rename category"))}${gi>0?cRow("up","up",T("เลื่อนขึ้น","Move up")):""}${gi<G.length-1?cRow("down","down",T("เลื่อนลง","Move down")):""}</div>
+  return `<div class="ctxT">${esc(P(g))}</div><div class="cg" data-cg="${k}">${cRow("add","plus",T("เพิ่มรายการในหมวดนี้","Add item here"))}${cRow("grename","pen",T("แก้ชื่อหมวด","Rename category"))}${cRow("gdup","plus",T("ทำสำเนาหมวด (Duplicate)","Duplicate category"))}${gi>0?cRow("up","up",T("เลื่อนขึ้น","Move up")):""}${gi<G.length-1?cRow("down","down",T("เลื่อนลง","Move down")):""}</div>
   <div class="cg" data-cg="${k}">${CTXU&&byKey[sel]?.type?cRow("gcnt","rooms",T(`จำนวนในแบบ ${esc(byKey[sel].type)}`,`Count in type ${esc(byKey[sel].type)}`)+` <em>${countOf(k,tyKey(byKey[sel]))}</em>`):""}${cRow("grep","rooms",T("ตามจำนวนห้องนอน (1B, 2B…)","Follow bedroom count (1B, 2B…)")+` <em>${isRep(k)?T("เปิด","on"):T("ปิด","off")}</em>`)}</div>
   <div class="cg" data-cg="${k}">${cRow("gnew","folderplus",T("เพิ่มหมวดใหม่","New category"))}${(GSET.hideg||[]).length?cRow("grestore","up",T("คืนหมวดที่ลบไว้","Restore a deleted category")+` <em>${GSET.hideg.length}</em>`):""}</div>
   ${G.length>1?`<div class="cg" data-cg="${k}">${cRow("gdel","trash",T("ลบหมวดนี้","Delete category"),' dng')}</div>`:""}`}
@@ -1429,10 +1432,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest?.("#ctx [da
     if(a==="detail"){ctxClose();itemSheet(i);return}
     if(a==="byitem"){ctxClose();byItemSheet(baseOf(i),CTXU?byKey[sel]?.f:BI.f);return}
     if(a==="rename")return ctxInput2(T("แก้ชื่อรายการ","Rename item"),nm(i),[],async(th,en)=>{if(typeof i==="number"){await saveGroups({inames:{...(GSET.inames||{}),[String(i)]:[th,en]}})}else if(CUST[i]){const d={...CUST[i],th,en,by:me};try{await db.collection(CCOL).doc(i).set(d);CUST[i]=d;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}}});
-    if(a==="dup")return ctxInput2(T("ทำสำเนารายการ","Duplicate item"),nm(i),[],async(th,en)=>{const id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),g=itemGrp(i),k=String(i),q=CUST[i]?.q,d={g,th,en,tr:trOf(i),...(q?{q}:{}),by:me,at:Date.now()};
-      try{await db.collection(CCOL).doc(id).set(d);CUST[id]=d}catch{warn(T("ทำสำเนาไม่สำเร็จ","Not duplicated"));return}
-      const o=TYI.only[k],hide={};for(const[t,l]of Object.entries(TYI.hide))hide[t]=l.includes(k)?[...l,id]:l;await saveTyi({hide,...(Array.isArray(o)&&o.length?{only:{...TYI.only,[id]:[...o]}}:{})});
-      const io=GSET.iord?.[g];if(Array.isArray(io)&&io.includes(k)){const n=[...io];n.splice(n.indexOf(k)+1,0,id);await saveGroups({iord:{...GSET.iord,[g]:n}})}render()});
+    if(a==="dup")return ctxInput2(T("ทำสำเนารายการ","Duplicate item"),nm(i),[],async(th,en)=>{await dupItems([[i,itemGrp(i),th,en]])});
     if(a==="move")return ctxList(T("หมวด","Category"),GRP().map(g=>[g[3],P(g)]),itemGrp(i),async k=>{const mv={...GSET.move};if(typeof i==="number")mv[String(i)]=k;else mv[i]=k;await saveGroups({move:mv})});
     if(a==="trade")return ctxList(T("ผู้รับเหมา","Contractor"),TRADES.map(t=>[t[0],trName(t[0])]),trOf(i),async k=>{const map={...TRMAP,[String(i)]:k};try{await db.collection("settings").doc("trades").set(trDoc({map}));TRMAP=map;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}});
     if(a==="types")return ctxTypes(i);
@@ -1440,6 +1440,10 @@ document.addEventListener("click",async e=>{const b=e.target.closest?.("#ctx [da
     if(a==="hide"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}ctxClose();await setHidden([...HID,String(i)]);return}}
   if(box?.dataset.cg!=null){const k=box.dataset.cg,G=GRP(),gi=G.findIndex(g=>g[3]===k),g=G[gi];
     if(a==="add")return ctxInput2(T("รายการใหม่ใน ","New item in ")+esc(P(g)),["",""],["เช่น ยาแนว","e.g. Grout"],async(th,en,only)=>{const id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d={g:k,th,en,tr:"ot",by:me,at:Date.now()};try{await db.collection(CCOL).doc(id).set(d);CUST[id]=d;if(only)await saveTyi({only:{...TYI.only,[id]:[only]}});render()}catch{warn(T("เพิ่มรายการไม่สำเร็จ","Item not added"))}});
+    if(a==="gdup")return ctxInput2(T("ทำสำเนาหมวด","Duplicate category"),[g[0]+" 2",g[1]+" 2"],[],async(th,en)=>{const nk="g"+Date.now().toString(36),o=G.map(x=>x[3]);o.splice(gi+1,0,nk);
+      const its=[...ITEMS.map((_,j)=>j),...custIds()].filter(j=>vis(j)&&itemGrp(j)===k);
+      if(!await saveGroups({list:[...GSET.list,{k:nk,th,en}],order:o,...(Array.isArray(GSET.rep)&&GSET.rep.includes(k)?{rep:[...GSET.rep,nk]}:{})}))return;
+      await dupItems(its.map(j=>{const n=nm(j);return[j,nk,n[0],n[1]]}),[k,nk])});
     if(a==="grename")return ctxInput2(T("แก้ชื่อหมวด","Rename category"),[g[0],g[1]],[],async(th,en)=>{await saveGroups({names:{...GSET.names,[k]:[th,en]}})});
     if(a==="gnew")return ctxInput2(T("หมวดใหม่","New category"),["",""],["เช่น ระเบียง","e.g. Balcony"],async(th,en)=>{const nk="g"+Date.now().toString(36),o=GRP().map(x=>x[3]);o.splice(gi+1,0,nk);await saveGroups({list:[...GSET.list,{k:nk,th,en}],order:o})});
     if(a==="grep"){const cur=GRP().map(x=>x[3]).filter(isRep),nr=isRep(k)?cur.filter(x=>x!==k):[...cur,k];ctxClose();await saveGroups({rep:nr});return}
@@ -1798,6 +1802,16 @@ function planSheet(kind,key,u){if(kind==="u"&&PAIRT[key]){const[a,b]=PAIRT[key],
   
   ${isU&&u?(fplanOf(u.f)?`<div class="row"><button type="button" data-fplan="${u.f}" data-fu="${esc(u.k)}">🏢 ${T("ดูแปลนชั้น ","Floor plan ")}${u.f}</button></div>`:""):(!isU&&u&&planOf(u.type)?`<div class="row"><button type="button" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}">📐 ${T("ดูแปลนห้อง ","Unit plan ")}${esc(u.type)}</button></div>`:"")}`);if(isU&&u&&mirOf(u).v===1)planMirror(null,true)}
 document.addEventListener("click",async e=>{const ms=e.target.closest?.("[data-mset]");if(ms){e.preventDefault();const k=ms.closest(".mirBox").dataset.mk,v=+ms.dataset.mset;if(await saveMir(k,v)&&ms.isConnected){ms.dataset.mset=v?0:1;ms.setAttribute("aria-pressed",v===1);ms.classList.toggle("on",v===1);planMirror(null,v===1)}return}const mb=e.target.closest?.(".mirB");if(mb){e.preventDefault();planMirror(mb);return}if(e.target.closest?.("#tyPlanB")){const d=planDefaults();if(await saveTyi({cnt:d.cnt,hide:d.hide}))typesSheet();return}const b=e.target.closest?.("[data-uplan],[data-fplan]");if(!b)return;e.preventDefault();e.stopPropagation();const u=b.dataset.fu?byKey[b.dataset.fu]:null;b.dataset.uplan?planSheet("u",b.dataset.uplan,u):planSheet("f",b.dataset.fplan,u)},true);
+// Copies of items: each new custom item keeps the original's contractor, furniture quantities and type rules, and sits right after it
+// (in group g; a copied group passes its new key). iord maps old group -> new group order when a whole group is copied.
+async function dupItems(L,gmap){const only={...TYI.only},hide=Object.fromEntries(Object.entries(TYI.hide).map(([t,l])=>[t,[...l]])),io={...(GSET.iord||{})},ids=[];
+  for(const[i,g,th,en]of L){const id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k=String(i),q=CUST[i]?.q,d={g,th,en,tr:trOf(i),...(q?{q}:{}),by:me,at:Date.now()+ids.length};
+    try{await db.collection(CCOL).doc(id).set(d);CUST[id]=d}catch{warn(T("ทำสำเนาไม่สำเร็จ","Not duplicated"));break}ids.push([k,id,g]);
+    const o=only[k];if(Array.isArray(o)&&o.length)only[id]=[...o];for(const l of Object.values(hide))if(l.includes(k))l.push(id)}
+  if(!ids.length)return;await saveTyi({hide,only,...(gmap?{cnt:Object.fromEntries(Object.entries(TYI.cnt||{}).map(([t,c])=>[t,gmap[0] in c?{...c,[gmap[1]]:c[gmap[0]]}:c]))}:{})});
+  if(gmap){const src=io[gmap[0]];if(Array.isArray(src))io[gmap[1]]=src.map(x=>ids.find(y=>y[0]===x)?.[1]).filter(Boolean)}
+  else for(const[k,id,g]of ids){const a=io[g];if(Array.isArray(a)&&a.includes(k)){const n=[...a];n.splice(n.indexOf(k)+1,0,id);io[g]=n}}
+  await saveGroups({iord:io});render()}
 // Admin: replace or delete one plan picture. The type/floor stays; every unit using it sees the change.
 async function setPlan(n,file){const sh=$("sheet"),msg=sh.querySelector(".plman .note");msg&&(msg.textContent=T("กำลังบันทึก…","Saving…"));
   try{const r=await fetch(`/plans/${n}.webp`,file?{method:"PUT",headers:{"content-type":file.type},body:file}:{method:"DELETE"});if(!r.ok)throw new Error(r.status===413?T("ไฟล์ใหญ่เกิน 8 MB","File over 8 MB"):r.status===415?T("ใช้ได้เฉพาะ JPG PNG WebP","JPG, PNG or WebP only"):String(r.status));
@@ -1840,7 +1854,7 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="tyF")return;e.pre
   const hide={...TYI.hide},only={...TYI.only},off=[];f.querySelectorAll("[data-tyi]").forEach(x=>{const k=x.dataset.tyi,o=only[k];if(x.checked){if(Array.isArray(o)&&o.length&&!o.includes(t))only[k]=[...o.filter(y=>y!=="~none"),t]}else off.push(k)});
   if(off.length)hide[t]=off;else delete hide[t];f.querySelector("button.pri").disabled=true;
   if(await saveTyi({hide,only,cnt})){$("tyMsg").textContent=T("บันทึกแล้ว","Saved");setTimeout(typesSheet,500)}else f.querySelector("button.pri").disabled=false},true);
-function offList(u){if(!ADM())return"";const ty=tyKey(u),all=[...ITEMS.map((_,i)=>i),...custIds()],off=all.filter(i=>vis(i)&&!tyOk(i,ty)&&(itemGrp(i)!==FG||/#F$/.test(ty))),gone=all.filter(i=>!vis(i));
+function offList(u){if(!ADM())return"";const ty=st(u).ty,all=[...ITEMS.map((_,i)=>i),...custIds()],off=all.filter(i=>vis(i)&&!tyOk(i,ty)&&(itemGrp(i)!==FG||/#F$/.test(ty))),gone=all.filter(i=>!vis(i));
   if(!off.length&&!gone.length)return"";const b=(i,a,why)=>`<button class="offi" ${a}="${esc(String(i))}">↺ ${esc(iName(i))}${why?` <small>${why}</small>`:""}</button>`;
   return `<details class="grp offl"><summary><h3 style="display:inline">${T("รายการที่ไม่ได้ใช้กับห้องนี้","Items not used in this unit")} (${off.length+gone.length})</h3></summary><p class="note">${T("แตะเพื่อเอากลับมา","Tap to bring back")}</p><div class="items">${off.map(i=>b(i,"data-tyon",ty?T(`ไม่มีในแบบ ${esc(bty(ty))}`,`not in ${esc(bty(ty))}`):"")).join("")}${gone.map(i=>b(i,"data-restore",T("เอาออกทุกห้อง","removed everywhere"))).join("")}</div></details>`}
 function unitSheet(kind,keep){const u=byKey[sel],sh=$("sheet"),sc=sh.scrollTop,txt=keep?$("cmT")?.value||"":"",ph=keep?STASH.cmP:null,iss=issOf(u.k).filter(([,v])=>v.i===-1).sort((a,b)=>(b[1].at||0)-(a[1].at||0));UK=kind;
@@ -2295,7 +2309,7 @@ async function submitGroups(){const names={...GSET.names},list=GSET.list.map(x=>
 // ===== customer inspection & handover record (printed, signed on paper, photo attached back in the app)
 // What a customer inspection sheet holds, for the print and for its doc number. Round 1 is the full checklist; a later round
 // re-checks only what the customer raised before, plus items added after the last round (each has its remark, rk).
-function custSheet(u){const n=custRounds(u.k)+1,prev=issOf(u.k).filter(([,v])=>v.src==="cu"&&(v.st==="open"||v.st==="fixed")).sort((a,b)=>(a[1].at||0)-(b[1].at||0)),secs=n===1?sections(tyKey(u)):[];
+function custSheet(u){const n=custRounds(u.k)+1,prev=issOf(u.k).filter(([,v])=>v.src==="cu"&&(v.st==="open"||v.st==="fixed")).sort((a,b)=>(a[1].at||0)-(b[1].at||0)),secs=n===1?sections(st(u).ty):[];
   return{n,prev,secs,ref:`${u.k}|R${n}`,hash:fnv(JSON.stringify([n,secs.map(x=>x.its),prev.map(([id,v])=>[id,v.i,v.t||"",v.add||0,v.rk||""])]))}}
 function printCust(nos){const us=pickRooms();if(!us.length)return T("เลือกห้องอย่างน้อย 1 ห้อง","Select at least one room");if(us.length>40)return T("เลือกได้ครั้งละไม่เกิน 40 ห้อง","At most 40 rooms at a time");
   return us.map((u,j)=>{const{n,prev,secs}=custSheet(u),doc=nos?.[j]||"",L=(c,k)=>`<tr><td class="qno"></td><td></td>${"<td class='qbx'></td>".repeat(k)}<td></td></tr>`.repeat(c);let no=0;
