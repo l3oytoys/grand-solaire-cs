@@ -10,6 +10,8 @@ suite("frontend: phone UI", async ({ session, login }) => {
   const docs = async (col) => (await A("GET", "/api/sync?since=0")).body.docs.filter((d) => d.col === col);
   const fresh = async (page) => { await page.reload(); await page.waitForFunction(() => document.querySelector("#map .fl"), null, { timeout: 30000 }); };
   const openUnit = async (page, u) => { if (await page.isVisible("#back")) await page.click("#back"); await page.fill("#fQ", ""); await page.fill("#fQ", u); await page.waitForSelector("#unit .pu-top"); };
+  // Saves leave the phone through its outbox, so the server has them a moment later.
+  const until = async (f, ms = 15000) => { const end = Date.now() + ms; for (;;) { const v = await f(); if (v || Date.now() > end) return v; await new Promise((r) => setTimeout(r, 250)); } };
   const openItem = async (page, i) => { await page.click(`#unit button.it[data-i="${i}"]`); await page.waitForSelector("#sheet #shT"); };
   const a = await login(ALICE, { phone: true }), b = await login(BOB, { phone: true });
 
@@ -41,12 +43,13 @@ suite("frontend: phone UI", async ({ session, login }) => {
       if (!first) return route.continue();
       first = false; await route.fetch(); await route.abort("connectionreset"); // the server saved it, the phone never heard back
     });
-    page.once("dialog", (d) => d.accept()); // the one confirm; the retry below does not ask again
+    page.once("dialog", (d) => d.accept());
     await page.click("#csF button.pri");
-    await page.waitForFunction(() => /ไม่สำเร็จ|Not saved/.test(document.getElementById("csMsg")?.textContent));
-    await page.click("#csF button.pri");
-    await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForSelector("#sheet", { state: "hidden" }); // kept on the phone; the outbox sends it again
+    await page.waitForFunction(() => /ออฟไลน์|Offline/.test(document.getElementById("offB")?.textContent)); // the lost answer has come back
     await page.unroute("**/api/doc/cs_log/*");
+    await page.evaluate(() => document.getElementById("offB").click());
+    await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
     assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 1);
   });
 
@@ -64,7 +67,7 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 0, "nothing saved");
     page.once("dialog", (d) => d.accept());
     await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
-    assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 1);
+    assert.equal(await until(async () => (await docs("cs_log")).filter((d) => d.data.t === text).length), 1);
   });
 
   await check("a just-saved step shows once in the step history, before and after the next sync", async () => {
@@ -195,6 +198,7 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await page.selectOption("#csS", "cust"); await page.fill("#csNx", "2099-01-15");
     page.once("dialog", (d) => d.accept());
     await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await until(async () => (await mine()).length === 2);
     const got = (await mine()).sort((x, y) => x.at - y.at).map((d) => [d.r, d.nx || "", d.why || "", d.whyT || ""]);
     assert.deepEqual(got, [[1, "", "other", "buyer abroad until January"], [2, "2099-01-15", "", ""]]);
     await page.click("#unit .csh summary");
@@ -385,6 +389,40 @@ suite("frontend: phone UI", async ({ session, login }) => {
     const d = await defect(text);
     assert.equal(d?.data.ph.length, 1, "sent with its photo");
     assert.ok(!d.data.ph[0].startsWith("l-"), "the photo has the server's id");
+  });
+
+  await check("offline: a CS step is kept on the phone and sent when the network is back", async () => {
+    const { page } = a, ctx = page.context(), text = "offline step " + Date.now();
+    await fresh(page); await page.waitForFunction(() => navigator.serviceWorker?.controller);
+    await openUnit(page, "516");
+    await ctx.setOffline(true);
+    await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "note"); await page.fill("#csT", text);
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForFunction(() => /รอส่ง|to send/.test(document.getElementById("offB")?.textContent));
+    assert.equal(await page.$$eval("#unit .csh .lg", (x, t) => x.some((e) => e.textContent.includes(t)), text), true, "shown on the phone");
+    await ctx.setOffline(false);
+    await page.evaluate(() => document.getElementById("offB").click());
+    await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 1);
+  });
+
+  await check("a photo upload that hangs on a weak signal is given up after 20 s: the defect saves and the photo follows", async () => {
+    const { page } = a, text = "slow photo " + Date.now();
+    let hold = true;
+    await page.route("**/api/upload*", (r) => { if (!hold) return r.continue(); }); // held: never answered
+    await needsFix(page, "517", 7, text);
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value, null, { timeout: 40000 });
+    await page.waitForFunction(() => /รอส่ง|to send/.test(document.getElementById("offB")?.textContent));
+    hold = false; // the outbox's own try may still be held (it waits 30 s), then it sends again
+    await page.evaluate(() => document.getElementById("offB").click());
+    await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 60000 });
+    const d = await defect(text);
+    assert.equal(d?.data.ph.length, 1, "saved with its photo");
+    assert.ok(!d.data.ph[0].startsWith("l-"), "the photo has the server's id");
+    await page.unroute("**/api/upload*");
   });
 
   await check("a sheet closed with a photo picked does not show that photo again when reopened", async () => {

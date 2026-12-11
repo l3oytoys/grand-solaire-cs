@@ -1010,10 +1010,11 @@ async function uploadAll(input,msg,cap){
   const th=[...document.querySelectorAll(`[data-phg="${id}"] .pht:not(.add)`)];let bad=0,why="";
   const bar=n=>{msg.innerHTML=`<div class="upb"><i style="width:${Math.round(n/fs.length*100)}%"></i></div>${T("กำลังอัปโหลดรูป","Uploading photo")} ${Math.min(n+1,fs.length)}/${fs.length}${bad?` · ${T("ไม่สำเร็จ","failed")} ${bad}`:""}`};
   // Three photos travel at once: one at a time left the phone waiting on each round trip in turn.
-  const c1=cap||($("sheet").querySelector("h2")?.textContent||"").replace(/\s+/g," ").trim();let done=0,next=0;bar(0);
+  // Each photo gets 20 s; one that takes longer, and every photo after it, waits on the phone and is sent with the outbox.
+  const c1=cap||($("sheet").querySelector("h2")?.textContent||"").replace(/\s+/g," ").trim();let done=0,next=0,slow=false;bar(0);
   const one=async n=>{const f=fs[n];if(f._id){th[n]?.classList.add("ok");return}th[n]?.classList.remove("bad","ok");th[n]?.classList.add("up");let b;
-    try{b=await shrink(f);f._id=(await assets.upload(b,c1)).id;if(b._th&&!f._id.startsWith("t_"))await assets.thumb(f._id,b._th);th[n]?.classList.replace("up","ok")}
-    catch(e){if(b&&isNet(e)&&await keepPh(f,b,c1))th[n]?.classList.replace("up","ok");else{bad++;why=e.message;th[n]?.classList.replace("up","bad")}}};
+    try{b=await shrink(f);if(slow||OFF)throw new TypeError("slow network");f._id=(await assets.upload(b,c1,20000)).id;if(b._th&&!f._id.startsWith("t_"))await assets.thumb(f._id,b._th);th[n]?.classList.replace("up","ok")}
+    catch(e){if(b&&isNet(e))slow=true;if(b&&isNet(e)&&await keepPh(f,b,c1))th[n]?.classList.replace("up","ok");else{bad++;why=e.message;th[n]?.classList.replace("up","bad")}}};
   await Promise.all([0,1,2].map(async()=>{while(next<fs.length){await one(next++);bar(++done)}}));
   if(!bad){bar(fs.length);return fs.map(f=>f._id)}
   msg.textContent=T(`รูปที่ขึ้น ! อัปโหลดไม่สำเร็จ ${bad} รูป ยังไม่ได้บันทึก กดบันทึกอีกครั้งเพื่อลองใหม่ หรือเอารูปนั้นออก`,`${bad} photo(s) marked ! did not upload, so nothing was saved. Press Save to try again, or remove the photo.`)+(why&&!/^\d+$/.test(why)?` (${why})`:"");
@@ -1575,7 +1576,7 @@ function makeDB(){
 const IDB=(()=>{let p;const open=()=>p??=new Promise((ok,no)=>{const r=indexedDB.open("gs-off",1);r.onupgradeneeded=()=>{for(const x of["q","ph","kv"])r.result.createObjectStore(x)};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
   const tx=(x,m,f)=>open().then(d=>new Promise((ok,no)=>{const t=d.transaction(x,m),q=f(t.objectStore(x));t.oncomplete=()=>ok(q.result);t.onerror=t.onabort=()=>no(t.error)}));
   return{get:(x,k)=>tx(x,"readonly",o=>o.get(k)),put:(x,k,v)=>tx(x,"readwrite",o=>o.put(v,k)),del:(x,k)=>tx(x,"readwrite",o=>o.delete(k)),keys:x=>tx(x,"readonly",o=>o.getAllKeys())}})();
-const OFFC=new Set([COL,ICOL]),isNet=e=>e instanceof TypeError;let Q=[],OFF=false,FL=null,SNT=0;
+const OFFC=new Set([COL,ICOL,"cs_log"]),isNet=e=>e instanceof TypeError;let Q=[],OFF=false,FL=null,SNT=0;
 const qSave=()=>IDB.put("kv","q",Q.map(({fn,busy,...e})=>e)).catch(()=>{});
 const snapSave=()=>{clearTimeout(SNT);SNT=setTimeout(()=>IDB.put("kv","snap",{STORE,ATS,LAST}).catch(()=>{}),800)};
 async function snapLoad(){const v=await IDB.get("kv","snap").catch(()=>null);if(!v?.STORE)return false;Object.assign(STORE,v.STORE);Object.assign(ATS,v.ATS||{});LAST=v.LAST||0;return true}
@@ -1608,9 +1609,11 @@ async function keepPh(f,b,cap){try{const lid=Date.now().toString(36)+Math.random
 function offUI(){const b=$("offB");if(!b)return;IDB.keys("ph").catch(()=>[]).then(k=>{const n=Q.length+k.length;b.hidden=!OFF&&!n;b.classList.toggle("on",OFF);
   b.textContent=[OFF?T("ออฟไลน์","Offline"):"",n?T(`รอส่ง ${n}`,`${n} to send`):""].filter(Boolean).join(" · ");b.title=T("บันทึกไว้ในเครื่องแล้ว จะส่งเองเมื่อมีเน็ต แตะเพื่อส่งตอนนี้","Saved on this phone; sent when there is a network. Tap to send now.")})}
 // thumb: best effort; a photo without its thumbnail shows full size in the grids.
-function makeAssets(){return{upload:async(b,cap)=>{for(let n=0;;n++){try{return await upOnce(b,cap)}catch(e){if(n>=3||isNet(e))throw e;await new Promise(r=>setTimeout(r,[2000,5000,10000][n]))}}},
+function makeAssets(){return{upload:async(b,cap,ms)=>{for(let n=0;;n++){try{return await upOnce(b,cap,ms)}catch(e){if(n>=3||isNet(e))throw e;await new Promise(r=>setTimeout(r,[2000,5000,10000][n]))}}},
   thumb:(id,b)=>fetch("/api/thumb/"+encodeURIComponent(id),{method:"PUT",headers:{"content-type":"image/jpeg"},body:b}).catch(()=>{})}}
-async function upOnce(b,cap){{const r=authed(await fetch("/api/upload?cap="+encodeURIComponent((cap||"").slice(0,200)),{method:"POST",headers:{"content-type":b.type||"image/jpeg"},body:b}));if(!r.ok)throw new Error((await r.json().catch(()=>null))?.error||r.status);return r.json()}}
+// A weak signal can leave an upload hanging: after ms it is given up as if offline (TypeError), so the photo waits on the phone.
+async function upOnce(b,cap,ms=30000){{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);let r;
+  try{r=authed(await fetch("/api/upload?cap="+encodeURIComponent((cap||"").slice(0,200)),{method:"POST",headers:{"content-type":b.type||"image/jpeg"},body:b,signal:ac.signal}))}catch(e){throw e?.name==="AbortError"?new TypeError("slow network"):e}finally{clearTimeout(tm)}if(!r.ok)throw new Error((await r.json().catch(()=>null))?.error||r.status);return r.json()}}
 
 const teamsAll=()=>[...new Set([...U.map(u=>u.team),...Object.values(ISS).map(v=>v.team)].filter(Boolean))].sort();
 const teamLink=t=>location.origin+location.pathname+"?team="+encodeURIComponent(t)+"&view=fix";
