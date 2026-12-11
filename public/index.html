@@ -432,7 +432,7 @@ header.band{padding-top:clamp(14px,2.4vw,28px)}
 .grp h3,.ps h3,h3{letter-spacing:.01em}
 .it{border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;transition:transform .12s var(--ease),background .2s,border-color .2s}
 .it small{opacity:.75}
-.it.st-w,.it.st-x,.it.st-f,.it.st-1{--c:var(--sw);background:color-mix(in srgb,var(--c) 11%,var(--card));border-color:color-mix(in srgb,var(--c) 38%,transparent);color:color-mix(in srgb,var(--c) 78%,var(--ink))}
+.it.st-w,.it.st-x,.it.st-f,.it.st-1{--c:var(--sw);background:color-mix(in srgb,var(--c) var(--itm,11%),var(--card));border-color:color-mix(in srgb,var(--c) 38%,transparent);color:color-mix(in srgb,var(--c) 78%,var(--ink))}
 .it.st-x{--c:var(--sx)}.it.st-f{--c:var(--sf)}.it.st-1{--c:var(--s1)}
 .it.pop{animation:pop .35s var(--ease)}
 @keyframes pop{0%{transform:scale(.92)}60%{transform:scale(1.04)}100%{transform:scale(1)}}
@@ -708,6 +708,10 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 .dship .sm{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.dship .sm span{color:var(--mute);min-width:64px}
 .hb[data-dtr] .hl{flex-direction:column;align-items:flex-start;gap:1px;white-space:normal}.hb .hl .trs{display:block;font-size:11.5px;color:var(--mute);font-weight:400}
 .dtbl tr.tall td{border-top:2px solid var(--line);cursor:default}.dtbl tr.tall:hover{background:none}
+/* dark: on a phone the open unit sits on the black page, so its item buttons, step box and counts stand out as cards; item colours are stronger */
+:root[data-theme=dark]{--itm:22%}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--itm:22%}}
+@media(max-width:900px){:root[data-theme=dark] #unit{background:var(--bg)}:root[data-theme=dark] #unit .csb{background:var(--card)}:root[data-theme=dark] #unit .pu-top{background:color-mix(in srgb,var(--bg) 85%,transparent)}}
+@media(max-width:900px) and (prefers-color-scheme:dark){:root:not([data-theme=light]) #unit{background:var(--bg)}:root:not([data-theme=light]) #unit .csb{background:var(--card)}:root:not([data-theme=light]) #unit .pu-top{background:color-mix(in srgb,var(--bg) 85%,transparent)}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-plan" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 12h8V4M11 9h4M15 4v8h6"/></symbol><symbol id="i-types" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
