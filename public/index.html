@@ -987,10 +987,10 @@ async function save(u,fn){
   if(Object.keys(o).length)qPush({t:"r",c:COL,id:u.k,o,by:me,at:Date.now()});warn("");return true
 }
 const setItem=(u,i,c)=>save(u,s=>typeof i==="number"?{b:s.b.slice(0,i)+c+s.b.slice(i+1)}:{e:{...s.e,[i]:c}});
-// The photo at 1400 px for upload, with a 240 px copy for the photo grids in ._th (none if the browser cannot decode it).
+// The photo at 1280 px for upload (Telegram keeps photos at 1280 px), with a 240 px copy for the photo grids in ._th (none if the browser cannot decode it).
 async function shrink(file){
   try{const bm=await createImageBitmap(file),jpg=(n,q)=>{const s=Math.min(1,n/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");cv.width=Math.round(bm.width*s);cv.height=Math.round(bm.height*s);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);return new Promise(r=>cv.toBlob(r,"image/jpeg",q))};
-    const b=await jpg(1400,.78)||file;b._th=await jpg(240,.7);return b}catch{return file}
+    const b=await jpg(1280,.8)||file;b._th=await jpg(240,.7);return b}catch{return file}
 }
 // Photo picker: a camera button (opens the camera directly; each shot is kept) and a gallery button (pick several).
 let STASH={};
@@ -1006,10 +1006,12 @@ async function uploadAll(input,msg,cap){
   if(!assets){msg.textContent=T("แนบรูปไม่ได้ตอนนี้ ลองใหม่ หรือเอารูปออกแล้วบันทึก","Photos can't be uploaded right now. Try again, or remove the photos to save without them.");return null}
   const th=[...document.querySelectorAll(`[data-phg="${id}"] .pht:not(.add)`)];let bad=0,why="";
   const bar=n=>{msg.innerHTML=`<div class="upb"><i style="width:${Math.round(n/fs.length*100)}%"></i></div>${T("กำลังอัปโหลดรูป","Uploading photo")} ${Math.min(n+1,fs.length)}/${fs.length}${bad?` · ${T("ไม่สำเร็จ","failed")} ${bad}`:""}`};
-  for(let n=0;n<fs.length;n++){const f=fs[n];bar(n);if(f._id){th[n]?.classList.add("ok");continue}th[n]?.classList.remove("bad","ok");th[n]?.classList.add("up");
-    const c1=cap||($("sheet").querySelector("h2")?.textContent||"").replace(/\s+/g," ").trim();let b;
-    try{b=await shrink(f);f._id=(await assets.upload(b,c1)).id;if(b._th)await assets.thumb(f._id,b._th);th[n]?.classList.replace("up","ok")}
-    catch(e){if(b&&isNet(e)&&await keepPh(f,b,c1))th[n]?.classList.replace("up","ok");else{bad++;why=e.message;th[n]?.classList.replace("up","bad")}}}
+  // Three photos travel at once: one at a time left the phone waiting on each round trip in turn.
+  const c1=cap||($("sheet").querySelector("h2")?.textContent||"").replace(/\s+/g," ").trim();let done=0,next=0;bar(0);
+  const one=async n=>{const f=fs[n];if(f._id){th[n]?.classList.add("ok");return}th[n]?.classList.remove("bad","ok");th[n]?.classList.add("up");let b;
+    try{b=await shrink(f);f._id=(await assets.upload(b,c1)).id;if(b._th&&!f._id.startsWith("t_"))await assets.thumb(f._id,b._th);th[n]?.classList.replace("up","ok")}
+    catch(e){if(b&&isNet(e)&&await keepPh(f,b,c1))th[n]?.classList.replace("up","ok");else{bad++;why=e.message;th[n]?.classList.replace("up","bad")}}};
+  await Promise.all([0,1,2].map(async()=>{while(next<fs.length){await one(next++);bar(++done)}}));
   if(!bad){bar(fs.length);return fs.map(f=>f._id)}
   msg.textContent=T(`รูปที่ขึ้น ! อัปโหลดไม่สำเร็จ ${bad} รูป ยังไม่ได้บันทึก กดบันทึกอีกครั้งเพื่อลองใหม่ หรือเอารูปนั้นออก`,`${bad} photo(s) marked ! did not upload, so nothing was saved. Press Save to try again, or remove the photo.`)+(why&&!/^\d+$/.test(why)?` (${why})`:"");
   return null;

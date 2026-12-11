@@ -18,7 +18,10 @@ export async function tgChat(env) {
   let saved = null;
   if (row) { try { saved = JSON.parse(row.data); } catch {} }
   if (saved?.chat && saved.type !== "private") return saved.chat;
+  // Asking Telegram costs a round trip, so with no group yet ask at most once a minute (the time of the last miss is kept in the same row).
+  if (Date.now() - (saved?.miss || 0) < 60000) return null;
   const found = await discover(env).catch(() => null);
   if (found) await saveTgChat(env, found);
+  else await env.DB.prepare("INSERT OR REPLACE INTO docs (col,id,data,at,del) VALUES ('_config','tg',?,?,1)").bind(JSON.stringify({ miss: Date.now() }), Date.now()).run();
   return found;
 }

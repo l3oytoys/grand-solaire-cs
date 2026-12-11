@@ -47,7 +47,7 @@ step("a group that was upgraded to a supergroup: the new id is saved and the pho
   assert.equal(res.status, 200);
   assert.deepEqual(sent, ["-100", "-1009999"]);
   assert.equal(savedChat(DB), "-1009999");
-  assert.match((await res.json()).id, /^t_BIGFILEID_m1009999$/);
+  assert.match((await res.json()).id, /^t_BIGFILEID_m1009999\.small$/);
 }
 step("a Telegram error returns Telegram's description");
 {
@@ -75,5 +75,12 @@ step("a private chat saved by the old version is not used either");
   assert.equal(res.status, 200);
   assert.deepEqual(sent, ["-42"]);
   assert.equal(savedChat(DB), "-42");
+}
+step("with no group, Telegram is asked again only after a minute");
+{
+  const DB = fakeDB(); let asked = 0; fakeTelegram();
+  const f = globalThis.fetch; globalThis.fetch = async (u, i) => { if (String(u).includes("/getUpdates")) asked++; return f(u, i); };
+  for (let n = 0; n < 3; n++) assert.equal((await post({ TG_BOT_TOKEN: "x", DB, PHOTOS: r2().PHOTOS })).status, 200);
+  assert.equal(asked, 1);
 }
 console.log("PASS");

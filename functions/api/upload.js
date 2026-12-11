@@ -21,7 +21,9 @@ export async function onRequestPost({ request, env }) {
       console.error("telegram sendPhoto", d?.error_code, d?.description);
       return json({ error: "telegram upload failed" + (d?.description ? ": " + String(d.description).slice(0, 200) : "") }, d?.error_code === 429 ? 429 : 502);
     }
-    return json({ id: "t_" + sizes[sizes.length - 1].file_id });
+    // The id names the full photo and, after the dot, Telegram's own small copy (320 px) for the photo grids.
+    const big = sizes[sizes.length - 1].file_id, small = (sizes.find((z) => Math.max(z.width || 0, z.height || 0) >= 320) || sizes[0]).file_id;
+    return json({ id: "t_" + big + (small && small !== big ? "." + small : "") });
   }
   const id = "p" + Date.now().toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 10);
   await env.PHOTOS.put(id, buf, { httpMetadata: { contentType: type } });
