@@ -1274,14 +1274,16 @@ const tyAcc=()=>{const el=$("fType");el.classList.toggle("tya",!!el.value);if(el
 const fCount=()=>{tyAcc();const n=["fTeam","fShow","fType"].filter(id=>$(id).value).length;$("fN").textContent=n||"";$("fN").hidden=!n};
 for(const id of["fTeam","fCs","fShow","fSt","fType","fTr"])$(id).addEventListener("change",()=>{fCount();renderMap();renderFix()});
 matchMedia("(max-width:900px)").addEventListener("change",()=>render());
-$("fQ").addEventListener("input",()=>{const q=$("fQ").value.trim();renderMap();renderFix();const hit=U.find(u=>u.u===q)||(q.includes("/")?U.find(u=>u.hn===q):null);if(hit&&view==="map")pick(hit.k)});
+$("fQ").addEventListener("input",()=>{const q=$("fQ").value.trim();renderMap();renderFix();const hit=U.find(u=>u.u===q||u.u===q.replace(/-s$/i,"S"))||(q.includes("/")?U.find(u=>u.hn===q):null);if(hit&&view==="map")pick(hit.k)});
 function fillTr(){const el=$("fTr"),v=el.value;el.innerHTML=`<option value="">${T("ทุกช่าง","All contractors")}</option>`+trOpts("");el.value=v}
 const MSTR=["type","team","cs","view","sale","sqm","fu","own","sm","res","con"];
 const MLBL={type:["Type","Type"],team:["ทีม","Team"],cs:["CS","CS"],view:["วิว","View"],sale:["สถานะขาย","Sale status"],sqm:["พื้นที่ (ตร.ม.)","Size (sqm)"],fu:["เฟอร์นิเจอร์","Furniture"],own:["โควตา","Ownership"],sm:["เซล","Salesman"],res:["วันจอง","Reservation date"],con:["วันทำสัญญา","Contract date"],pr:["Priority","Priority"],hn:["บ้านเลขที่","House no."]};
 function rebuild(){fillTr();
   const seen=new Set(BASE.map(u=>u.k));U=BASE.map(u=>({...u}));
   for(const[k,v]of Object.entries(EXTRA)){if(seen.has(k))continue;seen.add(k);U.push({u:v.u,f:v.f,type:v.type||"",team:v.team||"",cs:v.cs||"",k,added:true})}
-  for(const u of U){const m=META[u.k];if(m){for(const f of MSTR)if(typeof m[f]==="string")u[f]=m[f];if(m.pr==="y"||m.pr==="n")u.pr=m.pr==="y"}const x=EXTRA[u.k];if(x&&Array.isArray(x.of)){u.of=x.of;if(!u.added&&typeof x.u==="string"&&x.u)u.u=x.u.slice(0,30)}if(u.added&&x){for(const f of MSTR)if(typeof x[f]==="string"&&x[f])u[f]=x[f];if(x.pr==="y"||x.pr==="n")u.pr=x.pr==="y"}u.hn=String((m&&m.hn)||(x&&x.hn)||"").slice(0,30)}
+  for(const u of U){const m=META[u.k];if(m){for(const f of MSTR)if(typeof m[f]==="string")u[f]=m[f];if(m.pr==="y"||m.pr==="n")u.pr=m.pr==="y"}const x=EXTRA[u.k];if(x&&Array.isArray(x.of)){u.of=x.of;if(!u.added&&typeof x.u==="string"&&x.u)u.u=x.u.slice(0,30)}
+    // A studio is a room of its own, numbered like 3836S (the Excel file writes 3836-S).
+    if(!u.added&&/^\d+-S$/.test(u.u))u.u=u.u.replace("-S","S");if(u.added&&x){for(const f of MSTR)if(typeof x[f]==="string"&&x[f])u[f]=x[f];if(x.pr==="y"||x.pr==="n")u.pr=x.pr==="y"}u.hn=String((m&&m.hn)||(x&&x.hn)||"").slice(0,30)}
   // A combined room with no checks of its own starts from its parts' Excel results: not installed in any part wins, then passed.
   const B0=new Map(BASE.map(b=>[b.k,b.s0]));for(const u of U)if(u.of&&!u.s0){const ps=u.of.map(k=>B0.get(k)).filter(Boolean);if(ps.length)u.s0=[...EMPTY].map((_,j)=>ps.some(p=>p[j]==="w")?"w":ps.some(p=>p[j]==="1")?"1":"-").join("")}
   // Each part keeps its own house number; a combined room without one of its own shows both.
