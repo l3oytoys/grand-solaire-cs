@@ -513,7 +513,7 @@ button.pri{background:var(--brand);border-color:var(--brand);color:light-dark(#f
 :root{
  --gold:#a8885b;--brand:light-dark(#a8885b,#c2a477);--gold-ink:light-dark(#7d6440,#d3b88c);
  --ink:light-dark(#1c1a17,#f4f0e9);--mute:light-dark(#77706a,#b8b0a5);
- --bg:light-dark(#f7f5f1,#1b1a18);--card:light-dark(#ffffff,#262421);--line:light-dark(#e7e2d9,#4a453f);--s-:light-dark(#f0ece5,#332f2b);
+ --bg:light-dark(#f7f5f1,#0c0b0a);--card:light-dark(#ffffff,#1c1a17);--line:light-dark(#e7e2d9,#3a3631);--s-:light-dark(#f0ece5,#26231f);
 }
 h1,h2,.brand h1,.pu-top b,.uh b,.tot b{font-family:Prompt,"IBM Plex Sans Thai",sans-serif;font-weight:500}
 .brand h1{letter-spacing:.01em}
@@ -707,7 +707,13 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 .dship .sm{display:flex;gap:10px;padding:7px 0;border-top:1px solid var(--line);font-size:14px}.dship .sm span{color:var(--mute);min-width:64px}
 .hb[data-dtr] .hl{flex-direction:column;align-items:flex-start;gap:1px;white-space:normal}.hb .hl .trs{display:block;font-size:11.5px;color:var(--mute);font-weight:400}
 .dtbl tr.tall td{border-top:2px solid var(--line);cursor:default}.dtbl tr.tall:hover{background:none}
-</style></head><body>
+/* dark theme: near-black with soft gold and teal light that drifts slowly behind the page */
+.glow{display:none}
+:root[data-theme=dark] .glow{display:block}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .glow{display:block}}
+.glow{position:fixed;inset:-25%;z-index:-1;pointer-events:none;background:radial-gradient(38% 28% at 18% 12%,#c8a46a4a,transparent 70%),radial-gradient(34% 30% at 88% 46%,#2dd4bf26,transparent 70%),radial-gradient(44% 34% at 36% 92%,#a8885b38,transparent 70%);animation:glow 40s ease-in-out infinite alternate}
+@keyframes glow{50%{transform:translate3d(5%,-4%,0) rotate(8deg)}to{transform:translate3d(-4%,3%,0) rotate(-6deg)}}
+@media(prefers-reduced-motion:reduce){.glow{animation:none}}@media print{.glow{display:none!important}}
+</style></head><body><div class="glow" aria-hidden="true"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-plan" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 12h8V4M11 9h4M15 4v8h6"/></symbol><symbol id="i-types" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
 <symbol id="i-fix" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M12 11h4M12 16h4M8 11h.01M8 16h.01"/></symbol>
