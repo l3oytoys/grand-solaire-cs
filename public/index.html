@@ -696,6 +696,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lg-l{display:none}:root:not([data-theme=light]) .lg-d{display:inline-block}}
 /* deliveries (ship) */
 .shk{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 10px}.shk div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px}.shk b{display:block;font-size:20px}.shk span{font-size:12px;color:var(--mute)}.shk .ov b{color:var(--sx)}
+#shAdd{min-width:44px;min-height:44px;margin-left:auto;border-radius:50%;border:0;padding:0;background:var(--brand);color:#14110d}#shAdd .ic{width:20px;height:20px}
 .shg{margin:14px 0 6px;font-size:13px;color:var(--mute);font-weight:600}
 .shc{display:flex;gap:10px;width:100%;text-align:left;padding:10px 12px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font:inherit}
 .shc .no{color:var(--mute);font-weight:700;min-width:22px}.shc .bd{flex:1;min-width:0}.shc .nm{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-weight:600}
@@ -1053,7 +1054,7 @@ async function uploadAll(input,msg,cap){
 const teamOpts=v=>[...new Set(U.map(u=>u.team).filter(Boolean))].sort().map(t=>`<option${t===v?" selected":""}>${esc(t)}</option>`).join("");
 const dropPhotos=()=>{for(const k of Object.keys(STASH))if(k!=="pfP")delete STASH[k]};
 // A sheet's HTML is built before it opens, so its photo pickers may show the last sheet's photos: clear them and redraw the pickers empty.
-function openSheet(html){const wasOpen=!$("sheet").hidden;delete $("sheet").dataset.iss;delete $("sheet").dataset.shid;dropPhotos();$("sheet").innerHTML=html;for(const g of $("sheet").querySelectorAll("[data-phg]"))phCount(g.dataset.phg);$("sheet").hidden=false;$("scrim").hidden=false;$("sheet").querySelector("button,textarea,input")?.focus({preventScroll:true});$("sheet").scrollTop=0;shTrack(wasOpen)}
+function openSheet(html){const wasOpen=!$("sheet").hidden;delete $("sheet").dataset.iss;delete $("sheet").dataset.shid;dropPhotos();$("sheet").innerHTML=html;for(const g of $("sheet").querySelectorAll("[data-phg]"))phCount(g.dataset.phg);$("sheet").hidden=false;$("scrim").hidden=false;$("sheet").querySelector("button,textarea,input")?.focus({preventScroll:true,focusVisible:false});$("sheet").scrollTop=0;shTrack(wasOpen)}
 // sheet history: when a sheet opens from another sheet, show a back button
 let SHST=[],SHCUR=null,SHPEND=null,SHBACK=false,SHFORCE=false;
 const shWrap=f=>function(...a){const prev=SHPEND;SHPEND={f,a};try{return f.apply(this,a)}finally{SHPEND=prev}};
@@ -2172,7 +2173,7 @@ function shCard(x,td){const k=shState(x,td),pct=!x.ld||td<x.ld?0:!x.eta||td>=x.e
 const shSort=(a,b)=>(a.eta||"9").localeCompare(b.eta||"9")||a.no-b.no;
 function shipList(){const td=today(),all=Object.values(SHIP),rcv=all.filter(x=>x.rc).sort((a,b)=>b.rc.d.localeCompare(a.rc.d)||a.no-b.no),com=all.filter(x=>!x.rc).sort(shSort),by=k=>com.filter(x=>shState(x,td)===k);
   const kp=(n,th,en,c="")=>`<div class="${c}"><b>${n}</b><span>${T(th,en)}</span></div>`,late=by("late").length+by("due").length;
-  let out=`<div class="shk">${kp(by("go").length,"กำลังขนส่ง","In transit")}${kp(by("wait").length,"รอโหลด","To load")}${kp(rcv.length,"รับแล้ว","Received")}${kp(late,"ถึง/เลยกำหนด","Due / overdue",late?"ov":"")}</div>
+  let out=`<div class="shk">${kp(by("go").length,"กำลังขนส่ง","In transit")}${kp(by("wait").length,"รอโหลด","To load")}${kp(rcv.length,"รับแล้ว","Received")}${kp(late,"ถึงกำหนด","Due",late?"ov":"")}</div>
   <div class="seg3" style="grid-template-columns:1fr 1fr" role="tablist">${[["go",T("กำลังมา","Coming"),com.length],["rcv",T("รับแล้ว","Received"),rcv.length]].map(([k,l,n])=>`<button role="tab" data-shtab="${k}" aria-pressed="${SHTAB===k}">${l} ${n}</button>`).join("")}</div>`;
   if(SHTAB==="rcv")return out+(rcv.length?rcv.map(x=>shCard(x,td)).join(""):`<p class="note">${T("ยังไม่มีรายการที่รับแล้ว","Nothing received yet")}</p>`);
   const sec=(h,xs)=>xs.length?`<h4 class="shg">${h}</h4>`+xs.map(x=>shCard(x,td)).join(""):"";
