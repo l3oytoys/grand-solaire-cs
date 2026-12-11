@@ -710,11 +710,18 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 .dtbl tr.tall td{border-top:2px solid var(--line);cursor:default}.dtbl tr.tall:hover{background:none}
 /* dark: on a phone the open unit sits on the black page, so its item buttons, step box and counts stand out as cards; item colours are stronger */
 :root[data-theme=dark]{--itm:22%}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--itm:22%}}
-@media(max-width:900px){:root[data-theme=dark] #unit{background:var(--bg)}:root[data-theme=dark] #unit .csb{background:var(--card)}:root[data-theme=dark] #unit .pu-top{background:color-mix(in srgb,var(--bg) 85%,transparent)}}
-@media(max-width:900px) and (prefers-color-scheme:dark){:root:not([data-theme=light]) #unit{background:var(--bg)}:root:not([data-theme=light]) #unit .csb{background:var(--card)}:root:not([data-theme=light]) #unit .pu-top{background:color-mix(in srgb,var(--bg) 85%,transparent)}}
+/* the open unit, on a phone and beside the map on a computer */
+:root[data-theme=dark] #unit{background:var(--bg)}:root[data-theme=dark] #unit .csb{background:var(--card)}:root[data-theme=dark] #unit .pu-top{background:color-mix(in srgb,var(--bg) 85%,transparent)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) #unit{background:var(--bg)}:root:not([data-theme=light]) #unit .csb{background:var(--card)}:root:not([data-theme=light]) #unit .pu-top{background:color-mix(in srgb,var(--bg) 85%,transparent)}}
 /* dark: every sheet sits on the black page colour, and what was inset in it (lists, counts, fields) becomes a card, the same as the open unit */
-:root[data-theme=dark] .sheet{background:var(--bg);border-top:1px solid var(--line)}:root[data-theme=dark] .sheet>*{--bg:var(--card)}
-@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sheet{background:var(--bg);border-top:1px solid var(--line)}:root:not([data-theme=light]) .sheet>*{--bg:var(--card)}}
+:root[data-theme=dark] .sheet{background:var(--bg);--pg:var(--bg);border-top:1px solid var(--line)}:root[data-theme=dark] .sheet>.uh:first-child{background:var(--pg)}:root[data-theme=dark] .sheet>*{--bg:var(--card)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sheet{background:var(--bg);--pg:var(--bg);border-top:1px solid var(--line)}:root:not([data-theme=light]) .sheet>.uh:first-child{background:var(--pg)}:root:not([data-theme=light]) .sheet>*{--bg:var(--card)}}
+/* loading: photos and plan pictures shimmer until they arrive; the photo viewer spins until the full photo is in */
+img[src*="/api/thumb/"]:not(.ok),img[src*="/api/blob/"]:not(.ok),img[src*="/plans/"]:not(.ok){background:linear-gradient(100deg,var(--s-) 35%,color-mix(in srgb,var(--s-) 75%,var(--ink)) 50%,var(--s-) 65%) 0 0/300% 100%;animation:shim 1.3s linear infinite}
+@keyframes shim{to{background-position:-150% 0}}
+.lbz{position:relative}.lbz.ld::before{content:"";position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border:3px solid #ffffff40;border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}.lbz.ld img{opacity:0}.lbz img{transition:opacity .2s}
+.lbz.err::before{content:attr(data-err);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:15px}
+.ldg{display:flex;align-items:center;gap:10px;color:var(--mute);padding:14px 2px}.ldg .spn{margin:0;color:var(--brand)}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-plan" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 12h8V4M11 9h4M15 4v8h6"/></symbol><symbol id="i-types" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
@@ -1539,7 +1546,8 @@ function lbOpen(list,i,mir,plan,caps){lbClose(true);const w=document.createEleme
   st.addEventListener("wheel",e=>{e.preventDefault();zoomAt(Math.max(1,Math.min(6,LB.z*(e.deltaY<0?1.15:1/1.15))),e.clientX,e.clientY);apply()},{passive:false});
   $("lbX").onclick=()=>lbClose();$("lbFs")?.addEventListener("click",e=>{const b=e.target.closest("[data-lbj]");if(b){const j=+b.dataset.lbj;if(LB.pick){LB.sel.has(j)?LB.sel.delete(j):LB.sel.add(j);lbPickUI()}LB.i=j;lbShow()}});$("lbS").onclick=()=>LB.pick?(LB.sel.size&&lbSave([...LB.sel].sort((a,b)=>a-b))):lbMenu();$("lbK").onclick=()=>lbPick(false);if($("lbP")){$("lbP").onclick=()=>lbGo(-1);$("lbF").onclick=()=>lbGo(1)}
   history.pushState({lb:1},"");}
-function lbShow(){$("lbM")?.remove();const{list,i}=LB;$("lbN").textContent=list.length>1?`${i+1} / ${list.length}`:"";const cp=LB.caps[i]||[];$("lbT").textContent=cp[0]||"";$("lbW").textContent=cp[1]||"";LB.z=1;LB.x=LB.y=0;w_zoom(false);$("lbS2").innerHTML=`<div class="lbz"><img src="${list[i]}" alt="" draggable="false"${LB.mir[i]?' class="mir"':""}></div>`;
+document.addEventListener("load",e=>{if(e.target.tagName==="IMG")e.target.classList.add("ok")},true);document.addEventListener("error",e=>{if(e.target.tagName==="IMG")e.target.classList.add("ok")},true);
+function lbShow(){$("lbM")?.remove();const{list,i}=LB;$("lbN").textContent=list.length>1?`${i+1} / ${list.length}`:"";const cp=LB.caps[i]||[];$("lbT").textContent=cp[0]||"";$("lbW").textContent=cp[1]||"";LB.z=1;LB.x=LB.y=0;w_zoom(false);$("lbS2").innerHTML=`<div class="lbz ld"><img src="${list[i]}" alt="" draggable="false"${LB.mir[i]?' class="mir"':""}></div>`;{const z=$("lbS2").firstChild,im=z.querySelector("img"),ok=()=>z.classList.remove("ld");if(im.complete&&im.naturalWidth)ok();else{im.onload=ok;im.onerror=()=>{z.classList.remove("ld");z.classList.add("err");z.dataset.err=T("เปิดรูปไม่ได้ ลองใหม่อีกครั้ง","Could not open the photo, try again")}}}
   const fs=$("lbFs");if(fs){fs.querySelectorAll("[data-lbj]").forEach(b=>b.classList.toggle("on",+b.dataset.lbj===i));const on=fs.querySelector(".on");if(on)fs.scrollTo({left:on.offsetLeft-fs.clientWidth/2+on.offsetWidth/2,behavior:"smooth"})}
   for(const d of[-1,1]){const j=(i+d+list.length)%list.length;if(j!==i)new Image().src=list[j]}}
 function w_zoom(on){LB?.w?.classList.toggle("zoomed",!!on)}
@@ -2229,7 +2237,7 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="pwF")return;e.pre
   catch(err){m.textContent=err.body?.error==="same"?T("รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม","The new password must differ from the current one"):err.message==="403"?T("รหัสผ่านเดิมไม่ถูกต้อง หรือใส่ผิดหลายครั้ง: รอ 15 นาที","The current password is wrong, or too many tries: wait 15 minutes"):T("บันทึกไม่สำเร็จ","Not saved")}});
 let USERS=[];
 async function usersSheet(){
-  openSheet(`<div class="uh"><h2 id="shT">${T("ผู้ใช้งาน","Users")}</h2>${xBtn}</div><div id="usPw" class="lgr" style="display:none" role="status"></div><div id="usL"><p class="note">${T("กำลังโหลด…","Loading…")}</p></div><p class="note" id="usErr" role="alert"></p>
+  openSheet(`<div class="uh"><h2 id="shT">${T("ผู้ใช้งาน","Users")}</h2>${xBtn}</div><div id="usPw" class="lgr" style="display:none" role="status"></div><div id="usL">${LDG("กำลังโหลด…","Loading…")}</div><p class="note" id="usErr" role="alert"></p>
   <form class="form" id="usF"><h3>${T("เพิ่มผู้ใช้","Add a user")}</h3>
   <div class="two"><label>${T("รหัสผู้ใช้ (a-z 0-9 . _ -)","User ID (a-z 0-9 . _ -)")}<input id="usI" pattern="[a-z0-9._\\-]{2,32}" maxlength="32" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>
   <label>${T("ชื่อที่แสดง","Display name")}<input id="usN" maxlength="40" autocomplete="off" required></label></div>
@@ -2516,11 +2524,12 @@ function printCust(nos){const us=pickRooms();if(!us.length)return T("เลื�
     <div class="qend"><h3>${T(`ลงนาม การตรวจครั้งที่ ${n}`,`Signatures, visit ${n}`)}</h3><div class="qsig2"><span><div>${T("ผู้ซื้อ / ผู้รับมอบอำนาจ","Buyer / authorised person")}<br>(.................................)<br>${T("วันที่","Date")} ____/____/________</div></span><span><div>${T("เจ้าหน้าที่","Staff")}<br>(.................................)<br>${T("วันที่","Date")} ____/____/________</div></span></div></div>
     <div class="qfoot"><span>${T("ลงชื่อย่อผู้ซื้อ","Buyer initials")} ______ &nbsp; ${T("ลงชื่อย่อเจ้าหน้าที่","Staff initials")} ______</span><span>${esc(doc)} · ${T("ห้อง","Unit")} ${esc(u.u)} · ${T("ครั้งที่","Visit")} ${n} · ${T("พิมพ์","Printed")} ${pD()}</span><b class="qpn" data-l="${T("หน้า","Page")}"></b></div></div>`}).join("")}
 // ===== activity log: who did what (from the server's audit table)
+const LDG=(th,en)=>`<div class="ldg" role="status"><span class="spn"></span>${T(th,en)}</div>`;
 let LOGROWS=[],LOGK=null,LOGEND=false;
 async function logSheet(k){LOGK=k||null;LOGROWS=[];LOGEND=false;const u=k?byKey[k]:null;
   openSheet(`<div class="uh"><h2 id="shT">${u?T("ประวัติห้อง ","History of ")+esc(u.u):T("ใครทำอะไร","Who did what")}</h2>${xBtn}</div>
   <div class="lgf"><label>${T("คน","Person")}<select id="lgW"><option value="">${T("ทุกคน","Everyone")}</option></select></label><label>${T("ห้อง","Unit")}<input id="lgU" value="${u?esc(u.u):""}" placeholder="${T("ทุกห้อง","All units")}"></label></div>
-  <div id="lgL"><p class="note">${T("กำลังโหลด…","Loading…")}</p></div>`);
+  <div id="lgL">${LDG("กำลังโหลด…","Loading…")}</div>`);
   $("lgW").onchange=drawLog;$("lgU").oninput=drawLog;await loadLog()}
 async function loadLog(){try{const b=LOGROWS.at(-1)?.n;const r=await(authed(await fetch("/api/audit?latest=1"+(b?"&before="+b:"")))).json();LOGROWS.push(...r.rows);if(r.rows.length<300)LOGEND=true}catch{if($("lgL"))$("lgL").innerHTML=`<p class="note">${T("โหลดไม่สำเร็จ","Could not load")}</p>`;return}
   const w=$("lgW");if(!w)return;const v=w.value,ns=[...new Set(LOGROWS.map(r=>r.who||whoOf(r)).filter(Boolean))].sort();w.innerHTML=`<option value="">${T("ทุกคน","Everyone")}</option>`+ns.map(n=>`<option>${esc(n)}</option>`).join("");w.value=v;drawLog()}
@@ -2569,7 +2578,7 @@ async function auditExport(){let after=0,rows=[];for(let i=0;i<40;i++){const r=a
   const el=document.createElement("a");el.href=URL.createObjectURL(blob);el.download=`GS_history_${today()}.xlsx`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},2000);$("exMsg").textContent=T(`ดาวน์โหลดแล้ว ${rows.length} รายการ`,`Downloaded ${rows.length} rows`)}
 addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);grpSheet=shWrap(grpSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);pwSheet=shWrap(pwSheet);usersSheet=shWrap(usersSheet);shipSheet=shWrap(shipSheet);shipItemSheet=shWrap(shipItemSheet);
 async function start(){
-  $("map").innerHTML=`<p class="note">${T("กำลังโหลดห้อง…","Loading units…")}</p>`;
+  $("map").innerHTML=LDG("กำลังโหลดห้อง…","Loading units…");
   // Ask for the account, the unit list and the first sync at once. The server refuses the last two until a forced password change is done, so they are asked again after it.
   const ask=()=>{const a=[fetch("units.json"),api("GET","sync?since=0")];for(const x of a)x.catch(()=>{});return a};let[uP,sP]=ask();
   navigator.serviceWorker?.register("/sw.js").catch(()=>{});Q=await IDB.get("kv","q").catch(()=>null)||[];
