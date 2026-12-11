@@ -69,6 +69,14 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await audit("cadm1")).length, 1, "only the admin write is in the history");
   });
 
+  await check("deliveries: anyone may add and change one; only an admin deletes it", async () => {
+    const body = { no: 1, name: "Public Glass", qty: 1, ld: "2026-12-06", eta: "2026-12-20", rc: null, h: [], by: "bob", at: 1 };
+    assert.equal((await B("PUT", "/api/doc/ship/sbk1", body)).status, 200, "bob adds");
+    assert.equal((await B("PATCH", "/api/doc/ship/sbk1", { eta: "2026-12-22" })).status, 200, "bob moves the ETA");
+    assert.equal((await B("DELETE", "/api/doc/ship/sbk1")).status, 403, "bob may not delete");
+    assert.equal((await A("DELETE", "/api/doc/ship/sbk1")).status, 200, "admin deletes");
+  });
+
   await check("doc numbers: issued by the server in sequence, never twice under concurrent phones, the same for an unchanged reprint, logged in the audit", async () => {
     const be = new Date(Date.now() + 7 * 36e5).getUTCFullYear() + 543;
     const issue = (S, ref, hash, type = "ins") => S("POST", "/api/docno", { type, list: [{ ref, hash, k: "u508", u: "508" }] });

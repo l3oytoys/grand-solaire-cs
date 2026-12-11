@@ -75,7 +75,7 @@ export default {
       if (p.startsWith("/api/doc/")) {
         const path = p.slice(9).split("/").map(decodeURIComponent);
         const h = { PUT: doc.onRequestPut, PATCH: doc.onRequestPatch, DELETE: doc.onRequestDelete }[m];
-        if (h && adminOnly(path[0], path[1]) && !user.admin) return json({ error: "admin only" }, 403);
+        if (h && adminOnly(path[0], path[1], m) && !user.admin) return json({ error: "admin only" }, 403);
         if (h) return await h({ request, env, user, params: { path } });
       }
       return new Response("Not found", { status: 404 });

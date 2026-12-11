@@ -294,6 +294,30 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.equal(await page.evaluate(() => window.__xss2), undefined);
   });
 
+  await check("deliveries: a non-admin adds a container, moves its ETA (the old date stays in its history) and receives it with a photo; it shows on the dashboard", async () => {
+    const { page } = b; await fresh(page);
+    const iso = (d) => new Date(Date.now() + d * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-ship", (x) => x.click());
+    await page.click("#shAdd"); await page.fill("#shN", "Room door-11"); await page.fill("#shLd", iso(-2)); await page.fill("#shEta", iso(3));
+    await page.click("#shF button[type=submit]");
+    const mine = async () => (await docs("ship")).find((d) => d.data.name === "Room door-11");
+    assert.ok(await until(mine), "saved on the server");
+    assert.equal(await page.$("#shDel"), null, "no delete button for a non-admin");
+    await page.fill("#shEta", iso(5)); await page.click("#shF button[type=submit]");
+    assert.ok(await until(async () => (await mine())?.data.eta === iso(5)));
+    assert.match(await page.textContent("#sheet"), /เดิม|was/, "history keeps the old date");
+    await page.setInputFiles("#shP", PNG); await page.fill("#shRt", "2 panels broken");
+    await page.click("#shR button.pri");
+    const rc = await until(async () => { const d = await mine(); return d?.data.rc?.ph?.length && !d.data.rc.ph[0].startsWith("l-") ? d.data.rc : null; }, 40000);
+    assert.equal(rc.t, "2 panels broken");
+    await page.waitForSelector("#shUn");
+    await page.click("#shX"); await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-ship", (x) => x.click());
+    await page.click('[data-shtab="rcv"]'); await page.waitForSelector(`#shipL [data-ship="${(await mine()).id}"]`);
+    await A("PUT", "/api/doc/ship/sdash1", { no: 99, name: "Rain shower test", qty: 1, ld: iso(-1), eta: iso(2), rc: null, h: [], by: "x", at: 1 });
+    await page.click("#shX"); await fresh(page); await page.click("#tDash");
+    await page.waitForFunction(() => document.querySelector("#dash .dship")?.textContent.includes("Rain shower test"));
+  });
+
   await check("an admin types a contractor's contact in contractor settings; it shows under the contractor picker with a call link", async () => {
     const { page } = a; await fresh(page);
     await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-trade", (x) => x.click());
