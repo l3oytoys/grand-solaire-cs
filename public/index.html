@@ -712,6 +712,9 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 :root[data-theme=dark]{--itm:22%}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--itm:22%}}
 @media(max-width:900px){:root[data-theme=dark] #unit{background:var(--bg)}:root[data-theme=dark] #unit .csb{background:var(--card)}:root[data-theme=dark] #unit .pu-top{background:color-mix(in srgb,var(--bg) 85%,transparent)}}
 @media(max-width:900px) and (prefers-color-scheme:dark){:root:not([data-theme=light]) #unit{background:var(--bg)}:root:not([data-theme=light]) #unit .csb{background:var(--card)}:root:not([data-theme=light]) #unit .pu-top{background:color-mix(in srgb,var(--bg) 85%,transparent)}}
+/* dark: every sheet sits on the black page colour, and what was inset in it (lists, counts, fields) becomes a card, the same as the open unit */
+:root[data-theme=dark] .sheet{background:var(--bg);border-top:1px solid var(--line)}:root[data-theme=dark] .sheet>*{--bg:var(--card)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sheet{background:var(--bg);border-top:1px solid var(--line)}:root:not([data-theme=light]) .sheet>*{--bg:var(--card)}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-plan" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 12h8V4M11 9h4M15 4v8h6"/></symbol><symbol id="i-types" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
