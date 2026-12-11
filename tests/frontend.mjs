@@ -290,6 +290,20 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.equal(await page.evaluate(() => window.__xss2), undefined);
   });
 
+  await check("an admin types a contractor's contact in contractor settings; it shows under the contractor picker with a call link", async () => {
+    const { page } = a; await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-trade", (x) => x.click());
+    await page.fill('#trF [data-trct="pl"]', "ช่างเอ 081-234-5678");
+    await Promise.all([page.waitForResponse((r) => r.url().includes("/api/doc/settings/trades") && r.ok()), page.click("#trF button.pri")]);
+    assert.equal((await docs("settings")).find((d) => d.id === "trades").data.ct.pl, "ช่างเอ 081-234-5678");
+    await openUnit(page, "532"); await openItem(page, 3); await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmTr");
+    await page.selectOption("#cmTr", "pl");
+    assert.equal(await page.getAttribute('[data-ctof="cmTr"] a', "href"), "tel:0812345678");
+    await page.selectOption("#cmTr", "el");
+    assert.equal(await page.textContent('[data-ctof="cmTr"]'), "");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
   await check("unit type and furniture with script in them show as text in the item menu and the room checklist print", async () => {
     const { page } = a;
     await A("PUT", "/api/doc/unit_meta/u507", { type: "<img src onerror=__x3=1>", fu: "<img src onerror=__x4=1>", sqm: "<img src onerror=__x5=1>", by: "x", at: Date.now() });
