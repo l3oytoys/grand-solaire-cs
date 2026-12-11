@@ -1796,8 +1796,8 @@ function renderDash(){const box=$("dash");if(!box)return;const td=today(),teams=
   <div class="dtop"><div class="dcard dring">${ring}<div><b>${pc(avg)}</b><span>${T("ความคืบหน้ารวม (รายการที่ผ่าน)","Overall progress (items passed)")}</span><small>${n(UU.length)} ${T("ห้อง","units")}</small></div></div>
   <div class="kpis">${kpi(`${n(chk)}<small> / ${n(UU.length)}</small>`,T("ห้องที่ตรวจแล้ว","Units checked"),pc(UU.length?chk/UU.length:0))}
     ${kpi(n(ready),T("Room Ready (ผ่านครบ)","Room ready"),pc(UU.length?ready/UU.length:0),"k1")}
-    ${kpi(n(open.length),T("งานแก้ค้าง","Open defects"),late.length?`<span class="over">${icon("alert")} ${late.length} ${T("เลยกำหนด","overdue")}</span>`:T("ไม่มีเลยกำหนด","none overdue"),"kx")}
-    ${kpi(n(closed.length),T("ปิดงานแล้ว","Closed"),"","kf")}
+    ${kpi(n(open.length),T("งานแก้ค้าง","Open defects"),`${pc(open.length+closed.length?open.length/(open.length+closed.length):0)} ${T("ของงานแก้ทั้งหมด","of all defects")} · `+(late.length?`<span class="over">${icon("alert")} ${late.length} ${T("เลยกำหนด","overdue")}</span>`:T("ไม่มีเลยกำหนด","none overdue")),"kx",T(`ค้าง ${open.length} จากงานแก้ทั้งหมด ${open.length+closed.length}`,`${open.length} open of ${open.length+closed.length} defects`))}
+    ${kpi(n(closed.length),T("ปิดงานแล้ว","Closed"),`${pc(open.length+closed.length?closed.length/(open.length+closed.length):0)} ${T("ของงานแก้ทั้งหมด","of all defects")}`,"kf")}
     ${kpi(n(sold),T("ขายแล้ว","Sold"),pc(UU.length?sold/UU.length:0))}
     ${kpi(n(hand),T("ส่งมอบแล้ว","Handed over"),pc(UU.length?hand/UU.length:0))}</div></div>
   ${shipDash()}
