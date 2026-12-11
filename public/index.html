@@ -766,7 +766,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 <main class="band" id="vPlan" hidden><div class="plans" id="plans"></div></main>
 <main class="band" id="vDash" hidden><div class="dash" id="dash"></div></main>
 <main class="band" id="vFix" hidden><section id="fxMain">
-  <div class="fxbar"><div class="fxseg" id="fxSeg" role="tablist"></div><div class="fxr"><select id="fTr" aria-label="ช่าง"></select><span class="note" id="fixCount"></span><button id="sendTeam" class="fxj"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-jobs"/></svg><span data-en="Text summary">สรุปข้อความ</span></button></div></div><div hidden><select id="fSt" aria-label="สถานะ"><option value="open" data-en="Needs fix (open)">ต้องแก้ (ค้าง)</option><option value="fixed" data-en="Fixed, awaiting check">แก้แล้ว รอตรวจ</option><option value="closed" data-en="Passed, closed">ตรวจผ่าน ปิดงาน</option><option value="note" data-en="Notes">บันทึกทั่วไป</option><option value="" data-en="All">ทั้งหมด</option></select></div>
+  <div class="fxbar"><div class="fxseg" id="fxSeg" role="tablist"></div><div class="fxr"><select id="fTr" aria-label="ช่าง"></select><span class="note" id="fixCount"></span><button id="sendTeam" class="fxj"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-jobs"/></svg><span data-en="Text summary">สรุปข้อความ</span></button></div></div><div hidden><select id="fSt" aria-label="สถานะ"><option value="open" data-en="Needs fix (open)">ต้องแก้ (ค้าง)</option><option value="closed" data-en="Passed, closed">ตรวจผ่าน ปิดงาน</option><option value="note" data-en="Notes">บันทึกทั่วไป</option><option value="" data-en="All">ทั้งหมด</option></select></div>
   <div class="list" id="fixList" style="margin-top:12px"></div>
 </section><aside class="side" id="fxSide"><div class="card fxph" data-en="Tap a unit to open its checklist here">แตะห้องเพื่อเปิดใบตรวจตรงนี้</div></aside>
 </main>
@@ -933,7 +933,7 @@ function issueHTML(id,v,withUnit){
   return `<div class="log${withUnit?" card":""}" data-iss="${id}"><div class="h">${v.st==="note"?"":sPill(v.st==="closed"?"1":"x")}${withUnit?`<button data-k="${esc(v.k)}" style="min-height:32px;padding:0 10px">${T("ห้อง","Unit")} ${esc(u?u.u:v.u)}</button>`:""}${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}${v.rnd?` ${T("รอบ","round")} ${esc(v.rnd)}`:""}</span>`:""}<strong>${esc(iName(v.i))}</strong>${v.st!=="note"?trPill(v.tr||trOf(v.i)):""}${v.sent?`<span class="sent">📤 ${T("ส่งช่างแล้ว","sent")} ${fmtD(v.sent)}</span>`:""}${v.due?`<span class="${late?"over":""}">${T("กำหนด","Due")} ${fmtD(v.due)}${late?T(" (เลยกำหนด)"," (overdue)"):""}</span>`:""}</div>
   <div>${v.t?esc(v.t):`<span class="note">${T("(ไม่มีรายละเอียด)","(no details)")}</span>`}</div>${photos(issPh(v,id))}${v.fn?`<div class="note">${T("แก้","Fix")}: ${esc(v.fn)}</div>`:""}
   <div class="note">${T("จดโดย","By")} ${esc(nameOf(v.by))} ${fmt(v.at)}${v.fat?` · ${T("แก้แล้วโดย","fixed by")} ${esc(nameOf(v.fb))} ${fmt(v.fat)}`:""}${v.cat?` · ${T("ตรวจผ่านโดย","passed by")} ${esc(nameOf(v.cb))} ${fmt(v.cat)}`:""}</div>
-  <div class="row" style="margin-top:2px">${v.st==="open"?`<button data-edit="${id}">+ ${T("รูป / รายละเอียด","Photo / details")}</button>`:""}${v.st==="fixed"?`<button data-close="${id}">${T("ตรวจผ่าน","Pass")}</button><button data-reopen="${id}">${T("ยังไม่ผ่าน","Not passed")}</button>`:""}</div></div>`;
+  <div class="row" style="margin-top:2px">${v.st==="open"||v.st==="fixed"?`<button data-edit="${id}">+ ${T("รูป / รายละเอียด","Photo / details")}</button>`:""}</div></div>`;
 }
 // Furniture items carry per-type quantities (q) read off the unit plans.
 const qty=(i,ty)=>{const n=+CUST[baseOf(i)]?.q?.[bty(ty)];return n>1?` ×${n}`:""};
@@ -960,16 +960,15 @@ function renderRecent(){
   $("recent").innerHTML=(fx.length?`<h3>${T("ห้องที่มีงานต้องแก้","Units with defects")} (${fx.length})</h3><div class="chips">`+fx.slice(0,60).map(k=>{const n=openOf(k),f=fixedOf(k);return `<button data-k="${k}" class="ch">${esc(byKey[k].u)}${n?` <b class="cx">${n}</b>`:""}${f?` <b class="cf">${f}</b>`:""}</button>`}).join("")+"</div>":"")+(r.length?`<h3>${T("อัปเดตล่าสุด","Recently updated")}</h3>`:"")+r.map(([k])=>`<button data-k="${k}" style="min-height:36px;margin:0 6px 6px 0;font-size:14px">${esc(byKey[k].u)}</button>`).join("");
 }
 function fxRow(id,v){const late=v.st==="open"&&v.due&&v.due<today(),ph=[...(v.ph||[]).map(f=>["ph",f]),...(v.ph2||[]).map(f=>["ph2",f])];
-  // The contractor's "fixed" report goes in first (with after photos), then CS re-checks on site: pass closes it, not passed reopens it.
-  const act=v.st==="open"?`<span class="fxas"><button class="fxa ok" data-fdone="${id}">${T("ตรวจผ่าน","Pass")}</button></span>`
-    :v.st==="fixed"?`<span class="fxas"><span class="sent">${T("รอตรวจซ้ำ","To re-check")}</span><button class="fxa ok" data-fdone="${id}">${T("ตรวจผ่าน","Pass")}</button><button class="fxa" data-reopen="${id}">${T("ไม่ผ่าน","Not passed")}</button></span>`:"";
+  // A defect still open ("fixed" is an old state, now shown as open) is closed by CS with one tap.
+  const act=v.st==="open"||v.st==="fixed"?`<span class="fxas"><button class="fxa ok" data-fdone="${id}">${T("ตรวจผ่าน","Pass")}</button></span>`:"";
   return `<div class="fxi st-${esc(v.st)}" data-iss="${id}"><i class="fxd"></i><button class="fxb" data-edit="${id}"><span class="fxt"><b>${esc(v.i===-1||v.i==null?iName(v.i):iWhere(v.i,byKey[v.k]))}</b>${v.st==="note"?"":sPill(v.st==="closed"?"1":"x")}${v.st!=="note"?`<span class="fxtr">${esc(trName(v.tr||trOf(v.i)))}</span>`:""}${v.src==="cu"?`<span class="fxtr cu">${T("ลูกค้า","Customer")}${v.rnd?` R${esc(v.rnd)}`:""}</span>`:""}</span>${v.t?`<span class="fxn">${esc(v.t)}</span>`:""}<span class="fxm">${esc(nameOf(v.by))} · ${fmt(v.at)}${v.sent?` · ${T("ส่งช่าง ","sent ")}${fmtD(v.sent)}`:""}${v.due?` · <span class="${late?"over":""}">${T("กำหนด ","due ")}${fmtD(v.due)}</span>`:""}</span>${dlTag(v)}</button>${ph.length?`<div class="fxps">${ph.map(([k,f],n)=>`<a class="fxp${ph.length>4&&n>3?" fxh":""}" href="/api/blob/${encodeURIComponent(f)}" data-ph="${id}|${k}|${esc(f)}" draggable="false"><img src="/api/thumb/${encodeURIComponent(f)}" alt="" loading="lazy">${n===3&&ph.length>4?`<span>+${ph.length-3}</span>`:""}</a>`).join("")}</div>`:""}${act}</div>`}
 function renderFix(){
   if(view!=="fix")return;const f=$("fSt").value,t=$("fTeam").value,c=$("fCs").value,q=$("fQ").value.trim();
   const r=Object.entries(ISS).filter(([,v])=>{const u=byKey[v.k];if(!u)return false;if(f&&!(f==="open"?v.st==="open"||v.st==="fixed":v.st===f))return false;{const tr=$("fTr").value;if(tr&&(v.tr||trOf(v.i))!==tr)return false}if(t&&(v.team||u.team)!==t)return false;if(c&&u.cs!==c)return false;if(q&&!u.u.includes(q)&&!iWhere(v.i,u).includes(q)&&!(v.t||"").includes(q))return false;return true})
     .sort((a,b)=>f==="open"?String(a[1].due||"9").localeCompare(String(b[1].due||"9"))||(a[1].at-b[1].at):(b[1].at||0)-(a[1].at||0));
   $("fixCount").textContent=`${r.length} ${T("รายการ","items")}`;
-  {const cnt=k=>Object.values(ISS).filter(v=>byKey[v.k]&&(!k||(k==="open"?v.st==="open"||v.st==="fixed":v.st===k))).length;$("fxSeg").innerHTML=[["open",T("ต้องแก้","Open")],["fixed",T("รอตรวจซ้ำ","To re-check")],["closed",T("เสร็จแล้ว","Done")],["",T("ทั้งหมด","All")]].map(([k,l])=>`<button role="tab" data-fst="${k}" aria-selected="${f===k}">${l}<b>${cnt(k)}</b></button>`).join("")}
+  {const cnt=k=>Object.values(ISS).filter(v=>byKey[v.k]&&(!k||(k==="open"?v.st==="open"||v.st==="fixed":v.st===k))).length;$("fxSeg").innerHTML=[["open",T("ต้องแก้","Open")],["closed",T("เสร็จแล้ว","Done")]].map(([k,l])=>`<button role="tab" data-fst="${k}" aria-selected="${f===k}">${l}<b>${cnt(k)}</b></button>`).join("")}
   const by={};for(const[id,v]of r.slice(0,300))(by[v.k]??=[]).push([id,v]);
   $("fixList").innerHTML=r.length?Object.entries(by).map(([k,list])=>{const u=byKey[k];return `<section class="fxu"><button class="fxh" data-k="${esc(k)}"><b>${esc(u.u)}</b><span>${T("ชั้น","Fl")} ${u.f}${u.type?` · ${tyTag(u.type)}`:""}</span>${teamPill(u.team)}<em>${list.length}</em>${icon("down")}</button>${list.map(([id,v])=>fxRow(id,v)).join("")}</section>`}).join(""):`<div class="empty">${icon("check")}<p>${T("ไม่มีรายการ","Nothing here")}</p></div>`;
 }
@@ -1083,7 +1082,7 @@ function toastSaved(msg){let t=$("svT");if(!t){t=document.createElement("div");t
 async function cmNote(u,i,t,ph,ev){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"note",t,team:u.team||"",tr:trOf(i),due:"",ph:ph||[],ph2:[],by:me,at:Date.now(),...(ev?{ev}:{})};await db.collection(ICOL).doc(id).set(doc);issSet(id,doc)}
 /* auto-saving defect editor: text, photos, trade, due */
 function adHTML(id,close){const v=ISS[id];if(!v)return"";const u=byKey[v.k];
-  return `<div class="ad" data-ad="${id}">${v.st==="fixed"?`<span class="sent">${T("ช่างแจ้งแก้แล้ว รอตรวจ","Fixed, to check")}</span>`:""}<textarea class="adT" maxlength="1000" rows="2" placeholder="${T("เสียอะไร เช่น กระเบื้องแตก (ไม่ใส่ก็ได้)","What's wrong (optional)")}">${esc(v.t||"")}</textarea>
+  return `<div class="ad" data-ad="${id}"><textarea class="adT" maxlength="1000" rows="2" placeholder="${T("เสียอะไร เช่น กระเบื้องแตก (ไม่ใส่ก็ได้)","What's wrong (optional)")}">${esc(v.t||"")}</textarea>
   <div class="adPh">${phEdit(id)}</div><div class="adR">${phIn("adP",true)}<select class="adTr" aria-label="${T("ผู้รับเหมา","Contractor")}">${trOpts(v.tr||trOf(v.i))}</select><input type="date" class="adDue" value="${esc(v.due||"")}" aria-label="${T("กำหนดเสร็จ","Due date")}">${custOn(u)?`<label class="cu"><input type="checkbox" class="adC"${v.src==="cu"?" checked":""}> 👤 ${T("ลูกค้าแจ้ง","Customer")}</label>`:""}${close?`<button type="button" data-nf="${esc(close)}" aria-label="${T("ปิด","Close")}">✕</button>`:""}</div>
   <p class="note adM">${T("บันทึกอัตโนมัติ","Saves automatically")}</p></div>`}
 async function adSave(a){clearTimeout(a._t);a._t=null;const id=a.dataset.ad,v=ISS[id];if(!v)return;const t=a.querySelector(".adT").value.trim().slice(0,1000);if(v.t===t)return;
@@ -1228,7 +1227,6 @@ document.addEventListener("click",async e=>{
   if(t.dataset.tyed2!=null){typeSheet(t.dataset.tyed2);return}
   if(t.dataset.restore!=null){const inSh=!!t.closest("#sheet");await setHidden([...HID].filter(x=>x!==t.dataset.restore));if(inSh)typesSheet();return}
   if(t.dataset.close){const id=t.dataset.close;if(await upd(id,{st:"closed",cb:me,cat:Date.now()}))await itemAfter(ISS[id]);return}
-  if(t.dataset.reopen){const id=t.dataset.reopen;if(await upd(id,{st:"open",cat:0,fat:0}))await itemAfter(ISS[id]);return}
   if(t.id==="rmUnit"&&sel){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent=T("แตะอีกครั้งเพื่อลบห้อง ","Tap again to remove ")+byKey[sel].u;return}
     const k=sel;db.collection(XCOL).doc(k).delete().then(()=>{delete EXTRA[k];sel=null;rebuild();render()}).catch(()=>warn(T("ลบไม่สำเร็จ","Could not remove")))}
 });
@@ -1728,12 +1726,12 @@ function printFloor(){const f=$("pF").value;if(!f)return T("เลือกช�
 function printSum(){
   const d=new Date().toLocaleDateString(loc(),{day:"numeric",month:"long",year:"numeric"}),iv=Object.values(ISS).filter(v=>byKey[v.k]),td=today();
   let chk=0,ready=0;const fl={};for(const u of U){const s=st(u),p=pct(s);const r=(fl[u.f]??={n:0,c:0,r:0,p:0});r.n++;r.p+=p;if(touched(s)){chk++;r.c++}if(p===1){ready++;r.r++}}
-  const teams=teamsAll().map(t=>{const o=iv.filter(v=>(v.team||byKey[v.k].team)===t);return[t,o.filter(v=>v.st==="open").length,o.filter(v=>v.st==="open"&&v.due&&v.due<td).length,o.filter(v=>v.st==="fixed").length,o.filter(v=>v.st==="closed").length]});
+  const teams=teamsAll().map(t=>{const o=iv.filter(v=>(v.team||byKey[v.k].team)===t);return[t,o.filter(v=>v.st==="open").length,o.filter(v=>v.st==="open"&&v.due&&v.due<td).length,o.filter(v=>v.st==="closed").length]});
   const open=iv.filter(v=>v.st==="open").sort((a,b)=>String(a.u).localeCompare(String(b.u),undefined,{numeric:true}));
   return `<h1>${T("สรุปงาน GS","GS summary")}</h1><div>${d}</div>
-  <table style="width:auto;margin-top:8px"><tr><th>${T("ห้องทั้งหมด","Units")}</th><th>${T("ตรวจแล้ว","Checked")}</th><th>${T("ผ่านครบ","All passed")}</th><th>${T("งานค้างแก้","Open defects")}</th><th>${T("รอตรวจ","To check")}</th></tr>
-  <tr><td class="num">${U.length}</td><td class="num">${chk}</td><td class="num">${ready}</td><td class="num">${open.length}</td><td class="num">${iv.filter(v=>v.st==="fixed").length}</td></tr></table>
-  <h2>${T("แยกตามทีม","By team")}</h2><table><tr><th>${T("ทีม","Team")}</th><th class="num">${T("ค้างแก้","Open")}</th><th class="num">${T("เลยกำหนด","Overdue")}</th><th class="num">${T("รอตรวจ","To check")}</th><th class="num">${T("ปิดแล้ว","Closed")}</th></tr>${teams.map(r=>`<tr><td>${esc(r[0])}</td>${r.slice(1).map(x=>`<td class="num">${x}</td>`).join("")}</tr>`).join("")}</table>
+  <table style="width:auto;margin-top:8px"><tr><th>${T("ห้องทั้งหมด","Units")}</th><th>${T("ตรวจแล้ว","Checked")}</th><th>${T("ผ่านครบ","All passed")}</th><th>${T("งานค้างแก้","Open defects")}</th></tr>
+  <tr><td class="num">${U.length}</td><td class="num">${chk}</td><td class="num">${ready}</td><td class="num">${open.length}</td></tr></table>
+  <h2>${T("แยกตามทีม","By team")}</h2><table><tr><th>${T("ทีม","Team")}</th><th class="num">${T("ค้างแก้","Open")}</th><th class="num">${T("เลยกำหนด","Overdue")}</th><th class="num">${T("ปิดแล้ว","Closed")}</th></tr>${teams.map(r=>`<tr><td>${esc(r[0])}</td>${r.slice(1).map(x=>`<td class="num">${x}</td>`).join("")}</tr>`).join("")}</table>
   <h2>${T("แยกตามชั้น","By floor")}</h2><table><tr><th>${T("ชั้น","Floor")}</th><th class="num">${T("ห้อง","Units")}</th><th class="num">${T("ตรวจแล้ว","Checked")}</th><th class="num">${T("ผ่านครบ","All passed")}</th><th class="num">${T("ความคืบหน้า","Progress")}</th></tr>${Object.keys(fl).map(Number).sort((a,b)=>a-b).map(f=>{const r=fl[f];return `<tr><td>${f}</td><td class="num">${r.n}</td><td class="num">${r.c}</td><td class="num">${r.r}</td><td class="num">${pcs(r.p/r.n)}%</td></tr>`}).join("")}</table>
   <h2>${T("งานค้างแก้","Open defects")} (${open.length})</h2>${fixTable(open)}`;
 }
@@ -1756,7 +1754,7 @@ function renderDash(){const box=$("dash");if(!box)return;const td=today(),teams=
   const UU=DTEAM?U.filter(u=>u.team===DTEAM):U,keys=new Set(UU.map(u=>u.k)),iv=Object.values(ISS).filter(v=>keys.has(v.k)&&v.st!=="note");
   let chk=0,ready=0,sum=0;const fl={},stc={};
   for(const u of UU){const s=st(u),p=pct(s),t=touched(s);sum+=p;if(t)chk++;if(p===1)ready++;const r=(fl[u.f]??={n:0,c:0,r:0,p:0});r.n++;r.p+=p;if(t)r.c++;if(p===1)r.r++;const c=curStage(u).s||"";stc[c]=(stc[c]||0)+1}
-  const open=iv.filter(v=>v.st==="open"),late=open.filter(v=>v.due&&v.due<td),fixed=iv.filter(v=>v.st==="fixed"),closed=iv.filter(v=>v.st==="closed");
+  const open=iv.filter(v=>v.st==="open"),late=open.filter(v=>v.due&&v.due<td),closed=iv.filter(v=>v.st==="closed");
   const avg=UU.length?sum/UU.length:0,n=x=>x.toLocaleString(),pc=x=>pcs(x)+"%";
   const sold=UU.filter(u=>u.sale==="SOLD"||SIDX(curStage(u).s)>=SIDX("sold")&&curStage(u).s!=="note").length,hand=stc.hand||0;
   const kpi=(v,l,sub="",cls="",tip="")=>`<div class="kpi ${cls}"${tip?` data-tip="${esc(tip)}"`:""}><b>${v}</b><span>${l}</span>${sub?`<small>${sub}</small>`:""}</div>`;
@@ -1768,7 +1766,7 @@ function renderDash(){const box=$("dash");if(!box)return;const td=today(),teams=
   // stages
   const stg=[["",T("ยังไม่เริ่ม","Not started"),"#cbd5e1"],...STG.filter(x=>x[0]!=="note").map(x=>[x[0],LANG==="en"?x[3]:x[2],x[4]])];
   // trades
-  const trs=TRADES.map(t=>{const o=open.filter(v=>(v.tr||trOf(v.i))===t[0]);return[t[0],o.length,o.filter(v=>v.due&&v.due<td).length,fixed.filter(v=>(v.tr||trOf(v.i))===t[0]).length]}).filter(r=>r[1]||r[3]).sort((a,b)=>b[1]-a[1]),tmax=Math.max(1,...trs.map(r=>r[1]));
+  const trs=TRADES.map(t=>{const o=open.filter(v=>(v.tr||trOf(v.i))===t[0]);return[t[0],o.length,o.filter(v=>v.due&&v.due<td).length]}).filter(r=>r[1]).sort((a,b)=>b[1]-a[1]),tmax=Math.max(1,...trs.map(r=>r[1]));
   // top items
   const ic={};for(const v of open)if(v.i!==-1)ic[v.i]=(ic[v.i]||0)+1;const top=Object.entries(ic).sort((a,b)=>b[1]-a[1]).slice(0,8),imax=Math.max(1,...top.map(x=>x[1]));
   // teams
@@ -1779,13 +1777,13 @@ function renderDash(){const box=$("dash");if(!box)return;const td=today(),teams=
   <div class="kpis">${kpi(`${n(chk)}<small> / ${n(UU.length)}</small>`,T("ห้องที่ตรวจแล้ว","Units checked"),pc(UU.length?chk/UU.length:0))}
     ${kpi(n(ready),T("Room Ready (ผ่านครบ)","Room ready"),pc(UU.length?ready/UU.length:0),"k1")}
     ${kpi(n(open.length),T("งานแก้ค้าง","Open defects"),late.length?`<span class="over">${icon("alert")} ${late.length} ${T("เลยกำหนด","overdue")}</span>`:T("ไม่มีเลยกำหนด","none overdue"),"kx")}
-    ${kpi(n(fixed.length),T("แก้แล้ว รอ re-check","Fixed, to re-check"),`${n(closed.length)} ${T("ปิดแล้ว","closed")}`,"kf")}
+    ${kpi(n(closed.length),T("ปิดงานแล้ว","Closed"),"","kf")}
     ${kpi(n(sold),T("ขายแล้ว","Sold"),pc(UU.length?sold/UU.length:0))}
     ${kpi(n(hand),T("ส่งมอบแล้ว","Handed over"),pc(UU.length?hand/UU.length:0))}</div></div>
   <div class="dcard"><h3>${T("ความคืบหน้าแยกชั้น","Progress by floor")}<span class="note">${T("แตะแท่งเพื่อดูชั้นนั้น","Tap a bar to open that floor")}</span></h3><div class="fcols" style="--n:${fls.length}">${cols}</div></div>
   <div class="dgrid">
     <div class="dcard"><h3>${T("ขั้นตอน CS","CS stages")}<span class="note">${T(`% ของห้องทั้งหมด ${n(UU.length)} ห้อง ที่อยู่ขั้นนี้ตอนนี้ (รวมกัน 100%)`,`% of all ${n(UU.length)} units at each stage now (adds up to 100%)`)}</span></h3>${stg.map(([k,l,c])=>{const v=stc[k]||0,f=UU.length?v/UU.length:0;return `<div class="hb sb" data-tip="${esc(`${l}: ${n(v)} ${T("ห้อง","units")} · ${pc(f)}`)}"><span class="hl"><i class="sdot" style="--sc:${c}"></i>${esc(l)}</span><span class="tr" style="--c:${c}"><i style="width:${v?Math.max(1,f*100):0}%"></i></span><em>${pc(f)}<small>${n(v)}</small></em></div>`}).join("")}</div>
-    <div class="dcard"><h3>${T("งานแก้ค้าง แยกช่าง","Open defects by contractor")}</h3>${trs.length?trs.map(([k,o,l,f])=>hb(esc(trName(k)),o,tmax,`${o}${l?` <span class="over">${l}</span>`:""}`,"var(--sx)",`${trName(k)}: ${o} ${T("ค้าง","open")} · ${l} ${T("เลยกำหนด","overdue")} · ${f} ${T("รอ re-check","to re-check")}`,` data-dtr="${k}" role="button" tabindex="0"`)).join("")+`<p class="note">${T("ตัวเลขสีส้ม = เลยกำหนด · แตะเพื่อดูรายการ","Orange number = overdue · tap to see the list")}</p>`:`<p class="note">${T("ไม่มีงานค้าง","No open defects")}</p>`}</div>
+    <div class="dcard"><h3>${T("งานแก้ค้าง แยกช่าง","Open defects by contractor")}</h3>${trs.length?trs.map(([k,o,l])=>hb(esc(trName(k)),o,tmax,`${o}${l?` <span class="over">${l}</span>`:""}`,"var(--sx)",`${trName(k)}: ${o} ${T("ค้าง","open")} · ${l} ${T("เลยกำหนด","overdue")}`,` data-dtr="${k}" role="button" tabindex="0"`)).join("")+`<p class="note">${T("ตัวเลขสีส้ม = เลยกำหนด · แตะเพื่อดูรายการ","Orange number = overdue · tap to see the list")}</p>`:`<p class="note">${T("ไม่มีงานค้าง","No open defects")}</p>`}</div>
     <div class="dcard"><h3>${T("รายการที่เจอบ่อย","Most common defects")}</h3>${top.length?top.map(([i,c])=>hb(esc(iName(pI(i))),c,imax,c,"var(--sx)",`${iName(pI(i))}: ${c} ${T("จุด","open")}`)).join(""):`<p class="note">${T("ไม่มีงานค้าง","No open defects")}</p>`}</div>
   </div>
   <div class="dcard"><h3>${T("แยกตามทีม","By team")}</h3><div class="dtbl"><table><thead><tr><th>${T("ทีม","Team")}</th><th class="num">${T("ห้อง","Units")}</th><th class="num">${T("ตรวจแล้ว","Checked")}</th><th class="num">Ready</th><th>${T("ความคืบหน้า","Progress")}</th><th class="num">${T("ค้างแก้","Open")}</th><th class="num">${T("เลยกำหนด","Overdue")}</th></tr></thead><tbody>${tm.map(x=>`<tr data-dteam="${esc(x.t)}"><td>${teamPill(x.t)}</td><td class="num">${n(x.n)}</td><td class="num">${n(x.c)}</td><td class="num">${n(x.r)}</td><td><span class="tbar" data-tip="${esc(`${x.t}: ${pc(x.p)}`)}"><i style="width:${x.p*100}%"></i></span><em>${pc(x.p)}</em></td><td class="num">${x.o||"–"}</td><td class="num${x.l?" over":""}">${x.l||"–"}</td></tr>`).join("")}</tbody></table></div></div>`;
@@ -2230,7 +2228,7 @@ function buildExport(day,allDays){
     g0.set(r++,0,{b:T("สรุปภาพรวม Grand Solaire · ข้อมูล ณ ","Grand Solaire overview · as of ")+new Date().toLocaleString(loc())});r++;
     for(const[k,v]of[[T("ห้องทั้งหมด","Units"),U.length],[T("ตรวจแล้ว","Checked"),chk],[T("Room Ready (ผ่านครบ)","Room ready"),rdy],[T("ความคืบหน้ารวม %","Overall progress %"),U.length?pcs(sum/U.length):0],[T("งานแก้ค้าง","Open defects"),op.length],[T("เลยกำหนด","Overdue"),op.filter(v=>v.due&&v.due<td).length],[T("แก้แล้ว รอ re-check","Fixed, to re-check"),iv.filter(v=>v.st==="fixed").length],[T("ปิดแล้ว","Closed"),iv.filter(v=>v.st==="closed").length]])row([{b:k},v]);
     r++;row([T("ทีม","Team"),T("ห้อง","Units"),T("ตรวจแล้ว","Checked"),"Ready",T("ความคืบหน้า %","Progress %"),T("ค้างแก้","Open"),T("เลยกำหนด","Overdue")].map(b=>({b})));for(const[k,m]of Object.entries(tm))row([k,m.n,m.c,m.r,+pcs(m.p/m.n),m.o,m.l]);
-    r++;row([T("ผู้รับเหมา","Contractor"),T("ค้างแก้","Open"),T("เลยกำหนด","Overdue"),T("รอ re-check","To re-check")].map(b=>({b})));for(const t of TRADES){const o=op.filter(v=>(v.tr||trOf(v.i))===t[0]),f=iv.filter(v=>v.st==="fixed"&&(v.tr||trOf(v.i))===t[0]);if(o.length||f.length)row([trName(t[0]),o.length,o.filter(v=>v.due&&v.due<td).length,f.length])}
+    r++;row([T("ผู้รับเหมา","Contractor"),T("ค้างแก้","Open"),T("เลยกำหนด","Overdue")].map(b=>({b})));for(const t of TRADES){const o=op.filter(v=>(v.tr||trOf(v.i))===t[0]);if(o.length)row([trName(t[0]),o.length,o.filter(v=>v.due&&v.due<td).length])}
     r++;row([T("ขั้นตอน CS","CS stage"),T("ห้อง","Units")].map(b=>({b})));const sc={};for(const u of U){const k=curStage(u).s||"";sc[k]=(sc[k]||0)+1}row([T("ยังไม่เริ่ม","Not started"),sc[""]||0]);for(const x of STG)if(x[0]!=="note")row([stName(x[0]),sc[x[0]]||0]);
     r++;row([T("ชั้น","Floor"),T("ห้อง","Units"),T("ตรวจแล้ว","Checked"),"Ready",T("ความคืบหน้า %","Progress %")].map(b=>({b})));for(const f of Object.keys(fl).map(Number).sort((a,b)=>a-b)){const m=fl[f];row([f,m.n,m.c,m.r,+pcs(m.p/m.n)])}}
   // 1) summary of the day

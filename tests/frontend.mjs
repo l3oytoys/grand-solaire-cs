@@ -99,14 +99,14 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.deepEqual(sent, [["1103", false], ["1203", true]]);
   });
 
-  await check("a defect has no contractor-says-fixed button: CS passes it straight away, and an old 'fixed' one can still be sent back or passed", async () => {
+  await check("the fix list has no re-check tab: an old 'fixed' defect shows under ต้องแก้ and CS passes it with one tap", async () => {
     const { page } = a, id = "ifx" + Date.now().toString(36), cur = async () => (await docs("issues")).find((d) => d.id === id).data;
     await A("PUT", `/api/doc/issues/${id}`, { k: "u524", u: "524", i: 3, st: "fixed", t: "shower drips", fn: "valve", team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
-    await fresh(page); await page.click("#tFix"); await page.click("#fxSeg button:nth-child(2)");
-    await page.click(`#fixList [data-reopen="${id}"]`);
-    await page.waitForFunction(async (id) => (await (await fetch("/api/sync?since=0")).json()).docs.some((x) => x.id === id && x.data.st === "open"), id, { polling: 300 });
-    await page.click("#fxSeg button:nth-child(1)"); await page.waitForSelector(`#fixList [data-fdone="${id}"]`);
-    assert.equal(await page.locator("#fixList [data-fix], #unit [data-fix]").count(), 0);
+    await fresh(page); await page.click("#tFix");
+    assert.deepEqual(await page.$$eval("#fxSeg button", (b) => b.map((x) => x.dataset.fst)), ["open", "closed"]);
+    await page.waitForSelector(`#fixList [data-fdone="${id}"]`);
+    assert.equal(await page.locator(`#fixList [data-reopen], #fixList [data-fix]`).count(), 0);
+    assert.equal(await page.locator("#fixList").getByText("รอตรวจซ้ำ").count(), 0);
     await page.click(`#fixList [data-fdone="${id}"]`);
     await page.waitForFunction(async (id) => (await (await fetch("/api/sync?since=0")).json()).docs.some((x) => x.id === id && x.data.st === "closed"), id, { polling: 300 });
     assert.equal((await cur()).cb, ALICE.name);
