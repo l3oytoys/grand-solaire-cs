@@ -1063,18 +1063,21 @@ async function cpGo(k){const u=byKey[sel],src=byKey[k];if(!u||!src)return;const 
 const TRC=new Map((()=>{try{return JSON.parse(LS.get("gsTr2")||"[]")}catch{return[]}})()),TRSHOW=new Set(),TRQ=new Map();let TRT=0,TRBUSY=false;
 const isTh=t=>/[฀-๿]/.test(t),trTo=t=>LANG==="en"?(isTh(t)?"en":null):(!isTh(t)&&/[A-Za-z]{2}/.test(t)?"th":null);
 const tx=t=>t?`<span class="trx" data-tx="${esc(t)}">${esc(t)}</span>`:"";
+// Plain-text summaries (copy / send) use the cached translation; trPass keeps every note's translation fetched in the background.
+const trS=t=>{const to=t&&trTo(t),out=to&&TRC.get(to+"\n"+t);return out||t||""};
 const TRI=`<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true" style="pointer-events:none"><path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>`;
 function trPass(){for(const el of document.querySelectorAll(".trx")){const t=el.dataset.tx,to=trTo(t),k=to&&to+"\n"+t,out=k&&TRC.get(k);
     const st=!to||!out?"o":TRSHOW.has(k)?"s":"t";if(to&&!TRC.has(k))TRQ.set(k,[to,t]);if(el.dataset.st===st)continue;el.dataset.st=st;
     el.innerHTML=st==="o"?esc(t):`${esc(st==="t"?out:t)}<button type="button" class="trb${st==="s"?" on":""}" data-trk="${esc(k)}" title="${st==="t"?T("แปลอัตโนมัติ · แตะดูข้อความเดิม","Auto-translated · tap for the original"):T("ข้อความเดิม · แตะดูคำแปล","Original · tap for the translation")}" aria-label="${st==="t"?T("ดูข้อความเดิม","Show original"):T("ดูคำแปล","Show translation")}">${TRI}<small>${st==="t"?T("แปลแล้ว","Translated"):T("ต้นฉบับ","Original")}</small></button>`}
   for(const el of document.querySelectorAll(".qtc")){const t=el.dataset.qt,to=trTo(t),k=to&&to+"\n"+t,out=k&&TRC.get(k);if(to&&!TRC.has(k))TRQ.set(k,[to,t]);const want=out||t;if(el.textContent!==want){el.textContent=want;el.classList.toggle("trd",!!out)}}
+  for(const v of Object.values(ISS))for(const t of [v.t,v.fn]){if(!t||t.length>1000||QTX.test(t))continue;const to=trTo(t),k=to&&to+"\n"+t;if(to&&!TRC.has(k))TRQ.set(k,[to,t])}
   if(TRQ.size&&!TRBUSY){clearTimeout(TRT);TRT=setTimeout(trFetch,150)}}
 async function trFetch(){if(TRBUSY||!TRQ.size)return;TRBUSY=true;const jobs=[...TRQ];TRQ.clear();
   try{for(const to of["en","th"]){const ks=jobs.filter(([,v])=>v[0]===to);for(let i=0;i<ks.length;i+=40){const part=ks.slice(i,i+40);
       const r=await fetch("/api/tr",{method:"POST",body:JSON.stringify({to,texts:part.map(([,v])=>v[1])})});if(!r.ok)throw 0;const{out}=await r.json();
       part.forEach(([k],j)=>TRC.set(k,out[j]||""))}}
     LS.set("gsTr2",JSON.stringify([...TRC].filter(([,v])=>v).slice(-3000)))}catch{for(const[k]of jobs)if(!TRC.has(k))TRC.set(k,"")}
-  TRBUSY=false;trPass()}
+  TRBUSY=false;trPass();const sx=$("sTxt");if(sx&&!sx.dataset.edited)$("sTr")?.dispatchEvent(new Event("change"))}
 new MutationObserver(()=>{clearTimeout(trPass.t);trPass.t=setTimeout(trPass,30)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener("click",e=>{const b=e.target.closest?.("[data-trk]");if(!b)return;e.preventDefault();e.stopPropagation();const k=b.dataset.trk;TRSHOW.has(k)?TRSHOW.delete(k):TRSHOW.add(k);trPass()},true);
 const setItem=(u,i,c)=>save(u,s=>typeof i==="number"?{b:s.b.slice(0,i)+c+s.b.slice(i+1)}:{e:{...s.e,[i]:c}});
@@ -1408,7 +1411,7 @@ function summary(){
   const L=[T(`สรุปงาน GS ${d}`,`GS update ${d}`),T(`ตรวจแล้ว ${chk}/${U.length} ห้อง | ผ่านครบ ${ready} ห้อง`,`Checked ${chk}/${U.length} units | All passed ${ready}`),T(`งานต้องแก้ค้าง ${iv.filter(v=>v.st==="open").length} | แก้แล้วรอตรวจ ${iv.filter(v=>v.st==="fixed").length}`,`Open defects ${iv.filter(v=>v.st==="open").length} | Fixed, to check ${iv.filter(v=>v.st==="fixed").length}`),""];
   for(const t of [...new Set(U.map(u=>u.team).filter(Boolean))].sort()){const o=iv.filter(v=>v.st==="open"&&(v.team||byKey[v.k].team)===t);const late=o.filter(v=>v.due&&v.due<today()).length;L.push(T(`ทีม ${t}: ค้างแก้ ${o.length}${late?` (เลยกำหนด ${late})`:""}`,`Team ${t}: ${o.length} open${late?` (${late} overdue)`:""}`))}
   const nw=iv.filter(v=>v.st==="open"&&v.at>=t0.getTime()).slice(0,15);
-  if(nw.length){L.push("",T("งานแก้ใหม่วันนี้:","New defects today:"));for(const v of nw)L.push(`- ${v.u} ${v.i!==-1?iWhere(v.i,byKey[v.k]):""}: ${v.t.replace(/\s+/g," ").slice(0,80)}${v.team?` (${T("ทีม","team")} ${v.team})`:""}`)}
+  if(nw.length){L.push("",T("งานแก้ใหม่วันนี้:","New defects today:"));for(const v of nw)L.push(`- ${v.u} ${v.i!==-1?iWhere(v.i,byKey[v.k]):""}: ${trS(v.t).replace(/\s+/g," ").slice(0,80)}${v.team?` (${T("ทีม","team")} ${v.team})`:""}`)}
   const cl=iv.filter(v=>v.st==="closed"&&v.cat>=t0.getTime()).length;if(cl)L.push("",T(`ปิดงานวันนี้ ${cl} รายการ`,`Closed today: ${cl}`));
   L.push("",T("ดูรายละเอียด: (วางลิงก์ที่นี่)","Details: (paste the link here)"));return L.join("\n");
 }
@@ -1732,7 +1735,7 @@ function tradeText(o){
     let cur=null;
     for(const j of js){if(j.u!==cur){cur=j.u;L.push("",T(`▪ ห้อง ${j.u.u}`,`▪ Unit ${j.u.u}`)+(j.u.type?` (${j.u.type})`:""))}
       const late=j.due&&j.due<td;
-      L.push(`  - ${j.i!==-1?iWhere(j.i,j.u):T("ทั้งห้อง","Whole unit")}${j.t?": "+j.t.replace(/\s+/g," ").slice(0,100):""}${j.due?` (${T("กำหนด","due")} ${fmtD(j.due)}${late?T(" เลยกำหนด!"," overdue!"):""})`:""}${j.st==="fixed"?T(" [รอตรวจ]"," [to check]"):""}`)}
+      L.push(`  - ${j.i!==-1?iWhere(j.i,j.u):T("ทั้งห้อง","Whole unit")}${j.t?": "+trS(j.t).replace(/\s+/g," ").slice(0,100):""}${j.due?` (${T("กำหนด","due")} ${fmtD(j.due)}${late?T(" เลยกำหนด!"," overdue!"):""})`:""}${j.st==="fixed"?T(" [รอตรวจ]"," [to check]"):""}`)}
   }
   return L.join("\n");
 }
@@ -2166,7 +2169,7 @@ function biTextAll(){const us=U.filter(u=>u.f===BI.f),HI=biHI(),td=today(),G=GRP
   const L=[`🔎 ${T("ชั้น","Floor")} ${BI.f} · ${new Date().toLocaleDateString(loc(),{day:"numeric",month:"short"})}${HI.size?` · ${its.length} ${T("รายการ","items")}`:""}`];let n=0;
   for(const g of G)for(const b of its.filter(i=>itemGrp(i)===g[3])){const bad=us.filter(u=>itemSt(u,b)==="x"),wt=us.filter(u=>itemSt(u,b)==="w");if(!bad.length&&!wt.length)continue;n++;
     L.push("",`🔧 ${iName(b)}`);if(bad.length)L.push(`${P(ST.x)} ${bad.length} ${T("ห้อง","units")}:`);
-    for(const u of bad){const iss=Object.values(ISS).filter(v=>v.k===u.k&&String(baseOf(v.i))===String(b)&&(v.st==="open"||v.st==="fixed"));const d=iss.map(v=>`${(v.t||"").replace(/\s+/g," ").slice(0,100)}${v.due?` (${T("กำหนด","due")} ${fmtD(v.due)}${v.due<td?T(" เลยกำหนด!"," overdue!"):""})`:""}`).filter(x=>x.trim()).join(" / ");
+    for(const u of bad){const iss=Object.values(ISS).filter(v=>v.k===u.k&&String(baseOf(v.i))===String(b)&&(v.st==="open"||v.st==="fixed"));const d=iss.map(v=>`${trS(v.t).replace(/\s+/g," ").slice(0,100)}${v.due?` (${T("กำหนด","due")} ${fmtD(v.due)}${v.due<td?T(" เลยกำหนด!"," overdue!"):""})`:""}`).filter(x=>x.trim()).join(" / ");
       L.push(`▪ ${u.u}${d?` — ${d}`:""}`)}
     if(wt.length)L.push(`${P(ST.w)} ${wt.length} ${T("ห้อง","units")}: ${wt.map(u=>u.u).join(", ")}`)}
   if(!n)L.push(T("ไม่มีห้องที่ต้องแก้หรือยังไม่ติดตั้ง 👍","Nothing to fix or install 👍"));return L.join("\n")}
@@ -2174,7 +2177,7 @@ function biText(){const b=BI.i,us=U.filter(u=>u.f===BI.f),td=today(),L=[`🔎 ${
   for(const c of["x","f","w"]){const r=us.filter(u=>itemSt(u,b)===c);if(r.length)L.push(`${P(ST[c])} ${r.length} ${T("ห้อง","units")}: ${r.map(u=>u.u).join(", ")}`)}
   const bad=us.filter(u=>["x","f"].includes(itemSt(u,b)));if(!bad.length)return L.concat(T("ไม่มีห้องที่ต้องแก้ 👍","Nothing to fix 👍")).join("\n");L.push("");
   for(const u of bad){const iss=Object.values(ISS).filter(v=>v.k===u.k&&String(baseOf(v.i))===String(b)&&(v.st==="open"||v.st==="fixed"));
-    L.push(`▪ ${u.u}${u.type?` (${u.type})`:""} — ${P(ST[itemSt(u,b)])}`);for(const v of iss)L.push(`  - ${repOf(v.i)>1?iName(v.i)+": ":""}${(v.t||T("(ไม่มีรายละเอียด)","(no details)")).replace(/\s+/g," ").slice(0,100)}${v.due?` (${T("กำหนด","due")} ${fmtD(v.due)}${v.due<td?T(" เลยกำหนด!"," overdue!"):""})`:""}`)}
+    L.push(`▪ ${u.u}${u.type?` (${u.type})`:""} — ${P(ST[itemSt(u,b)])}`);for(const v of iss)L.push(`  - ${repOf(v.i)>1?iName(v.i)+": ":""}${(trS(v.t)||T("(ไม่มีรายละเอียด)","(no details)")).replace(/\s+/g," ").slice(0,100)}${v.due?` (${T("กำหนด","due")} ${fmtD(v.due)}${v.due<td?T(" เลยกำหนด!"," overdue!"):""})`:""}`)}
   return L.join("\n")}
 function biRender(){const box=$("biB");if(!box)return;if(BI.i==="*")return biMatrix(box);const b=BI.i,us=U.filter(u=>u.f===BI.f),S=new Map(us.map(u=>[u.k,itemSt(u,b)])),td=today();
   const cnt=c=>us.filter(u=>S.get(u.k)===c).length,na=us.filter(u=>S.get(u.k)==null).length,on=c=>!BI.s||BI.s===c;

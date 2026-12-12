@@ -668,7 +668,7 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.fill("#cmT", ""); await shut();
   });
 
-  await check("in English a Thai note shows its translation with a translate badge, and the badge shows the original", async () => {
+  await check("in English a Thai note shows its translation with a translate badge, the badge shows the original, and the contractor text is translated", async () => {
     const { page } = a, th = "กระเบื้องแตก " + Date.now(), en = "Cracked tile " + Date.now();
     run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command", `INSERT INTO tr (k,out,at) VALUES ('en' || char(10) || '${th}', '${en}', 1)`]);
     await A("PUT", `/api/doc/issues/itr${Date.now().toString(36)}`, { k: "u508", u: "508", i: 7, st: "open", t: th, team: "", tr: "ot", due: "", ph: [], ph2: [], by: ALICE.name, at: Date.now() });
@@ -682,6 +682,11 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
       await page.click("#sheet .cmt .trb");
       await page.waitForFunction((t) => [...document.querySelectorAll("#sheet .cmt")].some((e) => e.textContent.startsWith(t) && e.querySelector(".trb.on")), th);
       assert.equal((await docs("issues")).find((d) => d.data.t === th)?.data.t, th, "the stored note is unchanged");
+      await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+      await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-jobs", (x) => x.click()); await page.waitForSelector("#sTr");
+      await page.selectOption("#sTr", "ot");
+      await page.waitForFunction((t) => document.querySelector("#sTxt").value.includes(t), en);
+      assert.doesNotMatch(await page.inputValue("#sTxt"), new RegExp(th), "the job text for contractors carries the translation");
     } finally { await page.evaluate(() => localStorage.setItem("gsLang", "th")); await fresh(page); }
   });
 
