@@ -303,6 +303,7 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.click("#unit h3.gh >> nth=0", { button: "right" }); await page.click('#ctx [data-ca="gnew"]');
     await page.fill("#ctx input[name=th]", "<img src=x onerror=__xss2=1>"); await page.click("#ctx form.cin button.pri");
     await page.waitForFunction(() => [...document.querySelectorAll("#unit h3.gh")].some((h) => h.textContent.includes("<img")));
+    await page.waitForTimeout(700); // a second menu within 600 ms of the last is ignored on purpose (one press can fire both pointer and contextmenu)
     await page.click("#unit button.it >> nth=0", { button: "right" }); await page.click('#ctx [data-ca="move"]');
     await page.$$eval("#ctx [data-pick]", (bs) => bs.find((x) => x.textContent.includes("<img")).click());
     await page.waitForResponse((r) => r.url().includes("/api/doc/settings/groups"));
@@ -665,6 +666,22 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     assert.equal(await page.$$eval("#sheet .qtx .qtc", (x) => x.some((b) => b.textContent === "other item note")), false, "only notes of this item are suggested");
     await page.click(`#sheet .qtx [data-qt="${e}"]`);
     assert.equal(await page.inputValue("#cmT"), t + ", " + eth, "an English note goes in as its Thai translation");
+    assert.match(await page.textContent("#sheet .qth"), /คำที่ทีมใช้กับ/, "the suggestions have a heading");
+    assert.equal(await page.$eval(`#sheet .qtc[data-qt="${e}"]`, (b) => b.classList.contains("trd")), true, "a translated suggestion shows the translate icon");
+    const chip = await page.$(`#sheet .qtc[data-qt="${e}"]`), bx = await chip.boundingBox();
+    await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
+    await page.waitForSelector("#sheet .qte");
+    assert.equal(await page.inputValue("#cmT"), t + ", " + eth, "holding does not add the text");
+    assert.equal((await page.textContent("#sheet .qte .qto")).trim(), e, "the editor shows the original");
+    assert.equal(await page.inputValue("#sheet .qte .qtT"), eth, "and the translation");
+    const fixed = "ต้องยาแนวใหม่ " + Date.now();
+    await page.fill("#sheet .qte .qtT", fixed); await page.click("#sheet .qte .qtSave");
+    await page.waitForFunction(() => /✓/.test(document.querySelector("#sheet .qte .qtMsg").textContent));
+    assert.deepEqual((await A("POST", "/api/tr", { to: "th", texts: [e] })).body.out, [fixed], "the fixed translation is saved for everyone");
+    assert.equal((await page.textContent(`#sheet .qtc[data-qt="${e}"] .qtl`)).trim(), fixed);
+    await page.click("#sheet .qte .qtIns");
+    assert.equal(await page.inputValue("#cmT"), t + ", " + eth + ", " + fixed);
+    assert.equal(await page.$$eval("#sheet .qte", (x) => x.length), 0, "adding closes the editor");
     await page.fill("#cmT", ""); await shut();
   });
 
@@ -688,6 +705,21 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
       await page.waitForFunction((t) => document.querySelector("#sTxt").value.includes(t), en);
       assert.doesNotMatch(await page.inputValue("#sTxt"), new RegExp(th), "the job text for contractors carries the translation");
     } finally { await page.evaluate(() => localStorage.setItem("gsLang", "th")); await fresh(page); }
+  });
+
+  await check("the drawer closes when dragged down from its top, and springs back after a short drag", async () => {
+    const { page } = a, cdp = await page.context().newCDPSession(page);
+    await fresh(page); await openUnit(page, "1307"); await openItem(page, 4);
+    const h = await (await page.$("#sheet #shT")).boundingBox(), x = h.x + 20, y = h.y + h.height / 2;
+    const drag = async (dys) => { await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+      for (const dy of dys) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + dy, id: 1 }] }); await page.waitForTimeout(40); }
+      await page.waitForTimeout(300); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await page.waitForTimeout(350); };
+    await drag([20, 40]);
+    assert.equal(await page.isVisible("#sheet"), true, "a short drag keeps the drawer");
+    assert.equal(await page.$eval("#sheet", (e) => e.style.transform), "", "and it springs back");
+    await drag([30, 90, 180, 260]);
+    assert.equal(await page.isVisible("#sheet"), false, "a long drag closes it");
+    await cdp.detach();
   });
 
   await check("a read-only user sees the read-only badge, and tapping an item changes nothing", async () => {

@@ -72,7 +72,7 @@ export default {
       if (p === "/api/sync" && m === "GET") return await sync({ request, env });
       if (p === "/api/audit" && m === "GET") return await audit({ request, env });
       if (p === "/api/docno" && m === "POST") return await docno({ request, env, user });
-      if (p === "/api/tr" && m === "POST") return await translate({ request, env });
+      if (p === "/api/tr" && m === "POST") return await translate({ request, env, user });
       if (p === "/api/upload" && m === "POST") return await upload({ request, env });
       if (p.startsWith("/api/blob/") && m === "GET") return await blob({ request, env, params: { id: p.slice(10) } });
       if (p.startsWith("/api/thumb/") && (m === "GET" || m === "PUT")) return await (m === "GET" ? thumb.onRequestGet : thumb.onRequestPut)({ request, env, params: { id: p.slice(11) } });

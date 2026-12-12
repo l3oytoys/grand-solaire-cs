@@ -19,11 +19,19 @@ async function ask(env, to, texts) {
   if (typeof out === "string") { const m = out.match(/\[[\s\S]*\]/); out = m ? JSON.parse(m[0]) : null; }
   return Array.isArray(out) && out.length === texts.length && out.every((x) => typeof x === "string" && x.trim()) ? out.map((x) => x.trim().slice(0, 2 * LEN)) : null;
 }
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, user }) {
   let b; try { b = JSON.parse(await request.text()); } catch { return json({ error: "bad body" }, 400); }
   const to = b?.to, texts = b?.texts;
   if ((to !== "en" && to !== "th") || !Array.isArray(texts) || !texts.length || texts.length > MAX || !texts.every((t) => typeof t === "string" && t.trim() && t.length <= LEN)) return json({ error: "bad body" }, 400);
   const key = (t) => to + "\n" + t, got = new Map();
+  // A person's correction of one translation (set) replaces the cached one for everyone; read-only accounts cannot.
+  if (b.set != null) {
+    if (user?.ro) return json({ error: "read only" }, 403);
+    const v = typeof b.set === "string" ? b.set.trim() : "";
+    if (texts.length !== 1 || !v || v.length > 2 * LEN) return json({ error: "bad body" }, 400);
+    await env.DB.prepare("INSERT OR REPLACE INTO tr (k,out,at) VALUES (?,?,?)").bind(key(texts[0]), v, Date.now()).run();
+    return json({ out: [v] });
+  }
   const rows = await env.DB.prepare(`SELECT k,out FROM tr WHERE k IN (${texts.map(() => "?").join(",")})`).bind(...texts.map(key)).all();
   for (const r of rows.results) got.set(r.k, r.out);
   const miss = [...new Set(texts.filter((t) => !got.has(key(t))))];
