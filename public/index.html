@@ -864,7 +864,7 @@ const custIds=()=>Object.keys(CUST).sort((a,b)=>(CUST[a].at||0)-(CUST[b].at||0))
 const vis=i=>!HID.has(String(baseOf(i)))&&grpOn(itemGrp(i));
 // official plans from grandsolaire.com (unit-plans / floor-plan pages): type -> [sqm, bathrooms, balcony, extras]
 const PLAN={"S-A":[20,1,0],"S-B":[20.5,1,0],"S-C":[20,1,0],"1B-A":[29,1,1],"1B-AA":[29,1,1],"1B-B":[40,1,1],"1B-BB":[45,1,1],"1B-D":[25.5,1,1],"1B-E":[28.5,1,1],"1B-F":[27.5,1,1],"2B-A":[60.5,2,1],"2B-D":[41,1,1],"2B-F":[73,2,1],"2B-G":[62.5,1,1],"2B-H":[58,2,1],"3B-B":[150,3,1],"3B-C":[145,3,1],"V-2B-A":[148,2,1,"pool"],"V-2B-C":[137,1,1,"pool"],"V-2B-D":[147,2,1,"pool"],"V-3B-A":[213,3,1,"garden"],"V-3B-B":[225,3,1,"garden"],"V-4B-A":[267,3,1,"pool"]};
-const FPLAN=[[5,5,"5"],[6,6,"6"],[7,7,"7"],[8,35,"8-35"],[36,36,"36"],[37,37,"37"],[38,42,"38-42"],[43,43,"43"],[45,48,"45-48"],[49,49,"49"],[50,50,"50"],[51,55,"51-55"],[56,56,"56"],[57,61,"57-61"],[62,62,"62"],[63,64,"63-64"],[65,65,"65"],[66,66,"66"],[67,67,"67"]];
+const FPLAN=[[5,5,"5"],[6,6,"6"],[7,7,"7"],[8,35,"8-35"],[36,36,"36"],[37,37,"37"],[38,42,"38-42"],[43,43,"43"],[45,45,"45"],[46,48,"46-48"],[49,49,"49"],[50,50,"50"],[51,55,"51-55"],[56,56,"56"],[57,61,"57-61"],[62,62,"62"],[63,63,"63"],[64,64,"64"],[65,65,"65"],[66,66,"66"],[67,67,"67"]];
 // combined units: room X + studio X-S (sizes add up in our data: 28.5+20.5≈50, 25.5+20≈47, 27.5+20≈48)
 const PAIRT={"2B-B":["1B-E","S-B"],"2B-C":["1B-D","S-A"],"2B-E":["1B-F","S-C"]};
 // Rooms read off each unit plan (.audit/unit-plans.json): bedrooms, study, bathrooms, bathtubs, balconies, pool, garden, view.
@@ -890,7 +890,9 @@ const PLANBR={"1B-A":1,"1B-AA":0};
 const _bm=t=>Object.fromEntries(t.split(" ").map(x=>{const[a,b]=x.split(":");return[a,+b]}));
 const BATHR={"8-35":_bm("02:1 03:0 04:1 05:0 06:1 07:0 08:1 09:0 10:0 11:1 12:0 13:1 14:0 15:1 16:1 17:0 18:1 19:0 20:1 21:0 22:1 23:0 26:1 27:0 28:1 30:0 31:1 32:0 44:0 45:1 47:0 48:1 49:0 34:0 35:1 36:1 39:0 40:0 41:1"),"36":_bm("02:0 03:1 04:0 05:1 06:0 07:0 08:1 09:0 10:1 11:0 12:1 13:1 14:0 15:1 16:0 17:1 21:0 22:1 23:0 35:0 36:1 25:0 26:1 27:1 30:0 31:0 32:1"),"37":_bm("02:1 03:0 04:1 05:0 06:1 07:0 08:0 09:1 10:0 11:1 12:0 13:1 14:1 15:0 16:1 17:0 18:1 19:0 22:1 24:0 25:1 26:0 38:0 39:1 41:0 28:0 29:1 30:1 33:0 34:0 35:1"),"38-42":_bm("02:1 03:0 04:1 05:0 06:1 07:0 14:1 15:0 16:1 17:0 18:1 19:0 22:1 24:0 25:1 26:0 38:0 39:1 41:0 28:0 29:1 30:1 33:0 34:0 35:1"),"43":_bm("02:0 03:1 04:0 11:1 12:0 13:1 16:0 18:0 19:1 20:1 23:0 24:0 25:1"),"45-48":_bm("02:1 05:0 12:1 15:0 18:1 20:0 33:0 22:0 23:1 24:1 27:0 28:0 29:1"),"49":_bm("02:1 05:0 12:1 15:0 18:1 33:0 22:0 23:1 24:1 27:0 28:0 29:1"),"50":_bm("02:0 09:1 12:0 13:1 14:0 15:1 16:1 19:0 20:0 21:1"),"51-55":_bm("02:1 03:0 10:1 11:0 14:1 15:0 16:1 27:0 17:0 18:1 19:1 22:0 23:0 24:1"),"56":_bm("02:1 05:0 08:0 09:1 10:1 13:0 14:0 15:1"),"57-61":_bm("02:1 05:0")};
 let MSET={};
-const roomNo=u=>String(u.u).slice(String(u.f).length),mirKey=u=>{const fp=fplanOf(u.f);return fp?fp[2]+"|"+roomNo(u):null};
+// Bathroom sides were read and saved per floor group before floors 45 and 63-64 got their own plan pictures: they keep the old group names.
+const BGRP={"45":"45-48","46-48":"45-48","63":"63-64","64":"63-64"};
+const roomNo=u=>String(u.u).slice(String(u.f).length),mirKey=u=>{const fp=fplanOf(u.f);return fp?(BGRP[fp[2]]||fp[2])+"|"+roomNo(u):null};
 const mirOf=u=>{const k=mirKey(u);if(!k)return{v:null};if(k in MSET)return{v:MSET[k],src:"team",k};const[r,n]=k.split("|"),b=BATHR[r]?.[n],pb=PLANBR[u.type];return b==null||pb==null?{v:null,k}:{v:b===pb?0:1,src:"plan",k}};
 async function saveMir(k,v){if(!db)return false;const m={...MSET};if(v==null)delete m[k];else m[k]=v;try{await db.collection("settings").doc("mirror").set({m,by:me,at:Date.now()});MSET=m;render();return true}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"));return false}}
 let TYI={hide:{},only:{},cnt:{}};
