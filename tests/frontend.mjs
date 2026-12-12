@@ -1,11 +1,11 @@
 // UI regression checks, driven in Chromium with the iPhone 13 profile. Run by `npm test`.
 import assert from "node:assert/strict";
-import { suite, check, pw, ALICE, BOB } from "./harness.mjs";
+import { suite, check, pw, run, ALICE, BOB } from "./harness.mjs";
 const pwDevice = (({ defaultBrowserType, ...d }) => d)(pw.devices["iPhone 13"]);
 // A 40x30 red PNG, inline so the test needs no image file (the repo ignores *.png).
 const PNG = { name: "red.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAKUlEQVR4nO3NoQ0AAAwCMP5/ensBh2lS31wysVnFYrFYLBaLxWKxWFx5Pp2rjeB5c/4AAAAASUVORK5CYII=", "base64") };
 
-suite("frontend: phone UI", async ({ session, login }) => {
+suite("frontend: phone UI", async ({ session, login, persist }) => {
   const A = await session(ALICE);
   const docs = async (col) => (await A("GET", "/api/sync?since=0")).body.docs.filter((d) => d.col === col);
   const fresh = async (page) => { await page.reload(); await page.waitForFunction(() => document.querySelector("#map .fl"), null, { timeout: 30000 }); };
@@ -658,6 +658,23 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await page.click(`#sheet .qtx [data-qt="${t}"]`);
     assert.equal(await page.inputValue("#cmT"), t);
     await page.fill("#cmT", ""); await shut();
+  });
+
+  await check("in English a Thai note shows its translation with a translate badge, and the badge shows the original", async () => {
+    const { page } = a, th = "กระเบื้องแตก " + Date.now(), en = "Cracked tile " + Date.now();
+    run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command", `INSERT INTO tr (k,out,at) VALUES ('en' || char(10) || '${th}', '${en}', 1)`]);
+    await A("PUT", `/api/doc/issues/itr${Date.now().toString(36)}`, { k: "u508", u: "508", i: 7, st: "open", t: th, team: "", tr: "ot", due: "", ph: [], ph2: [], by: ALICE.name, at: Date.now() });
+    const r = await A("POST", "/api/tr", { to: "en", texts: [th] });
+    assert.deepEqual(r.body.out, [en], "the server answers from its cache");
+    assert.equal((await A("POST", "/api/tr", { to: "fr", texts: [th] })).status, 400);
+    await page.evaluate(() => localStorage.setItem("gsLang", "en"));
+    try {
+      await fresh(page); await openUnit(page, "508"); await openItem(page, 7);
+      await page.waitForFunction((t) => [...document.querySelectorAll("#sheet .cmt")].some((e) => e.textContent.startsWith(t) && e.querySelector(".trb")), en);
+      await page.click("#sheet .cmt .trb");
+      await page.waitForFunction((t) => [...document.querySelectorAll("#sheet .cmt")].some((e) => e.textContent.startsWith(t) && e.querySelector(".trb.on")), th);
+      assert.equal((await docs("issues")).find((d) => d.data.t === th)?.data.t, th, "the stored note is unchanged");
+    } finally { await page.evaluate(() => localStorage.setItem("gsLang", "th")); await fresh(page); }
   });
 
   await check("a read-only user sees the read-only badge, and tapping an item changes nothing", async () => {
