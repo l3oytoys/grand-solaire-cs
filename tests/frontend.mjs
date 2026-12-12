@@ -102,6 +102,23 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.deepEqual(sent, [["1103", false], ["1203", true]]);
   });
 
+  await check("the contractor job text and printed job sheet can be limited to one team (POY / MOTI)", async () => {
+    const { page } = a, t = Date.now().toString(36);
+    for (const u of ["1105", "1205"]) await A("PUT", `/api/doc/issues/itm${u}${t}`, { k: "u" + u, u, i: 3, st: "open", t: "team leak " + u, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-jobs", (x) => x.click()); await page.waitForSelector("#sTm");
+    await page.selectOption("#sTr", "pl"); await page.selectOption("#sTm", "MOTI");
+    let txt = await page.inputValue("#sTxt");
+    assert.match(txt, /team leak 1205/); assert.doesNotMatch(txt, /team leak 1105/); assert.match(txt, /MOTI/);
+    await page.selectOption("#sTm", "POY"); txt = await page.inputValue("#sTxt");
+    assert.match(txt, /team leak 1105/); assert.doesNotMatch(txt, /team leak 1205/);
+    await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#pK");
+    await page.selectOption("#pK", "fix"); await page.selectOption("#pT2", "pl"); await page.selectOption("#pTm2", "POY");
+    const html = await page.evaluate(() => printFix());
+    assert.match(html, /team leak 1105/); assert.doesNotMatch(html, /team leak 1205/); assert.match(html, /POY/);
+  });
+
   await check("the fix list has no re-check tab: an old 'fixed' defect shows under ต้องแก้ and CS passes it with one tap", async () => {
     const { page } = a, id = "ifx" + Date.now().toString(36), cur = async () => (await docs("issues")).find((d) => d.id === id).data;
     await A("PUT", `/api/doc/issues/${id}`, { k: "u524", u: "524", i: 3, st: "fixed", t: "shower drips", fn: "valve", team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
