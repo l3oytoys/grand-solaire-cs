@@ -179,9 +179,11 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     assert.equal(await page.getAttribute('#map .c[data-k="u1108"]', "style").then((x) => /--tc:var\(--sw\)/.test(x)), true, "a unit with only not-installed items is amber");
     assert.match(await page.textContent("#tleg"), /ยังไม่ติดตั้งครบ/);
     await page.click("#mP");
+    assert.equal(await page.locator('#map .c[data-k="u1108"] .wf').count(), 1, "progress mode stacks amber for items not installed");
     if (await page.$('#recent [data-rq="w"]')) { await page.click('#recent [data-rq="w"]'); assert.ok(await page.locator("#recent .ch b.cw").count() > 0); await page.click('#recent [data-rq=""]'); }
     assert.equal(await page.locator('#fShow option[value="w"]').count(), 1);
-    await page.click("#tDash"); await page.waitForSelector("#dash .kpi.kw");
+    await page.click("#tDash"); await page.waitForSelector("#dash .kpi.kw"); assert.ok(await page.locator("#dash .fc .wf").count() > 0, "floor chart stacks amber");
+    assert.match(await page.evaluate(() => printSum()), /ห้องยังไม่ติดตั้งครบ/);
     await page.click("#tMap");
     await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#pK");
     await page.selectOption("#pK", "inst"); assert.equal(await page.isVisible("#pT2"), true);
