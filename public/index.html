@@ -927,11 +927,13 @@ const itemGrp=i=>mc("ig"+i,()=>_itemGrp(i)),_itemGrp=i=>{i=baseOf(i);const has=k
 const groupItems=(gi,ty)=>mc("gi"+gi+"|"+ty,()=>_groupItems(gi,ty)).slice(),_groupItems=(gi,ty)=>{const k=GRP()[gi]?.[3];const a=[...ITEMS.map((_,i)=>i),...custIds()].filter(i=>vis(i)&&tyOk(i,ty)&&itemGrp(i)===k),o=Array.isArray(GSET.iord?.[k])?GSET.iord[k]:[];return o.length?a.map((i,ix)=>[i,o.indexOf(String(i))<0?1000+ix:o.indexOf(String(i))]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]):a};
 const norm=b=>typeof b==="string"&&b.length===N?b.replace(/0/g,"x"):EMPTY;
 // Furniture is checked after the room is done: its group joins a furnished unit once the rest of the room is 90% passed.
-const st=u=>{const l=live[u.k],fk=tyKey(u),ty=bty(fk),s=l?{b:norm(l.b),e:l.e&&typeof l.e==="object"?l.e:{},c:!!l.c,d:l.d||"",by:l.by,at:l.at,ty}:{b:u.s0||EMPTY,e:{},c:false,d:"",seed:!!u.s0,ty};if(fk!==ty&&pct(s)>=.9)s.ty=fk;return s};
+// One render pass asks for the same unit's state 3-4 times (map cell, filter, totals): st() and its counts are kept for that pass only (mc clears on the next microtask).
+const STO=new WeakSet();
+const st=u=>mc("s|"+u.k,()=>{const s=_st(u);STO.add(s);return s}),_st=u=>{const l=live[u.k],fk=tyKey(u),ty=bty(fk),s=l?{b:norm(l.b),e:l.e&&typeof l.e==="object"?l.e:{},c:!!l.c,d:l.d||"",by:l.by,at:l.at,ty}:{b:u.s0||EMPTY,e:{},c:false,d:"",seed:!!u.s0,ty};if(fk!==ty&&pct(s)>=.9)s.ty=fk;return s};
 const sOf=(s,i)=>{const c=typeof i==="number"?s.b[i]:s.e[i];return c==="1"?"1":c==="x"||c==="f"?"x":c==="w"?"w":"-"};
 // A share as a percent for display: rounded, but never shown as 100 before everything is done (99.5, not 100).
 const pcs=x=>{const r=Math.round(x*100);return r<100||x>=1?String(r):String(Math.floor(x*1000)/10)};
-const pct=s=>{const a=allItems(s.ty);return a.length?a.filter(i=>sOf(s,i)==="1").length/a.length:0};
+const PCW=new WeakMap(),pct=s=>{if(STO.has(s)&&PCW.has(s))return PCW.get(s);const a=allItems(s.ty),v=a.length?a.filter(i=>sOf(s,i)==="1").length/a.length:0;if(STO.has(s))PCW.set(s,v);return v};
 const touched=s=>allItems(s.ty).some(i=>sOf(s,i)!=="-");
 const has=(s,c)=>allItems(s.ty).some(i=>sOf(s,i)===c);
 // Issues of each unit, newest first, built once from ISS and dropped on every change to it. Change ISS only through issSet/issDrop/issAll (lint-xss checks).
