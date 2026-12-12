@@ -1458,7 +1458,8 @@ async function dragEnd(){const d=DRAG;DRAG=null;if(!d||!d.on)return;LPX=Date.now
   if(d.item){const i=pI(d.el.dataset.i),mv={...GSET.move};mv[String(i)]=d.t.k;await saveGroups({move:mv});return}
   const k=d.el.dataset.gk,o=GRP().map(g=>g[3]).filter(x=>x!==k);let j=o.indexOf(d.t.k);if(d.t.after)j++;o.splice(j,0,k);await saveGroups({order:o})}
 document.addEventListener("pointermove",e=>{if(DRAG)dragMove(e.clientX,e.clientY,null)},{passive:true});
-document.addEventListener("touchmove",e=>{if(!DRAG)return;const t=e.touches[0];if(DRAG.on||Math.hypot(t.clientX-DRAG.x,t.clientY-DRAG.y)>=10){e.preventDefault();dragMove(t.clientX,t.clientY,null)}},{passive:false});
+// After the hold, every move belongs to the drag: an unprevented first move lets iOS start scrolling, and it then ignores preventDefault for the rest of the touch.
+document.addEventListener("touchmove",e=>{if(!DRAG)return;if(e.cancelable)e.preventDefault();const t=e.touches[0];dragMove(t.clientX,t.clientY,null)},{passive:false});
 for(const ev of["pointerup","touchend","touchcancel"])document.addEventListener(ev,()=>{if(DRAG){if(DRAG.on)dragEnd();else DRAG=null}},{passive:true});
 document.addEventListener("pointerdown",lpStart,{passive:true});
 document.addEventListener("pointermove",e=>{if(LP&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>9)lpCancel()},{passive:true});
