@@ -275,7 +275,7 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
 
 ---
 
-## 7. What was built on 2026-12-12 (all live; last deploy `b206ba86`)
+## 7. What was built on 2026-12-12 (all live; last deploy `96587305`)
 
 **Inspection pages**
 - Item history is split per room of a kind: bathroom 1 vs 2 no longer merge, and the header shows "ห้องน้ำ 2 · …".
@@ -298,6 +298,12 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
 - Red badge with the count of whole-unit notes.
 - Room gallery (§3).
 - 🏢 floor plan only when there is no 📐 type plan.
+
+**Fix page: "ยังไม่ติดตั้ง" tab** (`renderNotInst`, `wiUnits`, `wiItems`, `wiText`, state `WV`)
+- Counts units with any item still `w` in the current status, Excel seed included (owner chose to count what the app shows).
+- By item: one card per base item with its unit count; tap to open the floors, tap a floor to list its units, tap a unit to open it.
+- By unit: one floor at a time, each unit with its not-installed item names.
+- "คัดลอกข้อความส่งช่าง" copies the rooms per item per floor, honouring the trade filter.
 
 **Performance**
 - One render when a search opens a unit.
