@@ -312,6 +312,7 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
 
 **Job text ("สรุปข้อความ", `sendSheet`/`tradeText`)**
 - No team picker: each floor heading names its team(s) (`── ชั้น 12 · ทีม MOTI ──`).
+- A toggle `#sK` (`SK` = fix | w) switches to not-installed work: `wJobs()` (every unit+item still `w`) → `instText()` per trade, floors descending, each floor heading names its team, then `▪ item: units`.
 - The "mark these as sent" button (`markSent`) and the "only not sent" checkbox were removed at the owner's ask (2026-12-12). `issues.sent` stays in old data; nothing writes it now.
 
 ---

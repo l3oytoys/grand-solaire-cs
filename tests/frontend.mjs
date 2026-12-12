@@ -156,6 +156,18 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     assert.match(html, /team leak 1105/); assert.doesNotMatch(html, /team leak 1205/); assert.match(html, /ทีม POY/);
   });
 
+  await check("the job text can switch to not-installed work: per trade, floors name their team, items list their units", async () => {
+    const { page } = a;
+    await A("PUT", "/api/doc/r2/u1107", { b: "111w" + "1".repeat(25), e: {}, c: false, d: "", by: "x", at: Date.now() });
+    await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-jobs", (x) => x.click()); await page.waitForSelector("#sK");
+    await page.click('#sK [data-sk="w"]'); await page.selectOption("#sFl", "11");
+    const txt = await page.inputValue("#sTxt");
+    assert.match(txt, /🧰 งานติดตั้งช่าง/); assert.match(txt, /── ชั้น 11 · ทีม POY ──/); assert.match(txt, /▪ [^\n]+: [^\n]*1107/);
+    assert.doesNotMatch(txt, /ชั้น 12/);
+    await page.click('#sK [data-sk="fix"]'); assert.doesNotMatch(await page.inputValue("#sTxt"), /🧰/);
+  });
+
   await check("the fix list has no re-check tab: an old 'fixed' defect shows under ต้องแก้ and CS passes it with one tap", async () => {
     const { page } = a, id = "ifx" + Date.now().toString(36), cur = async () => (await docs("issues")).find((d) => d.id === id).data;
     await A("PUT", `/api/doc/issues/${id}`, { k: "u524", u: "524", i: 3, st: "fixed", t: "shower drips", fn: "valve", team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
