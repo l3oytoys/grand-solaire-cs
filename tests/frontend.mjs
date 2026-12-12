@@ -738,6 +738,16 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.fill("#cmT", ""); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
   });
 
+  await check("closing an item sheet marks that item with a ring and a pulse, and the ring moves to the next item opened", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "1307"); await openItem(page, 4);
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    assert.deepEqual(await page.$eval('#unit button.it[data-i="4"]', (e) => [e.classList.contains("last"), e.classList.contains("flash")]), [true, true]);
+    await openItem(page, 5); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    assert.equal(await page.$eval('#unit button.it[data-i="4"]', (e) => e.classList.contains("last")), false);
+    assert.equal(await page.$eval('#unit button.it[data-i="5"]', (e) => e.classList.contains("last")), true);
+  });
+
   await check("a read-only user sees the read-only badge, and tapping an item changes nothing", async () => {
     const { page } = b;
     assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: true })).status, 200);
