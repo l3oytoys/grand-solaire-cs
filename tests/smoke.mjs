@@ -107,6 +107,25 @@ async function main() {
   assert.deepEqual([...new Set(audit.map((r) => r.who))].sort(), [ALICE.name, BOB.name].sort());
   assert.equal(audit.every((r) => r.who !== ALICE.id && r.who !== BOB.id), true);
 
+  step("saving a defect with photos closes the sheet immediately while uploads run in the background");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFklEQVR4nGP4z8AARg///4EYAwUAAIPQA/2FuZ1QAAAAAElFTkSuQmCC", "base64");
+  await a.page.route("**/api/upload*", async (route) => { await new Promise((r) => setTimeout(r, 600)); await route.continue(); });
+  await a.page.click(`#unit button.it[data-i="${open[2]}"]`);
+  await a.page.waitForSelector('#sheet button[data-st="x"]');
+  await a.page.click('#sheet button[data-st="x"]');
+  await a.page.fill("#cmT", "ฉาบผนังต้องแก้ 2 จุด");
+  await a.page.setInputFiles("#cmP", [{ name: "a.png", mimeType: "image/png", buffer: png }, { name: "b.png", mimeType: "image/png", buffer: png }]);
+  await a.page.click('#ntF button[type="submit"]');
+  assert.equal(await a.page.$eval("#sheet", (el) => el.hidden), true, "sheet closes without waiting for photo uploads");
+  let issDoc;
+  for (let n = 0; n < 80; n++) {
+    issDoc = (await (await a.ctx.request.get(base + "/api/sync")).json()).docs.find((x) => x.col === "issues" && x.data?.t === "ฉาบผนังต้องแก้ 2 จุด");
+    if (issDoc && issDoc.data.ph?.length === 2 && issDoc.data.ph.every((p) => !p.startsWith("q_"))) break;
+    await new Promise((r) => setTimeout(r, 150));
+  }
+  assert.equal(issDoc?.data?.ph?.length, 2, "both photos uploaded in background and linked to defect");
+  await a.page.unroute("**/api/upload*");
+
   step("alice disables bob in the users panel; bob's next API call is 401 and he lands on the login page");
   await a.page.click("#menu"); await a.page.click("#m-users");
   await a.page.waitForSelector(`[data-u="${BOB.id}"]`);
