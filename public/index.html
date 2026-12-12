@@ -1030,7 +1030,7 @@ function renderFix(){
   $("fixList").innerHTML=r.length?Object.entries(by).map(([k,list])=>{const u=byKey[k];return `<section class="fxu"><button class="fxh" data-k="${esc(k)}"><b>${esc(u.u)}</b><span>${T("ชั้น","Fl")} ${u.f}${u.type?` · ${tyTag(u.type)}`:""}</span>${teamPill(u.team)}<em>${list.length}</em>${icon("down")}</button>${list.map(([id,v])=>fxRow(id,v)).join("")}</section>`}).join(""):`<div class="empty">${icon("check")}<p>${T("ไม่มีรายการ","Nothing here")}</p></div>`;
 }
 const typing=()=>document.activeElement?.tagName==="TEXTAREA"||!!document.activeElement?.closest?.(".pf,.ad")||!!$("pfP")?.files?.length||Object.values(STASH).some(a=>a.length);
-function render(){if(EMITTING){RPEND=true;return}clearTimeout(RLATER);RLATER=0;MC.clear();placeUnit();renderTotals();renderMap();if($("sheet").hidden&&!typing())renderUnit();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView();if(view==="plan")renderPlans()}
+function render(){if(EMITTING){RPEND=true;return}clearTimeout(RLATER);RLATER=0;MC.clear();placeUnit();renderTotals();renderMap();if($("sheet").hidden&&!typing()&&(!phone()||document.body.classList.contains("uopen")))renderUnit();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView();if(view==="plan")renderPlans()}
 function warn(m){$("warn").textContent=m;$("warn").hidden=!m}
 // fn(state) returns the patch. If someone else saved this unit since we last saw it, set() gets the newer copy and runs this again, so the patch is rebuilt from it.
 // The change is queued as the items it touched (see the outbox below), so it lands on whatever the server has when it is sent.
@@ -1430,7 +1430,7 @@ const tyAcc=()=>{const el=$("fType");el.classList.toggle("tya",!!el.value);if(el
 const fCount=()=>{tyAcc();const n=["fTeam","fShow","fType"].filter(id=>$(id).value).length;$("fN").textContent=n||"";$("fN").hidden=!n};
 for(const id of["fTeam","fCs","fShow","fSt","fType","fTr"])$(id).addEventListener("change",()=>{fCount();renderMap();renderFix()});
 matchMedia("(max-width:900px)").addEventListener("change",()=>render());
-$("fQ").addEventListener("input",()=>{const q=$("fQ").value.trim();renderMap();renderFix();const hit=U.find(u=>u.u===q||u.u===q.replace(/-s$/i,"S"))||(q.includes("/")?U.find(u=>u.hn===q):null);if(hit&&view==="map")pick(hit.k)});
+$("fQ").addEventListener("input",()=>{const q=$("fQ").value.trim(),hit=U.find(u=>u.u===q||u.u===q.replace(/-s$/i,"S"))||(q.includes("/")?U.find(u=>u.hn===q):null);if(hit&&view==="map")return pick(hit.k);renderMap();renderFix()});
 function fillTr(){const el=$("fTr"),v=el.value;el.innerHTML=`<option value="">${T("ทุกช่าง","All contractors")}</option>`+trOpts("");el.value=v}
 const MSTR=["type","team","cs","view","sale","sqm","fu","own","sm","res","con"];
 const MLBL={type:["Type","Type"],team:["ทีม","Team"],cs:["CS","CS"],view:["วิว","View"],sale:["สถานะขาย","Sale status"],sqm:["พื้นที่ (ตร.ม.)","Size (sqm)"],fu:["เฟอร์นิเจอร์","Furniture"],own:["โควตา","Ownership"],sm:["เซล","Salesman"],res:["วันจอง","Reservation date"],con:["วันทำสัญญา","Contract date"],pr:["Priority","Priority"],hn:["บ้านเลขที่","House no."]};
