@@ -305,6 +305,18 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
 - By unit: one floor at a time, each unit with its not-installed item names.
 - "คัดลอกข้อความส่งช่าง" copies the rooms per item per floor, honouring the trade filter.
 
+**"งานค้าง" = ต้องแก้ + ยังไม่ติดตั้ง, across the whole app (owner's ask 2026-12-12)**
+- Model: both are contractor work and both block handover. Red `--sx` = defects, amber `--sw` = not installed, everywhere.
+- `TODO()` (mc "todo"): Map unit key → `{d, w}` (d = open defects from `jobs(false,true)`, w = items still `w` from `wJobs()`). `todoRooms()` → `{dR, wR}`.
+- Header totals: checked / ready / defects (+ units) / units not fully installed. Tab "งานค้าง" with two badges `#fixN .kr` / `.kr.ka`.
+- Map mode `#mW` (`MODE="todo"`): one colour per unit via `todoC` (red > amber > green > grey), legend counts in `#tleg`.
+- Side list `#recent`: "ห้องที่มีงานค้าง" with filter `RQ` ("" | d | w), badges `.cx` / `.cf` / `.cw`, first 60.
+- Filter "แสดง" option `w` = has items not installed.
+- Dashboard: KPI `.kw`, per-contractor "ยังไม่ติดตั้ง N", card "ยังไม่ติดตั้งมากสุด", team table column.
+- Print: `pK=inst` → `printInst()` (one page per contractor, one row per unit, floor rows `.qflr` with team; no doc number yet).
+- Excel: sheet "ยังไม่ติดตั้ง" (g7) and two overview rows.
+- Floors 60–65 (46 units) have no team; owner will fill in later.
+
 **Performance**
 - One render when a search opens a unit.
 - No hidden unit redraw.

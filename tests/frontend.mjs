@@ -168,6 +168,28 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.click('#sK [data-sk="fix"]'); assert.doesNotMatch(await page.inputValue("#sTxt"), /🧰/);
   });
 
+  await check("work to do counts defects and not-installed everywhere: totals, tab, map mode, side list, filter, dashboard, print", async () => {
+    const { page } = a;
+    await A("PUT", "/api/doc/r2/u1108", { b: "1111w" + "1".repeat(24), e: {}, c: false, d: "", by: "x", at: Date.now() });
+    await fresh(page);
+    await page.waitForSelector("#tot .w b");
+    assert.ok(Number((await page.textContent("#tot .w b")).replace(/,/g, "")) > 0, "totals count units not fully installed");
+    assert.equal(await page.locator("#fixN .kr.ka").count(), 1, "the tab shows the not-installed count");
+    await page.click("#mW");
+    assert.equal(await page.getAttribute('#map .c[data-k="u1108"]', "style").then((x) => /--tc:var\(--sw\)/.test(x)), true, "a unit with only not-installed items is amber");
+    assert.match(await page.textContent("#tleg"), /ยังไม่ติดตั้งครบ/);
+    await page.click("#mP");
+    if (await page.$('#recent [data-rq="w"]')) { await page.click('#recent [data-rq="w"]'); assert.ok(await page.locator("#recent .ch b.cw").count() > 0); await page.click('#recent [data-rq=""]'); }
+    assert.equal(await page.locator('#fShow option[value="w"]').count(), 1);
+    await page.click("#tDash"); await page.waitForSelector("#dash .kpi.kw");
+    await page.click("#tMap");
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#pK");
+    await page.selectOption("#pK", "inst"); assert.equal(await page.isVisible("#pT2"), true);
+    await page.selectOption("#pF2", "11");
+    const html = await page.evaluate(() => printInst());
+    assert.match(html, /ใบงานติดตั้ง/); assert.match(html, /1108/); assert.match(html, /ทีม POY/);
+  });
+
   await check("the fix list has no re-check tab: an old 'fixed' defect shows under ต้องแก้ and CS passes it with one tap", async () => {
     const { page } = a, id = "ifx" + Date.now().toString(36), cur = async () => (await docs("issues")).find((d) => d.id === id).data;
     await A("PUT", `/api/doc/issues/${id}`, { k: "u524", u: "524", i: 3, st: "fixed", t: "shower drips", fn: "valve", team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
