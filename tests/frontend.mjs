@@ -1,0 +1,864 @@
+// UI regression checks, driven in Chromium with the iPhone 13 profile. Run by `npm test`.
+import assert from "node:assert/strict";
+import { suite, check, pw, run, ALICE, BOB } from "./harness.mjs";
+const pwDevice = (({ defaultBrowserType, ...d }) => d)(pw.devices["iPhone 13"]);
+// A 40x30 red PNG, inline so the test needs no image file (the repo ignores *.png).
+const PNG = { name: "red.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAKUlEQVR4nO3NoQ0AAAwCMP5/ensBh2lS31wysVnFYrFYLBaLxWKxWFx5Pp2rjeB5c/4AAAAASUVORK5CYII=", "base64") };
+
+suite("frontend: phone UI", async ({ session, login, persist }) => {
+  const A = await session(ALICE);
+  const docs = async (col) => (await A("GET", "/api/sync?since=0")).body.docs.filter((d) => d.col === col);
+  const fresh = async (page) => { await page.reload(); await page.waitForFunction(() => document.querySelector("#map .fl"), null, { timeout: 30000 }); };
+  const openUnit = async (page, u) => { if (await page.isVisible("#back")) await page.click("#back"); await page.fill("#fQ", ""); await page.fill("#fQ", u); await page.waitForSelector("#unit .pu-top"); };
+  // Saves leave the phone through its outbox, so the server has them a moment later.
+  const until = async (f, ms = 15000) => { const end = Date.now() + ms; for (;;) { const v = await f(); if (v || Date.now() > end) return v; await new Promise((r) => setTimeout(r, 250)); } };
+  const openItem = async (page, i) => { await page.click(`#unit button.it[data-i="${i}"]`); await page.waitForSelector("#sheet #shT"); };
+  const a = await login(ALICE, { phone: true }), b = await login(BOB, { phone: true });
+
+  await check("room gallery gathers every photo with its details", async () => {
+    const page = a.page, at = Date.now(), t = at.toString(36);
+    await A("PUT", `/api/doc/issues/ig1${t}`, { k: "u511", u: "511", i: 6, st: "open", t: "gallery crack", team: "", tr: "ot", due: "", ph: ["g1.png", "g2.png"], ph2: [], by: ALICE.name, at });
+    await A("PUT", `/api/doc/issues/ig2${t}`, { k: "u511", u: "511", i: -1, st: "note", t: "gallery unit note", team: "", tr: "", due: "", ph: ["g3.png"], ph2: [], by: ALICE.name, at: at + 1 });
+    await fresh(page); await openUnit(page, "511");
+    assert.equal((await page.textContent("[data-gal] .bdg")).trim(), "3");
+    await page.click("[data-gal]"); await page.waitForSelector(".gal .gti");
+    assert.equal(await page.$$eval(".gal .gti", (x) => x.length), 3);
+    await page.click('.gal [data-gf="note"]');
+    assert.equal(await page.$$eval(".gal .gti", (x) => x.length), 1);
+    await page.click('.gal [data-gf="all"]'); await page.click('.gal [data-gs="new"]');
+    assert.equal(await page.$$eval(".gal .gti", (x) => x.length), 3);
+    await page.click('.gal a.gti[data-ph$="|g2.png"]'); await page.waitForSelector("#lbD .gvgo");
+    assert.match(await page.textContent("#lbD"), /gallery crack/);
+    assert.match(await page.textContent("#lbD"), /2\/2/);
+    { const r = await (await page.$("#lbD .gvgo")).boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); } // page.click/tap never settle on this button inside the viewer await page.waitForSelector("#ntF", { state: "attached" });
+    await page.waitForSelector("#lb", { state: "detached" });
+  });
+  await check("whole-unit notes show a count badge on the note button", async () => {
+    const page = a.page; await fresh(page); await openUnit(page, "510");
+    assert.equal(await page.$("#addNote .bdg"), null, "no badge without notes");
+    const at = Date.now();
+    for (const j of [0, 1]) await A("PUT", `/api/doc/issues/ibd${j}${at.toString(36)}`, { k: "u510", u: "510", i: -1, st: "note", t: "unit note " + j, team: "", tr: "", due: "", ph: [], ph2: [], by: ALICE.name, at: at + j });
+    await A("PUT", `/api/doc/issues/ibdx${at.toString(36)}`, { k: "u510", u: "510", i: 3, st: "note", t: "item note", team: "", tr: "", due: "", ph: [], ph2: [], by: ALICE.name, at });
+    await fresh(page); await openUnit(page, "510");
+    assert.equal((await page.textContent("#addNote .bdg")).trim(), "2");
+    await page.click("#addNote .bdg"); await page.waitForSelector("#unF");
+  });
+  await check("editing a defect offers the item's quick texts", async () => {
+    const id = "iqe" + Date.now().toString(36), at = Date.now();
+    await A("PUT", `/api/doc/issues/${id}`, { k: "u508", u: "508", i: 7, st: "open", t: "loose hinge", team: "", tr: "ot", due: "", ph: [], ph2: [], by: ALICE.name, at });
+    await A("PUT", `/api/doc/issues/${id}b`, { k: "u508", u: "508", i: 7, st: "note", t: "paint scratch", team: "", tr: "", due: "", ph: [], ph2: [], by: ALICE.name, at: at + 1 });
+    const page = a.page; await fresh(page);
+    await openUnit(page, "508"); await openItem(page, 7);
+    await page.click(`#sheet [data-iss="${id}"]`, { button: "right" });
+    await page.click('#ctx [data-ca="iedit"]'); await page.waitForSelector("#edF .qtc");
+    await page.click('#edF .qtc[data-qt="paint scratch"]');
+    assert.equal(await page.inputValue("#edT"), "loose hinge, paint scratch");
+  });
+  await check("two users adding photos to the same defect at once keep both photos", async () => {
+    const id = "icc" + Date.now().toString(36);
+    await A("PUT", `/api/doc/issues/${id}`, { k: "u508", u: "508", i: 6, st: "open", t: "crack by window", team: "", tr: "ot", due: "", ph: [], ph2: [], by: ALICE.name, at: Date.now() });
+    for (const { page } of [a, b]) {
+      await fresh(page);
+      await openUnit(page, "508"); await openItem(page, 6);
+      await page.click(`#sheet [data-iss="${id}"]`, { button: "right" });
+      await page.click('#ctx [data-ca="iedit"]'); await page.waitForSelector("#edF");
+      await page.setInputFiles("#edP", PNG);
+    }
+    // both edit forms were opened from the same copy; alice saves first, then bob saves from his older copy
+    for (const { page } of [a, b]) {
+      const saved = page.waitForResponse((r) => r.url().includes(`/api/doc/issues/${id}`) && r.request().method() === "PATCH" && r.status() === 200);
+      await page.click("#edF button.pri"); await saved;
+    }
+    assert.equal((await docs("issues")).find((d) => d.id === id).data.ph.length, 2);
+  });
+
+  await check("a cs_log save whose answer was lost, saved again, makes one entry", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "508"); await page.click("#csAdd"); await page.waitForSelector("#csF");
+    const text = "buyer signed handover form " + Date.now();
+    await page.fill("#csT", text);
+    let first = true;
+    await page.route("**/api/doc/cs_log/*", async (route) => {
+      if (!first) return route.continue();
+      first = false; await route.fetch(); await route.abort("connectionreset"); // the server saved it, the phone never heard back
+    });
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri");
+    await page.waitForSelector("#sheet", { state: "hidden" }); // kept on the phone; the outbox sends it again
+    await page.waitForFunction(() => /ออฟไลน์|Offline/.test(document.getElementById("offB")?.textContent)); // the lost answer has come back
+    await page.unroute("**/api/doc/cs_log/*");
+    await page.evaluate(() => document.getElementById("offB").click());
+    await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 1);
+  });
+
+  await check("saving a locked step asks once, Cancel writes nothing, and a handover warns about open defects and no signed document", async () => {
+    const { page } = a, k = "u521", text = "handover " + Date.now();
+    await A("PUT", "/api/doc/issues/icf" + Date.now().toString(36), { k, u: "521", i: 3, st: "open", t: "shower leaks", team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "521"); await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "hand"); await page.fill("#csT", text);
+    let asked = "";
+    page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
+    await page.click("#csF button.pri");
+    await page.waitForTimeout(800);
+    assert.match(asked, /ถาวร/); assert.match(asked, /521/); assert.match(asked, /งานต้องแก้ 1 รายการ/); assert.match(asked, /เอกสารที่เซ็น/);
+    assert.equal(await page.isVisible("#csF"), true, "the form stays open");
+    assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 0, "nothing saved");
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    assert.equal(await until(async () => (await docs("cs_log")).filter((d) => d.data.t === text).length), 1);
+  });
+
+  await check("a just-saved step shows once in the step history, before and after the next sync", async () => {
+    const { page } = a, text = "step once " + Date.now();
+    await fresh(page); await openUnit(page, "522");
+    await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "note"); await page.fill("#csT", text);
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    const shown = () => page.$$eval("#unit .csh .lg", (x, t) => x.filter((e) => e.textContent.includes(t)).length, text);
+    assert.equal(await shown(), 1, "right after saving");
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await page.waitForTimeout(1500);
+    assert.equal(await shown(), 1, "after the next sync");
+  });
+
+  await check("a unit has no pass-the-rest button", async () => {
+    const { page } = a; await fresh(page); await openUnit(page, "523");
+    assert.equal(await page.locator("#unit button.passR, #unit [data-pass]").count(), 0);
+  });
+
+  await check("the contractor job sheet can be limited to one floor, and the sheet has no mark-sent button", async () => {
+    const { page } = a, t = Date.now().toString(36);
+    for (const [u, f] of [["1103", 11], ["1203", 12]]) await A("PUT", `/api/doc/issues/ifl${u}${t}`, { k: "u" + u, u, i: 3, st: "open", t: "leak " + u, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-jobs", (x) => x.click()); await page.waitForSelector("#sFl");
+    await page.selectOption("#sTr", "pl"); await page.selectOption("#sFl", "12");
+    const txt = await page.inputValue("#sTxt");
+    assert.match(txt, /1203/); assert.doesNotMatch(txt, /1103/); assert.match(txt, /ชั้น 12/);
+    assert.equal(await page.$("#sMark"), null); assert.equal(await page.$("#sUn"), null);
+  });
+
+  await check("the contractor job text heads each floor with its team, and the printed job sheet names the team of the floor (no team picker)", async () => {
+    const { page } = a, t = Date.now().toString(36);
+    for (const u of ["1105", "1205"]) await A("PUT", `/api/doc/issues/itm${u}${t}`, { k: "u" + u, u, i: 3, st: "open", t: "team leak " + u, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-jobs", (x) => x.click()); await page.waitForSelector("#sTr");
+    assert.equal(await page.$("#sTm"), null, "the job text has no team picker: floors already belong to a team");
+    await page.selectOption("#sTr", "pl");
+    const txt = await page.inputValue("#sTxt");
+    assert.match(txt, /ชั้น 12 · ทีม MOTI ──[^]*team leak 1205[^]*ชั้น 11 · ทีม POY ──[^]*team leak 1105/, "each floor heading names its team");
+    await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#pK");
+    await page.selectOption("#pK", "fix"); await page.selectOption("#pT2", "pl");
+    assert.equal(await page.$("#pTm2"), null, "the print sheet has no team picker");
+    await page.selectOption("#pF2", "11");
+    const html = await page.evaluate(() => printFix());
+    assert.match(html, /team leak 1105/); assert.doesNotMatch(html, /team leak 1205/); assert.match(html, /ทีม POY/);
+  });
+
+  await check("the job text can switch to not-installed work: per trade, floors name their team, items list their units", async () => {
+    const { page } = a;
+    await A("PUT", "/api/doc/r2/u1107", { b: "111w" + "1".repeat(25), e: {}, c: false, d: "", by: "x", at: Date.now() });
+    await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-jobs", (x) => x.click()); await page.waitForSelector("#sK");
+    await page.click('#sK [data-sk="w"]'); await page.selectOption("#sFl", "11");
+    const txt = await page.inputValue("#sTxt");
+    assert.match(txt, /🧰 งานติดตั้งช่าง/); assert.match(txt, /── ชั้น 11 · ทีม POY ──/); assert.match(txt, /▪ [^\n]+: [^\n]*1107/);
+    assert.doesNotMatch(txt, /ชั้น 12/);
+    await page.click('#sK [data-sk="fix"]'); assert.doesNotMatch(await page.inputValue("#sTxt"), /🧰/);
+  });
+
+  await check("the fix list has no re-check tab: an old 'fixed' defect shows under ต้องแก้ and CS passes it with one tap", async () => {
+    const { page } = a, id = "ifx" + Date.now().toString(36), cur = async () => (await docs("issues")).find((d) => d.id === id).data;
+    await A("PUT", `/api/doc/issues/${id}`, { k: "u524", u: "524", i: 3, st: "fixed", t: "shower drips", fn: "valve", team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await page.click("#tFix");
+    assert.deepEqual(await page.$$eval("#fxSeg button", (b) => b.map((x) => x.dataset.fst)), ["open", "w", "closed"]);
+    await page.waitForSelector(`#fixList [data-fdone="${id}"]`);
+    assert.equal(await page.locator(`#fixList [data-reopen], #fixList [data-fix]`).count(), 0);
+    assert.equal(await page.locator("#fixList").getByText("รอตรวจซ้ำ").count(), 0);
+    await page.click(`#fixList [data-fdone="${id}"]`);
+    await page.waitForFunction(async (id) => (await (await fetch("/api/sync?since=0")).json()).docs.some((x) => x.id === id && x.data.st === "closed"), id, { polling: 300 });
+    assert.equal((await cur()).cb, ALICE.name);
+  });
+
+  await check("project settings are admin-only: a non-admin's long-press offers no checklist changes and the menu has no settings; 'not in type' needs a second tap", async () => {
+    const { page } = b;
+    await fresh(page); await openUnit(page, "525");
+    await page.click("#unit button.it >> nth=0", { button: "right" }); await page.waitForSelector('#ctx [data-ca="byitem"]');
+    assert.deepEqual(await page.$$eval("#ctx [data-ca]", (x) => x.map((e) => e.dataset.ca)), ["byitem"]);
+    await page.keyboard.press("Escape"); await page.waitForSelector("#ctx", { state: "detached" });
+    await page.click("#unit h3.gh >> nth=0", { button: "right" }); await page.waitForTimeout(600);
+    assert.equal(await page.$("#ctx"), null, "no category menu");
+    assert.equal(await page.$("#unit [data-tyed2]"), null, "unit type is not a link to the type editor");
+    await page.$eval("#menu", (x) => x.click()); await page.waitForSelector("#m-pw");
+    assert.equal(await page.$("#m-types,#m-rooms,#m-trade"), null, "no settings in the menu");
+    await page.keyboard.press("Escape");
+    const { page: pa } = a, ty = async () => (await docs("settings")).find((d) => d.id === "typeitems")?.data.hide?.["1B-B"] || [];
+    await fresh(pa); await openUnit(pa, "525");
+    await pa.click("#unit button.it >> nth=0", { button: "right" }); await pa.click('#ctx [data-ca="tyoff"]');
+    await pa.waitForTimeout(500);
+    assert.deepEqual(await ty(), [], "one tap does nothing yet");
+    assert.match(await pa.textContent('#ctx [data-ca="tyoff"]'), /แตะอีกครั้ง/);
+    await pa.click('#ctx [data-ca="tyoff"]');
+    await pa.waitForFunction(async () => ((await (await fetch("/api/sync?since=0")).json()).docs.find((d) => d.id === "typeitems")?.data.hide?.["1B-B"] || []).length === 1, null, { polling: 300 });
+    await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: { "2B-A": { 0: 2 } }, by: "x", at: Date.now() });
+  });
+
+  await check("a customer item added on a later day than the last visit needs a reason, and the inspection sheet prints it with a server doc number, item numbers and page x/y", async () => {
+    const { page } = a, k = "u526", text = "door scratch " + Date.now(), past = new Date(Date.now() - 3 * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
+    await A("PUT", "/api/doc/cs_log/lcu526" + Date.now().toString(36), { k, u: "526", s: "cust", r: 1, res: "fix", d: past, t: "", ph: [], by: "x", at: Date.now() - 3 * 864e5 });
+    await fresh(page); await openUnit(page, "526"); await openItem(page, 13);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmC");
+    await page.check("#cmC"); await page.fill("#cmT", text);
+    page.once("dialog", (d) => d.dismiss());
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => /ต้องมีหมายเหตุ/.test(document.getElementById("cmMsg").textContent));
+    const find = async () => (await docs("issues")).find((x) => x.data.t === text);
+    assert.equal(await find(), undefined, "no reason, nothing saved");
+    page.once("dialog", (d) => { assert.match(d.message(), /เพิ่มหลังลูกค้าตรวจครั้งที่ 1/); d.accept("buyer found it on a walk-through"); });
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    const d = (await until(find)).data;
+    assert.deepEqual([d.src, d.add, d.rk], ["cu", 1, "buyer found it on a walk-through"]);
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#prF");
+    await page.selectOption("#pK", "cust"); await page.click("#prF button.pri");
+    await page.waitForFunction(() => window.__printed);
+    const sheet = await page.evaluate(() => ({ head: document.querySelector("#print .qpage .qhd").textContent, pages: [...document.querySelectorAll("#print .qpn")].map((x) => x.textContent), nos: [...document.querySelectorAll("#print .qpage td.qno")].map((x) => x.textContent).filter(Boolean), body: document.getElementById("print").textContent }));
+    assert.match(sheet.head, /GS-INS-\d{4}-\d{4}/);
+    assert.deepEqual(sheet.pages, ["หน้า 1/1"]);
+    assert.deepEqual(sheet.nos, ["1"], "the one item raised, numbered");
+    assert.match(sheet.body, /เพิ่มหลังการตรวจครั้งที่ 1: buyer found it on a walk-through/);
+    assert.match(sheet.body, /ลงนาม การตรวจครั้งที่ 2/);
+    await page.evaluate(() => dispatchEvent(new Event("afterprint")));
+  });
+
+  await check("the contractor job sheet print: one floor, a server doc number, numbered rows, page x/y and the CS re-check signature", async () => {
+    const { page } = a, t = Date.now().toString(36);
+    for (const [u, f] of [["1104", 11], ["1204", 12]]) await A("PUT", `/api/doc/issues/ijp${u}${t}`, { k: "u" + u, u, i: 19, st: "open", t: "socket loose " + u, team: "", tr: "el", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#prF");
+    await page.selectOption("#pK", "fix"); await page.selectOption("#pT2", "el"); await page.selectOption("#pF2", "11"); await page.click("#prF button.pri");
+    await page.waitForFunction(() => window.__printed);
+    const p = await page.evaluate(() => ({ head: document.querySelector("#print .qhd").textContent, pages: [...document.querySelectorAll("#print .qpn")].map((x) => x.textContent), rows: [...document.querySelectorAll("#print td.qno")].map((x) => x.textContent), body: document.getElementById("print").textContent }));
+    assert.match(p.head, /GS-JOB-\d{4}-\d{4}/); assert.match(p.head, /ชั้น 11/);
+    assert.deepEqual(p.pages, ["หน้า 1/1"]); assert.deepEqual(p.rows, ["1"]);
+    assert.match(p.body, /socket loose 1104/); assert.doesNotMatch(p.body, /1204/); assert.match(p.body, /ผู้ตรวจซ้ำ/);
+    await page.evaluate(() => dispatchEvent(new Event("afterprint")));
+  });
+
+  await check("a customer visit records the next appointment date or why there is none", async () => {
+    const { page } = a, mine = async () => (await docs("cs_log")).filter((d) => d.data.k === "u527").map((d) => d.data);
+    await fresh(page); await openUnit(page, "527"); await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "cust");
+    await page.click("#csF button.pri");
+    await page.waitForFunction(() => /วันนัดตรวจครั้งถัดไป/.test(document.getElementById("csMsg").textContent));
+    await page.selectOption("#csWhy", "other"); await page.click("#csF button.pri");
+    await page.waitForFunction(() => /ระบุเหตุผล/.test(document.getElementById("csMsg").textContent));
+    assert.deepEqual(await mine(), [], "nothing saved yet");
+    await page.fill("#csWhyT", "buyer abroad until January");
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "cust"); await page.fill("#csNx", "2099-01-15");
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await until(async () => (await mine()).length === 2);
+    const got = (await mine()).sort((x, y) => x.at - y.at).map((d) => [d.r, d.nx || "", d.why || "", d.whyT || ""]);
+    assert.deepEqual(got, [[1, "", "other", "buyer abroad until January"], [2, "2099-01-15", "", ""]]);
+    await page.click("#unit .csh summary");
+    const hist = await page.textContent("#unit .csh");
+    assert.match(hist, /ยังไม่มีนัด: อื่นๆ \(buyer abroad until January\)/); assert.match(hist, /นัดครั้งถัดไป 15 ม\.ค\./);
+  });
+
+  await check("customer items warn before their fix date (30 days, warned 7 before) in the unit view and fix list, and an admin can change both numbers", async () => {
+    const { page } = a, t = Date.now().toString(36), day = 864e5;
+    for (const [n, ago] of [["a", 25], ["b", 40], ["c", 1]]) await A("PUT", `/api/doc/issues/idl${n}${t}`, { k: "u528", u: "528", i: 3, st: "open", t: "cust " + n, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() - ago * day, src: "cu", rnd: 1 });
+    await fresh(page); await openUnit(page, "528");
+    assert.match(await page.textContent("#unit .csb .dlw"), /เลยกำหนดแก้ 1 · ใกล้ครบกำหนด 1 รายการ/);
+    await page.click("#back"); await page.click("#tFix");
+    const R = '#fixList section:has(button.fxh[data-k="u528"]) .dlw';
+    const tags = async () => page.$$eval(R, (x) => x.map((e) => e.textContent.replace(/ \(.*\)/, "")).sort());
+    await page.waitForFunction((R) => document.querySelectorAll(R).length === 2, R);
+    assert.deepEqual(await tags(), ["⏰ อีก 5 วันครบกำหนดแก้", "⏰ เลยกำหนดแก้ 10 วัน"]);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-cfg", (x) => x.click()); await page.waitForSelector("#cf-days");
+    await page.fill("#cf-days", "60"); await page.fill("#cf-warn", "21"); await page.click("#cfF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForFunction((R) => document.querySelectorAll(R).length === 1, R);
+    assert.deepEqual(await tags(), ["⏰ อีก 20 วันครบกำหนดแก้"]);
+    const cfg = (await docs("settings")).find((d) => d.id === "cfg").data;
+    assert.deepEqual([cfg.days, cfg.warn], [60, 21]);
+    await A("PUT", "/api/doc/settings/cfg", { by: "x", at: Date.now() });
+    await page.click("#tMap");
+  });
+
+  await check("a wrong locked step is voided by long-press: it stays, struck out with who and when, and no longer sets the stage", async () => {
+    const { page } = a, id = "lvf" + Date.now().toString(36);
+    await A("PUT", `/api/doc/cs_log/${id}`, { k: "u530", u: "530", s: "hand", d: "2026-12-02", t: "handover by mistake", ph: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "530");
+    assert.match(await page.textContent("#unit .csb .stp"), /ส่งมอบ/);
+    await page.click("#unit .csh summary");
+    await page.click(`#unit .lg[data-lg="${id}"]`, { button: "right" }); await page.click('#ctx [data-ca="lvoid"]');
+    await page.waitForTimeout(400);
+    assert.equal((await docs("cs_log")).some((d) => d.id === "v-" + id), false, "one tap does nothing yet");
+    await page.click('#ctx [data-ca="lvoid"]');
+    await page.waitForSelector("#unit .lg.voided .vdb");
+    assert.match(await page.textContent("#unit .lg.voided"), /ยกเลิกแล้ว โดย Alice ทดสอบ[^]*handover by mistake/);
+    assert.doesNotMatch(await page.textContent("#unit .csb .stp"), /ส่งมอบ/);
+    assert.equal((await docs("cs_log")).find((d) => d.id === id).data.t, "handover by mistake", "the entry itself is unchanged");
+    assert.equal(await page.$(`#unit .lg[data-lg="${id}"]`), null, "a voided entry offers no second void");
+  });
+
+  await check("tap targets on the unit screen and fix list are at least 44 px, the defect form says ผู้รับเหมา, and a floor almost done shows 99.x%, not 100%", async () => {
+    const { page } = a;
+    const small = () => page.evaluate(() => [...document.querySelectorAll("button, select, input:not([type=hidden]):not([type=file])")].filter((e) => { if (e.closest("#map")) return false; const r = e.getBoundingClientRect(); return r.width && r.height && (r.height < 44 || r.width < 44); }).map((e) => (e.id || e.className) + " " + Math.round(e.getBoundingClientRect().width) + "x" + Math.round(e.getBoundingClientRect().height)));
+    await fresh(page); await openUnit(page, "531");
+    assert.deepEqual(await small(), [], "unit screen");
+    await openItem(page, 3); await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmTr");
+    assert.match(await page.textContent("#ntF"), /ผู้รับเหมา/); assert.doesNotMatch(await page.textContent("#ntF"), /ผรม\./);
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.click("#back"); await page.click("#tFix");
+    assert.deepEqual(await small(), [], "fix list");
+    const us = (await A("GET", "/units.json")).body.filter((r) => r[1] === 57).map((r) => r[0]);
+    for (const [n, u] of us.entries()) {
+      await fresh(page); await openUnit(page, u);
+      const ids = await page.$$eval("#unit button.it", (x) => x.map((b) => b.dataset.i)), e = {};
+      for (const i of ids) if (!/^\d+$/.test(i)) e[i] = "1";
+      await A("PUT", `/api/doc/r2/u${u}`, { b: (n ? "1" : "x") + "1".repeat(28), e, c: false, d: "", by: "x", at: Date.now() });
+    }
+    await fresh(page); await page.click("#tDash"); await page.waitForSelector('#dash [data-dfl="57"]');
+    const t = await page.getAttribute('#dash [data-dfl="57"]', "aria-label");
+    assert.match(t, /99\.\d%/); assert.doesNotMatch(t, /100%/);
+    await page.click("#tMap");
+  });
+
+  await check("a contractor name with script in it shows as text", async () => {
+    const { page } = a; await fresh(page);
+    page.once("dialog", (d) => d.accept("<img src=x onerror=__xss=1>"));
+    await openUnit(page, "504"); await page.click("#unit button.it >> nth=0");
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmTr");
+    await page.selectOption("#cmTr", "__new");
+    await page.waitForFunction(() => [...document.querySelectorAll("#cmTr option")].some((o) => o.selected && o.textContent.includes("<img")));
+    const saved = page.waitForResponse((r) => r.url().includes("/api/doc/issues/") && r.request().method() === "PATCH");
+    await page.fill("#cmT", "tile cracked"); await page.click("#ntF button.pri"); await saved;
+    await page.waitForFunction(() => [...document.querySelectorAll("#sheet .cmL .note")].some((e) => e.textContent.includes("<img src=x onerror=__xss=1>")));
+    assert.equal(await page.evaluate(() => window.__xss), undefined);
+    assert.equal(await page.$$eval("#sheet .cmL img[onerror]", (x) => x.length), 0);
+  });
+
+  await check("a category name with script in it shows as text in Contractor per item", async () => {
+    const { page } = a; await fresh(page);
+    await openUnit(page, "505");
+    await page.click("#unit h3.gh >> nth=0", { button: "right" }); await page.click('#ctx [data-ca="gnew"]');
+    await page.fill("#ctx input[name=th]", "<img src=x onerror=__xss2=1>"); await page.click("#ctx form.cin button.pri");
+    await page.waitForFunction(() => [...document.querySelectorAll("#unit h3.gh")].some((h) => h.textContent.includes("<img")));
+    await page.waitForTimeout(700); // a second menu within 600 ms of the last is ignored on purpose (one press can fire both pointer and contextmenu)
+    await page.click("#unit button.it >> nth=0", { button: "right" }); await page.click('#ctx [data-ca="move"]');
+    await page.$$eval("#ctx [data-pick]", (bs) => bs.find((x) => x.textContent.includes("<img")).click());
+    await page.waitForResponse((r) => r.url().includes("/api/doc/settings/groups"));
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-trade", (x) => x.click());
+    await page.waitForFunction(() => [...document.querySelectorAll("#sheet h3")].some((h) => h.textContent.includes("<img src=x onerror=__xss2=1>")));
+    assert.equal(await page.evaluate(() => window.__xss2), undefined);
+  });
+
+  await check("deliveries: a non-admin adds a container, moves its ETA (the old date stays in its history) and receives it with a photo; it shows on the dashboard", async () => {
+    const { page } = b; await fresh(page);
+    const iso = (d) => new Date(Date.now() + d * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-ship", (x) => x.click());
+    await page.click("#shAdd"); await page.fill("#shN", "Room door-11"); await page.fill("#shLd", iso(-2)); await page.fill("#shEta", iso(3));
+    await page.click("#shF button[type=submit]");
+    const mine = async () => (await docs("ship")).find((d) => d.data.name === "Room door-11");
+    assert.ok(await until(mine), "saved on the server");
+    assert.equal(await page.$("#shDel"), null, "no delete button for a non-admin");
+    await page.fill("#shEta", iso(5)); await page.click("#shF button[type=submit]");
+    assert.ok(await until(async () => (await mine())?.data.eta === iso(5)));
+    assert.match(await page.textContent("#sheet"), /เดิม|was/, "history keeps the old date");
+    await page.setInputFiles("#shP", PNG); await page.fill("#shRt", "2 panels broken");
+    await page.click("#shR button.pri");
+    const rc = await until(async () => { const d = await mine(); return d?.data.rc?.ph?.length && !d.data.rc.ph[0].startsWith("l-") ? d.data.rc : null; }, 40000);
+    assert.equal(rc.t, "2 panels broken");
+    await page.waitForSelector("#shUn");
+    await page.click("#shX"); await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-ship", (x) => x.click());
+    await page.click('[data-shtab="rcv"]'); await page.waitForSelector(`#shipL [data-ship="${(await mine()).id}"]`);
+    await A("PUT", "/api/doc/ship/sdash1", { no: 99, name: "Rain shower test", qty: 1, ld: iso(-1), eta: iso(2), rc: null, h: [], by: "x", at: 1 });
+    await page.click("#shX"); await fresh(page); await page.click("#tDash");
+    await page.waitForFunction(() => document.querySelector("#dash .dship")?.textContent.includes("Rain shower test"));
+  });
+
+  await check("an admin types a contractor's contact in contractor settings; it shows under the contractor picker with a call link", async () => {
+    const { page } = a; await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-trade", (x) => x.click());
+    await page.fill('#trF [data-trct="pl"]', "ช่างเอ 081-234-5678");
+    await Promise.all([page.waitForResponse((r) => r.url().includes("/api/doc/settings/trades") && r.ok()), page.click("#trF button.pri")]);
+    assert.equal((await docs("settings")).find((d) => d.id === "trades").data.ct.pl, "ช่างเอ 081-234-5678");
+    await openUnit(page, "532"); await openItem(page, 3); await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmTr");
+    await page.selectOption("#cmTr", "pl");
+    assert.equal(await page.getAttribute('[data-ctof="cmTr"] a', "href"), "tel:0812345678");
+    await page.selectOption("#cmTr", "el");
+    assert.equal(await page.textContent('[data-ctof="cmTr"]'), "");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
+  await check("unit type and furniture with script in them show as text in the item menu and the room checklist print", async () => {
+    const { page } = a;
+    await A("PUT", "/api/doc/unit_meta/u507", { type: "<img src onerror=__x3=1>", fu: "<img src onerror=__x4=1>", sqm: "<img src onerror=__x5=1>", by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "507");
+    await page.click("#unit button.it >> nth=0", { button: "right" }); await page.waitForSelector("#ctx [data-ca]");
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => { window.print = () => {}; });
+    await page.$eval("#prt", (x) => x.click()); await page.waitForSelector("#prF"); await page.click("#prF button.pri");
+    await page.waitForFunction(() => document.body.textContent.includes("<img src onerror=__x4=1>"));
+    assert.deepEqual(await page.evaluate(() => [window.__x3, window.__x4, window.__x5]), [undefined, undefined, undefined]);
+  });
+
+  const needsFix = async (page, u, i, text) => {
+    await fresh(page); await openUnit(page, u); await openItem(page, i);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT");
+    await page.fill("#cmT", text); await page.setInputFiles("#cmP", PNG);
+  };
+  // A save reaches the server from the phone's outbox a moment after the screen shows it, so wait for it (wait=false: expect none).
+  const defect = async (text, wait = true) => { for (let n = 0; ; n++) { const d = (await docs("issues")).find((d) => d.data.t === text); if (d || !wait || n > 40) return d; await new Promise((r) => setTimeout(r, 250)); } };
+
+  await check("a failed photo upload blocks the save with a visible error and keeps the photo for a retry", async () => {
+    const { page } = a, text = "crack by window, see photo " + Date.now();
+    await page.route("**/api/upload*", (r) => r.fulfill({ status: 502, contentType: "application/json", body: '{"error":"telegram upload failed: Bad Request: chat not found"}' }));
+    await needsFix(page, "508", 7, text);
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => /chat not found/.test(document.getElementById("cmMsg")?.textContent), null, { timeout: 60000 });
+    assert.equal(await defect(text, false), undefined, "nothing saved");
+    assert.equal(await page.$$eval('#sheet [data-phg="cmP"] .pht.bad', (x) => x.length), 1, "photo still picked, marked failed");
+    assert.equal(await page.inputValue("#cmT"), text);
+    // the failed photo's ✕ is above its "!" overlay: tapping it removes the photo; pick it again for the retry
+    await page.click('#sheet [data-phg="cmP"] .pht.bad [data-phrm]');
+    await page.waitForFunction(() => !document.querySelector('#sheet [data-phg="cmP"] .pht:not(.add)'));
+    await page.setInputFiles("#cmP", PNG);
+    await page.waitForFunction(() => { const i = document.querySelector('#sheet [data-phg="cmP"] .pht:not(.add) img'); return i && i.complete && i.naturalWidth > 0; });
+    await page.unroute("**/api/upload*");
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    const d = await defect(text);
+    assert.equal(d?.data.ph.length, 1, "saved with the photo on retry");
+  });
+
+  await check("a new photo also uploads a thumbnail, and the defect's photo grid shows the thumbnail and opens the full photo", async () => {
+    const { page } = a, text = "thumb check " + Date.now();
+    await needsFix(page, "520", 7, text);
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    const id = (await defect(text))?.data.ph[0];
+    assert.ok(id, "saved with the photo");
+    assert.equal((await A("PUT", "/api/thumb/" + id, new Uint8Array([255, 216, 255]), { "content-type": "image/jpeg" })).status, 409, "a thumbnail is stored");
+    const enc = encodeURIComponent(id);
+    await page.waitForSelector(`#sheet a[href="/api/blob/${enc}"] img[src="/api/thumb/${enc}"]`);
+  });
+
+  await check("a save the network drops waits on the phone, shows as waiting to send, and is sent later without uploading the photo again", async () => {
+    const { page } = a, text = "plaster patch " + Date.now();
+    let uploads = 0, failed = false;
+    page.on("request", (r) => { if (r.url().includes("/api/upload")) uploads++; });
+    await needsFix(page, "509", 7, text);
+    await page.route("**/api/doc/issues/*", (r) => { if (!failed && r.request().method() !== "GET") { failed = true; return r.abort("connectionreset"); } return r.continue(); });
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    await page.waitForFunction(() => /รอส่ง|to send/.test(document.getElementById("offB")?.textContent) && !document.getElementById("offB").hidden);
+    await page.unroute("**/api/doc/issues/*");
+    await page.evaluate(() => document.getElementById("offB").click());
+    await page.waitForFunction(() => document.getElementById("offB").hidden);
+    assert.deepEqual([(await defect(text))?.data.ph.length, uploads], [1, 1]);
+  });
+
+  await check("offline: checks and a defect with a photo are kept on the phone, survive a reload, and are sent when the network is back", async () => {
+    const { page } = a, ctx = page.context(), text = "offline crack " + Date.now();
+    await fresh(page); await page.waitForFunction(() => navigator.serviceWorker?.controller);
+    await fresh(page); await page.waitForTimeout(1500); // this load goes through /sw.js, which keeps the page and the unit list
+    await ctx.setOffline(true);
+    await needsFix(page, "513", 7, text);
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    await page.waitForFunction(() => /ออฟไลน์|Offline/.test(document.getElementById("offB")?.textContent));
+    assert.equal(await defect(text, false), undefined, "not on the server yet");
+    await fresh(page);
+    await page.waitForFunction(() => /รอส่ง|to send/.test(document.getElementById("offB")?.textContent));
+    await ctx.setOffline(false);
+    await page.evaluate(() => document.getElementById("offB").click());
+    await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    const d = await defect(text);
+    assert.equal(d?.data.ph.length, 1, "sent with its photo");
+    assert.ok(!d.data.ph[0].startsWith("l-"), "the photo has the server's id");
+  });
+
+  await check("offline: a CS step is kept on the phone and sent when the network is back", async () => {
+    const { page } = a, ctx = page.context(), text = "offline step " + Date.now();
+    await fresh(page); await page.waitForFunction(() => navigator.serviceWorker?.controller);
+    await openUnit(page, "516");
+    await ctx.setOffline(true);
+    await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "note"); await page.fill("#csT", text);
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForFunction(() => /รอส่ง|to send/.test(document.getElementById("offB")?.textContent));
+    assert.equal(await page.$$eval("#unit .csh .lg", (x, t) => x.some((e) => e.textContent.includes(t)), text), true, "shown on the phone");
+    await ctx.setOffline(false);
+    await page.evaluate(() => document.getElementById("offB").click());
+    await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 1);
+  });
+
+  await check("a photo upload that hangs on a weak signal is given up after 20 s: the defect saves and the photo follows", async () => {
+    const { page } = a, text = "slow photo " + Date.now();
+    let hold = true;
+    await page.route("**/api/upload*", (r) => { if (!hold) return r.continue(); }); // held: never answered
+    await needsFix(page, "517", 7, text);
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value, null, { timeout: 40000 });
+    await page.waitForFunction(() => /รอส่ง|to send/.test(document.getElementById("offB")?.textContent));
+    hold = false; // the outbox's own try may still be held (it waits 30 s), then it sends again
+    await page.evaluate(() => document.getElementById("offB").click());
+    await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 60000 });
+    const d = await defect(text);
+    assert.equal(d?.data.ph.length, 1, "saved with its photo");
+    assert.ok(!d.data.ph[0].startsWith("l-"), "the photo has the server's id");
+    await page.unroute("**/api/upload*");
+  });
+
+  await check("a sheet closed with a photo picked does not show that photo again when reopened", async () => {
+    const { page } = a;
+    page.once("dialog", (d) => d.accept().catch(() => {}));
+    await needsFix(page, "510", 7, "");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await openItem(page, 7);
+    assert.equal(await page.$$eval("#sheet .pht:not(.add)", (x) => x.length), 0);
+  });
+
+  await check("a defect on Bathroom 2 stays on Bathroom 2, and Done closes it", async () => {
+    const { page } = a, text = "basin 2 chipped " + Date.now();
+    await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: { "2B-A": { 0: 2 } }, by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "537"); await openItem(page, "1~2");
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT");
+    await page.fill("#cmT", text); await page.click("#ntF button.pri");
+    await page.waitForFunction((t) => [...document.querySelectorAll("#sheet .cmL .cmt")].some((e) => e.textContent === t), text);
+    assert.equal((await page.textContent("#sheet h3.ish small")).trim(), "(1)", "listed on the Bathroom 2 item");
+    assert.match(await page.textContent("#shT"), / 2 · /, "the header names Bathroom 2");
+    assert.equal((await defect(text)).data.i, "1~2");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); await openItem(page, 1);
+    assert.equal(await page.$$eval("#sheet .cmL .cmt", (x, t) => x.filter((e) => e.textContent === t).length, text), 0, "Bathroom 1 does not show Bathroom 2 history");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); await openItem(page, "1~2");
+    await page.click('#sheet button[data-st="1"]');
+    await page.waitForFunction(async (t) => (await (await fetch("/api/sync?since=0")).json()).docs.some((d) => d.data?.t === t && d.data.st === "closed"), text, { polling: 500 });
+    const open = (await docs("issues")).filter((d) => d.data.k === "u537" && d.data.i === "1~2" && d.data.st === "open");
+    assert.deepEqual(open, []);
+  });
+
+  await check("closing a sheet with unsaved text asks first, and Cancel keeps the text", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "508"); await openItem(page, 3);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT"); await page.fill("#cmT", "half-written defect");
+    page.once("dialog", (d) => d.dismiss().catch(() => {}));
+    await page.click("#scrim", { position: { x: 5, y: 5 } });
+    assert.equal(await page.isVisible("#sheet"), true);
+    assert.equal(await page.inputValue("#cmT"), "half-written defect");
+    page.once("dialog", (d) => d.accept().catch(() => {}));
+    await page.keyboard.press("Escape"); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
+  await check("the unit plan has one Mirror toggle that flips the saved setting each tap", async () => {
+    const { page } = a;
+    await fresh(page);
+    await openUnit(page, "802"); await page.click('#unit [data-uplan]');
+    await page.waitForSelector(".mirBox");
+    const key = await page.getAttribute(".mirBox", "data-mk");
+    assert.ok(key);
+    assert.equal(await page.locator(".mirBox button").count(), 1, "one button, no separate As plan button");
+    const saved = async () => (await docs("settings")).find((d) => d.id === "mirror")?.data.m?.[key];
+    const before = await page.getAttribute(".mirBox button", "aria-pressed");
+    await page.click(".mirBox button");
+    await page.waitForFunction((b) => document.querySelector(".mirBox button")?.getAttribute("aria-pressed") !== b, before);
+    assert.equal(await saved(), before === "true" ? 0 : 1);
+    await page.click(".mirBox button");
+    await page.waitForFunction((b) => document.querySelector(".mirBox button")?.getAttribute("aria-pressed") === b, before);
+    assert.equal(await saved(), before === "true" ? 1 : 0);
+    const planState = () => page.evaluate(() => { const i = document.querySelector("#sheet .planImg img"); return i.classList.contains("mir") + "|" + i.getAttribute("src"); });
+    const shown = await planState();
+    await page.click(".mirBox button");
+    await page.waitForFunction((b) => document.querySelector(".mirBox button")?.getAttribute("aria-pressed") !== b, before);
+    assert.notEqual(await planState(), shown, "the plan picture follows the toggle");
+    await page.click(".mirBox button");
+    await page.waitForFunction((b) => document.querySelector(".mirBox button")?.getAttribute("aria-pressed") === b, before);
+    assert.equal(await planState(), shown);
+    await page.click("#shX");
+  });
+
+  await check("every unit shows, including ones with no team, and the Rooms sheet has no count block or house-number form", async () => {
+    const { page } = a;
+    await fresh(page);
+    await openUnit(page, "534"); await page.click("#back");
+    await page.click("#menu"); await page.click("#m-rooms"); await page.waitForSelector("#cmF");
+    assert.equal(await page.locator("#sheet .ucount, #sheet #hnF, #sheet #ntT").count(), 0);
+    assert.match(await page.textContent("#cmF h3"), /Combine room/);
+    await page.click("#shX");
+  });
+
+  await check("in the fix list a unit opens in place, Back returns to the list, and search finds item text", async () => {
+    const { page } = a;
+    assert.equal((await A("PUT", "/api/doc/issues/ifxsearch1", { k: "u530", u: "530", i: 2, st: "open", t: "fxsearch crack by the door", ph: [], ph2: [], by: "x", at: Date.now() })).status, 200);
+    await fresh(page);
+    await page.click("#tFix"); await page.waitForSelector('#fixList .fxh[data-k="u530"]');
+    await page.fill("#fQ", "fxsearch");
+    await page.waitForFunction(() => document.querySelectorAll("#fixList .fxh").length === 1 && document.querySelector('#fixList .fxh[data-k="u530"]'));
+    await page.click('#fixList .fxh[data-k="u530"]');
+    await page.waitForSelector("#fxSide #unit .pu-top");
+    assert.equal(await page.getAttribute("#tFix", "aria-selected"), "true", "still on the fix tab");
+    assert.equal(await page.isVisible("#vMap"), false);
+    await page.click("#back");
+    await page.waitForSelector('#fixList .fxh[data-k="u530"]', { state: "visible" });
+    await page.fill("#fQ", "");
+    await page.click("#tMap");
+  });
+
+  await check("closing the contractor job sheet does not ask, because it holds nothing to save", async () => {
+    const { page } = a;
+    await fresh(page);
+    let asked = false; const onDialog = (d) => { asked = true; d.dismiss().catch(() => {}); };
+    page.on("dialog", onDialog);
+    await page.evaluate(() => document.getElementById("copy").click()); await page.waitForSelector("#sTxt");
+    await page.waitForFunction(() => document.querySelector("#sTxt").value.length > 0);
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    page.off("dialog", onDialog);
+    assert.equal(asked, false);
+  });
+
+  await check("changing the date in Record step and cancelling writes nothing", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "511"); await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await page.fill("#csDate", "2026-12-01"); await page.dispatchEvent("#csDate", "change");
+    await page.waitForTimeout(1000);
+    assert.equal((await docs("r2")).find((d) => d.id === "u511"), undefined);
+  });
+
+  await check("a back-dated step does not become the current stage", async () => {
+    const { page } = a, k = "u512";
+    await A("PUT", "/api/doc/cs_log/lhand" + Date.now(), { k, u: "512", s: "hand", d: "2026-12-08", t: "", ph: [], by: "x", at: Date.now() - 1000 });
+    await A("PUT", "/api/doc/cs_log/linsp" + Date.now(), { k, u: "512", s: "insp", d: "2026-11-20", t: "", ph: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "512");
+    const pill = await page.textContent("#unit .csb .stp");
+    assert.match(pill, /ส่งมอบ|Handed/);
+  });
+
+  await check("a new user must set their own password before using the app, and an admin reset asks again", async () => {
+    const CAROL = { id: "carol", name: "Carol", pw: "temp-pass-1" }, mine = "carol-own-pw";
+    assert.equal((await A("PUT", "/api/users/carol", { name: CAROL.name, pw: CAROL.pw })).status, 200);
+    const signIn = async (pw) => {
+      const ctx = await a.ctx.browser().newContext({ ...pwDevice, timezoneId: "Asia/Bangkok" }), page = await ctx.newPage();
+      await page.goto(new URL("/", a.page.url()).href); await page.fill("#id", CAROL.id); await page.fill("#pw", pw); await page.click("button[type=submit]");
+      return { ctx, page };
+    };
+    const status = (page, p) => page.evaluate(async (p) => (await fetch(p)).status, p);
+    let { ctx, page } = await signIn(CAROL.pw);
+    await page.waitForSelector("#pwF");
+    assert.deepEqual([await status(page, "/api/sync"), await status(page, "/units.json"), await status(page, "/api/me")], [403, 403, 200]);
+    await page.click("#scrim", { position: { x: 5, y: 5 } }).catch(() => {}); await page.keyboard.press("Escape");
+    assert.equal(await page.isVisible("#pwF"), true, "cannot be closed");
+    await page.fill("#pwO", CAROL.pw); await page.fill("#pwN", CAROL.pw); await page.fill("#pwN2", CAROL.pw); await page.click("#pwF button.pri");
+    await page.waitForFunction(() => /ไม่ซ้ำ|differ/.test(document.getElementById("pwMsg").textContent));
+    await page.fill("#pwN", mine); await page.fill("#pwN2", mine); await page.click("#pwF button.pri");
+    await page.waitForFunction(() => document.querySelector("#map .fl"), null, { timeout: 30000 });
+    assert.equal(await status(page, "/api/sync"), 200, "in without signing in again");
+    await ctx.close();
+    assert.equal((await A("PUT", "/api/users/carol", { name: CAROL.name, pw: "temp-pass-2" })).status, 200);
+    ({ ctx, page } = await signIn("temp-pass-2"));
+    await page.waitForSelector("#pwF");
+    assert.equal(await status(page, "/api/sync"), 403);
+    await ctx.close();
+  });
+
+  await check("a floor plan shows the construction plan and the colour brochure plan, and the viewer swipes between them", async () => {
+    const { page } = a;
+    await fresh(page);
+    await page.evaluate(() => planSheet("f", "50"));
+    await page.waitForSelector("#sheet a.planImg.cplan", { state: "attached" });
+    assert.deepEqual(await page.$$eval("#sheet a.planImg", (x) => x.map((e) => e.getAttribute("href").split("?")[0])), ["/plans/f-50.webp", "/plans/c-50.webp"]);
+    await page.evaluate(() => planSheet("f", "46"));
+    assert.deepEqual(await page.$$eval("#sheet a.planImg", (x) => x.map((e) => e.getAttribute("href").split("?")[0])), ["/plans/f-46-48.webp", "/plans/c-45-48.webp"], "floors 46-48 have their own PDF plan but share the brochure plan with 45");
+    await page.$eval("#sheet a.planImg", (x) => x.click()); // the test bucket has no plan pictures, so the link has no size to tap
+    await page.waitForFunction(() => document.getElementById("lbN")?.textContent === "1 / 2");
+    await page.evaluate(() => lbGo(1));
+    await page.waitForFunction(() => document.getElementById("lbN")?.textContent === "2 / 2");
+    await page.evaluate(() => lbClose()); await page.click("#shX");
+  });
+
+  await check("Same as unit copies done and not-installed, never defects, and quick texts fill the defect box", async () => {
+    const { page } = a, shut = async () => { if (await page.isVisible("#shX")) { await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); } };
+    await fresh(page); await openUnit(page, "1305");
+    await openItem(page, 0); await page.click('#sheet button[data-st="1"]'); await shut();
+    await openItem(page, 1); await page.click('#sheet button[data-st="w"]'); await shut();
+    await openItem(page, 2); await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT"); await shut();
+    await openUnit(page, "1306");
+    await page.waitForSelector("#cpB"); assert.match(await page.textContent("#cpB"), /1305/);
+    await page.click("#cpB"); await page.waitForSelector("#cpGo");
+    assert.match(await page.textContent("#sheet .note"), /1 /, "the defect in 1305 is named as not copied");
+    await page.click("#cpGo");
+    await page.waitForSelector('#unit button.it.st-1[data-i="0"]'); await page.waitForSelector('#unit button.it.st-w[data-i="1"]');
+    assert.equal(await page.$eval('#unit button.it[data-i="2"]', (e) => e.className.includes("st-x")), false, "a defect is not copied");
+    assert.equal(await page.$eval('#unit button.it[data-i="6"]', (e) => e.className.includes("st-1")), true, "an item already done stays done");
+    const r = await until(async () => (await docs("r2")).find((d) => d.id === "u1306" && d.data.b?.[0] === "1" && d.data.b?.[1] === "w"));
+    assert.ok(r, "server has the copied statuses");
+    const t = "ยาแนวไม่เต็ม " + Date.now(), e = "Need grout " + Date.now();
+    for (const [n, x] of [[1, t], [2, t], [3, e], [4, e]]) await A("PUT", `/api/doc/issues/iqt${n}${Date.now().toString(36)}`, { k: "u508", u: "508", i: 5, st: "open", t: x, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    const eth = "ยาแนวยังไม่ได้ทำ " + Date.now();
+    run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command", `INSERT INTO tr (k,out,at) VALUES ('th' || char(10) || '${e}', '${eth}', 1)`]);
+    await A("PUT", `/api/doc/issues/iqo${Date.now().toString(36)}`, { k: "u508", u: "508", i: 9, st: "open", t: "other item note", team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "1307"); await openItem(page, 5);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT");
+    await page.click(`#sheet .qtx [data-qt="${t}"]`);
+    assert.equal(await page.inputValue("#cmT"), t);
+    await page.waitForFunction((x) => [...document.querySelectorAll("#sheet .qtx .qtc")].some((b) => b.textContent === x), eth);
+    assert.equal(await page.$$eval("#sheet .qtx .qtc", (x) => x.some((b) => b.textContent === "other item note")), false, "only notes of this item are suggested");
+    await page.click(`#sheet .qtx [data-qt="${e}"]`);
+    assert.equal(await page.inputValue("#cmT"), t + ", " + eth, "an English note goes in as its Thai translation");
+    assert.match(await page.textContent("#sheet .qth"), /คำที่ใช้บ่อย/, "the suggestions have a short label");
+    assert.equal(await page.$eval(`#sheet .qtc[data-qt="${e}"]`, (b) => b.classList.contains("trd")), true, "a translated suggestion shows the translate icon");
+    const chip = await page.$(`#sheet .qtc[data-qt="${e}"]`), bx = await chip.boundingBox();
+    await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
+    await page.waitForSelector(".qte");
+    assert.equal(await page.inputValue("#cmT"), t + ", " + eth, "holding does not add the text");
+    assert.equal((await page.textContent(".qte .qto")).trim(), e, "the editor shows the original");
+    assert.equal(await page.inputValue(".qte .qtT"), eth, "and the translation");
+    const fixed = "ต้องยาแนวใหม่ " + Date.now();
+    await page.fill(".qte .qtT", fixed); await page.click(".qte .qtSave");
+    await page.waitForFunction(() => /✓/.test(document.querySelector(".qte .qtMsg").textContent));
+    assert.deepEqual((await A("POST", "/api/tr", { to: "th", texts: [e] })).body.out, [fixed], "the fixed translation is saved for everyone");
+    assert.equal((await page.textContent(`#sheet .qtc[data-qt="${e}"] .qtl`)).trim(), fixed);
+    await page.click(".qte .qtIns");
+    assert.equal(await page.inputValue("#cmT"), t + ", " + eth + ", " + fixed);
+    assert.equal(await page.$$eval(".qte", (x) => x.length), 0, "adding closes the editor");
+    await page.click(`#sheet .qtc[data-qt="${e}"]`, { button: "right" }); await page.waitForSelector(".qtpop .qte");
+    assert.equal(await page.inputValue("#cmT"), t + ", " + eth + ", " + fixed, "right-click opens the editor and adds nothing");
+    await page.mouse.click(5, 5); await page.waitForSelector(".qtpop", { state: "detached" });
+    assert.equal(await page.isVisible("#sheet"), true, "tapping outside the popup closes only the popup");
+    await page.fill("#cmT", ""); await shut();
+  });
+
+  await check("in English a Thai note shows its translation with a translate badge, the badge shows the original, and the contractor text is translated", async () => {
+    const { page } = a, th = "กระเบื้องแตก " + Date.now(), en = "Cracked tile " + Date.now();
+    run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command", `INSERT INTO tr (k,out,at) VALUES ('en' || char(10) || '${th}', '${en}', 1)`]);
+    await A("PUT", `/api/doc/issues/itr${Date.now().toString(36)}`, { k: "u508", u: "508", i: 7, st: "open", t: th, team: "", tr: "ot", due: "", ph: [], ph2: [], by: ALICE.name, at: Date.now() });
+    const r = await A("POST", "/api/tr", { to: "en", texts: [th] });
+    assert.deepEqual(r.body.out, [en], "the server answers from its cache");
+    assert.equal((await A("POST", "/api/tr", { to: "fr", texts: [th] })).status, 400);
+    await page.evaluate(() => localStorage.setItem("gsLang", "en"));
+    try {
+      await fresh(page); await openUnit(page, "508"); await openItem(page, 7);
+      await page.waitForFunction((t) => [...document.querySelectorAll("#sheet .cmt")].some((e) => e.textContent.startsWith(t) && e.querySelector(".trb")), en);
+      await page.click("#sheet .cmt .trb");
+      await page.waitForFunction((t) => [...document.querySelectorAll("#sheet .cmt")].some((e) => e.textContent.startsWith(t) && e.querySelector(".trb.on")), th);
+      assert.equal((await docs("issues")).find((d) => d.data.t === th)?.data.t, th, "the stored note is unchanged");
+      await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+      await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-jobs", (x) => x.click()); await page.waitForSelector("#sTr");
+      await page.selectOption("#sTr", "ot");
+      await page.waitForFunction((t) => document.querySelector("#sTxt").value.includes(t), en);
+      assert.doesNotMatch(await page.inputValue("#sTxt"), new RegExp(th), "the job text for contractors carries the translation");
+    } finally { await page.evaluate(() => localStorage.setItem("gsLang", "th")); await fresh(page); }
+  });
+
+  await check("the drawer closes when dragged down from its top, and springs back after a short drag", async () => {
+    const { page } = a, cdp = await page.context().newCDPSession(page);
+    await fresh(page); await openUnit(page, "1307"); await openItem(page, 4);
+    const h = await (await page.$("#sheet #shT")).boundingBox(), x = h.x + 20, y = h.y + h.height / 2;
+    const drag = async (dys) => { await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+      for (const dy of dys) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + dy, id: 1 }] }); await page.waitForTimeout(40); }
+      await page.waitForTimeout(300); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await page.waitForTimeout(350); };
+    await drag([20, 40]);
+    assert.equal(await page.isVisible("#sheet"), true, "a short drag keeps the drawer");
+    assert.equal(await page.$eval("#sheet", (e) => e.style.transform), "", "and it springs back");
+    await drag([30, 90, 180, 260]);
+    assert.equal(await page.isVisible("#sheet"), false, "a long drag closes it");
+    await cdp.detach();
+  });
+
+  await check("suggestions put the most used first, and notes that read the same after translation count as one", async () => {
+    const { page } = a, z = Date.now(), A4 = "ปิดฝ้า " + z, B1 = "ปิดรู " + z, C2 = "ทาสีใหม่ " + z, X2 = "close hole " + z;
+    run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command", `INSERT INTO tr (k,out,at) VALUES ('th' || char(10) || '${X2}', '${B1}', 1)`]);
+    let n = 0; for (const [x, c] of [[B1, 1], [C2, 2], [X2, 2], [A4, 4]]) for (let j = 0; j < c; j++) await A("PUT", `/api/doc/issues/iqs${n++}${z.toString(36)}`, { k: "u509", u: "509", i: 12, st: "open", t: x, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "1307"); await openItem(page, 12);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#sheet .qtc");
+    await page.waitForFunction(([b, x]) => { const l = [...document.querySelectorAll("#sheet .qtc:not([hidden]) .qtl")].map((e) => e.textContent); return l.filter((t) => t === b).length === 1 && !l.includes(x); }, [B1, X2]);
+    const shown = await page.$$eval("#sheet .qtc:not([hidden]) .qtl", (x) => x.map((e) => e.textContent));
+    assert.deepEqual(shown.filter((t) => t.endsWith(String(z))), [A4, B1, C2], "4, then 1 + 2 merged, then 2");
+    await page.fill("#cmT", ""); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
+  await check("suggestions show the top 5, and More reveals the rest", async () => {
+    const { page } = a, z = Date.now();
+    for (let j = 0; j < 7; j++) await A("PUT", `/api/doc/issues/iqm${j}${z.toString(36)}`, { k: "u512", u: "512", i: 9, st: "open", t: `fix ${j} ${z}`, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "512"); await openItem(page, 9);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#sheet .qtc");
+    const vis = () => page.$$eval("#sheet .qtc", (x) => x.filter((e) => getComputedStyle(e).display !== "none").length);
+    assert.equal(await vis(), 5);
+    const all = await page.$$eval("#sheet .qtc.qmore", (x) => x.length) + 5;
+    assert.ok(all >= 7, "the 7 notes are all suggested");
+    assert.equal((await page.textContent("#sheet .qtm b")).trim(), String(all - 5));
+    await page.click("#sheet .qtm"); assert.equal(await vis(), all);
+    await page.click("#sheet .qtm"); assert.equal(await vis(), 5);
+    await page.fill("#cmT", ""); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
+  await check("the by-item view rings the unit cell last opened", async () => {
+    const { page } = a; await fresh(page);
+    await page.evaluate(() => setView("item")); await page.waitForSelector("#vItem .bmc");
+    const c = await page.$$eval("#vItem .bmc", (x) => [x[3].dataset.bk, x[3].dataset.bi]);
+    await page.click(`#vItem .bmc[data-bk="${c[0]}"][data-bi="${c[1]}"]`); await page.waitForSelector("#sheet:not([hidden])");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForFunction((c) => document.querySelector(`#vItem .bmc[data-bk="${c[0]}"][data-bi="${c[1]}"]`)?.classList.contains("last"), c);
+    assert.equal(await page.$$eval("#vItem .last", (x) => x.length), 1);
+    await page.evaluate(() => setView("map"));
+  });
+
+  await check("the fix page lists not-installed items by item (floors, then units) and by unit (one floor at a time)", async () => {
+    const { page } = a; await fresh(page);
+    await page.evaluate(() => setView("fix")); await page.waitForSelector('#fxSeg [data-fst="w"]');
+    const n = +(await page.textContent('#fxSeg [data-fst="w"] b')).replace(/,/g, "");
+    assert.ok(n > 0, "seed data has not-installed units");
+    await page.click('#fxSeg [data-fst="w"]'); await page.waitForSelector("#fixList .wi");
+    const first = await page.$eval("#fixList .wih", (b) => [b.dataset.wi, +b.querySelector(".n").firstChild.textContent.replace(/,/g, "")]);
+    assert.ok(first[1] > 0 && first[1] <= n);
+    assert.doesNotMatch(await page.textContent("#fixList .wih .nm b"), /ลบแล้ว|deleted/i, "items show their real names");
+    await page.click("#fixList .wih"); await page.waitForSelector("#fixList .wi.on .wfl button[data-wf]");
+    const fl = await page.$$eval("#fixList .wi.on .wfl button[data-wf] b", (x) => x.reduce((a, e) => a + +e.textContent, 0));
+    assert.equal(fl, first[1], "floor counts add up to the item's units");
+    await page.click("#fixList .wi.on .wfl button[data-wf]"); await page.waitForSelector("#fixList .wun button[data-k]");
+    const k = await page.$eval("#fixList .wun button[data-k]", (b) => b.dataset.k);
+    await page.click('[data-wm="unit"]'); await page.waitForSelector("#fixList .wu[data-k]");
+    assert.equal(await page.$$eval("#fixList .wfs button.on", (x) => x.length), 1, "one floor shown");
+    await page.click("#fixList .wu[data-k]"); await page.waitForSelector("#unit button.it");
+    await page.evaluate(() => setView("map"));
+  });
+
+  await check("closing an item sheet marks that item with a ring and a pulse, and the ring moves to the next item opened", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "1307"); await openItem(page, 4);
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    assert.deepEqual(await page.$eval('#unit button.it[data-i="4"]', (e) => [e.classList.contains("last"), e.classList.contains("flash")]), [true, true]);
+    await openItem(page, 5); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    assert.equal(await page.$eval('#unit button.it[data-i="4"]', (e) => e.classList.contains("last")), false);
+    assert.equal(await page.$eval('#unit button.it[data-i="5"]', (e) => e.classList.contains("last")), true);
+  });
+
+  await check("a read-only user sees the read-only badge, and tapping an item changes nothing", async () => {
+    const { page } = b;
+    assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: true })).status, 200);
+    try {
+      await fresh(page);
+      await page.waitForFunction(() => document.body.classList.contains("ro") && /ดูอย่างเดียว|Read only/.test(document.getElementById("who").textContent));
+      const before = (await docs("r2")).find((d) => d.id === "u510")?.data?.s;
+      await openUnit(page, "510"); await openItem(page, 2); await page.click('#sheet button[data-st="1"]');
+      await page.waitForFunction(() => /ดูได้อย่างเดียว|read only/i.test(document.getElementById("warn").textContent));
+      await page.waitForTimeout(1500);
+      assert.equal((await docs("r2")).find((d) => d.id === "u510")?.data?.s, before, "no check saved");
+    } finally {
+      assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: false })).status, 200);
+      await fresh(page);
+    }
+  });
+
+  for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
+});

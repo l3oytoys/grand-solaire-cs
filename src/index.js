@@ -1,35 +1,67 @@
 import html from "../public/index.html";
 import loginHtml from "../public/login.html";
 import units from "../public/units.json";
-import logo from "../public/gs-logo.jpg";
+import logo from "../public/gs-logo-gold.png";
+import logoDark from "../public/gs-logo.png";
 import fav from "../public/favicon.png";
 import touch from "../public/apple-touch-icon.png";
+import sw from "../public/sw.txt";
 const img = (b, t) => new Response(b, { headers: { "content-type": t, "cache-control": "public, max-age=604800" } });
 import { onRequestGet as sync } from "../functions/api/sync.js";
 import * as doc from "../functions/api/doc/[[path]].js";
 import { onRequestPost as upload } from "../functions/api/upload.js";
 import { onRequestGet as audit } from "../functions/api/audit.js";
+import { onRequestPost as docno } from "../functions/api/docno.js";
 import { onRequestGet as blob } from "../functions/api/blob/[id].js";
-import { json } from "../functions/api/_shared.js";
+import * as thumb from "../functions/api/thumb/[id].js";
+import { json, adminOnly } from "../functions/api/_shared.js";
 import { authenticate, login, logout, me, changePassword } from "../functions/api/auth.js";
 import * as users from "../functions/api/users.js";
+import { onRequestPost as translate } from "../functions/api/translate.js";
 
-const page = (body, type) => new Response(body, { headers: { "content-type": type, "cache-control": "no-cache", "x-content-type-options": "nosniff" } });
+// Pages change only on deploy: the browser revalidates each time (no-cache) and gets a 304 while its ETag still matches.
+// Cloudflare weakens the ETag (W/) when it compresses the response, so the comparison ignores W/.
+const tags = new Map();
+const tagOf = (body) => { let t = tags.get(body); if (!t) { let h = 2166136261; for (let i = 0; i < body.length; i++) h = Math.imul(h ^ body.charCodeAt(i), 16777619); t = `"${(h >>> 0).toString(36)}${body.length.toString(36)}"`; tags.set(body, t); } return t; };
+const page = (request, body, type, extra) => {
+  const etag = tagOf(body), headers = { "content-type": type, "cache-control": "no-cache", "x-content-type-options": "nosniff", etag, ...extra };
+  const seen = (request.headers.get("if-none-match") || "").split(",").some((t) => t.trim().replace(/^W\//, "") === etag);
+  return seen ? new Response(null, { status: 304, headers }) : new Response(body, { headers });
+};
 
 export default {
   async fetch(request, env) {
     const url = new URL(request.url), p = url.pathname, m = request.method;
     try {
-      if (p === "/gs-logo.jpg") return img(logo, "image/jpeg");
+      if (p === "/gs-logo-gold.png") return img(logo, "image/png");
+      if (p === "/gs-logo.png") return img(logoDark, "image/png");
       if (p === "/favicon.png" || p === "/favicon.ico") return img(fav, "image/png");
       if (p === "/apple-touch-icon.png") return img(touch, "image/png");
+      if (p === "/sw.js") return page(request, sw, "text/javascript; charset=utf-8");
       if (p === "/api/login" && m === "POST") return await login(request, env);
       if (p === "/api/logout" && m === "POST") return await logout(request, env);
       const user = await authenticate(request, env);
-      if (p === "/" || p === "/index.html") return page(user ? html : loginHtml, "text/html; charset=utf-8");
+      if (p === "/" || p === "/index.html") return page(request, user ? html : loginHtml, "text/html; charset=utf-8", user ? { "x-gs-page": "app" } : {});
       if (!user) return json({ error: "auth" }, 401);
-      if (p === "/units.json") return page(units, "application/json");
-      if (p.startsWith("/plans/") && m === "GET") { const k = p.slice(7); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 }); const o = await env.PHOTOS.get("plans/" + k); return o ? img(o.body, "image/webp") : new Response("Not found", { status: 404 }); }
+      // Until a new password is chosen, only /api/me and /api/password answer (logout is handled above).
+      if (user.must && p !== "/api/me" && p !== "/api/password") return json({ error: "pwchange" }, 403);
+      if (p === "/units.json") return page(request, units, "application/json");
+      if (p.startsWith("/plans/")) {
+        const k = p.slice(7); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 });
+        if (m === "GET") { const o = await env.PHOTOS.get("plans/" + k); return o ? new Response(o.body, { headers: { "content-type": o.httpMetadata?.contentType || "image/webp", "cache-control": "private, max-age=86400" } }) : new Response("Not found", { status: 404 }); }
+        // Admins replace or remove a plan picture; the type or floor itself is untouched.
+        if (!user.admin) return json({ error: "admin only" }, 403);
+        if (m === "DELETE") { await env.PHOTOS.delete("plans/" + k); return json({ ok: true }); }
+        if (m === "PUT") {
+          const type = (request.headers.get("content-type") || "").split(";")[0].trim();
+          if (!["image/jpeg", "image/png", "image/webp"].includes(type)) return json({ error: "images only" }, 415);
+          const buf = await request.arrayBuffer();
+          if (!buf.byteLength || buf.byteLength > 8 * 1024 * 1024) return json({ error: "size" }, 413);
+          await env.PHOTOS.put("plans/" + k, buf, { httpMetadata: { contentType: type } }); return json({ ok: true });
+        }
+      }
+      // A read-only account may look at everything but change nothing; it can still change its own password and print (doc numbers).
+      if (user.ro && m !== "GET" && p !== "/api/password" && p !== "/api/docno" && p !== "/api/tr") return json({ error: "read only" }, 403);
       if (p === "/api/me" && m === "GET") return me({ user });
       if (p === "/api/password" && m === "POST") return await changePassword({ request, env, user });
       if (p === "/api/users" || p.startsWith("/api/users/")) {
@@ -39,11 +71,15 @@ export default {
       }
       if (p === "/api/sync" && m === "GET") return await sync({ request, env });
       if (p === "/api/audit" && m === "GET") return await audit({ request, env });
+      if (p === "/api/docno" && m === "POST") return await docno({ request, env, user });
+      if (p === "/api/tr" && m === "POST") return await translate({ request, env, user });
       if (p === "/api/upload" && m === "POST") return await upload({ request, env });
       if (p.startsWith("/api/blob/") && m === "GET") return await blob({ request, env, params: { id: p.slice(10) } });
+      if (p.startsWith("/api/thumb/") && (m === "GET" || m === "PUT")) return await (m === "GET" ? thumb.onRequestGet : thumb.onRequestPut)({ request, env, params: { id: p.slice(11) } });
       if (p.startsWith("/api/doc/")) {
         const path = p.slice(9).split("/").map(decodeURIComponent);
         const h = { PUT: doc.onRequestPut, PATCH: doc.onRequestPatch, DELETE: doc.onRequestDelete }[m];
+        if (h && adminOnly(path[0], path[1], m) && !user.admin) return json({ error: "admin only" }, 403);
         if (h) return await h({ request, env, user, params: { path } });
       }
       return new Response("Not found", { status: 404 });

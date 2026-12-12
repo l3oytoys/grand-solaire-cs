@@ -1,0 +1,204 @@
+// API-level regression checks for the doc write rules, login lockout, caching and the user script. Run by `npm test`.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { suite, check, run, root, ALICE, BOB, who } from "./harness.mjs";
+
+suite("backend: doc writes, audit, login, caching, scripts", async ({ base, persist, session }) => {
+  const A = await session(ALICE), B = await session(BOB);
+  const audit = async (id) => (await A("GET", "/api/audit?after=0")).body.rows.filter((r) => r.id === id);
+  const doc = async (col, id) => (await A("GET", "/api/sync?since=0")).body.docs.find((d) => d.col === col && d.id === id);
+
+  await check("PATCH after DELETE is 404 and leaves no edit row after the delete", async () => {
+    const id = "pd" + Date.now();
+    assert.equal((await A("PUT", `/api/doc/issues/${id}`, { st: "open", t: "x" })).status, 200);
+    assert.equal((await A("DELETE", `/api/doc/issues/${id}`)).status, 200);
+    assert.equal((await B("PATCH", `/api/doc/issues/${id}`, { t: "late edit" })).status, 404);
+    assert.equal((await B("PATCH", `/api/doc/issues/nosuch${id}`, { t: "late edit" })).status, 404);
+    assert.deepEqual((await audit(id)).map((r) => r.op), ["set", "delete"]);
+  });
+
+  await check("PATCH racing DELETE: never an edit row after the delete, and the doc stays deleted", async () => {
+    for (let n = 0; n < 15; n++) {
+      const id = "pr" + n + "x" + Date.now();
+      await A("PUT", `/api/doc/issues/${id}`, { st: "open", t: "x" });
+      const [p] = await Promise.all([B("PATCH", `/api/doc/issues/${id}`, { t: "edit " + n }), A("DELETE", `/api/doc/issues/${id}`)]);
+      const ops = (await audit(id)).map((r) => r.op);
+      assert.equal(ops.at(-1), "delete", `run ${n}: ${ops} (patch ${p.status})`);
+      assert.equal(ops.length, p.status === 200 ? 3 : 2, `run ${n}: ${ops} (patch ${p.status})`);
+      assert.equal((await doc("issues", id)), undefined);
+    }
+  });
+
+  await check("four PATCHes of different keys at once all land (server merges on the newest copy)", async () => {
+    for (let n = 0; n < 15; n++) {
+      const id = "pk" + n + "x" + Date.now();
+      await A("PUT", `/api/doc/issues/${id}`, { st: "open" });
+      await Promise.all([1, 2, 3, 4].map((x) => (x % 2 ? A : B)("PATCH", `/api/doc/issues/${id}`, { ["k" + x]: x })));
+      const d = (await doc("issues", id)).data;
+      assert.deepEqual([d.k1, d.k2, d.k3, d.k4], [1, 2, 3, 4], `run ${n}`);
+    }
+  });
+
+  await check("a PATCH from a stale copy (x-base) is 409 with the current doc, and writes no audit row", async () => {
+    const id = "ps" + Date.now();
+    const at0 = (await A("PUT", `/api/doc/issues/${id}`, { st: "open", ph2: [] }, { "x-base": "0" })).body.at;
+    const bob = await B("PATCH", `/api/doc/issues/${id}`, { ph2: ["p_after_bob"] }, { "x-base": String(at0) });
+    assert.equal(bob.status, 200);
+    const alice = await A("PATCH", `/api/doc/issues/${id}`, { ph2: ["p_after_alice"] }, { "x-base": String(at0) });
+    assert.equal(alice.status, 409);
+    assert.deepEqual([alice.body.error, alice.body.at, alice.body.data.ph2], ["stale", bob.body.at, ["p_after_bob"]]);
+    assert.deepEqual((await audit(id)).map((r) => r.op), ["set", "edit"]);
+    assert.equal((await A("PUT", `/api/doc/issues/${id}`, { st: "x" }, { "x-base": String(at0) })).status, 409, "PUT from the stale copy");
+    assert.equal((await A("PUT", `/api/doc/issues/${id}`, { st: "x" }, { "x-base": "0" })).status, 409, "PUT that thinks the doc is new");
+    assert.equal((await A("PATCH", `/api/doc/issues/${id}`, { a: 1 }, { "x-base": "x" })).status, 400);
+  });
+
+  await check("a cs_log PUT sent twice (retry after a lost answer) is 200 both times and stores one record with one audit row", async () => {
+    const id = "lretry" + Date.now(), body = { k: "u508", s: "cust", t: "buyer signed", ph: [], at: 1 };
+    const r1 = await A("PUT", `/api/doc/cs_log/${id}`, body), r2 = await A("PUT", `/api/doc/cs_log/${id}`, body);
+    assert.deepEqual([r1.status, r2.status, r2.body.at], [200, 200, r1.body.at]);
+    assert.equal((await A("PUT", `/api/doc/cs_log/${id}`, { ...body, t: "changed" })).status, 409, "a different body is still refused");
+    assert.deepEqual((await audit(id)).map((r) => r.op), ["add"]);
+  });
+
+  await check("project settings and checklist items are admin-only on the server; the per-unit mirror is not", async () => {
+    for (const [m, p] of [["PUT", "/api/doc/settings/groups"], ["PATCH", "/api/doc/settings/typeitems"], ["DELETE", "/api/doc/settings/hidden"], ["PUT", "/api/doc/items_extra/cadm1"], ["PUT", "/api/doc/settings/cfg"]])
+      assert.equal((await B(m, p, m === "DELETE" ? null : { by: "bob" })).status, 403, `bob ${m} ${p}`);
+    assert.equal((await B("PUT", "/api/doc/settings/mirror", { m: {}, by: "bob" })).status, 200, "mirror stays open");
+    assert.equal((await A("PUT", "/api/doc/items_extra/cadm1", { g: "0", th: "x", en: "x", tr: "ot" })).status, 200, "admin");
+    assert.equal((await audit("cadm1")).length, 1, "only the admin write is in the history");
+  });
+
+  await check("deliveries: anyone may add and change one; only an admin deletes it", async () => {
+    const body = { no: 1, name: "Public Glass", qty: 1, ld: "2026-12-06", eta: "2026-12-20", rc: null, h: [], by: "bob", at: 1 };
+    assert.equal((await B("PUT", "/api/doc/ship/sbk1", body)).status, 200, "bob adds");
+    assert.equal((await B("PATCH", "/api/doc/ship/sbk1", { eta: "2026-12-22" })).status, 200, "bob moves the ETA");
+    assert.equal((await B("DELETE", "/api/doc/ship/sbk1")).status, 403, "bob may not delete");
+    assert.equal((await A("DELETE", "/api/doc/ship/sbk1")).status, 200, "admin deletes");
+  });
+
+  await check("doc numbers: issued by the server in sequence, never twice under concurrent phones, the same for an unchanged reprint, logged in the audit", async () => {
+    const be = new Date(Date.now() + 7 * 36e5).getUTCFullYear() + 543;
+    const issue = (S, ref, hash, type = "ins") => S("POST", "/api/docno", { type, list: [{ ref, hash, k: "u508", u: "508" }] });
+    const rs = await Promise.all(Array.from({ length: 20 }, (_, n) => issue(n % 2 ? A : B, `u${600 + n}|R1`, "h" + n)));
+    assert.deepEqual(rs.map((r) => r.status), Array(20).fill(200));
+    const nos = rs.map((r) => r.body.nos[0]);
+    assert.equal(new Set(nos).size, 20, "no number twice");
+    assert.deepEqual(nos.slice().sort(), Array.from({ length: 20 }, (_, n) => `GS-INS-${be}-${String(n + 1).padStart(4, "0")}`));
+    assert.equal((await issue(A, "u600|R1", "h0")).body.nos[0], nos[0], "same sheet, same content: same number");
+    assert.equal((await issue(A, "u600|R1", "changed")).body.nos[0], `GS-INS-${be}-0021`, "content changed: next number");
+    assert.equal((await issue(B, "pl|12", "j1", "job")).body.nos[0], `GS-JOB-${be}-0001`, "each doc type has its own sequence");
+    assert.equal((await A("PUT", "/api/doc/settings/cfg", { pins: "ABC-INS", by: "a", at: 1 })).status, 200);
+    assert.equal((await issue(A, "u601|R2", "x")).body.nos[0], `ABC-INS-${be}-0022`, "admin-set prefix, same counter");
+    const rows = (await A("GET", "/api/audit?after=0")).body.rows.filter((r) => r.col === "docno");
+    assert.equal(rows.length, 23, "one audit row per number issued, none for the reprint");
+    const r0 = rows.find((r) => r.id === `GS-JOB-${be}-0001`);
+    assert.deepEqual([r0.op, r0.who, JSON.parse(r0.data).ref, JSON.parse(r0.data).type], ["issue", who(BOB), "pl|12", "job"]);
+    assert.equal((await A("POST", "/api/docno", { type: "x", list: [{ ref: "a", hash: "b" }] })).status, 400);
+    assert.equal((await A("POST", "/api/docno", { type: "ins", list: [{ ref: "a b", hash: "b" }] })).status, 400);
+  });
+
+  await check("a locked step is voided by a new add-only record: the entry stays unchanged, one void per entry, audited, and nothing else can pass as a void", async () => {
+    const id = "lv" + Date.now(), entry = { k: "u508", u: "508", s: "hand", d: "2026-12-01", t: "wrong unit", ph: [], by: "x", at: 1 };
+    assert.equal((await A("PUT", `/api/doc/cs_log/${id}`, entry)).status, 200);
+    const vd = { k: "u508", u: "508", s: "void", v: id, by: BOB.name, at: 2 };
+    assert.equal((await B("PUT", `/api/doc/cs_log/v-${id}`, vd)).status, 200);
+    assert.equal((await B("PUT", `/api/doc/cs_log/v-${id}`, vd)).status, 200, "a retry of the same void is fine");
+    assert.equal((await A("PUT", `/api/doc/cs_log/v-${id}`, { ...vd, at: 3 })).status, 409, "only one void per entry");
+    assert.deepEqual((await doc("cs_log", id)).data, entry, "the voided entry is unchanged");
+    assert.equal((await A("PATCH", `/api/doc/cs_log/${id}`, { void: 1 })).status, 409);
+    assert.equal((await A("DELETE", `/api/doc/cs_log/${id}`)).status, 409);
+    const rows = await audit(`v-${id}`);
+    assert.deepEqual(rows.map((r) => [r.op, r.who]), [["void", who(BOB)]]);
+    for (const [vid, body, why] of [[`v-nosuch${id}`, { ...vd, v: "nosuch" + id }, "no such entry"], [`v-x${id}`, { ...vd, v: id }, "id does not match"], [`v-v-${id}`, { ...vd, v: `v-${id}` }, "a void of a void"], [`v-${id}x`, { ...entry }, "a v- id that is not a void"], [`lother${id}`, { ...vd }, "a void under another id"]])
+      assert.equal((await A("PUT", `/api/doc/cs_log/${vid}`, body)).status, 400, why);
+    const id2 = "lw" + Date.now(); await A("PUT", `/api/doc/cs_log/${id2}`, entry);
+    assert.equal((await A("PUT", `/api/doc/cs_log/v-${id2}`, { ...vd, v: id2, k: "u509" })).status, 400, "a void for another unit");
+  });
+
+  await check("audit who is `name (id)`, so a rename does not hide which account wrote", async () => {
+    assert.equal((await A("PUT", "/api/users/bob", { name: ALICE.name })).status, 200);
+    const id = "wh" + Date.now();
+    await B("PUT", `/api/doc/issues/${id}`, { st: "open" });
+    assert.equal((await audit(id))[0].who, `${ALICE.name} (bob)`);
+    assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name })).status, 200);
+    assert.equal((await audit("bob")).at(-1).who, who(ALICE));
+  });
+
+  await check("a read-only account reads everything but every write is refused; an admin can't be read only", async () => {
+    assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: true })).status, 200);
+    try {
+      assert.equal((await B("GET", "/api/me")).body.ro, true);
+      assert.equal((await A("GET", "/api/users")).body.users.find((u) => u.id === "bob").ro, true);
+      assert.equal((await B("GET", "/api/sync?since=0")).status, 200, "reads");
+      const id = "ro" + Date.now();
+      assert.equal((await B("PUT", `/api/doc/issues/${id}`, { st: "open" })).status, 403, "doc PUT");
+      assert.equal((await B("PUT", "/api/doc/ship/" + id, { n: "x" })).status, 403, "deliveries");
+      assert.equal((await B("POST", "/api/upload", new Uint8Array([137, 80, 78, 71]), { "content-type": "image/png" })).status, 403, "photo");
+      assert.equal(await doc("issues", id), undefined, "nothing stored");
+      await A("PUT", "/api/users/" + ALICE.id, { name: ALICE.name, admin: true, ro: true });
+      assert.equal((await A("GET", "/api/me")).body.ro, false, "an admin is never read only");
+      const last = (await audit("bob")).at(-1); assert.deepEqual((typeof last.data === "string" ? JSON.parse(last.data) : last.data).did, ["ro"], "logged");
+    } finally {
+      assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: false })).status, 200);
+    }
+    assert.equal((await B("GET", "/api/me")).body.ro, false);
+  });
+
+  await check("a locked account answers exactly like a wrong password", async () => {
+    const login = async (id, pw) => { const r = await fetch(base + "/api/login", { method: "POST", body: JSON.stringify({ id, pw }) }); return [r.status, await r.text()]; };
+    const nobody = await login("nosuchuser", "wrong-wrong");
+    for (let n = 0; n < 7; n++) assert.deepEqual(await login(BOB.id, "wrong-wrong"), nobody, "wrong try " + n);
+    assert.deepEqual(await login(BOB.id, BOB.pw), nobody, "locked, right password");
+    assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, pw: BOB.pw })).status, 200, "admin reset");
+    assert.equal((await login(BOB.id, BOB.pw))[0], 200, "unlocked by the reset");
+  });
+
+  await check("photos (a year) and floor plans (a day, re-uploads can change them) are cached privately", async () => {
+    const { id } = (await A("POST", "/api/upload", new Uint8Array([137, 80, 78, 71]), { "content-type": "image/png" })).body;
+    const g = await A("GET", "/api/blob/" + id);
+    assert.equal(g.headers.get("cache-control"), "private, max-age=31536000, immutable");
+    run("npx", ["wrangler", "r2", "object", "put", "gs-room-ready-photos/plans/f-5.webp", "--file", "static/plans/f-5.webp", "--content-type", "image/webp", "--local", "--persist-to", persist]);
+    const plan = await A("GET", "/plans/f-5.webp");
+    assert.deepEqual([plan.status, plan.headers.get("cache-control")], [200, "private, max-age=86400"]);
+  });
+
+  await check("the app page, login page and units.json answer 304 while the browser's ETag (also weakened to W/) matches", async () => {
+    for (const p of ["/", "/units.json"]) {
+      const r = await A("GET", p), etag = r.headers.get("etag");
+      assert.match(etag || "", /^"[0-9a-z]+"$/, p + " has an ETag");
+      assert.equal(r.headers.get("cache-control"), "no-cache");
+      assert.equal((await A("GET", p, null, { "if-none-match": etag })).status, 304, p + " same ETag");
+      assert.equal((await A("GET", p, null, { "if-none-match": `"x", W/${etag}` })).status, 304, p + " weak ETag in a list");
+      assert.equal((await A("GET", p, null, { "if-none-match": '"x"' })).status, 200, p + " other ETag");
+    }
+    const app = (await A("GET", "/")).headers.get("etag"), out = await fetch(base + "/", { headers: { "if-none-match": app } });
+    assert.deepEqual([out.status, /id="pw"/.test(await out.text())], [200, true], "signed out: the login page, not a 304 for the app page");
+    assert.equal((await fetch(base + "/", { headers: { "if-none-match": out.headers.get("etag") } })).status, 304, "login page has its own ETag");
+  });
+
+  await check("a photo's thumbnail is stored once and served for grids; a photo without one is served full size", async () => {
+    const { id } = (await A("POST", "/api/upload", new Uint8Array([137, 80, 78, 71]), { "content-type": "image/png" })).body;
+    const t = (p) => A("GET", "/api/thumb/" + p).then((r) => [r.status, r.headers.get("content-type"), r.headers.get("cache-control")]);
+    assert.deepEqual(await t(id), [200, "image/png", "private, max-age=31536000, immutable"], "no thumbnail yet: the photo itself");
+    const jpg = new Uint8Array([255, 216, 255, 224, 1, 2, 3]), put = (p, h = { "content-type": "image/jpeg" }, b = jpg) => A("PUT", "/api/thumb/" + p, b, h).then((r) => r.status);
+    assert.equal(await put(id, { "content-type": "image/png" }), 415, "jpeg only");
+    assert.equal(await put("p" + "0".repeat(12)), 404, "no such photo");
+    assert.equal(await put("bad!id"), 400, "bad id");
+    assert.equal(await put(id), 200);
+    assert.deepEqual(await t(id), [200, "image/jpeg", "private, max-age=31536000, immutable"], "the thumbnail");
+    assert.equal(await put(id), 409, "never replaced");
+    assert.equal((await A("GET", "/api/blob/" + id)).headers.get("content-type"), "image/png", "the photo itself is unchanged");
+  });
+
+  await check("add-user: needs --local or --remote, and a rerun to reset a password keeps the admin right", async () => {
+    const r = spawnSync("node", ["scripts/add-user.mjs", "carol", "Carol"], { cwd: root, input: "carol-secret\n", encoding: "utf8" });
+    assert.notEqual(r.status, 0, "no --local/--remote refused");
+    run("node", ["scripts/add-user.mjs", ALICE.id, ALICE.name, "--local", "--persist-to", persist], ALICE.pw + "\n");
+    const A2 = await session(ALICE);
+    assert.deepEqual((({ admin, must }) => ({ admin, must }))((await A2("GET", "/api/me")).body), { admin: true, must: true }, "still admin after a plain reset, and must pick a new password");
+    assert.equal((await A2("POST", "/api/password", { old: ALICE.pw, new: "alice-secret-2" })).status, 200);
+    assert.equal((await A2("GET", "/api/audit?after=0")).body.rows.filter((x) => x.col === "users" && x.id === ALICE.id && x.data.includes("script")).map((x) => JSON.parse(x.data).admin).at(-1), true);
+    run("node", ["scripts/add-user.mjs", BOB.id, BOB.name, "--no-admin", "--local", "--persist-to", persist], BOB.pw + "\n");
+  });
+});
