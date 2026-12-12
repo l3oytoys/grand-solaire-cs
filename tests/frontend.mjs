@@ -169,7 +169,7 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     page.once("dialog", (d) => { assert.match(d.message(), /เพิ่มหลังลูกค้าตรวจครั้งที่ 1/); d.accept("buyer found it on a walk-through"); });
     await page.click("#ntF button.pri");
     await page.waitForFunction(() => !document.getElementById("cmT")?.value);
-    const d = (await find()).data;
+    const d = (await until(find)).data;
     assert.deepEqual([d.src, d.add, d.rk], ["cu", 1, "buyer found it on a walk-through"]);
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
     await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
@@ -720,6 +720,18 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await drag([30, 90, 180, 260]);
     assert.equal(await page.isVisible("#sheet"), false, "a long drag closes it");
     await cdp.detach();
+  });
+
+  await check("suggestions put the most used first, and notes that read the same after translation count as one", async () => {
+    const { page } = a, z = Date.now(), A4 = "ปิดฝ้า " + z, B1 = "ปิดรู " + z, C2 = "ทาสีใหม่ " + z, X2 = "close hole " + z;
+    run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command", `INSERT INTO tr (k,out,at) VALUES ('th' || char(10) || '${X2}', '${B1}', 1)`]);
+    let n = 0; for (const [x, c] of [[B1, 1], [C2, 2], [X2, 2], [A4, 4]]) for (let j = 0; j < c; j++) await A("PUT", `/api/doc/issues/iqs${n++}${z.toString(36)}`, { k: "u509", u: "509", i: 12, st: "open", t: x, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "1307"); await openItem(page, 12);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#sheet .qtc");
+    await page.waitForFunction(([b, x]) => { const l = [...document.querySelectorAll("#sheet .qtc:not([hidden]) .qtl")].map((e) => e.textContent); return l.filter((t) => t === b).length === 1 && !l.includes(x); }, [B1, X2]);
+    const shown = await page.$$eval("#sheet .qtc:not([hidden]) .qtl", (x) => x.map((e) => e.textContent));
+    assert.deepEqual(shown.filter((t) => t.endsWith(String(z))), [A4, B1, C2], "4, then 1 + 2 merged, then 2");
+    await page.fill("#cmT", ""); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
   });
 
   await check("a read-only user sees the read-only badge, and tapping an item changes nothing", async () => {
