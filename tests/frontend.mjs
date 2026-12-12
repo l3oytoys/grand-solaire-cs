@@ -162,7 +162,7 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     const { page } = a, id = "ifx" + Date.now().toString(36), cur = async () => (await docs("issues")).find((d) => d.id === id).data;
     await A("PUT", `/api/doc/issues/${id}`, { k: "u524", u: "524", i: 3, st: "fixed", t: "shower drips", fn: "valve", team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
     await fresh(page); await page.click("#tFix");
-    assert.deepEqual(await page.$$eval("#fxSeg button", (b) => b.map((x) => x.dataset.fst)), ["open", "closed"]);
+    assert.deepEqual(await page.$$eval("#fxSeg button", (b) => b.map((x) => x.dataset.fst)), ["open", "w", "closed"]);
     await page.waitForSelector(`#fixList [data-fdone="${id}"]`);
     assert.equal(await page.locator(`#fixList [data-reopen], #fixList [data-fix]`).count(), 0);
     assert.equal(await page.locator("#fixList").getByText("รอตรวจซ้ำ").count(), 0);
@@ -800,6 +800,25 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
     await page.waitForFunction((c) => document.querySelector(`#vItem .bmc[data-bk="${c[0]}"][data-bi="${c[1]}"]`)?.classList.contains("last"), c);
     assert.equal(await page.$$eval("#vItem .last", (x) => x.length), 1);
+    await page.evaluate(() => setView("map"));
+  });
+
+  await check("the fix page lists not-installed items by item (floors, then units) and by unit (one floor at a time)", async () => {
+    const { page } = a; await fresh(page);
+    await page.evaluate(() => setView("fix")); await page.waitForSelector('#fxSeg [data-fst="w"]');
+    const n = +(await page.textContent('#fxSeg [data-fst="w"] b')).replace(/,/g, "");
+    assert.ok(n > 0, "seed data has not-installed units");
+    await page.click('#fxSeg [data-fst="w"]'); await page.waitForSelector("#fixList .wi");
+    const first = await page.$eval("#fixList .wih", (b) => [b.dataset.wi, +b.querySelector(".n").firstChild.textContent.replace(/,/g, "")]);
+    assert.ok(first[1] > 0 && first[1] <= n);
+    await page.click("#fixList .wih"); await page.waitForSelector("#fixList .wi.on .wfl button[data-wf]");
+    const fl = await page.$$eval("#fixList .wi.on .wfl button[data-wf] b", (x) => x.reduce((a, e) => a + +e.textContent, 0));
+    assert.equal(fl, first[1], "floor counts add up to the item's units");
+    await page.click("#fixList .wi.on .wfl button[data-wf]"); await page.waitForSelector("#fixList .wun button[data-k]");
+    const k = await page.$eval("#fixList .wun button[data-k]", (b) => b.dataset.k);
+    await page.click('[data-wm="unit"]'); await page.waitForSelector("#fixList .wu[data-k]");
+    assert.equal(await page.$$eval("#fixList .wfs button.on", (x) => x.length), 1, "one floor shown");
+    await page.click("#fixList .wu[data-k]"); await page.waitForSelector("#unit button.it");
     await page.evaluate(() => setView("map"));
   });
 
