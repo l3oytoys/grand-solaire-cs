@@ -635,6 +635,31 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await page.evaluate(() => lbClose()); await page.click("#shX");
   });
 
+  await check("Same as unit copies done and not-installed, never defects, and quick texts fill the defect box", async () => {
+    const { page } = a, shut = async () => { if (await page.isVisible("#shX")) { await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); } };
+    await fresh(page); await openUnit(page, "1305");
+    await openItem(page, 0); await page.click('#sheet button[data-st="1"]'); await shut();
+    await openItem(page, 1); await page.click('#sheet button[data-st="w"]'); await shut();
+    await openItem(page, 2); await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT"); await shut();
+    await openUnit(page, "1306");
+    await page.waitForSelector("#cpB"); assert.match(await page.textContent("#cpB"), /1305/);
+    await page.click("#cpB"); await page.waitForSelector("#cpGo");
+    assert.match(await page.textContent("#sheet .note"), /1 /, "the defect in 1305 is named as not copied");
+    await page.click("#cpGo");
+    await page.waitForSelector('#unit button.it.st-1[data-i="0"]'); await page.waitForSelector('#unit button.it.st-w[data-i="1"]');
+    assert.equal(await page.$eval('#unit button.it[data-i="2"]', (e) => e.className.includes("st-x")), false, "a defect is not copied");
+    assert.equal(await page.$eval('#unit button.it[data-i="6"]', (e) => e.className.includes("st-1")), true, "an item already done stays done");
+    const r = await until(async () => (await docs("r2")).find((d) => d.id === "u1306" && d.data.b?.[0] === "1" && d.data.b?.[1] === "w"));
+    assert.ok(r, "server has the copied statuses");
+    const t = "Need grout " + Date.now();
+    for (const n of [1, 2]) await A("PUT", `/api/doc/issues/iqt${n}${Date.now().toString(36)}`, { k: "u508", u: "508", i: 5, st: "open", t, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "1307"); await openItem(page, 5);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT");
+    await page.click(`#sheet .qtx [data-qt="${t}"]`);
+    assert.equal(await page.inputValue("#cmT"), t);
+    await page.fill("#cmT", ""); await shut();
+  });
+
   await check("a read-only user sees the read-only badge, and tapping an item changes nothing", async () => {
     const { page } = b;
     assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: true })).status, 200);
