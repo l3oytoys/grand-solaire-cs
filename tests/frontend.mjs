@@ -811,6 +811,7 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.click('#fxSeg [data-fst="w"]'); await page.waitForSelector("#fixList .wi");
     const first = await page.$eval("#fixList .wih", (b) => [b.dataset.wi, +b.querySelector(".n").firstChild.textContent.replace(/,/g, "")]);
     assert.ok(first[1] > 0 && first[1] <= n);
+    assert.doesNotMatch(await page.textContent("#fixList .wih .nm b"), /ลบแล้ว|deleted/i, "items show their real names");
     await page.click("#fixList .wih"); await page.waitForSelector("#fixList .wi.on .wfl button[data-wf]");
     const fl = await page.$$eval("#fixList .wi.on .wfl button[data-wf] b", (x) => x.reduce((a, e) => a + +e.textContent, 0));
     assert.equal(fl, first[1], "floor counts add up to the item's units");

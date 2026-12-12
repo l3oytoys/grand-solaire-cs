@@ -1038,14 +1038,14 @@ function wiUnits(){return mc("wiU",()=>{const t=$("fTeam").value,c=$("fCs").valu
     const w=allItems(s.ty).filter(i=>sOf(s,i)==="w"&&(!tr||trOf(i)===tr)&&(uq||iName(i).includes(q)));if(w.length)out.push({u,w})}
   return out.sort((a,b)=>b.u.f-a.u.f||String(a.u.u).localeCompare(String(b.u.u),undefined,{numeric:true}))})}
 const wiGrp=b=>{const g=GALL().find(x=>x[3]===itemGrp(b));return g?P(g):""};
-function wiItems(){const L=wiUnits(),m=new Map();for(const{u,w}of L)for(const b of new Set(w.map(i=>String(baseOf(i))))){const e=m.get(b)||{b,n:0,fl:new Map()};e.n++;const f=e.fl.get(u.f)||[];f.push(u);e.fl.set(u.f,f);m.set(b,e)}
+function wiItems(){const L=wiUnits(),m=new Map();for(const{u,w}of L)for(const[k,b]of new Map(w.map(i=>[String(baseOf(i)),baseOf(i)]))){const e=m.get(k)||{k,b,n:0,fl:new Map()};e.n++;const f=e.fl.get(u.f)||[];f.push(u);e.fl.set(u.f,f);m.set(k,e)}
   return[...m.values()].sort((a,b)=>b.n-a.n)}
 function renderNotInst(){const L=wiUnits(),box=$("fixList");$("fixCount").textContent=`${L.length.toLocaleString()} ${T("ห้อง","units")}`;
   const tool=`<div class="wtool"><span>${T("ดูแบบ","View")}</span><span class="sg">${[["item",T("ตามรายการ","By item")],["unit",T("ตามห้อง","By unit")]].map(([k,l])=>`<button type="button" data-wm="${k}" aria-pressed="${WV.m===k}"${WV.m===k?' class="on"':""}>${l}</button>`).join("")}</span></div>
   <button type="button" class="wcp" data-wcp>📋 ${T("คัดลอกข้อความส่งช่าง","Copy text for the trades")}</button>`;
   if(!L.length){box.innerHTML=tool+`<div class="empty">${T("ไม่มีรายการที่ยังไม่ติดตั้ง","Nothing left to install")}</div>`;return}
-  if(WV.m==="item"){const all=U.length;box.innerHTML=tool+wiItems().map(e=>{const on=WV.i===e.b,fl=[...e.fl.entries()];
-      return `<div class="wi${on?" on":""}"><button type="button" class="wih" data-wi="${esc(e.b)}" aria-expanded="${on}"><span class="nm"><b>${esc(iName(e.b))}</b><small>${esc(wiGrp(e.b))}</small><span class="wbar"><i style="width:${Math.round((1-e.n/all)*100)}%"></i></span></span><span class="n">${e.n.toLocaleString()}<small>${T("ห้อง","units")}</small></span>${icon(on?"up":"down")}</button>
+  if(WV.m==="item"){const all=U.length;box.innerHTML=tool+wiItems().map(e=>{const on=WV.i===e.k,fl=[...e.fl.entries()];
+      return `<div class="wi${on?" on":""}"><button type="button" class="wih" data-wi="${esc(e.k)}" aria-expanded="${on}"><span class="nm"><b>${esc(iName(e.b))}</b><small>${esc(wiGrp(e.b))}</small><span class="wbar"><i style="width:${Math.round((1-e.n/all)*100)}%"></i></span></span><span class="n">${e.n.toLocaleString()}<small>${T("ห้อง","units")}</small></span>${icon(on?"up":"down")}</button>
       ${on?`<div class="wfl">${fl.map(([f,us])=>`<button type="button" data-wf="${f}" aria-pressed="${WV.f===f}"${WV.f===f?' class="on"':""}>${T("ชั้น","Fl")} ${f}<b>${us.length}</b></button>`).join("")}</div>${WV.f!=null&&e.fl.has(WV.f)?`<div class="wfl wun">${e.fl.get(WV.f).map(u=>`<button type="button" data-k="${esc(u.k)}">${esc(u.u)}</button>`).join("")}</div>`:""}`:""}</div>`}).join("");return}
   const fls=[...new Set(L.map(x=>x.u.f))];if(WV.f==null||!fls.includes(WV.f))WV.f=fls[0];const rows=L.filter(x=>x.u.f===WV.f);
   box.innerHTML=tool+`<div class="wfl wfs">${fls.map(f=>`<button type="button" data-wf="${f}" aria-pressed="${WV.f===f}"${WV.f===f?' class="on"':""}>${T("ชั้น","Fl")} ${f}<b>${L.filter(x=>x.u.f===f).length}</b></button>`).join("")}</div>
