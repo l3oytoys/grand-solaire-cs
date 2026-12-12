@@ -873,6 +873,9 @@ const vis=i=>!HID.has(String(baseOf(i)))&&grpOn(itemGrp(i));
 // official plans from grandsolaire.com (unit-plans / floor-plan pages): type -> [sqm, bathrooms, balcony, extras]
 const PLAN={"S-A":[20,1,0],"S-B":[20.5,1,0],"S-C":[20,1,0],"1B-A":[29,1,1],"1B-AA":[29,1,1],"1B-B":[40,1,1],"1B-BB":[45,1,1],"1B-D":[25.5,1,1],"1B-E":[28.5,1,1],"1B-F":[27.5,1,1],"2B-A":[60.5,2,1],"2B-D":[41,1,1],"2B-F":[73,2,1],"2B-G":[62.5,1,1],"2B-H":[58,2,1],"3B-B":[150,3,1],"3B-C":[145,3,1],"V-2B-A":[148,2,1,"pool"],"V-2B-C":[137,1,1,"pool"],"V-2B-D":[147,2,1,"pool"],"V-3B-A":[213,3,1,"garden"],"V-3B-B":[225,3,1,"garden"],"V-4B-A":[267,3,1,"pool"]};
 const FPLAN=[[5,5,"5"],[6,6,"6"],[7,7,"7"],[8,35,"8-35"],[36,36,"36"],[37,37,"37"],[38,42,"38-42"],[43,43,"43"],[45,45,"45"],[46,48,"46-48"],[49,49,"49"],[50,50,"50"],[51,55,"51-55"],[56,56,"56"],[57,61,"57-61"],[62,62,"62"],[63,63,"63"],[64,64,"64"],[65,65,"65"],[66,66,"66"],[67,67,"67"]];
+// The colour brochure floor plans (grandsolaire.com) kept as c-<group> beside the construction-drawing plans; shown second and swiped to in the viewer.
+const CFPLAN=[[8,35,"8-35"],[36,36,"36"],[37,37,"37"],[38,42,"38-42"],[43,43,"43"],[45,48,"45-48"],[49,49,"49"],[50,50,"50"],[51,55,"51-55"],[56,56,"56"],[57,61,"57-61"],[62,62,"62"],[63,64,"63-64"]];
+const cplanOf=f=>CFPLAN.find(x=>f>=x[0]&&f<=x[1]);
 // combined units: room X + studio X-S (sizes add up in our data: 28.5+20.5≈50, 25.5+20≈47, 27.5+20≈48)
 const PAIRT={"2B-B":["1B-E","S-B"],"2B-C":["1B-D","S-A"],"2B-E":["1B-F","S-C"]};
 // Rooms read off each unit plan (.audit/unit-plans.json): bedrooms, study, bathrooms, bathtubs, balconies, pool, garden, view.
@@ -887,7 +890,7 @@ function renderPlans(){const cnt={};for(const u of U)cnt[u.type||""]=(cnt[u.type
 // Plan pictures live in R2 as plans/<name>.webp. settings/plans {v:{name:time}} records admin uploads (time busts the browser cache) and removals (0).
 let PV={};const pname=(k,t)=>k+"-"+String(t).replace(/[^\w.-]/g,"_"),psrc=n=>PV[n]>0?`/plans/${n}.webp?v=${PV[n]}`:PV[n]!==0&&porig().has(n)?`/plans/${n}.webp`:"";
 // pictures that shipped with the app: every official unit plan, its pre-revision copy, and each floor plan
-const porig=()=>mc("porig",()=>new Set([...Object.keys(PLAN),...Object.values(PREV)].map(t=>pname("u",t)).concat(FPLAN.map(x=>pname("f",x[2])))));
+const porig=()=>mc("porig",()=>new Set([...Object.keys(PLAN),...Object.values(PREV)].map(t=>pname("u",t)).concat(FPLAN.map(x=>pname("f",x[2])),CFPLAN.map(x=>pname("c",x[2])))));
 const hasU=t=>!!psrc(pname("u",t));
 const pimg=(n,cls="")=>{const s=psrc(n);return s?`<img src="${s}" alt="" loading="lazy"${cls}>`:`<span class="pnone">${T("ยังไม่มีรูปแปลน","No plan picture yet")}</span>`};
 const fplanOf=f=>FPLAN.find(x=>f>=x[0]&&f<=x[1]),planOf=t=>PLAN[t]||PAIRT[t]||hasU(t)?t:null;
@@ -1929,6 +1932,8 @@ function planSheet(kind,key,u){if(kind==="u"&&PAIRT[key]){const[a,b]=PAIRT[key],
     :`${u?`<p class="note">${T("ห้อง","Unit")} <b>${esc(roomNo(u))}</b></p>`:""}`;
   openSheet(`<div class="uh"><h2 id="shT">${isU?T("แปลนห้อง ","Unit plan ")+esc(key):T("แปลนชั้น ","Floor plan ")+fp[2]}</h2>${xBtn}</div>${info}
   ${isU&&src?(u&&mirKey(u)?mirBox(u):mirBtn):""}${src?`<a href="${src}" target="_blank" rel="noopener" class="planImg" data-pk="${esc(key)}"><img src="${src}" alt="" loading="lazy"></a>`:`<p class="planImg pnone">${T("ยังไม่มีรูปแปลน","No plan picture yet")}</p>`}
+  ${!isU&&cplanOf(+key)&&psrc(pname("c",cplanOf(+key)[2]))?`<h3>${T("แปลนสี (โบรชัวร์)","Colour plan (brochure)")}</h3><a href="${psrc(pname("c",cplanOf(+key)[2]))}" target="_blank" rel="noopener" class="planImg cplan"><img src="${psrc(pname("c",cplanOf(+key)[2]))}" alt="" loading="lazy"></a>`:""}
+  ${!isU&&src&&cplanOf(+key)?`<p class="note">${T("แตะรูปเพื่อขยาย · ปัดซ้าย/ขวาเพื่อสลับแปลน PDF กับแปลนสี","Tap to enlarge · swipe to switch between the PDF plan and the colour plan")}</p>`:""}
   ${ADM()?`<div class="row plman" data-pn="${pn}"><label class="btn">📤 ${src?T("เปลี่ยนรูป","Replace picture"):T("อัปโหลดรูป","Upload picture")}<input type="file" accept="image/jpeg,image/png,image/webp" hidden data-pup></label>${src?`<button type="button" data-pdel>🗑 ${T("ลบรูป","Delete picture")}</button>`:""}<p class="note" style="flex-basis:100%">${T(`รูปนี้ใช้กับทุกห้องของ${isU?"แบบ "+esc(key):"ชั้นนี้"} · ลบรูปไม่ลบ Type`,`Used for every unit of ${isU?esc(key):"these floors"} · deleting the picture keeps the type`)}</p></div>`:""}
   
   ${isU&&u?(fplanOf(u.f)?`<div class="row"><button type="button" data-fplan="${u.f}" data-fu="${esc(u.k)}">🏢 ${T("ดูแปลนชั้น ","Floor plan ")}${u.f}</button></div>`:""):(!isU&&u&&planOf(u.type)?`<div class="row"><button type="button" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}">📐 ${T("ดูแปลนห้อง ","Unit plan ")}${esc(u.type)}</button></div>`:"")}`);if(isU&&u&&mirOf(u).v===1)planMirror(null,true)}

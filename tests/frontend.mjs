@@ -617,6 +617,21 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await ctx.close();
   });
 
+  await check("a floor plan shows the construction plan and the colour brochure plan, and the viewer swipes between them", async () => {
+    const { page } = a;
+    await fresh(page);
+    await page.evaluate(() => planSheet("f", "50"));
+    await page.waitForSelector("#sheet a.planImg.cplan", { state: "attached" });
+    assert.deepEqual(await page.$$eval("#sheet a.planImg", (x) => x.map((e) => e.getAttribute("href").split("?")[0])), ["/plans/f-50.webp", "/plans/c-50.webp"]);
+    await page.evaluate(() => planSheet("f", "46"));
+    assert.deepEqual(await page.$$eval("#sheet a.planImg", (x) => x.map((e) => e.getAttribute("href").split("?")[0])), ["/plans/f-46-48.webp", "/plans/c-45-48.webp"], "floors 46-48 have their own PDF plan but share the brochure plan with 45");
+    await page.$eval("#sheet a.planImg", (x) => x.click()); // the test bucket has no plan pictures, so the link has no size to tap
+    await page.waitForFunction(() => document.getElementById("lbN")?.textContent === "1 / 2");
+    await page.evaluate(() => lbGo(1));
+    await page.waitForFunction(() => document.getElementById("lbN")?.textContent === "2 / 2");
+    await page.evaluate(() => lbClose()); await page.click("#shX");
+  });
+
   await check("a read-only user sees the read-only badge, and tapping an item changes nothing", async () => {
     const { page } = b;
     assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: true })).status, 200);
