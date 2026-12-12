@@ -617,5 +617,22 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await ctx.close();
   });
 
+  await check("a read-only user sees the read-only badge, and tapping an item changes nothing", async () => {
+    const { page } = b;
+    assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: true })).status, 200);
+    try {
+      await fresh(page);
+      await page.waitForFunction(() => document.body.classList.contains("ro") && /ดูอย่างเดียว|Read only/.test(document.getElementById("who").textContent));
+      const before = (await docs("r2")).find((d) => d.id === "u510")?.data?.s;
+      await openUnit(page, "510"); await openItem(page, 2); await page.click('#sheet button[data-st="1"]');
+      await page.waitForFunction(() => /ดูได้อย่างเดียว|read only/i.test(document.getElementById("warn").textContent));
+      await page.waitForTimeout(1500);
+      assert.equal((await docs("r2")).find((d) => d.id === "u510")?.data?.s, before, "no check saved");
+    } finally {
+      assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: false })).status, 200);
+      await fresh(page);
+    }
+  });
+
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
 });

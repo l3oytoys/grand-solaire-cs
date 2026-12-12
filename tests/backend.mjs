@@ -125,6 +125,26 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await audit("bob")).at(-1).who, who(ALICE));
   });
 
+  await check("a read-only account reads everything but every write is refused; an admin can't be read only", async () => {
+    assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: true })).status, 200);
+    try {
+      assert.equal((await B("GET", "/api/me")).body.ro, true);
+      assert.equal((await A("GET", "/api/users")).body.users.find((u) => u.id === "bob").ro, true);
+      assert.equal((await B("GET", "/api/sync?since=0")).status, 200, "reads");
+      const id = "ro" + Date.now();
+      assert.equal((await B("PUT", `/api/doc/issues/${id}`, { st: "open" })).status, 403, "doc PUT");
+      assert.equal((await B("PUT", "/api/doc/ship/" + id, { n: "x" })).status, 403, "deliveries");
+      assert.equal((await B("POST", "/api/upload", new Uint8Array([137, 80, 78, 71]), { "content-type": "image/png" })).status, 403, "photo");
+      assert.equal(await doc("issues", id), undefined, "nothing stored");
+      await A("PUT", "/api/users/" + ALICE.id, { name: ALICE.name, admin: true, ro: true });
+      assert.equal((await A("GET", "/api/me")).body.ro, false, "an admin is never read only");
+      const last = (await audit("bob")).at(-1); assert.deepEqual((typeof last.data === "string" ? JSON.parse(last.data) : last.data).did, ["ro"], "logged");
+    } finally {
+      assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: false })).status, 200);
+    }
+    assert.equal((await B("GET", "/api/me")).body.ro, false);
+  });
+
   await check("a locked account answers exactly like a wrong password", async () => {
     const login = async (id, pw) => { const r = await fetch(base + "/api/login", { method: "POST", body: JSON.stringify({ id, pw }) }); return [r.status, await r.text()]; };
     const nobody = await login("nosuchuser", "wrong-wrong");

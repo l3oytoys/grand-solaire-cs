@@ -59,6 +59,8 @@ export default {
           await env.PHOTOS.put("plans/" + k, buf, { httpMetadata: { contentType: type } }); return json({ ok: true });
         }
       }
+      // A read-only account may look at everything but change nothing; it can still change its own password and print (doc numbers).
+      if (user.ro && m !== "GET" && p !== "/api/password" && p !== "/api/docno") return json({ error: "read only" }, 403);
       if (p === "/api/me" && m === "GET") return me({ user });
       if (p === "/api/password" && m === "POST") return await changePassword({ request, env, user });
       if (p === "/api/users" || p.startsWith("/api/users/")) {

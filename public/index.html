@@ -723,6 +723,7 @@ img[src*="/api/thumb/"]:not(.ok),img[src*="/api/blob/"]:not(.ok),img[src*="/plan
 .lbz{position:relative}.lbz.ld::before{content:"";position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border:3px solid #ffffff40;border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}.lbz.ld img{opacity:0}.lbz img{transition:opacity .2s}
 .lbz.err::before{content:attr(data-err);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:15px}
 .ldg{display:flex;align-items:center;gap:10px;color:var(--mute);padding:14px 2px}.ldg .spn{margin:0;color:var(--brand)}
+body.ro .pht.add,body.ro #shAdd,body.ro #sMark,body.ro .sheet form:not(#prF):not(#pwF):not(#exF) button[type=submit],body.ro .sheet form:not(#prF):not(#pwF):not(#exF) button.pri{display:none!important}.robadge{font-size:11px;padding:1px 6px;border-radius:8px;background:var(--s-);color:var(--mute);margin-left:4px;white-space:nowrap}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-plan" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 12h8V4M11 9h4M15 4v8h6"/></symbol><symbol id="i-types" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
@@ -1380,7 +1381,7 @@ async function pull(){
 let LT=null,LBUSY=false;
 function loop(){clearTimeout(LT);LT=null;if(document.hidden||LBUSY)return;LBUSY=true;flush().then(pull).catch(()=>{if(!SYNCED)for(const s of SUBS)s.err?.()}).finally(()=>{LBUSY=false;if(!document.hidden)LT=setTimeout(loop,15000)})}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)loop()});addEventListener("online",()=>loop());
-function showName(){$("who").innerHTML=me?`<span class="av">${esc([...me][0].toUpperCase())}</span>${esc(me)}`:""}
+function showName(){document.body.classList.toggle("ro",RO());$("who").innerHTML=me?`<span class="av">${esc([...me][0].toUpperCase())}</span>${esc(me)}${RO()?` <small class="robadge">👁 ${T("ดูอย่างเดียว","Read only")}</small>`:""}`:""}
 const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="pointer-events:none"><use href="#i-${k}"/></svg>`;
 // The one back button: a round ‹ everywhere (unit header, sheets, menus).
 const bkBtn=(attr="",cls="")=>`<button type="button" class="bk${cls}" ${attr} aria-label="${T("กลับ","Back")}">${icon("left")}</button>`;
@@ -1593,11 +1594,13 @@ const write=async(c,id,m,v,shown)=>{const k=c+"/"+id;for(let n=0;;n++){const cur
     try{const r=await api(m,`doc/${c}/${encodeURIComponent(id)}`,x,{"x-base":String(ATS[k]||0)});ATS[k]=r.at;(STORE[c]??={})[id]=r.data||x;if(r.data||!shown?.())emit(new Set([c]));return}
     catch(e){if(e.status!==409||e.body?.error!=="stale"||n>=3)throw e;ATS[k]=e.body.at;if(e.body.data)(STORE[c]??={})[id]=e.body.data;else delete STORE[c]?.[id];emit(new Set([c]))}}};
 const delDoc=async(c,id)=>{const r=await api("DELETE",`doc/${c}/${encodeURIComponent(id)}`);ATS[c+"/"+id]=r.at;delete STORE[c]?.[id];emit(new Set([c]))};
+// A read-only account changes nothing: every write stops here, before the screen or the outbox shows it.
+const RO=()=>!!ME?.ro,roNo=()=>{warn(T("บัญชีนี้ดูได้อย่างเดียว แก้ไขไม่ได้","This account is read only"));return Promise.reject(Object.assign(new Error("read only"),{status:403}))};
 function makeDB(){
   const doc=(c,id)=>({
-    set:(v,shown)=>OFFC.has(c)?qDoc(c,id,"PUT",v):write(c,id,"PUT",v,shown),
-    update:v=>OFFC.has(c)?qDoc(c,id,"PATCH",v):write(c,id,"PATCH",v),
-    delete:()=>OFFC.has(c)?qDoc(c,id,"DELETE"):delDoc(c,id),
+    set:(v,shown)=>RO()?roNo():OFFC.has(c)?qDoc(c,id,"PUT",v):write(c,id,"PUT",v,shown),
+    update:v=>RO()?roNo():OFFC.has(c)?qDoc(c,id,"PATCH",v):write(c,id,"PATCH",v),
+    delete:()=>RO()?roNo():OFFC.has(c)?qDoc(c,id,"DELETE"):delDoc(c,id),
     onSnapshot:(fn,err)=>{SUBS.push({c,id,fn,err});if(SYNCED)fn(snapDoc(c,id))}
   });
   return{collection:c=>({doc:id=>doc(c,id),onSnapshot:(fn,err)=>{SUBS.push({c,fn,err});if(SYNCED)fn(snapCol(c))}})};
@@ -1643,7 +1646,7 @@ async function keepPh(f,b,cap){try{const lid=Date.now().toString(36)+Math.random
 function offUI(){const b=$("offB");if(!b)return;IDB.keys("ph").catch(()=>[]).then(k=>{const n=Q.length+k.length;b.hidden=!OFF&&!n;b.classList.toggle("on",OFF);
   b.textContent=[OFF?T("ออฟไลน์","Offline"):"",n?T(`รอส่ง ${n}`,`${n} to send`):""].filter(Boolean).join(" · ");b.title=T("บันทึกไว้ในเครื่องแล้ว จะส่งเองเมื่อมีเน็ต แตะเพื่อส่งตอนนี้","Saved on this phone; sent when there is a network. Tap to send now.")})}
 // thumb: best effort; a photo without its thumbnail shows full size in the grids.
-function makeAssets(){return{upload:async(b,cap,ms)=>{for(let n=0;;n++){try{return await upOnce(b,cap,ms)}catch(e){if(n>=3||isNet(e))throw e;await new Promise(r=>setTimeout(r,[2000,5000,10000][n]))}}},
+function makeAssets(){return{upload:async(b,cap,ms)=>{if(RO())return roNo();for(let n=0;;n++){try{return await upOnce(b,cap,ms)}catch(e){if(n>=3||isNet(e))throw e;await new Promise(r=>setTimeout(r,[2000,5000,10000][n]))}}},
   thumb:(id,b)=>fetch("/api/thumb/"+encodeURIComponent(id),{method:"PUT",headers:{"content-type":"image/jpeg"},body:b}).catch(()=>{})}}
 // A weak signal can leave an upload hanging: after ms it is given up as if offline (TypeError), so the photo waits on the phone.
 async function upOnce(b,cap,ms=30000){{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);let r;
@@ -2246,7 +2249,7 @@ async function usersSheet(){
   <div class="two"><label>${T("รหัสผู้ใช้ (a-z 0-9 . _ -)","User ID (a-z 0-9 . _ -)")}<input id="usI" pattern="[a-z0-9._\\-]{2,32}" maxlength="32" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>
   <label>${T("ชื่อที่แสดง","Display name")}<input id="usN" maxlength="40" autocomplete="off" required></label></div>
   <label>${T("รหัสผ่านชั่วคราว (อย่างน้อย 6 ตัว)","Temporary password (at least 6 characters)")}<input id="usP" minlength="6" maxlength="200" autocomplete="off" required value="${tempPw()}"></label>
-  <label style="flex-direction:row;align-items:center;gap:8px"><input id="usA" type="checkbox" style="min-height:0;width:auto">${T("ผู้ดูแลระบบ (admin)","Admin")}</label>
+  <label>${T("สิทธิ์","Access")}<select id="usRole"><option value="edit">✏️ ${T("แก้ไขได้ (ตรวจห้อง บันทึกงาน แนบรูป)","Can edit (inspect, log defects, add photos)")}</option><option value="ro">👁 ${T("ดูอย่างเดียว (แก้ไขอะไรไม่ได้)","View only (can't change anything)")}</option><option value="admin">⚙️ ${T("ผู้ดูแลระบบ (admin)","Admin")}</option></select></label>
   <button class="pri" type="submit">${T("เพิ่มผู้ใช้","Add user")}</button><p class="note" id="usMsg" role="alert"></p></form>`);
   await loadUsers()}
 // Temporary passwords are made here, shown once to the admin to pass on, and must be changed at first sign-in.
@@ -2257,13 +2260,14 @@ async function loadUsers(){const el=$("usL");if(!el)return;
   try{USERS=(await api("GET","users")).users}catch{el.innerHTML=`<p class="note">${T("โหลดไม่สำเร็จ","Could not load")}</p>`;return}
   el.innerHTML=USERS.map(u=>{const self=u.id===ME.id;return `<div class="lgr" data-u="${esc(u.id)}" style="display:block${u.off?";opacity:.6":""}">
   <div class="rmL"><input data-un value="${esc(u.name)}" maxlength="40" aria-label="${T("ชื่อที่แสดง","Display name")}" style="flex:1"><button data-ua="name">${T("แก้ชื่อ","Rename")}</button></div>
-  <div class="note">${esc(u.id)}${u.admin?` · ${T("ผู้ดูแล","Admin")}`:""}${u.off?` · ${T("ปิดใช้งาน","Disabled")}`:""}${u.locked?` · ${T("ถูกล็อก","Locked")}`:""}${self?` · ${T("คุณ","You")}`:""}</div>
-  ${self?"":`<div class="rmL"><button data-ua="pw">${T("ตั้งรหัสผ่านชั่วคราวใหม่","New temporary password")}</button><button data-ua="adm">${u.admin?T("ถอนสิทธิ์ผู้ดูแล","Remove admin"):T("ให้เป็นผู้ดูแล","Make admin")}</button><button data-ua="off">${u.off?T("เปิดใช้งาน","Enable"):T("ปิดใช้งาน","Disable")}</button></div>`}</div>`}).join("")}
+  <div class="note">${esc(u.id)}${u.admin?` · ${T("ผู้ดูแล","Admin")}`:""}${u.ro?` · 👁 ${T("ดูอย่างเดียว","Read only")}`:""}${u.off?` · ${T("ปิดใช้งาน","Disabled")}`:""}${u.locked?` · ${T("ถูกล็อก","Locked")}`:""}${self?` · ${T("คุณ","You")}`:""}</div>
+  ${self?"":`<div class="rmL"><button data-ua="pw">${T("ตั้งรหัสผ่านชั่วคราวใหม่","New temporary password")}</button><button data-ua="adm">${u.admin?T("ถอนสิทธิ์ผู้ดูแล","Remove admin"):T("ให้เป็นผู้ดูแล","Make admin")}</button>${u.admin?"":`<button data-ua="ro">${u.ro?T("ให้แก้ไขได้","Allow editing"):T("ให้ดูอย่างเดียว","Make read only")}</button>`}<button data-ua="off">${u.off?T("เปิดใช้งาน","Enable"):T("ปิดใช้งาน","Disable")}</button></div>`}</div>`}).join("")}
 document.addEventListener("click",async e=>{const b=e.target.closest?.("[data-ua]");if(!b)return;const row=b.closest("[data-u]"),u=USERS.find(x=>x.id===row.dataset.u),a=b.dataset.ua,m=$("usErr");if(!u)return;
-  const o={name:u.name,admin:u.admin,off:u.off};m.textContent="";
+  const o={name:u.name,admin:u.admin,ro:u.ro,off:u.off};m.textContent="";
   if(a==="name"){o.name=row.querySelector("[data-un]").value.trim();if(!o.name||o.name===u.name)return}
   if(a==="pw"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}o.pw=tempPw()}
-  if(a==="adm")o.admin=!u.admin;
+  if(a==="adm"){o.admin=!u.admin;if(o.admin)o.ro=false}
+  if(a==="ro")o.ro=!u.ro;
   if(a==="off"){if(!u.off&&b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}o.off=!u.off}
   b.disabled=true;
   try{await api("PUT","users/"+encodeURIComponent(u.id),o);if(u.id===ME.id&&a==="name"){ME.name=me=o.name;showName()}await loadUsers();if(a==="pw")showTempPw(o.name+" ("+u.id+")",o.pw)}
@@ -2271,7 +2275,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest?.("[data-ua
 document.addEventListener("submit",async e=>{if(e.target.id!=="usF")return;e.preventDefault();const m=$("usMsg"),id=$("usI").value.trim().toLowerCase();
   if(USERS.some(x=>x.id===id)){m.textContent=T("รหัสผู้ใช้นี้มีอยู่แล้ว","That user ID already exists");return}
   const name=$("usN").value.trim(),pw=$("usP").value;
-  try{await api("PUT","users/"+encodeURIComponent(id),{name,pw,admin:$("usA").checked,off:false});e.target.reset();$("usP").value=tempPw();await loadUsers();m.textContent=T("เพิ่มแล้ว","Added");showTempPw(name+" ("+id+")",pw)}
+  try{await api("PUT","users/"+encodeURIComponent(id),{name,pw,admin:$("usRole").value==="admin",ro:$("usRole").value==="ro",off:false});e.target.reset();$("usP").value=tempPw();await loadUsers();m.textContent=T("เพิ่มแล้ว","Added");showTempPw(name+" ("+id+")",pw)}
   catch{m.textContent=T("เพิ่มไม่สำเร็จ","Not added")}});
 
 
@@ -2561,7 +2565,7 @@ function descLog(r){const d=pj(r),i=LOGROWS.indexOf(r),pr=LOGROWS.slice(i+1).fin
   if(r.col==="units_extra")return del?"🗑 "+T("ลบ/แยกห้อง","Removed or split room"):d.of?"🔗 "+T("Combine room","Combined rooms")+" "+d.of.map(k=>k.slice(1)).join(" + "):p?"✏️ "+T("แก้ข้อมูลห้อง","Edited room"):"➕ "+T("เพิ่มห้อง","Added room");
   if(r.col==="items_extra")return(del?"🗑 ":"➕ ")+T("รายการตรวจ: ","Checklist item: ")+(d.th||d.en||"");
   if(r.col==="settings")return"⚙️ "+({trades:T("ตั้งค่างานช่าง","Contractor settings"),groups:T("หมวดหมู่รายการ","Item categories"),hidden:T("ซ่อน/คืนรายการตรวจ","Hid or restored items")}[r.id]||r.id);
-  if(r.col==="users"){const who=`${d.name||r.id} (${r.id})`,L={add:T("เพิ่มผู้ใช้ ","Added user ")+who,script:T("สร้าง/รีเซ็ตผู้ใช้จากคำสั่ง ","Created or reset user from the command line: ")+who,rename:T("เปลี่ยนชื่อผู้ใช้ ","Renamed user ")+`${d.was||r.id} → ${d.name}`,admin:T("ให้สิทธิ์ผู้ดูแล ","Made admin: ")+who,unadmin:T("ถอนสิทธิ์ผู้ดูแล ","Removed admin: ")+who,off:T("ปิดใช้งานผู้ใช้ ","Disabled user ")+who,on:T("เปิดใช้งานผู้ใช้ ","Enabled user ")+who,reset:T("ตั้งรหัสผ่านใหม่ให้ ","Reset password for ")+who,password:T("เปลี่ยนรหัสผ่านของตัวเอง","Changed own password")};
+  if(r.col==="users"){const who=`${d.name||r.id} (${r.id})`,L={add:T("เพิ่มผู้ใช้ ","Added user ")+who,script:T("สร้าง/รีเซ็ตผู้ใช้จากคำสั่ง ","Created or reset user from the command line: ")+who,rename:T("เปลี่ยนชื่อผู้ใช้ ","Renamed user ")+`${d.was||r.id} → ${d.name}`,admin:T("ให้สิทธิ์ผู้ดูแล ","Made admin: ")+who,unadmin:T("ถอนสิทธิ์ผู้ดูแล ","Removed admin: ")+who,ro:T("ให้ดูอย่างเดียว ","Made read only: ")+who,unro:T("ให้แก้ไขได้ ","Allowed editing: ")+who,off:T("ปิดใช้งานผู้ใช้ ","Disabled user ")+who,on:T("เปิดใช้งานผู้ใช้ ","Enabled user ")+who,reset:T("ตั้งรหัสผ่านใหม่ให้ ","Reset password for ")+who,password:T("เปลี่ยนรหัสผ่านของตัวเอง","Changed own password")};
     return "👤 "+(Array.isArray(d.did)?d.did:[]).map(x=>L[x]||x).join(" · ")}
   return r.col+" "+r.op}
 function drawLog(){const el=$("lgL");if(!el)return;const w=$("lgW").value,q=$("lgU").value.trim();

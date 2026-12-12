@@ -111,4 +111,15 @@ suite("smoke: fresh local database, two users (alice is admin)", async (t) => {
   assert.equal(res.status, 200, "the new temporary password signs in");
   const me = await (await fetch(base + "/api/me", { headers: { cookie: res.headers.get("set-cookie").split(";")[0] } })).json();
   assert.equal(me.must, true, "the user must choose a new password");
+  assert.equal(me.ro, false, "added with the default access: can edit");
+
+  step("a new user can be added as view only, and the list says so");
+  await a.page.fill("#usI", "dave"); await a.page.fill("#usN", "Dave"); await a.page.selectOption("#usRole", "ro");
+  const pd = await a.page.inputValue("#usP");
+  await a.page.click('#usF button[type="submit"]');
+  await a.page.waitForSelector('[data-u="dave"]');
+  assert.match(await a.page.textContent('[data-u="dave"] .note'), /ดูอย่างเดียว|Read only/);
+  const rd = await fetch(base + "/api/login", { method: "POST", body: JSON.stringify({ id: "dave", pw: pd }) });
+  const md = await (await fetch(base + "/api/me", { headers: { cookie: rd.headers.get("set-cookie").split(";")[0] } })).json();
+  assert.equal(md.ro, true, "dave is view only");
 });

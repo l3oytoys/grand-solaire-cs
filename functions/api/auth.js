@@ -37,8 +37,8 @@ const setCookie = (v, age) => `${COOKIE}=${v}; HttpOnly; Secure; SameSite=Lax; P
 export async function authenticate(request, env) {
   const t = cookieOf(request); if (!t) return null;
   const h = await sha256(t);
-  const r = await env.DB.prepare("SELECT u.id, u.name, u.admin, EXISTS(SELECT 1 FROM pwreset p WHERE p.id = u.id) AS must FROM sessions s JOIN users u ON u.id = s.user WHERE s.h = ? AND s.exp > ? AND u.off = 0").bind(h, Date.now()).first();
-  return r ? { id: r.id, name: r.name, who: `${r.name} (${r.id})`, admin: !!r.admin, must: !!r.must, h } : null;
+  const r = await env.DB.prepare("SELECT u.id, u.name, u.admin, u.ro, EXISTS(SELECT 1 FROM pwreset p WHERE p.id = u.id) AS must FROM sessions s JOIN users u ON u.id = s.user WHERE s.h = ? AND s.exp > ? AND u.off = 0").bind(h, Date.now()).first();
+  return r ? { id: r.id, name: r.name, who: `${r.name} (${r.id})`, admin: !!r.admin, ro: !r.admin && !!r.ro, must: !!r.must, h } : null;
 }
 
 // Counts the attempt before checking the password, so a burst of parallel guesses cannot get past the limit.
@@ -78,7 +78,7 @@ export async function logout(request, env) {
   res.headers.set("set-cookie", setCookie("", 0));
   return res;
 }
-export const me = ({ user }) => json({ id: user.id, name: user.name, admin: user.admin, must: user.must });
+export const me = ({ user }) => json({ id: user.id, name: user.name, admin: user.admin, ro: user.ro, must: user.must });
 export async function changePassword({ request, env, user }) {
   const b = await body(request), old = str(b.old), nw = str(b.new);
   if (nw.length < PW_MIN || nw.length > PW_MAX) return json({ error: "short" }, 400);
