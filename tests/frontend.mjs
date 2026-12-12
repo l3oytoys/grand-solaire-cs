@@ -15,6 +15,24 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
   const openItem = async (page, i) => { await page.click(`#unit button.it[data-i="${i}"]`); await page.waitForSelector("#sheet #shT"); };
   const a = await login(ALICE, { phone: true }), b = await login(BOB, { phone: true });
 
+  await check("room gallery gathers every photo with its details", async () => {
+    const page = a.page, at = Date.now(), t = at.toString(36);
+    await A("PUT", `/api/doc/issues/ig1${t}`, { k: "u511", u: "511", i: 6, st: "open", t: "gallery crack", team: "", tr: "ot", due: "", ph: ["g1.png", "g2.png"], ph2: [], by: ALICE.name, at });
+    await A("PUT", `/api/doc/issues/ig2${t}`, { k: "u511", u: "511", i: -1, st: "note", t: "gallery unit note", team: "", tr: "", due: "", ph: ["g3.png"], ph2: [], by: ALICE.name, at: at + 1 });
+    await fresh(page); await openUnit(page, "511");
+    assert.equal((await page.textContent("[data-gal] .bdg")).trim(), "3");
+    await page.click("[data-gal]"); await page.waitForSelector(".gal .gti");
+    assert.equal(await page.$$eval(".gal .gti", (x) => x.length), 3);
+    await page.click('.gal [data-gf="note"]');
+    assert.equal(await page.$$eval(".gal .gti", (x) => x.length), 1);
+    await page.click('.gal [data-gf="all"]'); await page.click('.gal [data-gs="new"]');
+    assert.equal(await page.$$eval(".gal .gti", (x) => x.length), 3);
+    await page.click('.gal a.gti[data-ph$="|g2.png"]'); await page.waitForSelector("#lbD .gvgo");
+    assert.match(await page.textContent("#lbD"), /gallery crack/);
+    assert.match(await page.textContent("#lbD"), /2\/2/);
+    { const r = await (await page.$("#lbD .gvgo")).boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); } // page.click/tap never settle on this button inside the viewer await page.waitForSelector("#ntF", { state: "attached" });
+    await page.waitForSelector("#lb", { state: "detached" });
+  });
   await check("whole-unit notes show a count badge on the note button", async () => {
     const page = a.page; await fresh(page); await openUnit(page, "510");
     assert.equal(await page.$("#addNote .bdg"), null, "no badge without notes");
@@ -757,6 +775,32 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     const shown = await page.$$eval("#sheet .qtc:not([hidden]) .qtl", (x) => x.map((e) => e.textContent));
     assert.deepEqual(shown.filter((t) => t.endsWith(String(z))), [A4, B1, C2], "4, then 1 + 2 merged, then 2");
     await page.fill("#cmT", ""); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
+  await check("suggestions show the top 5, and More reveals the rest", async () => {
+    const { page } = a, z = Date.now();
+    for (let j = 0; j < 7; j++) await A("PUT", `/api/doc/issues/iqm${j}${z.toString(36)}`, { k: "u512", u: "512", i: 9, st: "open", t: `fix ${j} ${z}`, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "512"); await openItem(page, 9);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#sheet .qtc");
+    const vis = () => page.$$eval("#sheet .qtc", (x) => x.filter((e) => getComputedStyle(e).display !== "none").length);
+    assert.equal(await vis(), 5);
+    const all = await page.$$eval("#sheet .qtc.qmore", (x) => x.length) + 5;
+    assert.ok(all >= 7, "the 7 notes are all suggested");
+    assert.equal((await page.textContent("#sheet .qtm b")).trim(), String(all - 5));
+    await page.click("#sheet .qtm"); assert.equal(await vis(), all);
+    await page.click("#sheet .qtm"); assert.equal(await vis(), 5);
+    await page.fill("#cmT", ""); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
+  await check("the by-item view rings the unit cell last opened", async () => {
+    const { page } = a; await fresh(page);
+    await page.evaluate(() => setView("item")); await page.waitForSelector("#vItem .bmc");
+    const c = await page.$$eval("#vItem .bmc", (x) => [x[3].dataset.bk, x[3].dataset.bi]);
+    await page.click(`#vItem .bmc[data-bk="${c[0]}"][data-bi="${c[1]}"]`); await page.waitForSelector("#sheet:not([hidden])");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForFunction((c) => document.querySelector(`#vItem .bmc[data-bk="${c[0]}"][data-bi="${c[1]}"]`)?.classList.contains("last"), c);
+    assert.equal(await page.$$eval("#vItem .last", (x) => x.length), 1);
+    await page.evaluate(() => setView("map"));
   });
 
   await check("closing an item sheet marks that item with a ring and a pulse, and the ring moves to the next item opened", async () => {
