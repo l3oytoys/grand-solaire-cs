@@ -275,7 +275,7 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
 
 ---
 
-## 7. What was built on 2026-12-12 (all live; last deploy `96587305`)
+## 7. What was built on 2026-12-12 (all live)
 
 **Inspection pages**
 - Item history is split per room of a kind: bathroom 1 vs 2 no longer merge, and the header shows "ห้องน้ำ 2 · …".
@@ -310,6 +310,10 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
 - No hidden unit redraw.
 - Per-pass memo of `st`/`pct`.
 
+**Job text ("สรุปข้อความ", `sendSheet`/`tradeText`)**
+- No team picker: each floor heading names its team(s) (`── ชั้น 12 · ทีม MOTI ──`).
+- The "mark these as sent" button (`markSent`) and the "only not sent" checkbox were removed at the owner's ask (2026-12-12). `issues.sent` stays in old data; nothing writes it now.
+
 ---
 
 ## 8. Open items: ask the owner before doing any of these
@@ -330,6 +334,11 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
    - the company document-number format.
 6. Duplicate defects: ask before closing or merging, and do it through the app's own buttons.
 7. Floor pictures cropped from the PDF for floors 1–4; and on-site confirmation of where 327 is.
+8. **Contractor follow-up (designed, parked).** Mockup was shown in chat (phone + desktop, light + dark; not committed: it shows live data). Owner: "เก็บไว้ก่อน อาจได้ใช้".
+   - ① ต้องแก้ tab: filter ทั้งหมด / ยังไม่ส่ง / ส่งแล้ว รอแก้; one card per trade with sent date, days since sent, fixed x/y bar, buttons ดูรายการ + 📤 ส่งช่าง or 📋 ส่งเตือนช่าง (copies only items still open).
+   - ② ยังไม่ติดตั้ง tab: multi-select floors, a bar "เลือก N ชั้น · M ห้อง" + 📤 ส่งช่าง; sent floors show 📤 and "ติดแล้ว x/y".
+   - Owner: deadlines will hardly be used early on, so show days since sent (warn after ~7) instead of an overdue filter.
+   - ② needs new storage per unit+item for "sent"; ask before building.
 
 ---
 

@@ -127,7 +127,7 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     assert.equal(await page.locator("#unit button.passR, #unit [data-pass]").count(), 0);
   });
 
-  await check("the contractor job sheet can be limited to one floor, and marking sent marks only that floor", async () => {
+  await check("the contractor job sheet can be limited to one floor, and the sheet has no mark-sent button", async () => {
     const { page } = a, t = Date.now().toString(36);
     for (const [u, f] of [["1103", 11], ["1203", 12]]) await A("PUT", `/api/doc/issues/ifl${u}${t}`, { k: "u" + u, u, i: 3, st: "open", t: "leak " + u, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
     await fresh(page);
@@ -135,13 +135,10 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.selectOption("#sTr", "pl"); await page.selectOption("#sFl", "12");
     const txt = await page.inputValue("#sTxt");
     assert.match(txt, /1203/); assert.doesNotMatch(txt, /1103/); assert.match(txt, /ชั้น 12/);
-    await page.click("#sMark"); await page.click("#sMark");
-    await page.waitForFunction(() => /ส่งแล้ว/.test(document.getElementById("sMsg").textContent));
-    const sent = (await docs("issues")).filter((d) => d.id.endsWith(t) && d.id.startsWith("ifl")).map((d) => [d.data.u, !!d.data.sent]).sort();
-    assert.deepEqual(sent, [["1103", false], ["1203", true]]);
+    assert.equal(await page.$("#sMark"), null); assert.equal(await page.$("#sUn"), null);
   });
 
-  await check("the contractor job text heads each floor with its team, and the printed job sheet can be limited to one team (POY / MOTI)", async () => {
+  await check("the contractor job text heads each floor with its team, and the printed job sheet names the team of the floor (no team picker)", async () => {
     const { page } = a, t = Date.now().toString(36);
     for (const u of ["1105", "1205"]) await A("PUT", `/api/doc/issues/itm${u}${t}`, { k: "u" + u, u, i: 3, st: "open", t: "team leak " + u, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
     await fresh(page);
@@ -152,9 +149,11 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     assert.match(txt, /ชั้น 12 · ทีม MOTI ──[^]*team leak 1205[^]*ชั้น 11 · ทีม POY ──[^]*team leak 1105/, "each floor heading names its team");
     await fresh(page);
     await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#pK");
-    await page.selectOption("#pK", "fix"); await page.selectOption("#pT2", "pl"); await page.selectOption("#pTm2", "POY");
+    await page.selectOption("#pK", "fix"); await page.selectOption("#pT2", "pl");
+    assert.equal(await page.$("#pTm2"), null, "the print sheet has no team picker");
+    await page.selectOption("#pF2", "11");
     const html = await page.evaluate(() => printFix());
-    assert.match(html, /team leak 1105/); assert.doesNotMatch(html, /team leak 1205/); assert.match(html, /POY/);
+    assert.match(html, /team leak 1105/); assert.doesNotMatch(html, /team leak 1205/); assert.match(html, /ทีม POY/);
   });
 
   await check("the fix list has no re-check tab: an old 'fixed' defect shows under ต้องแก้ and CS passes it with one tap", async () => {
