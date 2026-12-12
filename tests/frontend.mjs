@@ -488,6 +488,7 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.fill("#cmT", text); await page.click("#ntF button.pri");
     await page.waitForFunction((t) => [...document.querySelectorAll("#sheet .cmL .cmt")].some((e) => e.textContent === t), text);
     assert.equal((await page.textContent("#sheet h3.ish small")).trim(), "(1)", "listed on the Bathroom 2 item");
+    assert.match(await page.textContent("#shT"), / 2 · /, "the header names Bathroom 2");
     assert.equal((await defect(text)).data.i, "1~2");
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); await openItem(page, 1);
     assert.equal(await page.$$eval("#sheet .cmL .cmt", (x, t) => x.filter((e) => e.textContent === t).length, text), 0, "Bathroom 1 does not show Bathroom 2 history");
@@ -653,11 +654,17 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     assert.ok(r, "server has the copied statuses");
     const t = "ยาแนวไม่เต็ม " + Date.now(), e = "Need grout " + Date.now();
     for (const [n, x] of [[1, t], [2, t], [3, e], [4, e]]) await A("PUT", `/api/doc/issues/iqt${n}${Date.now().toString(36)}`, { k: "u508", u: "508", i: 5, st: "open", t: x, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    const eth = "ยาแนวยังไม่ได้ทำ " + Date.now();
+    run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command", `INSERT INTO tr (k,out,at) VALUES ('th' || char(10) || '${e}', '${eth}', 1)`]);
+    await A("PUT", `/api/doc/issues/iqo${Date.now().toString(36)}`, { k: "u508", u: "508", i: 9, st: "open", t: "other item note", team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
     await fresh(page); await openUnit(page, "1307"); await openItem(page, 5);
     await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT");
     await page.click(`#sheet .qtx [data-qt="${t}"]`);
     assert.equal(await page.inputValue("#cmT"), t);
-    assert.equal(await page.$$eval(`#sheet .qtx [data-qt="${e}"]`, (x) => x.length), 0, "the Thai app suggests no English note");
+    await page.waitForFunction((x) => [...document.querySelectorAll("#sheet .qtx .qtc")].some((b) => b.textContent === x), eth);
+    assert.equal(await page.$$eval("#sheet .qtx .qtc", (x) => x.some((b) => b.textContent === "other item note")), false, "only notes of this item are suggested");
+    await page.click(`#sheet .qtx [data-qt="${e}"]`);
+    assert.equal(await page.inputValue("#cmT"), t + ", " + eth, "an English note goes in as its Thai translation");
     await page.fill("#cmT", ""); await shut();
   });
 
