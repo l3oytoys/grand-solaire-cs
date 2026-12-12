@@ -15,6 +15,16 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
   const openItem = async (page, i) => { await page.click(`#unit button.it[data-i="${i}"]`); await page.waitForSelector("#sheet #shT"); };
   const a = await login(ALICE, { phone: true }), b = await login(BOB, { phone: true });
 
+  await check("whole-unit notes show a count badge on the note button", async () => {
+    const page = a.page; await fresh(page); await openUnit(page, "510");
+    assert.equal(await page.$("#addNote .bdg"), null, "no badge without notes");
+    const at = Date.now();
+    for (const j of [0, 1]) await A("PUT", `/api/doc/issues/ibd${j}${at.toString(36)}`, { k: "u510", u: "510", i: -1, st: "note", t: "unit note " + j, team: "", tr: "", due: "", ph: [], ph2: [], by: ALICE.name, at: at + j });
+    await A("PUT", `/api/doc/issues/ibdx${at.toString(36)}`, { k: "u510", u: "510", i: 3, st: "note", t: "item note", team: "", tr: "", due: "", ph: [], ph2: [], by: ALICE.name, at });
+    await fresh(page); await openUnit(page, "510");
+    assert.equal((await page.textContent("#addNote .bdg")).trim(), "2");
+    await page.click("#addNote .bdg"); await page.waitForSelector("#unF");
+  });
   await check("editing a defect offers the item's quick texts", async () => {
     const id = "iqe" + Date.now().toString(36), at = Date.now();
     await A("PUT", `/api/doc/issues/${id}`, { k: "u508", u: "508", i: 7, st: "open", t: "loose hinge", team: "", tr: "ot", due: "", ph: [], ph2: [], by: ALICE.name, at });
