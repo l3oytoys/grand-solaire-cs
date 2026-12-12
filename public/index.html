@@ -1036,8 +1036,10 @@ async function save(u,fn){
 }
 /* quick texts: what the team typed most for this item, then overall */
 const QTX=/^(สถานะ|status)\s*:/i;
+// Suggestions come in the app language only: Thai text for Thai, English for English, never a note that mixes both.
+const qtLang=t=>LANG==="th"?/[\u0E00-\u0E7F]/.test(t)&&!/[A-Za-z]{3}/.test(t):!/[\u0E00-\u0E7F]/.test(t);
 function qtTexts(i){const all=new Map(),mine=new Map(),b=i===-1?null:String(baseOf(i));
-  for(const v of Object.values(ISS)){const t=(v.t||"").trim();if(!t||t.length>40||QTX.test(t))continue;const k=t.toLowerCase();
+  for(const v of Object.values(ISS)){const t=(v.t||"").trim();if(!t||t.length>40||QTX.test(t)||!qtLang(t))continue;const k=t.toLowerCase();
     for(const m of b!=null&&String(baseOf(v.i))===b?[all,mine]:[all]){const e=m.get(k)||{t,n:0};e.n++;m.set(k,e)}}
   const top=m=>[...m.values()].filter(e=>e.n>1).sort((a,b)=>b.n-a.n).map(e=>e.t);
   return [...new Set([...top(mine).slice(0,5),...top(all)].map(t=>t))].filter((t,x,a)=>a.findIndex(y=>y.toLowerCase()===t.toLowerCase())===x).slice(0,10)}

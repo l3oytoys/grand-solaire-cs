@@ -651,12 +651,13 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     assert.equal(await page.$eval('#unit button.it[data-i="6"]', (e) => e.className.includes("st-1")), true, "an item already done stays done");
     const r = await until(async () => (await docs("r2")).find((d) => d.id === "u1306" && d.data.b?.[0] === "1" && d.data.b?.[1] === "w"));
     assert.ok(r, "server has the copied statuses");
-    const t = "Need grout " + Date.now();
-    for (const n of [1, 2]) await A("PUT", `/api/doc/issues/iqt${n}${Date.now().toString(36)}`, { k: "u508", u: "508", i: 5, st: "open", t, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    const t = "ยาแนวไม่เต็ม " + Date.now(), e = "Need grout " + Date.now();
+    for (const [n, x] of [[1, t], [2, t], [3, e], [4, e]]) await A("PUT", `/api/doc/issues/iqt${n}${Date.now().toString(36)}`, { k: "u508", u: "508", i: 5, st: "open", t: x, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
     await fresh(page); await openUnit(page, "1307"); await openItem(page, 5);
     await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT");
     await page.click(`#sheet .qtx [data-qt="${t}"]`);
     assert.equal(await page.inputValue("#cmT"), t);
+    assert.equal(await page.$$eval(`#sheet .qtx [data-qt="${e}"]`, (x) => x.length), 0, "the Thai app suggests no English note");
     await page.fill("#cmT", ""); await shut();
   });
 
