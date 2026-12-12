@@ -74,6 +74,7 @@ suite("smoke: fresh local database, two users (alice is admin)", async (t) => {
   step("alice disables bob in the users panel; bob's next API call is 401 and he lands on the login page");
   await a.page.click("#menu"); await a.page.click("#m-users");
   await a.page.waitForSelector(`[data-u="${BOB.id}"]`);
+  await a.page.click(`[data-u="${BOB.id}"] .usH`);
   await a.page.click(`[data-u="${BOB.id}"] [data-ua=off]`); await a.page.click(`[data-u="${BOB.id}"] [data-ua=off]`);
   await a.page.waitForFunction((id) => document.querySelector(`[data-u="${id}"]`).textContent.includes("ปิดใช้งาน") && document.querySelector(`[data-u="${id}"] [data-ua=off]`).textContent.includes("เปิดใช้งาน"), BOB.id);
   await openItem(b.page, open[2]);
@@ -96,7 +97,7 @@ suite("smoke: fresh local database, two users (alice is admin)", async (t) => {
   step("adding a user and resetting a password show a generated temporary password that signs in and must be changed");
   await a.page.click("#shX"); await a.page.click("#menu"); await a.page.click("#m-users");
   await a.page.waitForSelector(`[data-u="${BOB.id}"]`);
-  await a.page.fill("#usI", "carol"); await a.page.fill("#usN", "Carol");
+  await a.page.click("#usAdd"); await a.page.fill("#usI", "carol"); await a.page.fill("#usN", "Carol");
   const pre = await a.page.inputValue("#usP");
   assert.match(pre, /^[a-z2-9]{8}$/, "the add form comes with a generated password");
   await a.page.click('#usF button[type="submit"]');
@@ -114,12 +115,19 @@ suite("smoke: fresh local database, two users (alice is admin)", async (t) => {
   assert.equal(me.ro, false, "added with the default access: can edit");
 
   step("a new user can be added as view only, and the list says so");
-  await a.page.fill("#usI", "dave"); await a.page.fill("#usN", "Dave"); await a.page.selectOption("#usRole", "ro");
+  await a.page.click("#usAdd"); await a.page.fill("#usI", "dave"); await a.page.fill("#usN", "Dave"); await a.page.selectOption("#usRole", "ro");
   const pd = await a.page.inputValue("#usP");
   await a.page.click('#usF button[type="submit"]');
   await a.page.waitForSelector('[data-u="dave"]');
-  assert.match(await a.page.textContent('[data-u="dave"] .note'), /ดูอย่างเดียว|Read only/);
+  assert.match(await a.page.textContent('[data-u="dave"] .usH'), /ดูอย่างเดียว|View only/);
+  assert.match(await a.page.textContent('[data-u="dave"] .usH'), /dave/, "the row shows the sign-in ID");
   const rd = await fetch(base + "/api/login", { method: "POST", body: JSON.stringify({ id: "dave", pw: pd }) });
   const md = await (await fetch(base + "/api/me", { headers: { cookie: rd.headers.get("set-cookie").split(";")[0] } })).json();
   assert.equal(md.ro, true, "dave is view only");
+
+  step("a user's access can be changed in its row, and the search finds users by name or ID");
+  await a.page.click('[data-u="dave"] [data-ua="role"][data-r="edit"]');
+  await a.page.waitForFunction(() => /แก้ไขได้|Can edit/.test(document.querySelector('[data-u="dave"] .usRole')?.textContent));
+  await a.page.fill("#usQ", "dav");
+  await a.page.waitForFunction(() => document.querySelectorAll("#usL [data-u]").length === 1);
 });

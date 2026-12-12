@@ -724,6 +724,14 @@ img[src*="/api/thumb/"]:not(.ok),img[src*="/api/blob/"]:not(.ok),img[src*="/plan
 .lbz.err::before{content:attr(data-err);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:15px}
 .ldg{display:flex;align-items:center;gap:10px;color:var(--mute);padding:14px 2px}.ldg .spn{margin:0;color:var(--brand)}
 body.ro .pht.add,body.ro #shAdd,body.ro #sMark,body.ro .sheet form:not(#prF):not(#pwF):not(#exF) button[type=submit],body.ro .sheet form:not(#prF):not(#pwF):not(#exF) button.pri{display:none!important}.robadge{font-size:11px;padding:1px 6px;border-radius:8px;background:var(--s-);color:var(--mute);margin-left:4px;white-space:nowrap}
+.ustb{display:flex;gap:8px;margin:8px 0}.ustb input{flex:1;min-width:0}.ustb .pri{white-space:nowrap}.uscard{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card);margin-bottom:8px}
+.uschips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}.uschips button{min-height:34px;padding:4px 10px;border-radius:17px;font-size:13px}.uschips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.usr{border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px;overflow:hidden}.usr.off{opacity:.65}
+.usH{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;align-items:center;width:100%;text-align:left;background:none;border:0;padding:10px 12px;min-height:0;color:var(--ink);border-radius:0}
+.usH .av{grid-row:span 2;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--s-);font-weight:700;font-size:16px}
+.usT{display:flex;flex-direction:column;min-width:0}.usT b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.usId{font-size:13px;color:var(--mute)}.usId code{font-size:13px;color:var(--ink);background:var(--s-);padding:0 5px;border-radius:5px}
+.usP{display:flex;flex-wrap:wrap;gap:4px;margin:0}.usRole,.usSt{font-size:12px;padding:1px 8px;border-radius:10px;background:var(--s-);color:var(--ink)}.usRole.r-admin{background:color-mix(in srgb,var(--sw) 30%,transparent)}.usRole.r-edit{background:color-mix(in srgb,var(--s1) 22%,transparent)}
+.usD{padding:4px 12px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}.usD label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}.usAct{flex-wrap:wrap}.usAct button.danger{color:#d4202f}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-plan" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 12h8V4M11 9h4M15 4v8h6"/></symbol><symbol id="i-types" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
@@ -2244,15 +2252,27 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="pwF")return;e.pre
   if(n===$("pwO").value){m.textContent=T("รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม","The new password must differ from the current one");return}
   try{await api("POST","password",{old:$("pwO").value,new:n});e.target.reset();m.textContent=T("เปลี่ยนรหัสผ่านแล้ว","Password changed");if(PWMUST){const go=PWMUST;PWMUST=null;closeSheet();go()}}
   catch(err){m.textContent=err.body?.error==="same"?T("รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม","The new password must differ from the current one"):err.message==="403"?T("รหัสผ่านเดิมไม่ถูกต้อง หรือใส่ผิดหลายครั้ง: รอ 15 นาที","The current password is wrong, or too many tries: wait 15 minutes"):T("บันทึกไม่สำเร็จ","Not saved")}});
-let USERS=[];
+let USERS=[],USQ="",USF="",USOPEN=new Set();
+// Access levels: an admin manages everything, an editor inspects and logs work, a viewer only looks.
+const uRole=u=>u.admin?"admin":u.ro?"ro":"edit";
+const UROLE={admin:["⚙️","ผู้ดูแล","Admin"],edit:["✏️","แก้ไขได้","Can edit"],ro:["👁","ดูอย่างเดียว","View only"]};
+const roleName=r=>`${UROLE[r][0]} ${T(UROLE[r][1],UROLE[r][2])}`;
 async function usersSheet(){
-  openSheet(`<div class="uh"><h2 id="shT">${T("ผู้ใช้งาน","Users")}</h2>${xBtn}</div><div id="usPw" class="lgr" style="display:none" role="status"></div><div id="usL">${LDG("กำลังโหลด…","Loading…")}</div><p class="note" id="usErr" role="alert"></p>
-  <form class="form" id="usF"><h3>${T("เพิ่มผู้ใช้","Add a user")}</h3>
-  <div class="two"><label>${T("รหัสผู้ใช้ (a-z 0-9 . _ -)","User ID (a-z 0-9 . _ -)")}<input id="usI" pattern="[a-z0-9._\\-]{2,32}" maxlength="32" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>
+  USQ="";USF="";USOPEN=new Set();
+  openSheet(`<div class="uh"><h2 id="shT">${T("ผู้ใช้งาน","Users")}</h2>${xBtn}</div>
+  <div id="usPw" class="lgr" style="display:none" role="status"></div>
+  <div class="ustb"><input id="usQ" type="search" placeholder="${T("ค้นหาชื่อ หรือรหัสผู้ใช้","Search name or user ID")}" autocomplete="off" autocapitalize="none"><button type="button" class="pri" id="usAdd">＋ ${T("เพิ่มผู้ใช้","Add user")}</button></div>
+  <form class="form uscard" id="usF" hidden><h3>${T("เพิ่มผู้ใช้","Add a user")}</h3>
+  <div class="two"><label>${T("รหัสผู้ใช้ สำหรับเข้าระบบ (a-z 0-9 . _ -)","User ID for sign-in (a-z 0-9 . _ -)")}<input id="usI" pattern="[a-z0-9._\\-]{2,32}" maxlength="32" autocapitalize="none" autocomplete="off" spellcheck="false" required></label>
   <label>${T("ชื่อที่แสดง","Display name")}<input id="usN" maxlength="40" autocomplete="off" required></label></div>
   <label>${T("รหัสผ่านชั่วคราว (อย่างน้อย 6 ตัว)","Temporary password (at least 6 characters)")}<input id="usP" minlength="6" maxlength="200" autocomplete="off" required value="${tempPw()}"></label>
   <label>${T("สิทธิ์","Access")}<select id="usRole"><option value="edit">✏️ ${T("แก้ไขได้ (ตรวจห้อง บันทึกงาน แนบรูป)","Can edit (inspect, log defects, add photos)")}</option><option value="ro">👁 ${T("ดูอย่างเดียว (แก้ไขอะไรไม่ได้)","View only (can't change anything)")}</option><option value="admin">⚙️ ${T("ผู้ดูแลระบบ (admin)","Admin")}</option></select></label>
-  <button class="pri" type="submit">${T("เพิ่มผู้ใช้","Add user")}</button><p class="note" id="usMsg" role="alert"></p></form>`);
+  <div class="row"><button class="pri" type="submit">${T("เพิ่มผู้ใช้","Add user")}</button><button type="button" id="usCancel">${T("ยกเลิก","Cancel")}</button></div><p class="note" id="usMsg" role="alert"></p></form>
+  <div id="usChips" class="uschips"></div><p class="note" id="usErr" role="alert"></p>
+  <div id="usL">${LDG("กำลังโหลด…","Loading…")}</div>`);
+  $("usQ").oninput=e=>{USQ=e.target.value.trim().toLowerCase();drawUsers()};
+  $("usAdd").onclick=()=>{const f=$("usF");f.hidden=!f.hidden;if(!f.hidden)$("usI").focus()};
+  $("usCancel").onclick=()=>{$("usF").hidden=true;$("usMsg").textContent=""};
   await loadUsers()}
 // Temporary passwords are made here, shown once to the admin to pass on, and must be changed at first sign-in.
 function tempPw(){const A="abcdefghjkmnpqrstuvwxyz23456789",v=crypto.getRandomValues(new Uint32Array(8));return Array.from(v,x=>A[x%A.length]).join("")}
@@ -2260,16 +2280,31 @@ function showTempPw(u,pw){const el=$("usPw");el.style.display="block";el.innerHT
   $("usPwC").onclick=async()=>{try{await navigator.clipboard.writeText(pw);$("usPwC").textContent=T("คัดลอกแล้ว","Copied")}catch{getSelection().selectAllChildren($("usPwV"))}};el.scrollIntoView({block:"nearest"})}
 async function loadUsers(){const el=$("usL");if(!el)return;
   try{USERS=(await api("GET","users")).users}catch{el.innerHTML=`<p class="note">${T("โหลดไม่สำเร็จ","Could not load")}</p>`;return}
-  el.innerHTML=USERS.map(u=>{const self=u.id===ME.id;return `<div class="lgr" data-u="${esc(u.id)}" style="display:block${u.off?";opacity:.6":""}">
-  <div class="rmL"><input data-un value="${esc(u.name)}" maxlength="40" aria-label="${T("ชื่อที่แสดง","Display name")}" style="flex:1"><button data-ua="name">${T("แก้ชื่อ","Rename")}</button></div>
-  <div class="note">${esc(u.id)}${u.admin?` · ${T("ผู้ดูแล","Admin")}`:""}${u.ro?` · 👁 ${T("ดูอย่างเดียว","Read only")}`:""}${u.off?` · ${T("ปิดใช้งาน","Disabled")}`:""}${u.locked?` · ${T("ถูกล็อก","Locked")}`:""}${self?` · ${T("คุณ","You")}`:""}</div>
-  ${self?"":`<div class="rmL"><button data-ua="pw">${T("ตั้งรหัสผ่านชั่วคราวใหม่","New temporary password")}</button><button data-ua="adm">${u.admin?T("ถอนสิทธิ์ผู้ดูแล","Remove admin"):T("ให้เป็นผู้ดูแล","Make admin")}</button>${u.admin?"":`<button data-ua="ro">${u.ro?T("ให้แก้ไขได้","Allow editing"):T("ให้ดูอย่างเดียว","Make read only")}</button>`}<button data-ua="off">${u.off?T("เปิดใช้งาน","Enable"):T("ปิดใช้งาน","Disable")}</button></div>`}</div>`}).join("")}
+  drawUsers()}
+function drawUsers(){const el=$("usL");if(!el)return;
+  const cnt=k=>k===""?USERS.length:k==="off"?USERS.filter(u=>u.off).length:USERS.filter(u=>!u.off&&uRole(u)===k).length;
+  $("usChips").innerHTML=[["",T("ทั้งหมด","All")],["edit",roleName("edit")],["ro",roleName("ro")],["admin",roleName("admin")],["off","⛔ "+T("ปิดใช้งาน","Disabled")]].filter(([k])=>k===""||cnt(k)).map(([k,l])=>`<button type="button" data-uf="${k}" aria-pressed="${USF===k}">${l} <b>${cnt(k)}</b></button>`).join("");
+  const list=USERS.filter(u=>(USF===""||(USF==="off"?u.off:!u.off&&uRole(u)===USF))&&(!USQ||u.id.includes(USQ)||u.name.toLowerCase().includes(USQ)))
+    .sort((a,b)=>(a.id===ME.id?-1:b.id===ME.id?1:0)||(a.off-b.off)||a.name.localeCompare(b.name,"th"));
+  if(!list.length){el.innerHTML=`<p class="note">${T("ไม่พบผู้ใช้","No users found")}</p>`;return}
+  el.innerHTML=list.map(u=>{const self=u.id===ME.id,r=uRole(u),open=USOPEN.has(u.id);
+    return `<div class="usr${u.off?" off":""}" data-u="${esc(u.id)}">
+    <button type="button" class="usH" aria-expanded="${open}"><span class="av">${esc(([...u.name][0]||"?").toUpperCase())}</span>
+      <span class="usT"><b>${esc(u.name)}</b><span class="usId">${T("รหัส","ID")}: <code>${esc(u.id)}</code></span></span>
+      <span class="note usP"><span class="usRole r-${r}">${roleName(r)}</span>${u.off?`<span class="usSt">⛔ ${T("ปิดใช้งาน","Disabled")}</span>`:""}${u.locked?`<span class="usSt">🔒 ${T("ถูกล็อก","Locked")}</span>`:""}${self?`<span class="usSt">${T("คุณ","You")}</span>`:""}</span></button>
+    <div class="usD"${open?"":" hidden"}>
+      <label>${T("ชื่อที่แสดง","Display name")}<span class="rmL"><input data-un value="${esc(u.name)}" maxlength="40" style="flex:1"><button type="button" data-ua="name">${T("บันทึกชื่อ","Save name")}</button></span></label>
+      <div class="lb">${T("สิทธิ์","Access")}${self?` <small>(${T("เปลี่ยนสิทธิ์ตัวเองไม่ได้","you can't change your own access")})</small>`:""}<div class="seg3" role="radiogroup">${["edit","ro","admin"].map(k=>`<button type="button" data-ua="role" data-r="${k}" aria-pressed="${r===k}"${self?" disabled":""}>${roleName(k)}</button>`).join("")}</div></div>
+      ${self?"":`<div class="rmL usAct"><button type="button" data-ua="pw">🔑 ${T("ตั้งรหัสผ่านชั่วคราวใหม่","New temporary password")}</button><button type="button" data-ua="off" class="${u.off?"":"danger"}">${u.off?"✅ "+T("เปิดใช้งาน","Enable"):"⛔ "+T("ปิดใช้งาน","Disable")}</button></div>`}
+      ${u.at?`<p class="note">${T("สร้างเมื่อ","Created")} ${new Date(u.at).toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"})}</p>`:""}
+    </div></div>`}).join("")}
+document.addEventListener("click",e=>{const f=e.target.closest?.("[data-uf]");if(f){USF=f.dataset.uf;drawUsers();return}
+  const h=e.target.closest?.(".usH");if(h){const id=h.closest("[data-u]").dataset.u;USOPEN.has(id)?USOPEN.delete(id):USOPEN.add(id);drawUsers()}});
 document.addEventListener("click",async e=>{const b=e.target.closest?.("[data-ua]");if(!b)return;const row=b.closest("[data-u]"),u=USERS.find(x=>x.id===row.dataset.u),a=b.dataset.ua,m=$("usErr");if(!u)return;
   const o={name:u.name,admin:u.admin,ro:u.ro,off:u.off};m.textContent="";
   if(a==="name"){o.name=row.querySelector("[data-un]").value.trim();if(!o.name||o.name===u.name)return}
   if(a==="pw"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}o.pw=tempPw()}
-  if(a==="adm"){o.admin=!u.admin;if(o.admin)o.ro=false}
-  if(a==="ro")o.ro=!u.ro;
+  if(a==="role"){const r=b.dataset.r;if(r===uRole(u))return;o.admin=r==="admin";o.ro=r==="ro"}
   if(a==="off"){if(!u.off&&b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}o.off=!u.off}
   b.disabled=true;
   try{await api("PUT","users/"+encodeURIComponent(u.id),o);if(u.id===ME.id&&a==="name"){ME.name=me=o.name;showName()}await loadUsers();if(a==="pw")showTempPw(o.name+" ("+u.id+")",o.pw)}
@@ -2277,9 +2312,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest?.("[data-ua
 document.addEventListener("submit",async e=>{if(e.target.id!=="usF")return;e.preventDefault();const m=$("usMsg"),id=$("usI").value.trim().toLowerCase();
   if(USERS.some(x=>x.id===id)){m.textContent=T("รหัสผู้ใช้นี้มีอยู่แล้ว","That user ID already exists");return}
   const name=$("usN").value.trim(),pw=$("usP").value;
-  try{await api("PUT","users/"+encodeURIComponent(id),{name,pw,admin:$("usRole").value==="admin",ro:$("usRole").value==="ro",off:false});e.target.reset();$("usP").value=tempPw();await loadUsers();m.textContent=T("เพิ่มแล้ว","Added");showTempPw(name+" ("+id+")",pw)}
+  try{await api("PUT","users/"+encodeURIComponent(id),{name,pw,admin:$("usRole").value==="admin",ro:$("usRole").value==="ro",off:false});e.target.reset();$("usP").value=tempPw();e.target.hidden=true;m.textContent="";USOPEN.add(id);await loadUsers();showTempPw(name+" ("+id+")",pw)}
   catch{m.textContent=T("เพิ่มไม่สำเร็จ","Not added")}});
-
 
 
 
