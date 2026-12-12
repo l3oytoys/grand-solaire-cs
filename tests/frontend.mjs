@@ -378,6 +378,11 @@ suite("frontend: phone UI", async ({ session, login }) => {
     assert.equal(await defect(text, false), undefined, "nothing saved");
     assert.equal(await page.$$eval('#sheet [data-phg="cmP"] .pht.bad', (x) => x.length), 1, "photo still picked, marked failed");
     assert.equal(await page.inputValue("#cmT"), text);
+    // the failed photo's ✕ is above its "!" overlay: tapping it removes the photo; pick it again for the retry
+    await page.click('#sheet [data-phg="cmP"] .pht.bad [data-phrm]');
+    await page.waitForFunction(() => !document.querySelector('#sheet [data-phg="cmP"] .pht:not(.add)'));
+    await page.setInputFiles("#cmP", PNG);
+    await page.waitForFunction(() => { const i = document.querySelector('#sheet [data-phg="cmP"] .pht:not(.add) img'); return i && i.complete && i.naturalWidth > 0; });
     await page.unroute("**/api/upload*");
     await page.click("#ntF button.pri");
     await page.waitForFunction(() => !document.getElementById("cmT")?.value);
