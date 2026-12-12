@@ -489,6 +489,9 @@ suite("frontend: phone UI", async ({ session, login }) => {
     await page.waitForFunction((t) => [...document.querySelectorAll("#sheet .cmL .cmt")].some((e) => e.textContent === t), text);
     assert.equal((await page.textContent("#sheet h3.ish small")).trim(), "(1)", "listed on the Bathroom 2 item");
     assert.equal((await defect(text)).data.i, "1~2");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); await openItem(page, 1);
+    assert.equal(await page.$$eval("#sheet .cmL .cmt", (x, t) => x.filter((e) => e.textContent === t).length, text), 0, "Bathroom 1 does not show Bathroom 2 history");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); await openItem(page, "1~2");
     await page.click('#sheet button[data-st="1"]');
     await page.waitForFunction(async (t) => (await (await fetch("/api/sync?since=0")).json()).docs.some((d) => d.data?.t === t && d.data.st === "closed"), text, { polling: 500 });
     const open = (await docs("issues")).filter((d) => d.data.k === "u537" && d.data.i === "1~2" && d.data.st === "open");
