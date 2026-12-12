@@ -1251,7 +1251,7 @@ async function submitIssue(f){
 let ED_BACK=null;
 function editSheet(id,stay){
   const v=ISS[id],sh=$("sheet");if(!stay)ED_BACK=!sh.hidden&&$("ntF")?{i:pI(sh.dataset.i),sc:sh.scrollTop}:!sh.hidden&&$("unF")?{u:1,sc:sh.scrollTop}:null;const nt=v.st==="note";setTimeout(()=>{if(!$("sheet").hidden&&$("edF")?.dataset.id===id)$("sheet").dataset.iss=id});openSheet(`<div class="uh"><h2 id="shT">${T("ห้อง","Unit")} ${esc(v.u)} · ${esc(iName(v.i))}</h2>${xBtn}</div>
-  <form class="form" id="edF" data-id="${id}"><label>${nt?T("รายละเอียด","Details"):T("ต้องแก้อะไร","What needs fixing")}<textarea id="edT" maxlength="1000">${esc(v.t)}</textarea></label>
+  <form class="form" id="edF" data-id="${id}"><label>${nt?T("รายละเอียด","Details"):T("ต้องแก้อะไร","What needs fixing")}<textarea id="edT" maxlength="1000">${esc(v.t)}</textarea></label>${qtChips(v.i)}
   ${phEdit(id)}
   <div class="phw"><span>${T("เพิ่มรูป","Add photos")}</span>${phIn("edP")}</div>
   ${nt?"":`<div class="two"><label>${T("ผู้รับเหมา","Contractor")}<select id="edTr">${trOpts(v.tr||trOf(v.i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="edDue" value="${esc(v.due||"")}"></label></div>`}

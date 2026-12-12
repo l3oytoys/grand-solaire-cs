@@ -15,6 +15,17 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
   const openItem = async (page, i) => { await page.click(`#unit button.it[data-i="${i}"]`); await page.waitForSelector("#sheet #shT"); };
   const a = await login(ALICE, { phone: true }), b = await login(BOB, { phone: true });
 
+  await check("editing a defect offers the item's quick texts", async () => {
+    const id = "iqe" + Date.now().toString(36), at = Date.now();
+    await A("PUT", `/api/doc/issues/${id}`, { k: "u508", u: "508", i: 7, st: "open", t: "loose hinge", team: "", tr: "ot", due: "", ph: [], ph2: [], by: ALICE.name, at });
+    await A("PUT", `/api/doc/issues/${id}b`, { k: "u508", u: "508", i: 7, st: "note", t: "paint scratch", team: "", tr: "", due: "", ph: [], ph2: [], by: ALICE.name, at: at + 1 });
+    const page = a.page; await fresh(page);
+    await openUnit(page, "508"); await openItem(page, 7);
+    await page.click(`#sheet [data-iss="${id}"]`, { button: "right" });
+    await page.click('#ctx [data-ca="iedit"]'); await page.waitForSelector("#edF .qtc");
+    await page.click('#edF .qtc[data-qt="paint scratch"]');
+    assert.equal(await page.inputValue("#edT"), "loose hinge, paint scratch");
+  });
   await check("two users adding photos to the same defect at once keep both photos", async () => {
     const id = "icc" + Date.now().toString(36);
     await A("PUT", `/api/doc/issues/${id}`, { k: "u508", u: "508", i: 6, st: "open", t: "crack by window", team: "", tr: "ot", due: "", ph: [], ph2: [], by: ALICE.name, at: Date.now() });
