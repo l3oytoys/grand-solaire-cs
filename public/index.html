@@ -1031,12 +1031,14 @@ let STASH={};
 function phIn(id){const fs=STASH[id]||[];return `<div class="phg" data-phg="${id}">${fs.map((f,j)=>`<span class="pht"><img src="${f._u||=URL.createObjectURL(f)}" alt=""><button type="button" data-phrm="${id}|${j}" aria-label="${T("เอารูปออก","Remove photo")}">✕</button></span>`).join("")}<label class="pht add">${icon("camera")}<span>${T("ถ่ายรูป","Camera")}</span><input type="file" id="${id}C" data-cam="${id}" accept="image/*" capture="environment" hidden></label><label class="pht add">${icon("image")}<span>${T("คลังภาพ","Gallery")}</span><input type="file" id="${id}" data-cam="${id}" accept="image/*" multiple hidden></label><span class="phn" id="${id}N" hidden></span></div>`}
 document.addEventListener("click",e=>{const b=e.target.closest?.("[data-phrm]");if(!b)return;e.preventDefault();e.stopPropagation();const[id,j]=b.dataset.phrm.split("|");(STASH[id]||[]).splice(+j,1);phCount(id)},true);
 function phCount(id){const g=document.querySelector(`[data-phg="${id}"]`);if(g)g.outerHTML=phIn(id)}
-document.addEventListener("change",e=>{const t=e.target;if(t.dataset?.cam){const id=t.dataset.cam;(STASH[id]??=[]).push(...t.files);t.value="";phCount(id)}else if(t.type==="file"&&t.id&&$(t.id+"N"))phCount(t.id)},true);
+// Copies each picked photo into memory before the input is cleared: on some Android browsers clearing it leaves the camera's file unreadable ("Failed to fetch").
+async function memFiles(fs){const out=[];for(const f of fs){try{const buf=await f.arrayBuffer();if(!buf.byteLength)throw 0;out.push(new File([buf],f.name||"photo.jpg",{type:f.type||"image/jpeg"}))}catch{warn(T("อ่านรูปนี้ไม่ได้ ลองถ่ายหรือเลือกรูปใหม่อีกครั้ง","Could not read that photo. Take or pick it again."))}}return out}
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset?.cam){const id=t.dataset.cam,fs=[...t.files];memFiles(fs).then(m=>{(STASH[id]??=[]).push(...m);t.value="";phCount(id)})}else if(t.type==="file"&&t.id&&$(t.id+"N"))phCount(t.id)},true);
 // Uploads the photos picked in `input`. They stay picked (in STASH) until the caller has saved its record, so nothing is lost if the save fails.
 // Returns all their ids, or null if any photo failed: the failed ones stay on screen marked ! with the reason in msg, and the caller must not save.
 // A photo that already uploaded keeps its id (f._id) and is not sent again on the next try.
 async function uploadAll(input,msg,cap){
-  const id=input?.id,fs=STASH[id]=[...(STASH[id]||[]),...(input?.files||[])];if(input?.files?.length)input.value="";if(!fs.length)return[];
+  const id=input?.id,add=input?.files?.length?await memFiles([...input.files]):[];if(input?.files?.length)input.value="";const fs=STASH[id]=[...(STASH[id]||[]),...add];if(!fs.length)return[];
   if(!assets){msg.textContent=T("แนบรูปไม่ได้ตอนนี้ ลองใหม่ หรือเอารูปออกแล้วบันทึก","Photos can't be uploaded right now. Try again, or remove the photos to save without them.");return null}
   const th=[...document.querySelectorAll(`[data-phg="${id}"] .pht:not(.add)`)];let bad=0,why="";
   const bar=n=>{msg.innerHTML=`<div class="upb"><i style="width:${Math.round(n/fs.length*100)}%"></i></div>${T("กำลังอัปโหลดรูป","Uploading photo")} ${Math.min(n+1,fs.length)}/${fs.length}${bad?` · ${T("ไม่สำเร็จ","failed")} ${bad}`:""}`};
