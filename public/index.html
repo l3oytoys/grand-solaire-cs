@@ -1060,7 +1060,7 @@ async function cpGo(k){const u=byKey[sel],src=byKey[k];if(!u||!src)return;const 
   if(!ok)return;try{await cmNote(u,-1,T(`คัดลอกสถานะจากห้อง ${src.u}: ${p.set.length} รายการ`,`Copied statuses from unit ${src.u}: ${p.set.length} items`))}catch{}
   closeSheet();render();toastSaved("✓ "+T(`คัดลอก ${p.set.length} รายการ`,`Copied ${p.set.length} items`))}
 /* auto-translate the team's notes into the app language (Thai <-> English); the stored text never changes, the original is one tap away */
-const TRC=new Map((()=>{try{return JSON.parse(LS.get("gsTr")||"[]")}catch{return[]}})()),TRSHOW=new Set(),TRQ=new Map();let TRT=0,TRBUSY=false;
+const TRC=new Map((()=>{try{return JSON.parse(LS.get("gsTr2")||"[]")}catch{return[]}})()),TRSHOW=new Set(),TRQ=new Map();let TRT=0,TRBUSY=false;
 const isTh=t=>/[฀-๿]/.test(t),trTo=t=>LANG==="en"?(isTh(t)?"en":null):(!isTh(t)&&/[A-Za-z]{2}/.test(t)?"th":null);
 const tx=t=>t?`<span class="trx" data-tx="${esc(t)}">${esc(t)}</span>`:"";
 const TRI=`<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true" style="pointer-events:none"><path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>`;
@@ -1072,7 +1072,7 @@ async function trFetch(){if(TRBUSY||!TRQ.size)return;TRBUSY=true;const jobs=[...
   try{for(const to of["en","th"]){const ks=jobs.filter(([,v])=>v[0]===to);for(let i=0;i<ks.length;i+=40){const part=ks.slice(i,i+40);
       const r=await fetch("/api/tr",{method:"POST",body:JSON.stringify({to,texts:part.map(([,v])=>v[1])})});if(!r.ok)throw 0;const{out}=await r.json();
       part.forEach(([k],j)=>TRC.set(k,out[j]||""))}}
-    LS.set("gsTr",JSON.stringify([...TRC].filter(([,v])=>v).slice(-3000)))}catch{for(const[k]of jobs)if(!TRC.has(k))TRC.set(k,"")}
+    LS.set("gsTr2",JSON.stringify([...TRC].filter(([,v])=>v).slice(-3000)))}catch{for(const[k]of jobs)if(!TRC.has(k))TRC.set(k,"")}
   TRBUSY=false;trPass()}
 new MutationObserver(()=>{clearTimeout(trPass.t);trPass.t=setTimeout(trPass,30)}).observe(document.body,{childList:true,subtree:true});
 document.addEventListener("click",e=>{const b=e.target.closest?.("[data-trk]");if(!b)return;e.preventDefault();e.stopPropagation();const k=b.dataset.trk;TRSHOW.has(k)?TRSHOW.delete(k):TRSHOW.add(k);trPass()},true);
