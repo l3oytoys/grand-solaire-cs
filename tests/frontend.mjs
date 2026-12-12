@@ -141,16 +141,15 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     assert.deepEqual(sent, [["1103", false], ["1203", true]]);
   });
 
-  await check("the contractor job text and printed job sheet can be limited to one team (POY / MOTI)", async () => {
+  await check("the contractor job text heads each floor with its team, and the printed job sheet can be limited to one team (POY / MOTI)", async () => {
     const { page } = a, t = Date.now().toString(36);
     for (const u of ["1105", "1205"]) await A("PUT", `/api/doc/issues/itm${u}${t}`, { k: "u" + u, u, i: 3, st: "open", t: "team leak " + u, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
     await fresh(page);
-    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-jobs", (x) => x.click()); await page.waitForSelector("#sTm");
-    await page.selectOption("#sTr", "pl"); await page.selectOption("#sTm", "MOTI");
-    let txt = await page.inputValue("#sTxt");
-    assert.match(txt, /team leak 1205/); assert.doesNotMatch(txt, /team leak 1105/); assert.match(txt, /MOTI/);
-    await page.selectOption("#sTm", "POY"); txt = await page.inputValue("#sTxt");
-    assert.match(txt, /team leak 1105/); assert.doesNotMatch(txt, /team leak 1205/);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-jobs", (x) => x.click()); await page.waitForSelector("#sTr");
+    assert.equal(await page.$("#sTm"), null, "the job text has no team picker: floors already belong to a team");
+    await page.selectOption("#sTr", "pl");
+    const txt = await page.inputValue("#sTxt");
+    assert.match(txt, /ชั้น 12 · ทีม MOTI ──[^]*team leak 1205[^]*ชั้น 11 · ทีม POY ──[^]*team leak 1105/, "each floor heading names its team");
     await fresh(page);
     await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#pK");
     await page.selectOption("#pK", "fix"); await page.selectOption("#pT2", "pl"); await page.selectOption("#pTm2", "POY");

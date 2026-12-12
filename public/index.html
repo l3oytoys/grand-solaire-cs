@@ -1813,12 +1813,15 @@ function tradeText(o){
   const all=jobsFor(o),trs=o.tr?[o.tr]:TRADES.map(t=>t[0]).filter(k=>all.some(j=>j.tr===k)),td=today();
   const d=new Date().toLocaleDateString(loc(),{day:"numeric",month:"short"}),L=[];
   if(!all.length)return T("ไม่มีงานที่ต้องส่ง 👍","Nothing to send 👍");
-  for(const k of trs){const js=all.filter(j=>j.tr===k),rooms=[...new Set(js.map(j=>j.u.u))];
+  // Teams split the building by floor, so each floor heading says whose floor it is.
+  const flTeam=f=>[...new Set(all.filter(j=>j.u.f===f).map(j=>j.team||j.u.team).filter(Boolean))].join(" / ");
+  for(const k of trs){const js=all.filter(j=>j.tr===k).sort((a,b)=>b.u.f-a.u.f),rooms=[...new Set(js.map(j=>j.u.u))];
     if(L.length)L.push("","━━━━━━━━━━","");
     L.push(T(`🛠 งานช่าง${trName(k)} · ${d}`,`🛠 ${trName(k)} jobs · ${d}`)+(o.fl?` · ${T("ชั้น","Floor")} ${o.fl}`:"")+(o.team?` · ${o.team}`:""));
     L.push(T(`เข้าแก้ ${rooms.length} ห้อง · ${js.length} รายการ`,`${rooms.length} units · ${js.length} jobs`),T(`ห้อง: ${rooms.join(", ")}`,`Units: ${rooms.join(", ")}`));
-    let cur=null;
-    for(const j of js){if(j.u!==cur){cur=j.u;L.push("",T(`▪ ห้อง ${j.u.u}`,`▪ Unit ${j.u.u}`)+(j.u.type?` (${j.u.type})`:""))}
+    let cur=null,cf=null;
+    for(const j of js){if(j.u.f!==cf){cf=j.u.f;const tm=flTeam(cf);L.push("",`── ${T("ชั้น","Floor")} ${cf}${tm?` · ${T("ทีม","team")} ${tm}`:""} ──`)}
+      if(j.u!==cur){cur=j.u;L.push("",T(`▪ ห้อง ${j.u.u}`,`▪ Unit ${j.u.u}`)+(j.u.type?` (${j.u.type})`:""))}
       const late=j.due&&j.due<td;
       L.push(`  - ${j.i!==-1?iWhere(j.i,j.u):T("ทั้งห้อง","Whole unit")}${j.t?": "+trS(j.t).replace(/\s+/g," ").slice(0,100):""}${j.due?` (${T("กำหนด","due")} ${fmtD(j.due)}${late?T(" เลยกำหนด!"," overdue!"):""})`:""}${j.st==="fixed"?T(" [รอตรวจ]"," [to check]"):""}`)}
   }
@@ -1837,16 +1840,16 @@ const jTeamSel=(id,J)=>{const ts=[...new Set(J.map(j=>j.team).filter(Boolean))].
 function sendSheet(){
   const J=jobs(false),cnt=k=>J.filter(j=>j.tr===k).length,fls=[...new Set(J.map(j=>j.u.f))].sort((a,b)=>a-b);
   openSheet(`<div class="uh"><h2 id="shT">${T("สรุปข้อความ","Text summary")}</h2>${xBtn}</div>
-  <div style="margin-top:6px"><label class="lb">${T("ช่าง","Contractor")}<select id="sTr"><option value="">${T("ทุกช่าง (แยกเป็นส่วน)","All contractors")} (${J.length})</option>${TRADES.filter(t=>cnt(t[0])).map(t=>`<option value="${t[0]}">${esc(trName(t[0]))} (${cnt(t[0])})</option>`).join("")}</select></label><label class="lb">${T("ชั้น","Floor")}<select id="sFl"><option value="">${T("ทุกชั้น","All floors")}</option>${fls.map(f=>`<option value="${f}">${T("ชั้น","Floor")} ${f} (${J.filter(j=>j.u.f===f).length})</option>`).join("")}</select></label>${jTeamSel("sTm",J)}</div>
+  <div style="margin-top:6px"><label class="lb">${T("ช่าง","Contractor")}<select id="sTr"><option value="">${T("ทุกช่าง (แยกเป็นส่วน)","All contractors")} (${J.length})</option>${TRADES.filter(t=>cnt(t[0])).map(t=>`<option value="${t[0]}">${esc(trName(t[0]))} (${cnt(t[0])})</option>`).join("")}</select></label><label class="lb">${T("ชั้น","Floor")}<select id="sFl"><option value="">${T("ทุกชั้น","All floors")}</option>${fls.map(f=>`<option value="${f}">${T("ชั้น","Floor")} ${f} (${J.filter(j=>j.u.f===f).length})</option>`).join("")}</select></label></div>
   <div class="row" style="margin-top:4px"><label style="display:flex;gap:6px;align-items:center;min-height:44px"><input type="checkbox" id="sUn" style="width:20px;height:20px;min-height:0;accent-color:var(--s1)"> ${T("เฉพาะงานที่ยังไม่ได้ส่ง","Only items not sent yet")}</label></div>
   <textarea id="sTxt" readonly style="min-height:230px;margin-top:6px;font:14px/1.45 ui-monospace,monospace"></textarea>
   <div class="row"><button class="pri" id="sCopy">${T("คัดลอก","Copy")}</button></div>
   <div class="row"><button id="sMark">📤 ${T("บันทึกว่าส่งงานชุดนี้ให้ช่างแล้ว","Mark these as sent")}</button></div>
   <p class="note" id="sMsg">${T("ช่างแจ้งว่าแก้เสร็จแล้ว ให้เข้าไปตรวจที่ห้อง แล้วกด ✓ ผ่าน หรือ ✗ ยังไม่ผ่าน","When a contractor reports done, inspect the unit and tap ✓ Pass or ✗ Not yet.")}</p>
   <p class="note"><button id="trSet" class="lnk">⚙️ ${T("ตั้งค่าว่ารายการไหนเป็นงานช่างอะไร","Set which contractor handles each item")}</button></p>`);
-  const upd=()=>{$("sTxt").value=tradeText(sOpt())};upd();for(const id of["sTr","sFl","sUn","sTm"])if($(id))$(id).onchange=upd;
+  const upd=()=>{$("sTxt").value=tradeText(sOpt())};upd();for(const id of["sTr","sFl","sUn"])if($(id))$(id).onchange=upd;
 }
-const sOpt=()=>({tr:$("sTr").value,fl:$("sFl").value,team:$("sTm")?.value||"",unsent:$("sUn").checked,fx:false});
+const sOpt=()=>({tr:$("sTr").value,fl:$("sFl").value,unsent:$("sUn").checked,fx:false});
 function trSetSheet(){
   openSheet(`<div class="uh"><h2 id="shT">${T("รายการไหนเป็นงานช่างอะไร","Which contractor handles each item")}</h2>${xBtn}</div>
   <form class="form" id="trF"><h3>${T("รายชื่อช่าง (แก้ชื่อ / ลบได้)","Contractors (rename / delete)")}</h3>${TRB.slice(0,-1).filter(t=>!TRSET.hide.includes(t[0])).map(t=>`<div class="rmL trcl"><input data-trb="${t[0]}" maxlength="30" value="${esc(TRSET.names[t[0]]?.[0]||t[1])}" style="flex:1;min-width:0"><button type="button" data-trdel="${t[0]}" aria-label="${T("ลบ","Delete")}">${icon("trash")}</button><input data-trct="${t[0]}" maxlength="60" placeholder="${T("ผู้ติดต่อ / เบอร์โทร","Contact / phone")}" value="${esc(TRSET.ct?.[t[0]]||"")}" style="flex-basis:100%;min-width:0"></div>`).join("")}${TREX.map(t=>`<div class="rmL trcl"><input data-trn="${t.k}" maxlength="30" value="${esc(t.th)}" style="flex:1;min-width:0"><button type="button" data-trdel="${t.k}" aria-label="${T("ลบ","Delete")}">${icon("trash")}</button><input data-trct="${t.k}" maxlength="60" placeholder="${T("ผู้ติดต่อ / เบอร์โทร","Contact / phone")}" value="${esc(TRSET.ct?.[t.k]||"")}" style="flex-basis:100%;min-width:0"></div>`).join("")}<div class="rmL trcl"><input data-trb="ot" maxlength="30" value="${esc(TRSET.names.ot?.[0]||TRB.at(-1)[1])}" style="flex:1;min-width:0"><input data-trct="ot" maxlength="60" placeholder="${T("ผู้ติดต่อ / เบอร์โทร","Contact / phone")}" value="${esc(TRSET.ct.ot||"")}" style="flex-basis:100%;min-width:0"></div>${TRSET.hide.length?`<p class="note">${T("ช่างที่ลบไป (แตะเพื่อคืน)","Deleted contractors (tap to restore)")}: ${TRSET.hide.map(k=>`<button type="button" class="lnk" data-trun="${esc(k)}">${esc(TRB.find(t=>t[0]===k)?.[1]||k)}</button>`).join(" ")}</p>`:""}<p class="note">${T("เพิ่มช่างใหม่: เลือก \"➕ เพิ่มช่างใหม่…\" ในช่องเลือกช่างช่องไหนก็ได้","To add a contractor, pick \"➕ Add a contractor…\" in any contractor box")}</p>${GRP().map((g,gi)=>{const its=groupItems(gi);return its.length?`<h3 style="margin-top:8px">${esc(P(g))}</h3>`+its.map(i=>`<label style="flex-direction:row;align-items:center;justify-content:space-between;gap:10px"><span style="color:var(--ink)">${esc(iName(i))}</span><select data-tri="${esc(i)}" style="max-width:55%">${trOpts(trOf(i))}</select></label>`).join(""):""}).join("")}
