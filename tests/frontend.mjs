@@ -214,6 +214,8 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.selectOption("#pK", "fix"); await page.selectOption("#pT2", "pl");
     assert.equal(await page.$("#pTm2"), null, "the print sheet has no team picker");
     await page.selectOption("#pF2", "11");
+    assert.match(await page.$eval('#pF2 option[value="11"]', (o) => o.textContent), /ชั้น 11 · ทีม POY/, "the floor dropdown names the floor's team");
+    assert.match(await page.$eval('#pF option[value="12"]', (o) => o.textContent), /12 · ทีม MOTI/);
     const html = await page.evaluate(() => printFix());
     assert.match(html, /team leak 1105/); assert.doesNotMatch(html, /team leak 1205/); assert.match(html, /ทีม POY/);
   });

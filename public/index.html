@@ -1198,6 +1198,8 @@ async function uploadAll(input,msg,cap){
   msg.textContent=T(`รูปที่ขึ้น ! อัปโหลดไม่สำเร็จ ${bad} รูป ยังไม่ได้บันทึก กดบันทึกอีกครั้งเพื่อลองใหม่ หรือเอารูปนั้นออก`,`${bad} photo(s) marked ! did not upload, so nothing was saved. Press Save to try again, or remove the photo.`)+(why&&!/^\d+$/.test(why)?` (${why})`:"");
   return null;
 }
+// A floor's team(s) for its dropdown options: " · ทีม MOTI" (several joined with /), nothing when no unit on it has a team.
+const flTm=f=>mc("flt"+f,()=>{const t=[...new Set(U.filter(u=>u.f===f).map(u=>u.team).filter(Boolean))].sort().join(" / ");return t?` · ${T("ทีม","Team")} ${t}`:""});
 const teamOpts=v=>[...new Set(U.map(u=>u.team).filter(Boolean))].sort().map(t=>`<option${t===v?" selected":""}>${esc(t)}</option>`).join("");
 const dropPhotos=()=>{for(const k of Object.keys(STASH))if(k!=="pfP")delete STASH[k]};
 // A sheet's HTML is built before it opens, so its photo pickers may show the last sheet's photos: clear them and redraw the pickers empty.
@@ -1888,7 +1890,7 @@ function sendSheet(){
 }
 function sSelFill(){
   const J=SK==="w"?wJobs():jobs(false),cnt=k=>J.filter(j=>j.tr===k).length,fls=[...new Set(J.map(j=>j.u.f))].sort((a,b)=>a-b);
-  $("sSel").innerHTML=`<label class="lb">${T("ช่าง","Contractor")}<select id="sTr"><option value="">${T("ทุกช่าง (แยกเป็นส่วน)","All contractors")} (${J.length.toLocaleString()})</option>${TRADES.filter(t=>cnt(t[0])).map(t=>`<option value="${t[0]}">${esc(trName(t[0]))} (${cnt(t[0]).toLocaleString()})</option>`).join("")}</select></label><label class="lb">${T("ชั้น","Floor")}<select id="sFl"><option value="">${T("ทุกชั้น","All floors")}</option>${fls.map(f=>`<option value="${f}">${T("ชั้น","Floor")} ${f} (${J.filter(j=>j.u.f===f).length.toLocaleString()})</option>`).join("")}</select></label>`;
+  $("sSel").innerHTML=`<label class="lb">${T("ช่าง","Contractor")}<select id="sTr"><option value="">${T("ทุกช่าง (แยกเป็นส่วน)","All contractors")} (${J.length.toLocaleString()})</option>${TRADES.filter(t=>cnt(t[0])).map(t=>`<option value="${t[0]}">${esc(trName(t[0]))} (${cnt(t[0]).toLocaleString()})</option>`).join("")}</select></label><label class="lb">${T("ชั้น","Floor")}<select id="sFl"><option value="">${T("ทุกชั้น","All floors")}</option>${fls.map(f=>`<option value="${f}">${T("ชั้น","Floor")} ${f}${esc(flTm(f))} (${J.filter(j=>j.u.f===f).length.toLocaleString()})</option>`).join("")}</select></label>`;
   const upd=()=>{$("sTxt").value=SK==="w"?instText(sOpt()):tradeText(sOpt())};upd();for(const id of["sTr","sFl"])$(id).onchange=upd;
 }
 const sOpt=()=>({tr:$("sTr").value,fl:$("sFl").value,fx:false});
@@ -1911,11 +1913,11 @@ function printSheet(){
     <option value="inst">${T("ใบงานผู้รับเหมา: งานยังไม่ติดตั้ง (แยกตามผู้รับเหมา)","Contractor job sheet: not installed")}</option>
     <option value="sum">${T("สรุปงานทั้งโครงการ","Project summary")}</option></select></label>
   <div class="lb">${T("ภาษาในใบพิมพ์","Print language")}<div class="seg3 seg2" role="radiogroup">${[["th","ไทย"],["en","English"]].map(([k,l])=>`<button type="button" data-plang="${k}" aria-pressed="${(LS.get("gsPLang")||LANG)===k}">${l}</button>`).join("")}</div></div>
-  <div id="pSel"><label>${T("ชั้น","Floor")}<select id="pF">${fls.map(f=>`<option${(u0?u0.f:fls[0])===f?" selected":""}>${f}</option>`).join("")}</select></label>
+  <div id="pSel"><label>${T("ชั้น","Floor")}<select id="pF">${fls.map(f=>`<option value="${f}"${(u0?u0.f:fls[0])===f?" selected":""}>${f}${esc(flTm(f))}</option>`).join("")}</select></label>
     <div id="pRw"><div class="prh"><span>${T("ห้อง (แตะเพื่อเลือก/ไม่เลือก)","Rooms (tap to select)")}</span><button type="button" id="pAll">${T("ทั้งชั้น","All")}</button><button type="button" id="pNone">${T("ล้าง","None")}</button></div><div id="pRooms" class="rchips"></div></div>
     <label style="flex-direction:row;align-items:center;gap:8px;margin-top:8px"><input type="checkbox" id="pS" style="width:20px;height:20px;min-height:0;flex:none"> ${T("ใส่สถานะปัจจุบัน + งานค้าง (สำหรับตรวจซ้ำ)","Fill in current status and open defects (re-check)")}</label></div>
   <div id="pFix" hidden><label>${T("ผู้รับเหมา","Contractor")}<select id="pT2"><option value="">${T("ทุกผู้รับเหมา (ขึ้นหน้าใหม่ทีละราย)","All contractors (new page each)")}</option>${trOpts("")}</select></label>
-    <label>${T("ชั้น","Floor")}<select id="pF2"><option value="">${T("ทุกชั้น","All floors")}</option>${[...new Set([...jobs(false),...wJobs()].map(j=>j.u.f))].sort((a,b)=>a-b).map(f=>`<option value="${f}">${T("ชั้น","Floor")} ${f}</option>`).join("")}</select></label></div>
+    <label>${T("ชั้น","Floor")}<select id="pF2"><option value="">${T("ทุกชั้น","All floors")}</option>${[...new Set([...jobs(false),...wJobs()].map(j=>j.u.f))].sort((a,b)=>a-b).map(f=>`<option value="${f}">${T("ชั้น","Floor")} ${f}${esc(flTm(f))}</option>`).join("")}</select></label></div>
   <p class="note" id="pCuN">${T("พิมพ์ 2 ฉบับ (ผู้ซื้อ 1 · บริษัท 1) · เซ็นแล้วถ่ายรูปทุกหน้าแนบในแอป: ห้องนี้ → + บันทึกขั้นตอน → ลูกค้าเข้าตรวจห้อง","Print 2 copies (buyer, company). After signing, photograph every page and attach it: room → + Record step → Customer inspection")}</p>
   <button class="pri" type="submit">${T("พิมพ์","Print")}</button><p class="note" id="pMsg">${T("เลือก \"บันทึกเป็น PDF\" ในหน้าพิมพ์ได้ ถ้าจะส่งเป็นไฟล์","Choose \"Save as PDF\" in the print dialog to send a file.")}</p></form>`);
   const fillR=(only)=>{const f=$("pF").value;$("pRooms").classList.toggle("team",MODE!=="prog");$("pRooms").innerHTML=U.filter(u=>String(u.f)===f).map(u=>{const L=cellLook(u);return `<label class="rc${L.cls}${L.p>=.6?" hi":""}" style="--tc:${L.tc}"><input type="checkbox" value="${u.k}"${!only||only===u.k?" checked":""}><span><i style="height:${L.p*100}%"></i><b>${esc(u.u)}</b></span></label>`}).join("")};
@@ -2318,7 +2320,7 @@ function biView(force){const box=$("biMain");if(!box||!force&&box.contains(docum
   box.innerHTML=`<div class="bitop"><div class="lb">${T("รายการ","Item")}<details class="bisel"${BI.gdo?" open":""}><summary${flt?' class="flt"':""}>${BI.one!=null?esc(iName(BI.one)):!HI.size?`▦ ${T("ทุกรายการ","All items")}`:vis.length===1?esc(iName(vis[0])):`${vis.length}/${its.length} ${T("รายการ","items")}`}</summary><div class="bisp">
     <div class="bstop"><label class="bsa"><input type="checkbox" data-ba${!HI.size?" checked":""}>${T("เลือกทั้งหมด","Select all")}</label><button type="button" data-bclr${flt?"":" disabled"}>${T("ล้างตัวกรอง","Clear filter")}</button></div>
     ${GS.map(g=>`<div class="bsg"><label class="bsgh"><input type="checkbox" data-bg="${esc(g[3])}">${esc(P(g))}</label>${its.filter(i=>itemGrp(i)===g[3]).map(i=>`<div class="bsi"><label><input type="checkbox" data-bit="${esc(i)}"${HI.has(String(i))?"":" checked"}>${esc(iName(i))}</label><button type="button" data-bonly="${esc(i)}">${T("เฉพาะ","Only")}</button></div>`).join("")}</div>`).join("")}</div></details></div>
-  <label class="lb lbf2">${T("ชั้น","Floor")}<select id="biF">${fls.map(f=>{const n=nF(f),w=wF(f);return `<option value="${f}"${f===BI.f?" selected":""}>${T("ชั้น","Fl.")} ${f}${n?` · ✗${n}`:""}${w?` · ${T("ยังไม่ติดตั้ง","not installed")} ${w}`:""}</option>`}).join("")}</select></label>
+  <label class="lb lbf2">${T("ชั้น","Floor")}<select id="biF">${fls.map(f=>{const n=nF(f),w=wF(f);return `<option value="${f}"${f===BI.f?" selected":""}>${T("ชั้น","Fl.")} ${f}${esc(flTm(f))}${n?` · ✗${n}`:""}${w?` · ${T("ยังไม่ติดตั้ง","not installed")} ${w}`:""}</option>`}).join("")}</select></label>
   <div class="bifl"><button type="button" data-bistep="-1" aria-label="${T("ชั้นล่าง","Floor down")}">↓</button><button type="button" data-bistep="1" aria-label="${T("ชั้นบน","Floor up")}">↑</button></div></div><div id="biB"></div>`;
   const sd=box.querySelector(".bisel");sd.ontoggle=()=>{BI.gdo=sd.open};
   const setInd=x=>{const ch=[...x.closest(".bsg").querySelectorAll("[data-bit]")],n=ch.filter(c=>c.checked).length;x.checked=n===ch.length;x.indeterminate=n>0&&n<ch.length};
