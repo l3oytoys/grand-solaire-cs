@@ -253,6 +253,7 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
 - 2,541 units shown: 2,479 from units.json minus `gone`, plus `units_extra`.
 - 2,184 issues.
 - Main door item `cmxk6c7yb82n` was set to done in every unit where it was unchecked. 2,541 units in total; 1 had already been checked by hand and was left as it was.
+- Bedroom tile item `cmxm8szvtbdt` (`กระเบื้อง` / `Tiles`, trade `ti`) was added to group `ห้องนอน` (`gmxfrwtwx`) in `items_extra` + `settings/groups` (`iord.gmxfrwtwx`) on 2026-12-13, and marked `"1"` in `r2` on the 53 human-bedroom-checked units (including bedroom 2 of `u216`; excluding Excel-seed-only and bulk-main-door-only units).
 
 **Floor numbering**
 - App floor numbers follow the sales Excel. The construction PDF "แปลนพื้น 1-59" numbers floors differently:
@@ -365,6 +366,8 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
   - `render()` updates `#unit` live while `#sheet.dock` is open (using `unitTyping()` instead of `typing()`), so status changes and `‹` / `›` stepping reflect immediately; opening `editSheet` from a docked popup stays inside the same anchored popup.
   - PC keyboard shortcuts when not typing: `1`–`4` for status, `←`/`→` for prev/next item, `Esc` to close.
 - **Item sheet title (`#shT.sht`)**: two-tier layout across all devices — top eyebrow shows the unit number badge + sector breadcrumb (`1203 › ผนังและฝ้า`, via `iGrp(i, u)`, no "ห้อง" prefix), bottom line shows the bold item name + muted secondary language subtitle (`กระเบื้อง Tiles`).
+- **Unit note button (`#addNote`)**: moved from the bottom of `#unit` up into `.meta.umeta` beside the 🖼️ gallery button as a `📝` icon button (`.lnk.icb.galB`, centered icon, matching 20px red count badge).
+- **Hover effects (`@media(hover:hover)`)**: consistent hover feedback across all buttons (segmented tabs/modes, item chips, status buttons, circular icon buttons `#shX`/`.shnav`/`.bk`/`.galZ`, `.umeta` icons, list rows `.fxh`/`.fxi`/`.wih`/`.tyrow`/`.usH`/`.bimx`, cards `.plc`/`.wu`/`.shc`, lightbox `.lbn`/`.lbf`), scoped to hover-capable pointers so mobile touch stays clean.
 
 ### Performance optimizations (2026-12-13)
 - `uStats(u)` caches per-unit `st`/`pct`/`touched`/`w` count in `STCACHE` keyed on `live[k]` reference + `SVER` (bumped on `rebuild`, `HID`, `TYI`, `GSET`, `CUST`), eliminating 75k-item rescans and 40k object allocations in `TODO()` / `renderTotals()`.
