@@ -205,6 +205,7 @@ Writes:
 6. **`page.click` / `page.tap` on a button inside the photo viewer `#lb` can hang**: `touch-action:none`, fixed overlay. Use `page.mouse.click(x, y)` from `boundingBox()`.
 7. **If a test run is killed, kill the leftover dev server** before the next run: `pkill -f workerd; pkill -f 'wrangler/'`.
 8. **Flaky test:** "the contractor job text … limited to one team" sometimes times out on `#sTm`. Rerun before chasing it.
+   Also seen once (2026-12-13): "a save the network drops…" counted 0 uploads with the defect saved. The test now also checks that the saved id is not `l-…`; if it fails on that, it is a real bug.
    - A real failure repeats.
    - Never skip or weaken tests to get green.
 
@@ -352,6 +353,8 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
 - `functions/api/zip.js` fetches each photo through the blob handler (Telegram or R2) and streams a stored, uncompressed ZIP with UTF-8 names. Nothing is held in memory.
 - File names: `001 <item> - <status> <date>`. Photos still waiting on the phone (`l-…`) are left out, with a toast. Read-only accounts may download.
 - The owner said no to the daily Telegram summary (item 5).
+
+- The by-item views (`biView`, `biMatrix`, `biTextAll`) list items by `ordItems()`, which is the unit page's order including an admin's drag order (`GSET.iord`). Use it anywhere that lists items "in the unit page's order".
 
 ## 8. Open items: ask the owner before doing any of these
 

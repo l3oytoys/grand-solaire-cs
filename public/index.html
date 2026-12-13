@@ -925,6 +925,8 @@ const grpOn=k=>mc("go"+k,()=>GRP().some(g=>g[3]===k));
 const GRP=()=>mc("G",_GRP),_GRP=()=>{const hg=Array.isArray(GSET.hideg)?GSET.hideg:[],a=GALL().filter(g=>!hg.includes(g[3])),o=Array.isArray(GSET.order)?GSET.order:[];return o.length?a.map((g,ix)=>[g,o.includes(g[3])?o.indexOf(g[3]):1000+ix]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]):a};
 const OTH=()=>{const G=GRP(),o=String(GROUPS.length-1);return G.some(g=>g[3]===o)?o:G.at(-1)?.[3]??o};
 const itemGrp=i=>mc("ig"+i,()=>_itemGrp(i)),_itemGrp=i=>{i=baseOf(i);const has=k=>GALL().some(g=>g[3]===k),m=GSET.move[String(i)];if(m&&has(m))return m;if(typeof i==="number"){const gi=GROUPS.findIndex(g=>g[2].includes(i));return String(gi<0?GROUPS.length-1:gi)}const g=String(CUST[i]?.g??"");return has(g)?g:OTH()};
+// Every item in the unit page's order: groups as ordered, items within a group as an admin arranged them (GSET.iord). The by-item views use it too.
+const ordItems=()=>GRP().flatMap((g,gi)=>groupItems(gi,null));
 const groupItems=(gi,ty)=>mc("gi"+gi+"|"+ty,()=>_groupItems(gi,ty)).slice(),_groupItems=(gi,ty)=>{const k=GRP()[gi]?.[3];const a=[...ITEMS.map((_,i)=>i),...custIds()].filter(i=>vis(i)&&tyOk(i,ty)&&itemGrp(i)===k),o=Array.isArray(GSET.iord?.[k])?GSET.iord[k]:[];return o.length?a.map((i,ix)=>[i,o.indexOf(String(i))<0?1000+ix:o.indexOf(String(i))]).sort((x,y)=>x[1]-y[1]).map(x=>x[0]):a};
 const norm=b=>typeof b==="string"&&b.length===N?b.replace(/0/g,"x"):EMPTY;
 // Furniture is checked after the room is done: its group joins a furnished unit once the rest of the room is 90% passed.
@@ -2306,7 +2308,7 @@ function biCross(el){const box=document.querySelector("#vItem .bimx");if(!box)re
   if(k&&b!=null)box.querySelector(`[data-bk="${k}"][data-bi="${CSS.escape(String(b))}"]`)?.classList.add("cc")}
 function biView(force){const box=$("biMain");if(!box||!force&&box.contains(document.activeElement)&&document.activeElement.tagName==="SELECT")return;
   const fls=[...new Set(U.map(u=>u.f))].sort((a,c)=>a-c);if(!fls.includes(BI.f))BI.f=byKey[sel]?.f??fls[0];
-  const its=allItems(null),G=GRP(),HI=biHI(),GS=G.filter(g=>its.some(i=>itemGrp(i)===g[3]));for(const k of[...HI])if(!its.some(i=>String(i)===k))HI.delete(k);
+  const its=ordItems(),G=GRP(),HI=biHI(),GS=G.filter(g=>its.some(i=>itemGrp(i)===g[3]));for(const k of[...HI])if(!its.some(i=>String(i)===k))HI.delete(k);
   const vis=its.filter(i=>!HI.has(String(i)));if(BI.one!=null&&!its.some(i=>String(i)===String(BI.one)))BI.one=null;BI.i=BI.one??(vis.length===1?vis[0]:"*");
   const nF=f=>BI.i==="*"?U.filter(u=>u.f===f&&(openOf(u.k)||has(st(u),"x"))).length:U.filter(u=>u.f===f&&["x","f"].includes(itemSt(u,BI.i))).length,wF=f=>BI.i==="*"?U.filter(u=>u.f===f&&TODO().get(u.k)?.w).length:U.filter(u=>u.f===f&&itemSt(u,BI.i)==="w").length,flt=HI.size>0||BI.one!=null;
   box.innerHTML=`<div class="bitop"><div class="lb">${T("รายการ","Item")}<details class="bisel"${BI.gdo?" open":""}><summary${flt?' class="flt"':""}>${BI.one!=null?esc(iName(BI.one)):!HI.size?`▦ ${T("ทุกรายการ","All items")}`:vis.length===1?esc(iName(vis[0])):`${vis.length}/${its.length} ${T("รายการ","items")}`}</summary><div class="bisp">
@@ -2327,7 +2329,7 @@ function biView(force){const box=$("biMain");if(!box||!force&&box.contains(docum
   box.querySelectorAll("[data-bistep]").forEach(x=>x.onclick=()=>{const ix=fls.indexOf(BI.f)+ +x.dataset.bistep;if(ix>=0&&ix<fls.length){BI.f=fls[ix];BI.s="";biView(1)}});
   BI.go=i=>{BI.one=i;BI.s="";biView(1);scrollTo({top:0})};biRender();biCross();box.onpointerover=e=>{const x=e.target.closest("[data-bk],[data-bii],thead [data-k]");if(x)biCross(x)};box.onpointerleave=()=>biCross();
 }
-function biMatrix(box){const us=U.filter(u=>u.f===BI.f),its=allItems(null),G=GRP(),rn=u=>{const r=roomNo(u);return r.length>3?r.replace(/^0/,""):r};
+function biMatrix(box){const us=U.filter(u=>u.f===BI.f),its=ordItems(),G=GRP(),rn=u=>{const r=roomNo(u);return r.length>3?r.replace(/^0/,""):r};
   const HI=biHI();
   // An item no unit on this floor has (every cell "not in type") is left out, and so is a group left empty.
   const rows=G.map(g=>{const a=its.filter(i=>itemGrp(i)===g[3]&&!HI.has(String(i))).map(i=>[i,us.map(u=>itemSt(u,i))]).filter(([,S])=>S.some(c=>c!=null));if(!a.length)return"";
@@ -2338,7 +2340,7 @@ function biMatrix(box){const us=U.filter(u=>u.f===BI.f),its=allItems(null),G=GRP
   box.querySelectorAll("[data-bii]").forEach(x=>x.onclick=e=>{e.stopPropagation();BI.go(pI(x.dataset.bii))});
   const ca=$("biCopyA");if(ca)ca.onclick=async()=>{try{await navigator.clipboard.writeText(biTextAll());ca.textContent="Copied ✓"}catch{warn(T("คัดลอกไม่ได้","Copy failed"))}};
 }
-function biTextAll(){const us=U.filter(u=>u.f===BI.f),HI=biHI(),td=today(),G=GRP(),its=allItems(null).filter(i=>!HI.has(String(i)));
+function biTextAll(){const us=U.filter(u=>u.f===BI.f),HI=biHI(),td=today(),G=GRP(),its=ordItems().filter(i=>!HI.has(String(i)));
   const L=[`🔎 ${T("ชั้น","Floor")} ${BI.f} · ${new Date().toLocaleDateString(loc(),{day:"numeric",month:"short"})}${HI.size?` · ${its.length} ${T("รายการ","items")}`:""}`];let n=0;
   for(const g of G)for(const b of its.filter(i=>itemGrp(i)===g[3])){const bad=us.filter(u=>itemSt(u,b)==="x"),wt=us.filter(u=>itemSt(u,b)==="w");if(!bad.length&&!wt.length)continue;n++;
     L.push("",`🔧 ${iName(b)}`);if(bad.length)L.push(`${P(ST.x)} ${bad.length} ${T("ห้อง","units")}:`);

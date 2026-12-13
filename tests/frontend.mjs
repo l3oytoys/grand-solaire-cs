@@ -536,7 +536,9 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.unroute("**/api/doc/issues/*");
     await page.evaluate(() => document.getElementById("offB").click());
     await page.waitForFunction(() => document.getElementById("offB").hidden);
-    assert.deepEqual([(await defect(text))?.data.ph.length, uploads], [1, 1]);
+    const d = await defect(text);
+    assert.equal(d?.data.ph.length, 1); assert.equal(d.data.ph[0].startsWith("l-"), false, "saved with the server's photo id: " + d.data.ph[0]);
+    assert.equal(uploads, 1);
   });
 
   await check("offline: checks and a defect with a photo are kept on the phone, survive a reload, and are sent when the network is back", async () => {
@@ -872,6 +874,21 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.click("#sheet .qtm"); assert.equal(await vis(), all);
     await page.click("#sheet .qtm"); assert.equal(await vis(), 5);
     await page.fill("#cmT", ""); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
+  await check("the by-item view lists items in the unit page's order, as an admin arranged them", async () => {
+    const { page } = a; await fresh(page);
+    const order = () => page.$$eval("#vItem tr.bmg", (gs) => { const g = gs[0], out = []; for (let r = g.nextElementSibling; r && !r.classList.contains("bmg"); r = r.nextElementSibling) out.push(r.querySelector("[data-bii]").dataset.bii); return out; });
+    await page.evaluate(() => setView("item")); await page.waitForSelector("#vItem .bmc");
+    const before = await order(), gk = await page.$eval("#vItem tr.bmg [data-gk]", (x) => x.dataset.gk);
+    assert.ok(before.length > 2);
+    const cur = (await docs("settings")).find((d) => d.id === "groups");
+    await A("PUT", "/api/doc/settings/groups", { list: [], move: {}, names: {}, order: [], inames: {}, hideg: [], ...cur?.data, iord: { ...cur?.data?.iord, [gk]: [...before].reverse() }, by: "x", at: Date.now() }, cur ? { "x-base": String(cur.at) } : {});
+    await fresh(page); await page.evaluate(() => setView("item")); await page.waitForSelector("#vItem .bmc");
+    assert.deepEqual(await order(), [...before].reverse());
+    const now = (await docs("settings")).find((d) => d.id === "groups");
+    await A("PUT", "/api/doc/settings/groups", { ...now.data, iord: { ...now.data.iord, [gk]: [] }, at: Date.now() }, { "x-base": String(now.at) });
+    await page.evaluate(() => setView("map"));
   });
 
   await check("the by-item view rings the unit cell last opened", async () => {
