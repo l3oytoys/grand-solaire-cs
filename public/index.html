@@ -657,8 +657,8 @@ h3.ctxGhost{width:auto!important;background:var(--card);padding:4px 10px;border-
 .lbc{margin-right:auto;display:flex;flex-direction:column;line-height:1.3;min-width:0}.lbc b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.lbc b:empty,.lbc small:empty{display:none}.lbc small{font-size:12px;opacity:.7}.lbt span#lbN{font-size:13px;opacity:.75;font-variant-numeric:tabular-nums}
 .lbb{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:0;background:#ffffff26;color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
 .lbb:hover{background:#ffffff3d}.lbb .ic{width:18px;height:18px}#lbX{padding:0;width:40px;justify-content:center}
-.lbs{flex:1;display:grid;place-items:center;overflow:hidden;padding:0 8px max(16px,env(safe-area-inset-bottom))}
-.lbz{display:grid;place-items:center;width:100%;height:100%;transform-origin:center;will-change:transform}.lbz img.mir{transform:scaleX(-1)}.lbs img{max-width:100%;max-height:100%;object-fit:contain;border-radius:6px;user-select:none;-webkit-user-drag:none;animation:pop2 .22s var(--ease)}
+.lbs{flex:1;min-height:0;position:relative;overflow:hidden}
+.lbz{position:absolute;inset:0 8px max(16px,env(safe-area-inset-bottom));display:grid;place-items:center;transform-origin:center;will-change:transform}.lbz img.mir{transform:scaleX(-1)}.lbs img{max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:contain;border-radius:6px;user-select:none;-webkit-user-drag:none;animation:pop2 .22s var(--ease)}
 .lbn{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;border-radius:50%;border:0;background:#ffffff26;color:#fff;display:grid;place-items:center}
 .lbn.p{left:12px}.lbn.n{right:12px}.lbn .ic{width:22px;height:22px}
 @media(pointer:coarse){#lb.ui .lbt,#lb.ui .lbn,#lb.ui .lbf,#lb.ui .gvd{opacity:0;pointer-events:none}}
@@ -721,7 +721,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 /* loading: photos and plan pictures shimmer until they arrive; the photo viewer spins until the full photo is in */
 img[src*="/api/thumb/"]:not(.ok),img[src*="/api/blob/"]:not(.ok),img[src*="/plans/"]:not(.ok){background:linear-gradient(100deg,var(--s-) 35%,color-mix(in srgb,var(--s-) 75%,var(--ink)) 50%,var(--s-) 65%) 0 0/300% 100%;animation:shim 1.3s linear infinite}
 @keyframes shim{to{background-position:-150% 0}}
-.lbz{position:relative}.lbz.ld::before{content:"";position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border:3px solid #ffffff40;border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}.lbz.ld img{opacity:0}.lbz img{transition:opacity .2s}
+.lbz.ld::before{content:"";position:absolute;left:50%;top:50%;width:42px;height:42px;margin:-21px;border:3px solid #ffffff40;border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite}.lbz.ld img{opacity:0}.lbz img{transition:opacity .2s}
 .lbz.err::before{content:attr(data-err);position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);color:#fff;font-size:15px}
 .ldg{display:flex;align-items:center;gap:10px;color:var(--mute);padding:14px 2px}.ldg .spn{margin:0;color:var(--brand)}
 body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF) button[type=submit],body.ro .sheet form:not(#prF):not(#pwF):not(#exF) button.pri{display:none!important}.robadge{font-size:11px;padding:1px 6px;border-radius:8px;background:var(--s-);color:var(--mute);margin-left:4px;white-space:nowrap}
@@ -1129,6 +1129,10 @@ function cpSheet(k){const u=byKey[sel],src=byKey[k];if(!u||!src)return;const p=c
 async function cpGo(k){const u=byKey[sel],src=byKey[k];if(!u||!src)return;const p=cpPlan(src,u);if(!p.set.length){closeSheet();return}
   const ok=await save(u,s=>{let b=s.b;const e={...s.e};for(const[i,c]of p.set){if(typeof i==="number")b=b.slice(0,i)+c+b.slice(i+1);else e[i]=c}return{b,e}});
   if(!ok)return;
+  // Each copied item gets its status line in its own history, exactly as if it had been checked here (the owner wants no "copied from").
+  // Queued in one go (one render), not one save at a time: a copy can be a hundred items.
+  if(!RO()){const at=Date.now();p.set.forEach(([i,c],n)=>{const id="i"+(at+n).toString(36)+Math.random().toString(36).slice(2,6),e={t:"d",c:ICOL,id,m:"PUT",base:0,x:fillMe({k:u.k,u:u.u,i,st:"note",t:"",team:u.team||"",tr:trOf(i),due:"",ph:[],ph2:[],by:me,at:at+n,ev:c}),fn:null};Q.push(e);qApply(e)});
+    emit(new Set([ICOL]));qSave();snapSave();offUI();flush()}
   closeSheet();render();toastSaved("✓ "+T(`คัดลอก ${p.set.length} รายการ`,`Copied ${p.set.length} items`))}
 /* auto-translate the team's notes into the app language (Thai <-> English); the stored text never changes, the original is one tap away */
 const TRC=new Map((()=>{try{return JSON.parse(LS.get("gsTr2")||"[]")}catch{return[]}})()),TRSHOW=new Set(),TRQ=new Map();let TRT=0,TRBUSY=false;

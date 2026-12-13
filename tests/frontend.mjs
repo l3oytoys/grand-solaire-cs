@@ -51,6 +51,16 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.click("#shX");
   });
 
+  await check("the photo viewer fits a tall photo inside a computer screen", async () => {
+    const d = await login(BOB);
+    await d.page.evaluate(async () => { const c = Object.assign(document.createElement("canvas"), { width: 1500, height: 2000 }); c.getContext("2d").fillRect(0, 0, 1500, 2000);
+      const u = URL.createObjectURL(await new Promise((r) => c.toBlob(r, "image/jpeg"))); lbOpen([u], 0); });
+    await d.page.waitForFunction(() => document.querySelector("#lbS2 img")?.naturalWidth > 0);
+    const r = await d.page.$eval("#lbS2 img", (im) => { const b = im.getBoundingClientRect(); return [b.top, b.bottom, innerHeight, b.width / b.height]; });
+    assert.ok(r[0] >= 0 && r[1] <= r[2], `inside the screen: ${r}`); assert.ok(Math.abs(r[3] - 0.75) < 0.02, "not stretched");
+    await d.page.context().close();
+  });
+
   await check("a picked photo, not yet saved, opens in the photo viewer when tapped", async () => {
     const page = a.page;
     await fresh(page); await openUnit(page, "515"); await openItem(page, 6);
@@ -776,6 +786,10 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     assert.equal(await page.$eval('#unit button.it[data-i="6"]', (e) => e.className.includes("st-1")), true, "an item already done stays done");
     const r = await until(async () => (await docs("r2")).find((d) => d.id === "u1306" && d.data.b?.[0] === "1" && d.data.b?.[1] === "w"));
     assert.ok(r, "server has the copied statuses");
+    const hist = await until(async () => { const h = (await docs("issues")).filter((d) => d.data.k === "u1306" && d.data.ev); return h.some((d) => d.data.i === 0) && h; });
+    assert.equal(hist.find((d) => d.data.i === 0)?.data.ev, "1", "a copied item has its status line in its history, as if checked here");
+    assert.equal(hist.some((d) => [2, 6].includes(d.data.i)), false, "nothing for items not copied");
+    await openItem(page, 0); await page.waitForSelector("#sheet .cmE"); await shut();
     const t = "ยาแนวไม่เต็ม " + Date.now(), e = "Need grout " + Date.now();
     for (const [n, x] of [[1, t], [2, t], [3, e], [4, e]]) await A("PUT", `/api/doc/issues/iqt${n}${Date.now().toString(36)}`, { k: "u508", u: "508", i: 5, st: "open", t: x, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
     const eth = "ยาแนวยังไม่ได้ทำ " + Date.now();
