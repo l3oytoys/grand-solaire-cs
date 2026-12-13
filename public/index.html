@@ -758,13 +758,16 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
   .shnav button,#shX{min-width:36px;min-height:36px;width:36px;height:36px}
   .shnav button .ic{width:16px;height:16px}
   .sheet.dock{top:var(--dt,76px);right:var(--dr,480px);bottom:auto;left:auto;transform:none;width:min(440px,calc(100vw - var(--dr,480px) - 16px));max-height:var(--dmh,calc(100vh - 92px));padding:16px 18px 18px;border-radius:16px;box-shadow:0 12px 36px light-dark(#00000022,#00000080),0 2px 8px light-dark(#0000000f,#0000004d);animation:popa .18s var(--ease)}
+  .sheet.dock.dock-r{left:var(--dl,16px);right:auto;width:min(440px,calc(100vw - var(--dl,16px) - 16px))}
   .sheet.dock>.uh:first-child{top:-16px;margin:-16px -18px 0;padding:12px 18px 8px}
   .sheet.dock::after{content:"";position:fixed;top:var(--at,120px);right:calc(var(--dr,480px) - 7px);width:14px;height:14px;background:var(--card);border-top:1px solid var(--line);border-right:1px solid var(--line);transform:rotate(45deg);z-index:11;pointer-events:none;opacity:var(--ao,1);transition:opacity .12s}
+  .sheet.dock.dock-r::after{right:auto;left:calc(var(--dl,16px) - 7px);border-top:0;border-right:0;border-bottom:1px solid var(--line);border-left:1px solid var(--line)}
   :root[data-theme=dark] .sheet.dock::after{background:var(--bg)}
   @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sheet.dock::after{background:var(--bg)}}
   .sheet.swap{animation:none}
   @keyframes popa{from{transform:translateX(10px) scale(.98);opacity:0}}
 }
+.fl{content-visibility:auto;contain-intrinsic-size:auto 22px}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-plan" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 12h8V4M11 9h4M15 4v8h6"/></symbol><symbol id="i-types" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
@@ -944,7 +947,7 @@ const tyOk=(i,ty)=>{const r=repOf(i);i=baseOf(i);if(r>1&&ty==null)return false;i
 const allItems=ty=>mc("a|"+ty,()=>_allItems(ty)).slice(),_allItems=ty=>{const a=[...ITEMS.map((_,i)=>i),...custIds()].filter(i=>vis(i)&&tyOk(i,ty));if(ty==null)return a;const v=[],cc={};for(const i of a){const g=itemGrp(i),n=cc[g]??=countOf(g,ty);for(let k=2;k<=n;k++)v.push(`${i}~${k}`)}return[...a,...v]};
 const sections=(ty,nmax)=>GRP().flatMap((g,gi)=>{const n=nmax?nmax(g[3]):countOf(g[3],ty);if(n<1)return[];const its=groupItems(gi,nmax?null:ty);if(n<2)return[{g,gi,k:1,label:P(g),its}];return Array.from({length:n},(_,x)=>({g,gi,k:x+1,label:`${P(g)} ${x+1}`,its:x?its.map(i=>`${i}~${x+1}`):its}))});
 const allTypes=()=>[...new Set(U.map(u=>u.type||""))].filter(Boolean).sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
-async function saveTyi(v){if(!db)return false;const n={hide:v.hide??TYI.hide,only:v.only??TYI.only,cnt:v.cnt??TYI.cnt??{}};try{await db.collection("settings").doc("typeitems").set({...n,by:me,at:Date.now()});TYI=n;render();return true}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"));return false}}
+async function saveTyi(v){if(!db)return false;const n={hide:v.hide??TYI.hide,only:v.only??TYI.only,cnt:v.cnt??TYI.cnt??{}};try{await db.collection("settings").doc("typeitems").set({...n,by:me,at:Date.now()});TYI=n;SVER++;render();return true}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"));return false}}
 const nm=i=>{if(repOf(i)>1){const b=nm(baseOf(i)),g=GALL().find(x=>x[3]===itemGrp(baseOf(i)))||["",""],r=repOf(i);return[`${b[0]} · ${g[0]} ${r}`,`${b[1]} · ${g[1]} ${r}`]}if(typeof i==="number"){const o=GSET.inames?.[String(i)];return i>=0?(Array.isArray(o)?o:ITEMS[i]):["ทั้งห้อง","Whole unit"]}const c=CUST[i];return c?[c.th||c.en,c.en||c.th]:["(รายการที่ลบแล้ว)","(removed item)"]};
 const iName=i=>P(nm(i)),
 // "ห้องนอน 2 · แอร์": the item with its category, numbered when the unit has more than one of that category
@@ -991,28 +994,40 @@ function filtered(u,noQ){
   if(o==="un"&&touched(s))return false;if(o==="open"&&pct(s)===1)return false;
   if(o==="x"&&!openOf(u.k)&&!has(s,"x"))return false;if(o==="w"&&!TODO().get(u.k)?.w)return false;if(o==="f"&&!fixedOf(u.k)&&!has(s,"f"))return false;if(o==="pr"&&!u.pr)return false;if(o==="sold"&&u.sale!=="SOLD")return false;if(o==="fu"&&!/BR$/.test(u.fu||""))return false;if(o==="cb"&&!u.grp&&!u.of)return false;return true;
 }
+const UCOLL=new Intl.Collator(undefined,{numeric:true}),STCACHE=new Map(),CELLC=new Map();
+let byFl=new Map(),SVER=0;
+function uStats(u){const lv=live[u.k],c=STCACHE.get(u.k);if(c&&c.lv===lv&&c.v===SVER)return c;const s=st(u),p=pct(s),tc=touched(s);let w=0;for(const i of allItems(s.ty))if(sOf(s,i)==="w")w++;const r={lv,v:SVER,s,p,tc,w};STCACHE.set(u.k,r);return r}
 function renderTotals(){
-  let chk=0,done=0;for(const u of U){const s=st(u);if(touched(s))chk++;if(pct(s)===1)done++}
+  let chk=0,done=0;for(const u of U){const r=uStats(u);if(r.tc)chk++;if(r.p===1)done++}
   const op=jobs(false,true).length,{dR,wR}=todoRooms(),n=x=>x.toLocaleString();
   $("tot").innerHTML=`<div><b>${n(chk)}<small> / ${n(U.length)}</small></b><span>${T("ห้องที่ตรวจแล้ว","units checked")}</span></div><div class="g"><b>${n(done)}</b><span>${T("ห้องผ่านครบ ส่งมอบได้","units ready to hand over")}</span></div><div class="x"><b>${n(op)}</b><span>${T(`ต้องแก้ · ${n(dR)} ห้อง`,`defects · ${n(dR)} units`)}</span></div><div class="w"><b>${n(wR)}</b><span>${T("ห้องยังไม่ติดตั้งครบ","units not fully installed")}</span></div>`;
   $("fixN").innerHTML=(op?`<b class="kr">${n(op)}</b>`:"")+(wR?`<b class="kr ka">${n(wR)}</b>`:"");
 }
 // Outstanding work per unit: d = open defects, w = items not installed yet. Both go to the contractors and both block handover.
-const TODO=()=>mc("todo",()=>{const m=new Map(),g=k=>m.get(k)||m.set(k,{d:0,w:0}).get(k);for(const j of jobs(false,true))g(j.u.k).d++;for(const j of wJobs())g(j.u.k).w++;return m});
+const TODO=()=>mc("todo",()=>{const m=new Map(),g=k=>m.get(k)||m.set(k,{d:0,w:0}).get(k);for(const j of jobs(false,true))g(j.u.k).d++;for(const u of U){const w=uStats(u).w;if(w)g(u.k).w=w}return m});
 const todoRooms=()=>mc("todoR",()=>{let dR=0,wR=0;for(const v of TODO().values()){if(v.d)dR++;if(v.w)wR++}return{dR,wR}});
 // One colour per unit in the "งานค้าง" map: red has defects, amber has items not installed, green all passed, grey otherwise.
 const todoC=(u,p)=>{const v=TODO().get(u.k);return v?.d?"var(--sx)":v?.w?"var(--sw)":p===1?"var(--s1)":"var(--line)"};
 // Same look for a unit everywhere: progress fill, defect / fixed ring, priority dot, team or stage colour
-function cellLook(u){const s=st(u),p=pct(s),x=openOf(u.k)||has(s,"x"),fx=!x&&(fixedOf(u.k)||has(s,"f"));const v=TODO().get(u.k);return{p,v,tc:MODE==="stage"?sColor(curStage(u).s):MODE==="todo"?todoC(u,p):tColor(u.team),cls:`${u.pr?" prio":""}${x?" x":fx?" f":""}${v?.w?" wi":""}`}}
+function cellLook(u){const r=uStats(u),s=r.s,p=r.p,x=openOf(u.k)||has(s,"x"),fx=!x&&(fixedOf(u.k)||has(s,"f"));const v=TODO().get(u.k);return{p,v,tc:MODE==="stage"?sColor(curStage(u).s):MODE==="todo"?todoC(u,p):tColor(u.team),cls:`${u.pr?" prio":""}${x?" x":fx?" f":""}${v?.w?" wi":""}`}}
 // A unit takes as many cells as it has bedrooms (1B one, 2B two, 3B three), so the floor reads like its plan; a combined unit takes at least two.
 const cellN=u=>Math.max(isStudio(u.type)?1:bedN(u.type),u.of?2:1);
 function renderMap(){
   if(view!=="map")return;if(MODE==="stage"||MODE==="todo")legend();
   if(phone()&&document.body.classList.contains("uopen"))return; // hidden behind the open unit; unpick() renders again
-  const fl={},m=$("map");for(const u of U)(fl[u.f]??=[]).push(u);const fs=Object.keys(fl).map(Number).sort((a,b)=>b-a);
-  const nw=fs.map(f=>{const us=fl[f];let tot=0;
-    const cells=us.map((u,ix)=>{const L=cellLook(u),p=L.p;tot+=p;const gi=u.grp?u.grp.indexOf(u.k):-1,pre=gi===0&&us[ix+1]?.k===u.grp[1]?`<span class="pair" title="${T("Combine room","Combined")} ${esc(u.gname)}">`:"",post=gi===1&&us[ix-1]?.k===u.grp[0]?"</span>":"";
-      return `<button style="--tc:${L.tc};--n:${cellN(u)}" class="c${filtered(u)?"":" dim"}${u.of&&!u.of.some(k=>/-S$/.test(k))?" wide":""}${L.cls}${sel===u.k?" sel":""}" data-k="${u.k}" title="${esc(u.u)} · ${T("ผ่าน","passed")} ${pcs(p)}%${L.v?.w?` · ${T("ยังไม่ติดตั้ง","not installed")} ${L.v.w}`:""}${L.v?.d?` · ${T("ต้องแก้","defects")} ${L.v.d}`:""}" aria-label="${T("ห้อง","Unit")} ${esc(u.u)} ${pcs(p)}%"><i style="height:${p*100}%"></i></button>${post}`.replace(/^/,pre)}).join("");
+  const m=$("map"),fs=[...byFl.keys()].sort((a,b)=>b-a),tm=TODO(),hasF=!!($("fTeam").value||$("fType").value||$("fCs").value||$("fQ").value.trim()||$("fShow").value);
+  const nw=fs.map(f=>{const us=byFl.get(f);let tot=0;
+    const cells=us.map((u,ix)=>{const r=uStats(u),p=r.p;tot+=p;const v=tm.get(u.k),flt=!hasF||filtered(u),stKey=MODE==="stage"?curStage(u).s:"";
+      const x=openOf(u.k)||has(r.s,"x"),fx=!x&&(fixedOf(u.k)||has(r.s,"f"));
+      const sig=`${MODE}|${stKey}|${flt?1:0}|${sel===u.k?1:0}|${r.lv?.at||0}|${x?1:0}|${fx?1:0}|${v?.w||0}|${v?.d||0}|${SVER}|${LANG}`;
+      let c=CELLC.get(u.k);
+      if(!c||c.sig!==sig){
+        const tc=MODE==="stage"?sColor(stKey):MODE==="todo"?todoC(u,p):tColor(u.team),cls=`${u.pr?" prio":""}${x?" x":fx?" f":""}${v?.w?" wi":""}`;
+        const gi=u.grp?u.grp.indexOf(u.k):-1,pre=gi===0&&us[ix+1]?.k===u.grp[1]?`<span class="pair" title="${T("Combine room","Combined")} ${esc(u.gname)}">`:"",post=gi===1&&us[ix-1]?.k===u.grp[0]?"</span>":"";
+        c={sig,html:`${pre}<button style="--tc:${tc};--n:${cellN(u)}" class="c${flt?"":" dim"}${u.of&&!u.of.some(k=>/-S$/.test(k))?" wide":""}${cls}${sel===u.k?" sel":""}" data-k="${u.k}" title="${esc(u.u)} · ${T("ผ่าน","passed")} ${pcs(p)}%${v?.w?` · ${T("ยังไม่ติดตั้ง","not installed")} ${v.w}`:""}${v?.d?` · ${T("ต้องแก้","defects")} ${v.d}`:""}" aria-label="${T("ห้อง","Unit")} ${esc(u.u)} ${pcs(p)}%"><i style="height:${p*100}%"></i></button>${post}`};
+        CELLC.set(u.k,c);
+      }
+      return c.html}).join("");
     return `<div class="fl" data-f="${f}"><em${fplanOf(f)?` class="flp" data-fplan="${f}" title="${T("ดูแปลนชั้น","Floor plan")}"`:""}>${T("ชั้น","Fl")} ${f}</em><em class="fpc">${pcs(tot/us.length)}%</em><div class="cells">${cells}</div></div>`});
   // Same floors as last time: replace only the floors whose HTML changed (one changed unit redraws one floor, not 2,479 cells).
   const old=m._fl;if(old&&old.fs===fs.join()&&m.children.length===nw.length)nw.forEach((h,j)=>{if(h!==old[j])m.children[j].outerHTML=h});else m.innerHTML=nw.join("");nw.fs=fs.join();m._fl=nw;
@@ -1054,10 +1069,11 @@ function renderUnit(){
 }
 let RQ="";
 function renderRecent(){
+  if(view!=="map"||(phone()&&document.body.classList.contains("uopen")))return;
   const r=Object.entries(live).filter(([k])=>byKey[k]).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,12);
   const tm=TODO(),ks=[...new Set([...tm.keys(),...Object.values(ISS).filter(v=>v.st==="fixed").map(v=>v.k)])].filter(k=>byKey[k]&&filtered(byKey[k])),
     has=k=>{const v=tm.get(k);return RQ==="d"?!!(v?.d||fixedOf(k)):RQ==="w"?!!v?.w:true},nd=ks.filter(k=>tm.get(k)?.d||fixedOf(k)).length,nw=ks.filter(k=>tm.get(k)?.w).length,
-    fx=ks.filter(has).sort((a,b)=>String(byKey[a].u).localeCompare(String(byKey[b].u),undefined,{numeric:true})),n=x=>x.toLocaleString();
+    fx=ks.filter(has).sort((a,b)=>(byKey[a]._ord??0)-(byKey[b]._ord??0)),n=x=>x.toLocaleString();
   // Recently updated first (a short row), then the units with work to do.
   $("recent").innerHTML=(r.length?`<h3>${T("อัปเดตล่าสุด","Recently updated")}</h3>`:"")+r.map(([k])=>`<button data-k="${k}" style="min-height:36px;margin:0 6px 6px 0;font-size:14px">${esc(byKey[k].u)}</button>`).join("")+(ks.length?`<h3>${T("ห้องที่มีงานค้าง","Units with work to do")} (${n(ks.length)})</h3><div class="rq">${[["",T("ทั้งหมด","All"),ks.length],["d",T("ต้องแก้","Defects"),nd],["w",T("ยังไม่ติดตั้ง","Not installed"),nw]].map(([k,l,c])=>`<button type="button" data-rq="${k}" aria-pressed="${RQ===k}"${RQ===k?' class="on"':""}>${l} ${n(c)}</button>`).join("")}</div><div class="chips">`+fx.slice(0,60).map(k=>{const v=tm.get(k),f=fixedOf(k);return `<button data-k="${k}" class="ch">${esc(byKey[k].u)}${v?.d?` <b class="cx">${v.d}</b>`:""}${f?` <b class="cf">${f}</b>`:""}${v?.w?` <b class="cw">${v.w}</b>`:""}</button>`}).join("")+"</div>"+(fx.length>60?`<p class="note">${T(`แสดง 60 จาก ${n(fx.length)} ห้อง · ค้นหาหรือใช้ตัวกรองเพื่อดูห้องอื่น`,`Showing 60 of ${n(fx.length)} · search or filter to see more`)}</p>`:""):"");
 }
@@ -1081,7 +1097,7 @@ let WV={m:"item",i:null,f:null};
 function wiUnits(){return mc("wiU",()=>{const t=$("fTeam").value,c=$("fCs").value,q=$("fQ").value.trim(),tr=$("fTr").value,out=[];
   for(const u of U){if(t&&(t==="__none"?!!u.team:u.team!==t))continue;if(c&&u.cs!==c)continue;const s=st(u),uq=!q||u.u.includes(q);
     const w=allItems(s.ty).filter(i=>sOf(s,i)==="w"&&(!tr||trOf(i)===tr)&&(uq||iName(i).includes(q)));if(w.length)out.push({u,w})}
-  return out.sort((a,b)=>b.u.f-a.u.f||String(a.u.u).localeCompare(String(b.u.u),undefined,{numeric:true}))})}
+  return out.sort((a,b)=>b.u.f-a.u.f||(a.u._ord??0)-(b.u._ord??0))})}
 const wiGrp=b=>{const g=GALL().find(x=>x[3]===itemGrp(b));return g?P(g):""};
 function wiItems(){const L=wiUnits(),m=new Map();for(const{u,w}of L)for(const[k,b]of new Map(w.map(i=>[String(baseOf(i)),baseOf(i)]))){const e=m.get(k)||{k,b,n:0,fl:new Map()};e.n++;const f=e.fl.get(u.f)||[];f.push(u);e.fl.set(u.f,f);m.set(k,e)}
   return[...m.values()].sort((a,b)=>b.n-a.n)}
@@ -1238,7 +1254,7 @@ const flTm=f=>mc("flt"+f,()=>{const t=[...new Set(U.filter(u=>u.f===f).map(u=>u.
 const teamOpts=v=>[...new Set(U.map(u=>u.team).filter(Boolean))].sort().map(t=>`<option${t===v?" selected":""}>${esc(t)}</option>`).join("");
 const dropPhotos=()=>{for(const k of Object.keys(STASH))if(k!=="pfP")delete STASH[k]};
 // A sheet's HTML is built before it opens, so its photo pickers may show the last sheet's photos: clear them and redraw the pickers empty.
-function openSheet(html,opt){const sh=$("sheet"),wasOpen=!sh.hidden,wasDock=sh.classList.contains("dock"),dock=!!(opt?.dock&&!phone()&&document.body.classList.contains("uopen"));delete sh.dataset.iss;delete sh.dataset.shid;dropPhotos();sh.classList.toggle("dock",dock);sh.classList.toggle("swap",wasOpen&&dock&&wasDock);sh.innerHTML=html;for(const g of sh.querySelectorAll("[data-phg]"))phCount(g.dataset.phg);sh.hidden=false;$("scrim").hidden=dock;sh.querySelector("button,textarea,input")?.focus({preventScroll:true,focusVisible:false});sh.scrollTop=0;shTrack(opt?.fresh?false:wasOpen)}
+function openSheet(html,opt){const sh=$("sheet"),wasOpen=!sh.hidden,wasDock=sh.classList.contains("dock"),dock=!!(opt?.dock&&!phone());delete sh.dataset.iss;delete sh.dataset.shid;dropPhotos();sh.classList.toggle("dock",dock);if(!dock)sh.classList.remove("dock-r");sh.classList.toggle("swap",wasOpen&&dock&&wasDock);sh.innerHTML=html;for(const g of sh.querySelectorAll("[data-phg]"))phCount(g.dataset.phg);sh.hidden=false;$("scrim").hidden=dock;sh.querySelector("button,textarea,input")?.focus({preventScroll:true,focusVisible:false});sh.scrollTop=0;shTrack(opt?.fresh?false:wasOpen)}
 // sheet history: when a sheet opens from another sheet, show a back button
 let SHST=[],SHCUR=null,SHPEND=null,SHBACK=false,SHFORCE=false;
 const shWrap=f=>function(...a){const prev=SHPEND;SHPEND={f,a};try{return f.apply(this,a)}finally{SHPEND=prev}};
@@ -1247,7 +1263,7 @@ function shTrack(open){const nw=SHPEND;open=open||SHFORCE;SHFORCE=false;
   SHCUR=nw;if(SHST.length){const h=$("sheet").querySelector(".uh");h&&h.insertAdjacentHTML("afterbegin",bkBtn('id="shB"'))}}
 function shBack(){const x=SHST.pop();if(!x)return closeSheet();SHBACK=true;try{x.f(...x.a)}finally{SHBACK=false}}
 let FXB=null;
-function closeSheet(){adFlush();const sh=$("sheet"),shI=sh.dataset.i,wasItem=!sh.hidden&&shI!=null&&shI!=="-1"&&!!$("ntF");if(wasItem)LASTI={k:sel,i:shI};if(FXB){sel=FXB.sel;FXB=null;setTimeout(()=>renderFix(),0)}if(BI.hk){BILAST={k:BI.hk,b:BI.hb};BI.hk=BI.hb=BI.ids=null;setTimeout(()=>{biCross();biMark(true)},0)}SHST=[];SHCUR=null;dropPhotos();sh.classList.remove("dock","swap");sh.hidden=true;$("scrim").hidden=true;renderUnit();
+function closeSheet(){adFlush();const sh=$("sheet"),shI=sh.dataset.i,wasItem=!sh.hidden&&shI!=null&&shI!=="-1"&&!!$("ntF");if(wasItem)LASTI={k:sel,i:shI};if(FXB){sel=FXB.sel;FXB=null;setTimeout(()=>renderFix(),0)}if(BI.hk){BILAST={k:BI.hk,b:BI.hb};BI.hk=BI.hb=BI.ids=null;setTimeout(()=>{biCross();biMark(true)},0)}SHST=[];SHCUR=null;dropPhotos();sh.classList.remove("dock","dock-r","swap");sh.hidden=true;$("scrim").hidden=true;renderUnit();
   if(wasItem){const el=[...document.querySelectorAll("#unit button.it[data-i]")].find(e=>e.dataset.i===String(shI));if(el){el.scrollIntoView({block:"nearest",behavior:"smooth"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1300)}}}
 const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:16px;height:16px"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function formHTML(u,i,kind){
@@ -1260,10 +1276,16 @@ function formHTML(u,i,kind){
 const STB={"-":["ยังไม่ตรวจ","Not checked"],"w":["ยังไม่ติดตั้ง","Not installed"],"x":["ติดตั้งแล้ว ต้องแก้ไข","Installed, needs fix"],"1":["เสร็จ","Done"]};
 const STK={"-":"1","w":"2","x":"3","1":"4"};
 let NTO=null;
-function itemSheet(i){const ntOpen=NTO===sel+"|"+i,sh=$("sheet"),wasDock=!sh.hidden&&sh.classList.contains("dock"),uOpen=document.body.classList.contains("uopen"),dock=!phone()&&uOpen;
+function navList(){
+  if(document.body.classList.contains("uopen"))return{k:"u",a:[...document.querySelectorAll("#unit button.it[data-i]")].map(e=>e.dataset.i)};
+  if(view==="item"&&BI.hk){const b=CSS.escape(String(BI.hb)),m=[...document.querySelectorAll(`#vItem .bmc[data-bi="${b}"]`)];if(m.length)return{k:"bi",a:m.map(e=>[e.dataset.bk,e.dataset.bi])};const r=[...document.querySelectorAll("#vItem .bir[data-rk]")];if(r.length)return{k:"bi",a:r.map(e=>[e.dataset.rk,e.dataset.ri])}}
+  if(view==="fix"&&FXB?.id){const a=[...document.querySelectorAll("#fixList [data-edit]")].map(e=>e.dataset.edit);if(a.length)return{k:"fx",a}}
+  return null;
+}
+function itemSheet(i){const ntOpen=NTO===sel+"|"+i,sh=$("sheet"),wasDock=!sh.hidden&&sh.classList.contains("dock"),uOpen=document.body.classList.contains("uopen"),biOpen=view==="item"&&!uOpen&&!!BI.hk,fxOpen=view==="fix"&&!uOpen&&!!FXB,dock=!phone()&&(uOpen||biOpen||fxOpen);
   const u=byKey[sel],s=st(u),c=sOf(s,i),iss=issOf(u.k).filter(([,v])=>v.i!==-1&&String(v.i)===String(i)).sort((a,b)=>(b[1].at||0)-(a[1].at||0)),op=iss.find(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed"));
-  const ids=uOpen?[...document.querySelectorAll("#unit button.it[data-i]")].map(e=>e.dataset.i):[],idx=uOpen?ids.indexOf(String(i)):-1;
-  const nav=uOpen&&ids.length>1&&idx>=0?`<span class="shnav"><button type="button" id="shPrev" aria-label="${T("รายการก่อนหน้า","Previous item")}" title="${T("รายการก่อนหน้า (←)","Previous item (←)")}"${idx<=0?" disabled":""}><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" id="shNext" aria-label="${T("รายการถัดไป","Next item")}" title="${T("รายการถัดไป (→)","Next item (→)")}"${idx>=ids.length-1?" disabled":""}><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="m9 18 6-6-6-6"/></svg></button></span>`:"";
+  const nl=navList(),idx=nl?(nl.k==="u"?nl.a.indexOf(String(i)):nl.k==="bi"?nl.a.findIndex(([k,b])=>k===BI.hk&&String(b)===String(BI.hb)):nl.a.indexOf(FXB.id)):-1;
+  const nav=nl&&nl.a.length>1&&idx>=0?`<span class="shnav"><button type="button" id="shPrev" aria-label="${T("รายการก่อนหน้า","Previous item")}" title="${T("รายการก่อนหน้า (←)","Previous item (←)")}"${idx<=0?" disabled":""}><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" id="shNext" aria-label="${T("รายการถัดไป","Next item")}" title="${T("รายการถัดไป (→)","Next item (→)")}"${idx>=nl.a.length-1?" disabled":""}><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="m9 18 6-6-6-6"/></svg></button></span>`:"";
   const grp=iGrp(i,u),nmI=P(nm(baseOf(i))),subI=iSub(i);
   openSheet(`<div class="uh"><h2 id="shT" class="sht"><span class="shk2"><span class="shu">${esc(u.u)}</span>${grp?`<span class="shsep">›</span><span>${esc(grp)}</span>`:""}</span><span class="shm">${esc(nmI)}${subI?` <small>${esc(subI)}</small>`:""}</span></h2>${nav}${xBtn}</div>
   <h3 class="ish">${T("สถานะ","Status")}</h3>
@@ -1275,9 +1297,10 @@ function itemSheet(i){const ntOpen=NTO===sel+"|"+i,sh=$("sheet"),wasDock=!sh.hid
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="cmMsg"></p></form>
   <h3 class="ish">${T("ประวัติ","History")} <small class="note">(${iss.length})</small></h3>
   <div class="cmL">${iss.length?iss.map(([id,v])=>cmBubble(id,v)).join(""):`<p class="note">${T("ยังไม่มีประวัติ","No history yet")}</p>`}</div>
-  `,{dock,fresh:uOpen&&wasDock});
+  `,{dock,fresh:dock&&wasDock});
   sh.dataset.i=i;
-  if(dock){LASTI={k:sel,i:String(i)};document.querySelectorAll("#unit button.it.last").forEach(e=>e.classList.remove("last"));const el=[...document.querySelectorAll("#unit button.it[data-i]")].find(e=>e.dataset.i===String(i));if(el){el.classList.add("last");el.scrollIntoView({block:"nearest",behavior:"instant"})}posDock();requestAnimationFrame(posDock)}
+  if(dock&&uOpen){LASTI={k:sel,i:String(i)};document.querySelectorAll("#unit button.it.last").forEach(e=>e.classList.remove("last"));const el=[...document.querySelectorAll("#unit button.it[data-i]")].find(e=>e.dataset.i===String(i));if(el){el.classList.add("last");el.scrollIntoView({block:"nearest",behavior:"instant"})}}
+  if(dock){posDock();requestAnimationFrame(()=>posDock())}
 }
 const sPill=c=>{c=c==="f"?"x":c;return `<span class="cmEp st-${c==="-"?"0":c}">${P(ST[c]||ST["-"])}</span>`};
 const emptyDf=v=>v.st!=="note"&&!v.ev&&!v.t&&!(v.ph||[]).length&&!(v.ph2||[]).length;
@@ -1352,8 +1375,8 @@ function editSheet(id,stay){
 }
 function phEdit(id){const v=ISS[id],g=(k,l)=>(v[k]||[]).length?`<div class="phe"><span>${l}</span><div>${v[k].map(f=>`<span class="phx"><a href="/api/blob/${encodeURIComponent(f)}" data-ph="${id}|${k}|${esc(f)}" draggable="false"><img src="/api/thumb/${encodeURIComponent(f)}" alt="" loading="lazy" draggable="false"></a></span>`).join("")}</div></div>`:"";
   const h=g("ph",T("รูป","Photos"))+g("ph2","");return h?h+`<p class="note">${T("กดค้างที่รูปเพื่อบันทึกหรือลบ","Press and hold a photo to save or delete it")}</p>`:""}
-async function setHidden(ids){if(!db){warn(T("ต้องเข้าสู่ระบบก่อน","Sign in first"));return}const old=HID;HID=new Set(ids);render();
-  try{await db.collection("settings").doc("hidden").set({ids:[...HID],by:me,at:Date.now()})}catch{HID=old;render();warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
+async function setHidden(ids){if(!db){warn(T("ต้องเข้าสู่ระบบก่อน","Sign in first"));return}const old=HID;HID=new Set(ids);SVER++;render();
+  try{await db.collection("settings").doc("hidden").set({ids:[...HID],by:me,at:Date.now()})}catch{HID=old;SVER++;render();warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
 async function delIss(id){const v=ISS[id];if(!v)return false;
   try{await db.collection(ICOL).doc(id).delete();issDrop(id);render();const sh=$("sheet");if(!sh.hidden){const sc=sh.scrollTop;if($("ntF"))itemSheet(pI(sh.dataset.i));else if($("unF"))unitSheet(UK,true);sh.scrollTop=sc}return true}catch{warn(T("ลบไม่สำเร็จ","Could not delete"));return false}}
 async function delPh(ref){const[id,k,f]=ref.split("|"),v=ISS[id];if(!v)return false;
@@ -1372,27 +1395,41 @@ function pick(k){if(sel!==k)OPEN=null;sel=k;BI.back=view==="item";if(view==="fix
 function unpick(){if(!$("sheet").hidden&&$("sheet").classList.contains("dock"))closeSheet();document.body.classList.remove("uopen");if(BI.back){BI.back=false;setView("item")}if(!phone())sel=null;render();if(view==="fix"){scrollTo({top:FXY});return}const c=document.querySelector(".c.sel");if(c&&phone())c.scrollIntoView({block:"center"})}
 addEventListener("popstate",()=>{if($("lb"))return;if(!$("sheet").hidden){if(mayClose())closeSheet();if(document.body.classList.contains("uopen"))history.pushState({u:1},"");return}if(document.body.classList.contains("uopen"))unpick()});
 function placeUnit(){const open=!!byKey[sel]&&document.body.classList.contains("uopen"),on=view==="item"&&!phone()&&open,fx=view==="fix"&&open,to=on?$("biSide"):fx?$("fxSide"):document.querySelector("#vMap .side");$("vItem").classList.toggle("main",on);$("vFix").classList.toggle("main",fx||view==="fix"&&!phone());if($("unit").parentNode!==to)to.prepend($("unit"))}
-function setView(v){view=v;if(!$("sheet").hidden&&$("sheet").classList.contains("dock")&&v!=="map"&&v!=="fix")closeSheet();if(v==="item"&&document.body.classList.contains("uopen")){document.body.classList.remove("uopen");if(!phone())sel=null}for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tItem","vItem","item"],["tDash","vDash","dash"],["tPlan","vPlan","plan"]]){$(t)?.setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");document.body.classList.toggle("vitem",v==="item");document.body.classList.toggle("vfix",v==="fix");$("fQ").inputMode=v==="fix"?"text":"numeric";$("fQ").placeholder=v==="fix"?T("ค้นหา ห้อง / รายการ","Search unit or item"):T("พิมพ์เลขห้อง เช่น 1205","Unit number, e.g. 1205");render()}
+function setView(v){view=v;if(!$("sheet").hidden&&$("sheet").classList.contains("dock"))closeSheet();if(v==="item"&&document.body.classList.contains("uopen")){document.body.classList.remove("uopen");if(!phone())sel=null}for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tItem","vItem","item"],["tDash","vDash","dash"],["tPlan","vPlan","plan"]]){$(t)?.setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");document.body.classList.toggle("vitem",v==="item");document.body.classList.toggle("vfix",v==="fix");$("fQ").inputMode=v==="fix"?"text":"numeric";$("fQ").placeholder=v==="fix"?T("ค้นหา ห้อง / รายการ","Search unit or item"):T("พิมพ์เลขห้อง เช่น 1205","Unit number, e.g. 1205");render()}
 $("tMap").onclick=()=>setView("map");$("tFix").onclick=()=>setView("fix");$("tDash").onclick=()=>setView("dash");$("tItem").onclick=()=>setView("item");
 // Typed text or picked photos that are not saved yet: a tap on the backdrop, Esc, ✕, ‹ or the back gesture asks before throwing them away.
 const sheetDirty=()=>[...$("sheet").querySelectorAll("textarea:not([readonly])")].some(t=>t.value.trim()!==t.defaultValue.trim())||Object.entries(STASH).some(([k,a])=>k!=="pfP"&&a.length);
 const mayClose=()=>!PWMUST&&(!sheetDirty()||confirm(T("ยังไม่ได้บันทึก ถ้าปิด ข้อความและรูปที่ใส่ไว้จะหาย ปิดเลยไหม?","Not saved yet. Closing loses the text and photos you added. Close anyway?")));
 // iOS fires click on the backdrop only because it has cursor:pointer (CSS above).
 $("scrim").onclick=()=>{if(mayClose())closeSheet()};
-function stepItem(dir){const ids=[...document.querySelectorAll("#unit button.it[data-i]")].map(e=>e.dataset.i),idx=ids.indexOf(String($("sheet").dataset.i)),nxt=ids[idx+dir];if(nxt==null||!mayClose())return;SHST=[];itemSheet(pI(nxt))}
-function posDock(arrowOnly){const sh=$("sheet");if(sh.hidden||!sh.classList.contains("dock")||phone())return;const unit=$("unit"),ub=unit?.getBoundingClientRect();if(!ub||!ub.width)return;
-  const el=[...document.querySelectorAll("#unit button.it[data-i]")].find(e=>e.dataset.i===String(sh.dataset.i)),cb=el?.getBoundingClientRect();
-  const right=Math.max(16,Math.round(innerWidth-ub.left+14)),unitTop=Math.max(76,Math.round(ub.top)),cy=cb?cb.top+cb.height/2:unitTop+120;
+function stepItem(dir){const nl=navList();if(!nl)return;
+  if(nl.k==="u"){const idx=nl.a.indexOf(String($("sheet").dataset.i)),nxt=nl.a[idx+dir];if(nxt==null||!mayClose())return;SHST=[];itemSheet(pI(nxt));return}
+  if(nl.k==="bi"){const idx=nl.a.findIndex(([k,b])=>k===BI.hk&&String(b)===String(BI.hb)),nxt=nl.a[idx+dir];if(!nxt||!mayClose())return;SHST=[];biCell(nxt[0],nxt[1]);return}
+  if(nl.k==="fx"){const idx=nl.a.indexOf(FXB.id),nxt=nl.a[idx+dir],v=nxt&&ISS[nxt];if(!v||!byKey[v.k]||!mayClose())return;SHST=[];FXB={sel:FXB.sel,id:nxt};sel=v.k;if(v.i===-1)unitSheet("note");else itemSheet(v.i)}}
+function posDock(arrowOnly){const sh=$("sheet");if(sh.hidden||!sh.classList.contains("dock")||phone())return;
+  const uOpen=document.body.classList.contains("uopen");
+  let el=null,box=null,preferRight=false;
+  if(uOpen){const unit=$("unit");box=unit?.getBoundingClientRect();el=[...document.querySelectorAll("#unit button.it[data-i]")].find(e=>e.dataset.i===String(sh.dataset.i))}
+  else if(view==="item"&&BI.hk){const b=CSS.escape(String(BI.hb));el=document.querySelector(`#vItem .bmc[data-bk="${BI.hk}"][data-bi="${b}"],#vItem .bir[data-rk="${BI.hk}"][data-ri="${b}"]`);preferRight=true}
+  else if(view==="fix"&&FXB?.id){el=document.querySelector(`#fixList [data-edit="${CSS.escape(FXB.id)}"]`);preferRight=true}
+  const cb=el?.getBoundingClientRect();
+  if(!cb&&!box)return;
+  const cy=cb?cb.top+cb.height/2:(box.top+120);
   if(!arrowOnly){
-    const avail=Math.max(260,innerHeight-unitTop-16),h=Math.min(sh.scrollHeight||340,avail);
-    const top=cy>unitTop+h-24?Math.max(unitTop,Math.min(Math.round(cy-h+36),innerHeight-h-16)):unitTop;
+    let rightSide=false;
+    if(uOpen&&box){sh.classList.remove("dock-r");sh.style.setProperty("--dr",Math.max(16,Math.round(innerWidth-box.left+14))+"px")}
+    else if(cb){rightSide=preferRight&&(innerWidth-cb.right>=460);sh.classList.toggle("dock-r",rightSide);
+      if(rightSide)sh.style.setProperty("--dl",Math.round(cb.right+14)+"px");
+      else sh.style.setProperty("--dr",Math.max(16,Math.round(innerWidth-cb.left+14))+"px")}
+    const minTop=76,avail=Math.max(260,innerHeight-minTop-16),h=Math.min(sh.scrollHeight||340,avail);
+    const ideal=Math.round(cy-Math.min(110,h*0.35)),top=Math.max(minTop,Math.min(ideal,Math.max(minTop,innerHeight-h-16)));
     const maxH=Math.max(260,innerHeight-top-16);
-    sh.style.setProperty("--dr",right+"px");sh.style.setProperty("--dt",top+"px");sh.style.setProperty("--dmh",maxH+"px");
+    sh.style.setProperty("--dt",top+"px");sh.style.setProperty("--dmh",maxH+"px");
   }
-  const sr=sh.getBoundingClientRect(),vis=cb&&cb.bottom>ub.top&&cb.top<ub.bottom&&cy>=sr.top+18&&cy<=sr.bottom-18;
+  const sr=sh.getBoundingClientRect(),inBox=!box||(cb&&cb.bottom>box.top&&cb.top<box.bottom),vis=!!cb&&inBox&&cy>=sr.top+18&&cy<=sr.bottom-18;
   sh.style.setProperty("--at",Math.round(cy-7)+"px");sh.style.setProperty("--ao",vis?"1":"0")}
 addEventListener("resize",()=>{if(!$("sheet").hidden&&$("sheet").classList.contains("dock")){$("scrim").hidden=!phone();posDock()}});
-document.addEventListener("scroll",e=>{if(!$("sheet").hidden&&$("sheet").classList.contains("dock")){if(e.target.classList?.contains("side"))posDock(true);else if(e.target===document)posDock()}},{capture:true,passive:true});
+document.addEventListener("scroll",e=>{if(!$("sheet").hidden&&$("sheet").classList.contains("dock")){if(e.target.classList?.contains("side"))posDock(true);else if(e.target===document)posDock(true)}},{capture:true,passive:true});
 /* drawer: drag down from the top of the sheet (content scrolled to the top) to close, as on every phone; a short drag springs back */
 {const sh=$("sheet");let d=null;
   sh.addEventListener("touchstart",e=>{if(!matchMedia("(max-width:699px)").matches||e.touches.length!==1||sh.scrollTop>0||e.target.closest("textarea,input,select,.qtx,.phw,.lbf,[data-trk]"))return;const t=e.touches[0];d={y:t.clientY,x:t.clientX,t:Date.now(),on:false}},{passive:true});
@@ -1411,14 +1448,14 @@ document.addEventListener("keydown",e=>{if($("sheet").hidden||$("ctx")||$("lb")|
   if(e.key==="ArrowLeft"){e.preventDefault();stepItem(-1);return}
   if(e.key==="ArrowRight"){e.preventDefault();stepItem(1);return}
 });
-document.addEventListener("click",e=>{const r=e.target.closest(".bir[data-rk]");if(r&&!e.target.closest("a"))biCell(r.dataset.rk,r.dataset.ri)});
+document.addEventListener("click",e=>{const r=e.target.closest(".bir[data-rk]");if(r&&!e.target.closest("a")){if(!$("sheet").hidden){if(BI.hk===r.dataset.rk&&BI.hb===r.dataset.ri&&$("ntF")){if(mayClose())closeSheet();return}if(!mayClose())return;SHST=[]}biCell(r.dataset.rk,r.dataset.ri)}});
 document.addEventListener("keydown",e=>{const r=e.target.closest?.(".bir[data-rk]");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();biCell(r.dataset.rk,r.dataset.ri)}});
 document.addEventListener("click",async e=>{
   {const b=e.target.closest?.("[data-gal],.gal [data-gf],.gal [data-gs]");if(b){if(b.dataset.gal)return galSheet(b.dataset.gal);if(b.dataset.gf)GAL.f=b.dataset.gf;else GAL.s=b.dataset.gs;const g=b.closest(".gal");g.innerHTML=galBody(byKey[g.dataset.k]);return}}
   {const b=e.target.closest?.("#cpB,#cpGo");if(b){b.id==="cpB"?cpSheet(b.dataset.k):await cpGo(b.dataset.k);return}}
   const t=e.target.closest("button");if(!t)return;
   if(t.dataset.cmx){const el=t.closest("[data-iss]");if(el)ctxOpen(el);return}
-  if(t.dataset.bk){biCell(t.dataset.bk,t.dataset.bi);return}
+  if(t.dataset.bk){if(!$("sheet").hidden){if(BI.hk===t.dataset.bk&&BI.hb===t.dataset.bi&&$("ntF")){if(mayClose())closeSheet();return}if(!mayClose())return;SHST=[]}biCell(t.dataset.bk,t.dataset.bi);return}
   if(t.dataset.k){if(!$("sheet").hidden){if(!mayClose())return;closeSheet()}pick(t.dataset.k);return}
   if(t.classList.contains("it")&&sel){const i=pI(t.dataset.i);if(!$("sheet").hidden){if(String($("sheet").dataset.i)===String(i)&&$("ntF")){if(mayClose())closeSheet();return}if(!mayClose())return;SHST=[]}itemSheet(i);return}
   if(t.classList.contains("addIt")){addItemSheet(+t.dataset.g);return}
@@ -1479,7 +1516,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.wi!=null){WV.i=WV.i===t.dataset.wi?null:t.dataset.wi;WV.f=null;renderFix();return}
   if(t.dataset.wf!=null){const f=+t.dataset.wf;WV.f=WV.m==="item"&&WV.f===f?null:f;renderFix();return}
   if(t.dataset.wcp!=null){try{await navigator.clipboard.writeText(wiText());toastSaved("✓ "+T("คัดลอกแล้ว","Copied"))}catch{warn(T("คัดลอกไม่สำเร็จ","Could not copy"))}return}
-  if(t.dataset.edit&&t.closest("#fixList")){const v=ISS[t.dataset.edit];if(v&&byKey[v.k]){FXB={sel};sel=v.k;if(v.i===-1)unitSheet("note");else itemSheet(v.i);return}}
+  if(t.dataset.edit&&t.closest("#fixList")){const v=ISS[t.dataset.edit];if(v&&byKey[v.k]){if(!$("sheet").hidden){if(FXB?.id===t.dataset.edit&&$("ntF")){if(mayClose())closeSheet();return}if(!mayClose())return;SHST=[]}FXB={sel:FXB?FXB.sel:sel,id:t.dataset.edit};sel=v.k;if(v.i===-1)unitSheet("note");else itemSheet(v.i);return}}
   if(t.dataset.edit){editSheet(t.dataset.edit);return}
   if(t.id==="ntOpen"){NTO=sel+"|"+$("sheet").dataset.i;t.remove();$("ntF").hidden=false;posDock();$("cmT")?.focus();return}
   if(t.id==="mkFix"){showForm("open",pI($("sheet").dataset.i));return}
@@ -1556,7 +1593,7 @@ function rebuild(){fillTr();
   // Each part keeps its own house number; a combined room without one of its own shows both.
   for(const u of U)if(u.of&&!u.hn)u.hn=u.of.map(k=>String(META[k]?.hn||"")).filter(Boolean).join(", ")
   GONE=U.filter(u=>META[u.k]?.gone);U=U.filter(u=>!META[u.k]?.gone);
-  U.sort((a,b)=>a.f-b.f||String(a.u).localeCompare(String(b.u),undefined,{numeric:true}));byKey={};for(const u of U)byKey[u.k]=u;
+  U.sort((a,b)=>a.f-b.f||UCOLL.compare(String(a.u),String(b.u)));byKey={};byFl=new Map();U.forEach((u,ix)=>{u._ord=ix;byKey[u.k]=u;const a=byFl.get(u.f);if(a)a.push(u);else byFl.set(u.f,[u])});SVER++;STCACHE.clear();CELLC.clear();
   for(const u of U){const m=/^(\d+)\s*-\s*(\d+)$/.exec(String(u.u).trim()),b=m&&byKey[key(m[2])];if(b&&!b.grp&&b!==u){u.grp=b.grp=[u.k,b.k];u.gname=b.gname=m[1]+" + "+m[2]}}
   const fill=(id,f,first)=>{const el=$(id),v=el.value;el.innerHTML=(first?`<option value="">${first}</option>`:"")+[...new Set(U.map(u=>u[f]).filter(Boolean))].sort().map(t=>`<option>${esc(t)}</option>`).join("");el.value=v};
   fill("fTeam","team",T("ทุกทีม","All teams"));if(U.some(u=>!u.team)){const el=$("fTeam"),v=el.value;el.add(new Option(T("ไม่มีทีม","No team"),"__none"));el.value=v}fill("fType","type",T("ทุก Type","All types"));for(const o of $("fType").options)if(o.value)o.style.cssText=tyVars(o.value);tyAcc();$("typeList").innerHTML=[...new Set(U.map(u=>u.type).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join("");fill("fCs","cs",T("ทุก CS","All CS"));fill("aTeam","team","");fill("aCs","cs","");
@@ -1590,7 +1627,7 @@ const okI=i=>Number.isInteger(i)||(typeof i==="string"&&/^(\d+|c[0-9a-z]+)(~\d+)
 
 /* ---- Cloudflare backend: same shape as the old db API, kept in sync by polling ---- */
 const STORE={},SUBS=[],ATS={};let LAST=0,SYNCED=false,SYNC0=null; // SYNC0: the first sync, already asked for by start()
-const snapDoc=(c,id)=>{const v=STORE[c]?.[id];return{id,exists:!!v,data:()=>v?JSON.parse(JSON.stringify(v)):undefined}};
+const snapDoc=(c,id)=>{const v=STORE[c]?.[id];return{id,exists:!!v,data:()=>v}};
 const snapCol=c=>({docs:Object.keys(STORE[c]||{}).map(id=>snapDoc(c,id))});
 // The render an emit asks for runs in the next task, so the code that awaited a write can finish its changes first; a render() before then covers it.
 let EMITTING=false,RPEND=false,RLATER=0;
@@ -2376,10 +2413,10 @@ function biCross(el){const box=document.querySelector("#vItem .bimx");if(!box)re
   if(b!=null){const tr=box.querySelector(`[data-bii="${CSS.escape(String(b))}"]`)?.closest("tr");tr?.classList.add("ch")}
   if(k&&b!=null)box.querySelector(`[data-bk="${k}"][data-bi="${CSS.escape(String(b))}"]`)?.classList.add("cc")}
 function biView(force){const box=$("biMain");if(!box||!force&&box.contains(document.activeElement)&&document.activeElement.tagName==="SELECT")return;
-  const fls=[...new Set(U.map(u=>u.f))].sort((a,c)=>a-c);if(!fls.includes(BI.f))BI.f=byKey[sel]?.f??fls[0];
+  const fls=[...byFl.keys()].sort((a,c)=>a-c);if(!fls.includes(BI.f))BI.f=byKey[sel]?.f??fls[0];
   const its=ordItems(),G=GRP(),HI=biHI(),GS=G.filter(g=>its.some(i=>itemGrp(i)===g[3]));for(const k of[...HI])if(!its.some(i=>String(i)===k))HI.delete(k);
   const vis=its.filter(i=>!HI.has(String(i)));if(BI.one!=null&&!its.some(i=>String(i)===String(BI.one)))BI.one=null;BI.i=BI.one??(vis.length===1?vis[0]:"*");
-  const nF=f=>BI.i==="*"?U.filter(u=>u.f===f&&(openOf(u.k)||has(st(u),"x"))).length:U.filter(u=>u.f===f&&["x","f"].includes(itemSt(u,BI.i))).length,wF=f=>BI.i==="*"?U.filter(u=>u.f===f&&TODO().get(u.k)?.w).length:U.filter(u=>u.f===f&&itemSt(u,BI.i)==="w").length,flt=HI.size>0||BI.one!=null;
+  const tm=TODO(),nF=f=>{const a=byFl.get(f)||[];return BI.i==="*"?a.filter(u=>openOf(u.k)||has(uStats(u).s,"x")).length:a.filter(u=>["x","f"].includes(itemSt(u,BI.i))).length},wF=f=>{const a=byFl.get(f)||[];return BI.i==="*"?a.filter(u=>tm.get(u.k)?.w).length:a.filter(u=>itemSt(u,BI.i)==="w").length},flt=HI.size>0||BI.one!=null;
   box.innerHTML=`<div class="bitop"><div class="lb">${T("รายการ","Item")}<details class="bisel"${BI.gdo?" open":""}><summary${flt?' class="flt"':""}>${BI.one!=null?esc(iName(BI.one)):!HI.size?`▦ ${T("ทุกรายการ","All items")}`:vis.length===1?esc(iName(vis[0])):`${vis.length}/${its.length} ${T("รายการ","items")}`}</summary><div class="bisp">
     <div class="bstop"><label class="bsa"><input type="checkbox" data-ba${!HI.size?" checked":""}>${T("เลือกทั้งหมด","Select all")}</label><button type="button" data-bclr${flt?"":" disabled"}>${T("ล้างตัวกรอง","Clear filter")}</button></div>
     ${GS.map(g=>`<div class="bsg"><label class="bsgh"><input type="checkbox" data-bg="${esc(g[3])}">${esc(P(g))}</label>${its.filter(i=>itemGrp(i)===g[3]).map(i=>`<div class="bsi"><label><input type="checkbox" data-bit="${esc(i)}"${HI.has(String(i))?"":" checked"}>${esc(iName(i))}</label><button type="button" data-bonly="${esc(i)}">${T("เฉพาะ","Only")}</button></div>`).join("")}</div>`).join("")}</div></details></div>
@@ -2941,14 +2978,14 @@ async function start(){
     if(db){
       const tm=setTimeout(()=>warn(T("กำลังโหลดข้อมูลล่าสุด ช้ากว่าปกติ","Live data is slow to load")),10000);
       db.collection("settings").doc("trades").onSnapshot(d=>{const v=d.exists?d.data():null,n={};TRSET={names:v?.names&&typeof v.names==="object"?v.names:{},ct:v?.ct&&typeof v.ct==="object"?Object.fromEntries(Object.entries(v.ct).filter(([,x])=>typeof x==="string")):{},hide:Array.isArray(v?.hide)?v.hide.filter(x=>typeof x==="string"&&x!=="ot"):[]};setTrExtra(v?.extra);fillTr();if(v&&v.map&&typeof v.map==="object")for(const[k,x]of Object.entries(v.map))if(TRADES.some(t=>t[0]===x))n[k]=x;TRMAP=n;render()},()=>{});
-      db.collection("settings").doc("hidden").onSnapshot(d=>{const v=d.exists?d.data():null;HID=new Set(Array.isArray(v?.ids)?v.ids.filter(x=>typeof x==="string"&&(/^\d{1,2}$/.test(x)||/^c[0-9a-z]+$/.test(x))):[]);render()},()=>{});
+      db.collection("settings").doc("hidden").onSnapshot(d=>{const v=d.exists?d.data():null;HID=new Set(Array.isArray(v?.ids)?v.ids.filter(x=>typeof x==="string"&&(/^\d{1,2}$/.test(x)||/^c[0-9a-z]+$/.test(x))):[]);SVER++;render()},()=>{});
       db.collection("settings").doc("mirror").onSnapshot(d=>{const v=d.exists?d.data():null,m={};if(v?.m&&typeof v.m==="object")for(const[k,x]of Object.entries(v.m))if(/^[\d-]+\|[\w-]{1,8}$/.test(k)&&(x===0||x===1))m[k]=x;MSET=m;render()},()=>{});
       db.collection("settings").doc("plans").onSnapshot(d=>{const v=d.exists?d.data():null,o={};if(v?.v&&typeof v.v==="object")for(const[k,x]of Object.entries(v.v))if(/^[\w.-]{1,80}$/.test(k)&&Number.isFinite(x))o[k]=x;PV=o;render()},()=>{});
       db.collection("settings").doc("cfg").onSnapshot(d=>{const v=d.exists?d.data():null;CFG=v&&typeof v==="object"?v:{};render()},()=>{});
-      db.collection("settings").doc("typeitems").onSnapshot(d=>{const v=d.exists?d.data():null,arr=a=>Array.isArray(a)?a.filter(x=>typeof x==="string").slice(0,500):[],obj=o=>{const r={};if(o&&typeof o==="object")for(const[k,a]of Object.entries(o)){const x=arr(a);if(x.length)r[k]=x}return r};const cnt={};if(v?.cnt&&typeof v.cnt==="object")for(const[t,o]of Object.entries(v.cnt))if(o&&typeof o==="object"){const r={};for(const[g,n]of Object.entries(o))if(Number.isInteger(n)&&n>=0&&n<=6)r[g]=n;cnt[t]=r}TYI={hide:obj(v?.hide),only:obj(v?.only),cnt};render()},()=>{});
-      db.collection("settings").doc("groups").onSnapshot(d=>{const v=d.exists?d.data():null,ok=x=>typeof x==="string"&&x.length<=40;GSET={list:Array.isArray(v?.list)?v.list.filter(x=>x&&/^g[0-9a-z]{1,20}$/.test(x.k)&&ok(x.th)&&ok(x.en)):[],move:v?.move&&typeof v.move==="object"?v.move:{},names:v?.names&&typeof v.names==="object"?v.names:{},order:Array.isArray(v?.order)?v.order.filter(x=>typeof x==="string").slice(0,100):[],inames:v?.inames&&typeof v.inames==="object"?v.inames:{},hideg:Array.isArray(v?.hideg)?v.hideg.filter(x=>typeof x==="string"):[],iord:v?.iord&&typeof v.iord==="object"?v.iord:{},...(Array.isArray(v?.rep)?{rep:v.rep.filter(x=>typeof x==="string")}:{})};render()},()=>{});
+      db.collection("settings").doc("typeitems").onSnapshot(d=>{const v=d.exists?d.data():null,arr=a=>Array.isArray(a)?a.filter(x=>typeof x==="string").slice(0,500):[],obj=o=>{const r={};if(o&&typeof o==="object")for(const[k,a]of Object.entries(o)){const x=arr(a);if(x.length)r[k]=x}return r};const cnt={};if(v?.cnt&&typeof v.cnt==="object")for(const[t,o]of Object.entries(v.cnt))if(o&&typeof o==="object"){const r={};for(const[g,n]of Object.entries(o))if(Number.isInteger(n)&&n>=0&&n<=6)r[g]=n;cnt[t]=r}TYI={hide:obj(v?.hide),only:obj(v?.only),cnt};SVER++;render()},()=>{});
+      db.collection("settings").doc("groups").onSnapshot(d=>{const v=d.exists?d.data():null,ok=x=>typeof x==="string"&&x.length<=40;GSET={list:Array.isArray(v?.list)?v.list.filter(x=>x&&/^g[0-9a-z]{1,20}$/.test(x.k)&&ok(x.th)&&ok(x.en)):[],move:v?.move&&typeof v.move==="object"?v.move:{},names:v?.names&&typeof v.names==="object"?v.names:{},order:Array.isArray(v?.order)?v.order.filter(x=>typeof x==="string").slice(0,100):[],inames:v?.inames&&typeof v.inames==="object"?v.inames:{},hideg:Array.isArray(v?.hideg)?v.hideg.filter(x=>typeof x==="string"):[],iord:v?.iord&&typeof v.iord==="object"?v.iord:{},...(Array.isArray(v?.rep)?{rep:v.rep.filter(x=>typeof x==="string")}:{})};SVER++;render()},()=>{});
       db.collection("cs_log").onSnapshot(s=>{const n={},vd={};for(const d of s.docs){const v=d.data();if(v?.s==="void"&&typeof v.v==="string")vd[v.v]=v;else if(v&&typeof v.k==="string"&&STG.some(x=>x[0]===v.s))(n[v.k]??=[]).push({...v,id:d.id,ph:Array.isArray(v.ph)?v.ph.filter(x=>typeof x==="string"):[]})}for(const a of Object.values(n))for(const x of a)if(vd[x.id])x.void=vd[x.id];for(const a of Object.values(n))a.sort((x,y)=>dayOf(x).localeCompare(dayOf(y))||(x.at||0)-(y.at||0));LOG=n;render()},()=>{});
-      db.collection(CCOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&/^c[0-9a-z]+$/.test(d.id)&&/^(\d{1,2}|g[0-9a-z]{1,20})$/.test(String(v.g))&&(typeof v.th==="string"||typeof v.en==="string"))n[d.id]={g:String(v.g),th:String(v.th||v.en).slice(0,40),en:String(v.en||v.th).slice(0,40),tr:TRADES.some(t=>t[0]===v.tr)?v.tr:"ot",at:v.at||0,...(v.q&&typeof v.q==="object"?{q:v.q}:{})}}CUST=n;render()},()=>{});
+      db.collection(CCOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&/^c[0-9a-z]+$/.test(d.id)&&/^(\d{1,2}|g[0-9a-z]{1,20})$/.test(String(v.g))&&(typeof v.th==="string"||typeof v.en==="string"))n[d.id]={g:String(v.g),th:String(v.th||v.en).slice(0,40),en:String(v.en||v.th).slice(0,40),tr:TRADES.some(t=>t[0]===v.tr)?v.tr:"ot",at:v.at||0,...(v.q&&typeof v.q==="object"?{q:v.q}:{})}}CUST=n;SVER++;render()},()=>{});
       db.collection("ship").onSnapshot(s=>{const n={};for(const d of s.docs){const x=shipParse(d.id,d.data());if(x)n[d.id]=x}SHIP=n;if($("shipL"))$("shipL").innerHTML=shipList();render()},()=>{});
       db.collection("unit_meta").onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v==="object"){const o={gone:typeof v.gone==="string"?v.gone.slice(0,64):"",hn:typeof v.hn==="string"?v.hn.slice(0,30):""};for(const f of MSTR)if(typeof v[f]==="string")o[f]=v[f].slice(0,30);if(v.pr==="y"||v.pr==="n")o.pr=v.pr;n[d.id]=o}}META=n;rebuild();render()},()=>{});
       db.collection(XCOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.u==="string"&&Number.isFinite(v.f))n[d.id]=v}EXTRA=n;rebuild();render()},()=>{});

@@ -361,10 +361,15 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
 - **Tablet (`700–900px`)**: `#sheet` opens as a compact centered popup dialog (`top: 50%; left: 50%`) with `44px` prev/next buttons.
 - **PC (`≥901px`)**:
   - General sheets (menu, gallery, unit notes, print, export, settings, etc.) open as a **compact centered popup dialog** (auto-height up to `min(680px, 86vh)`).
-  - Clicking an item in an open unit (`#unit`) opens `#sheet.dock` as a **stable floating popup anchored immediately to the left of `#unit`** (aligned with `#unit` top, auto-height up to viewport bottom, `overscroll-behavior: contain` on `.side` and `.sheet`), with a **pointer arrow (`#sheet.dock::after`)** positioned by `posDock()` (only the arrow moves when scrolling `.side`) and **no blocking `#scrim`**.
-  - `render()` updates `#unit` live while `#sheet.dock` is open (using `unitTyping()` instead of `typing()`), so status changes and `‹` / `›` stepping reflect immediately in `#unit`; opening `editSheet` from a docked popup stays inside the same anchored popup.
+  - Clicking an item in **Map (`#unit`), By-item (`#vItem` cells/rows), or Fix list (`#fixList`)** opens `#sheet.dock` as the same **floating anchored popup** (using full available screen height from `top: 76px` down to viewport bottom, `overscroll-behavior: contain` on `.side` and `.sheet`), with a **pointer arrow** positioned by `posDock()` (left or right side depending on space via `.dock-r`) and **no blocking `#scrim`**.
+  - `render()` updates `#unit` live while `#sheet.dock` is open (using `unitTyping()` instead of `typing()`), so status changes and `‹` / `›` stepping reflect immediately; opening `editSheet` from a docked popup stays inside the same anchored popup.
   - PC keyboard shortcuts when not typing: `1`–`4` for status, `←`/`→` for prev/next item, `Esc` to close.
 - **Item sheet title (`#shT.sht`)**: two-tier layout across all devices — top eyebrow shows the unit number badge + sector breadcrumb (`1203 › ผนังและฝ้า`, via `iGrp(i, u)`, no "ห้อง" prefix), bottom line shows the bold item name + muted secondary language subtitle (`กระเบื้อง Tiles`).
+
+### Performance optimizations (2026-12-13)
+- `uStats(u)` caches per-unit `st`/`pct`/`touched`/`w` count in `STCACHE` keyed on `live[k]` reference + `SVER` (bumped on `rebuild`, `HID`, `TYI`, `GSET`, `CUST`), eliminating 75k-item rescans and 40k object allocations in `TODO()` / `renderTotals()`.
+- `renderMap()` uses pre-grouped `byFl` + per-cell HTML cache `CELLC` + CSS `content-visibility: auto` on `.fl` rows.
+- `renderRecent()` skips when hidden and sorts via precomputed `u._ord` (`UCOLL`) instead of per-compare `localeCompare`; `biView()` uses `byFl` instead of scanning all 2,541 units per floor; `snapDoc` returns stored docs directly without deep cloning.
 
 ## 8. Open items: ask the owner before doing any of these
 
@@ -372,7 +377,7 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
    - Owner: "เดี๋ยวรอคนเช็คก่อน … ถ้าเค้าข้ามห้อง s แสดงว่าเลขห้องใหม่". Wait until the site checker has entered data, then look whether they skip the S rooms.
    - Undecided: floors 2–3 extra rooms (222–231, 350–353), and the 1051–1053 vs 1050 duplicates.
 2. **"ถ่ายรวม" + AI:** one batch of photos per room, with AI splitting them into items. Owner said "ยังไม่ทำ" (not now).
-3. **Map performance step 2** (§5): proposed, not requested.
+3. ~~**Map performance step 2** (§5)~~ — **Done** (2026-12-13: `STCACHE`, `CELLC`, `byFl`, `u._ord`, `content-visibility: auto`, `snapDoc`).
 4. Printed documents are not translated. Offered, not requested.
 5. **Product decisions still open** (do not build):
    - who gets emails after inspection;
