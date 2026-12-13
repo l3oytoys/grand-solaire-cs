@@ -30,7 +30,7 @@ export async function onRequestPut({ request, env, params, user }) {
       env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT ?,?,?,?,?,? WHERE changes() > 0").bind(k.col, k.id, "set", s, at, user.name)]);
     if (w.meta.changes) return json({ ok: true, at });
     const cur = await env.DB.prepare("SELECT data,at,del FROM docs WHERE col=? AND id=?").bind(k.col, k.id).first();
-    return json({ error: "stale", at: cur.at, data: cur.del ? null : JSON.parse(cur.data) }, 409);
+    return json({ error: "stale", at: cur ? cur.at : 0, data: cur && !cur.del ? JSON.parse(cur.data) : null }, 409);
   }
   await env.DB.batch([
     env.DB.prepare("INSERT INTO docs (col,id,data,at,del) VALUES (?,?,?,?,0) ON CONFLICT(col,id) DO UPDATE SET data=excluded.data, at=excluded.at, del=0").bind(k.col, k.id, s, at),

@@ -107,6 +107,13 @@ async function main() {
   assert.deepEqual([...new Set(audit.map((r) => r.who))].sort(), [ALICE.name, BOB.name].sort());
   assert.equal(audit.every((r) => r.who !== ALICE.id && r.who !== BOB.id), true);
 
+  step("/ and /units.json return ETag and 304 Not Modified on repeat fetch");
+  for (const p of ["/", "/units.json"]) {
+    const r1 = await a.ctx.request.get(base + p), etag = r1.headers()["etag"];
+    assert.ok(etag, `ETag on ${p}`);
+    assert.equal((await a.ctx.request.get(base + p, { headers: { "if-none-match": etag } })).status(), 304, `304 on ${p}`);
+  }
+
   step("saving a defect with photos closes the sheet immediately while uploads run in the background");
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFklEQVR4nGP4z8AARg///4EYAwUAAIPQA/2FuZ1QAAAAAElFTkSuQmCC", "base64");
   await a.page.route("**/api/upload*", async (route) => { await new Promise((r) => setTimeout(r, 600)); await route.continue(); });

@@ -14,7 +14,13 @@ import { json } from "../functions/api/_shared.js";
 import { authenticate, login, logout, me, changePassword } from "../functions/api/auth.js";
 import * as users from "../functions/api/users.js";
 
-const page = (body, type) => new Response(body, { headers: { "content-type": type, "cache-control": "no-cache", "x-content-type-options": "nosniff" } });
+const etagOf = (s, tag) => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return `"${tag}-${s.length.toString(36)}-${(h >>> 0).toString(36)}"`; };
+const E_APP = etagOf(html, "a"), E_LOG = etagOf(loginHtml, "l"), E_UNITS = etagOf(units, "u");
+const page = (request, body, type, etag, vary) => {
+  const headers = { "content-type": type, "cache-control": "private, no-cache", "x-content-type-options": "nosniff", etag, ...(vary ? { vary: "Cookie" } : {}) };
+  if (request.headers.get("if-none-match") === etag) return new Response(null, { status: 304, headers });
+  return new Response(body, { headers });
+};
 
 export default {
   async fetch(request, env) {
@@ -26,9 +32,9 @@ export default {
       if (p === "/api/login" && m === "POST") return await login(request, env);
       if (p === "/api/logout" && m === "POST") return await logout(request, env);
       const user = await authenticate(request, env);
-      if (p === "/" || p === "/index.html") return page(user ? html : loginHtml, "text/html; charset=utf-8");
+      if (p === "/" || p === "/index.html") return page(request, user ? html : loginHtml, "text/html; charset=utf-8", user ? E_APP : E_LOG, true);
       if (!user) return json({ error: "auth" }, 401);
-      if (p === "/units.json") return page(units, "application/json");
+      if (p === "/units.json") return page(request, units, "application/json", E_UNITS, false);
       if (p.startsWith("/plans/") && m === "GET") { const k = p.slice(7); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 }); const o = await env.PHOTOS.get("plans/" + k); return o ? img(o.body, "image/webp") : new Response("Not found", { status: 404 }); }
       if (p === "/api/me" && m === "GET") return me({ user });
       if (p === "/api/password" && m === "POST") return await changePassword({ request, env, user });

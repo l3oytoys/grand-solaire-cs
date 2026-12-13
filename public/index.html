@@ -1130,7 +1130,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.no!=null&&sel){const i=pI(t.dataset.no);for(const[id,v]of issOf(sel))if(v.i===i&&v.st==="fixed")await upd(id,{st:"open",cat:0,fat:0});await setItem(byKey[sel],i,"x");itemSheet(i);showForm("note",i);return}
   if(t.id==="back"){if(history.state?.u)history.back();else unpick();return}
   if(t.id==="fBtn"){const o=t.getAttribute("aria-expanded")!=="true";t.setAttribute("aria-expanded",o);$("fMore").classList.toggle("open",o);return}
-  if(t.dataset.st!=null&&sel){const i=pI($("sheet").dataset.i),c0=sOf(st(byKey[sel]),i);if(c0===t.dataset.st&&t.dataset.st!=="x")return;if(view==="item"&&BI.hk===sel&&BI.ids?.some(x=>String(x)===String(i)))for(const x of BI.ids)await applyStatus(x,t.dataset.st);else await applyStatus(i,t.dataset.st);if(c0!==t.dataset.st&&t.dataset.st!=="x"&&db&&me)try{await cmNote(byKey[sel],i,`${T("สถานะ","Status")}: ${P(STB[t.dataset.st])}`,[],t.dataset.st)}catch{}if(t.dataset.st==="x")NTO=sel+"|"+i;itemSheet(i);render();if(t.dataset.st==="x")setTimeout(()=>$("cmT")?.focus(),30);return}
+  if(t.dataset.st!=null&&sel){const i=pI($("sheet").dataset.i),c0=sOf(st(byKey[sel]),i);if(c0===t.dataset.st&&t.dataset.st!=="x")return;if(view==="item"&&BI.hk===sel&&BI.ids?.some(x=>String(x)===String(i)))for(const x of BI.ids)await applyStatus(x,t.dataset.st);else await applyStatus(i,t.dataset.st);if(t.dataset.st==="x")NTO=sel+"|"+i;itemSheet(i);render();if(t.dataset.st==="x")setTimeout(()=>$("cmT")?.focus(),30);return}
   if(t.dataset.pi!=null){OPEN=OPEN===t.dataset.pi?null:t.dataset.pi;renderUnit();return}
   if(t.dataset.st2!=null&&sel){const i=pI(t.dataset.i);t.closest(".pin")?.querySelectorAll("button").forEach(b=>b.disabled=true);await applyStatus(i,t.dataset.st2);OPEN=null;renderUnit();return}
   if(t.dataset.note!=null&&sel){itemSheet(pI(t.dataset.note));return}
@@ -1243,16 +1243,22 @@ const okI=i=>Number.isInteger(i)||(typeof i==="string"&&/^(\d{1,3}|c[0-9a-z]+)(~
 
 /* ---- Cloudflare backend + IndexedDB 0ms background outbox (photos & docs) ---- */
 const STORE={},SUBS=[],ATS={},SERVER_R2={},R2_DIRTY={},R2_BUSY=new Set(),QPH=new Map(),QOPS=[],OP_BUSY=new Set();
-let LAST=0,SYNCED=false,R2_GEN=0,OP_SEQ=Date.now()*100,PH_ACTIVE=0,BG_ERR=false,BG_RT=null,BG_SHOW_T=null,BG_DONE_T=null,IDB_P=null;
+let LAST=0,SYNCED=false,R2_GEN=0,OP_SEQ=Date.now()*100,PH_ACTIVE=0,BG_ERR=false,BG_RT=null,BG_SHOW_T=null,BG_DONE_T=null,IDB_P=null,CACHE_T=null;
 function openIDB(){
   if(IDB_P)return IDB_P;if(typeof indexedDB==="undefined")return(IDB_P=Promise.resolve(null));
-  return(IDB_P=new Promise(res=>{try{const req=indexedDB.open("gs_outbox_v1",1);
-    req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains("photos"))d.createObjectStore("photos",{keyPath:"qid"});if(!d.objectStoreNames.contains("ops"))d.createObjectStore("ops",{keyPath:"seq"});if(!d.objectStoreNames.contains("r2"))d.createObjectStore("r2",{keyPath:"uk"})};
+  return(IDB_P=new Promise(res=>{try{const req=indexedDB.open("gs_outbox_v1",2);
+    req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains("photos"))d.createObjectStore("photos",{keyPath:"qid"});if(!d.objectStoreNames.contains("ops"))d.createObjectStore("ops",{keyPath:"seq"});if(!d.objectStoreNames.contains("r2"))d.createObjectStore("r2",{keyPath:"uk"});if(!d.objectStoreNames.contains("meta"))d.createObjectStore("meta",{keyPath:"k"})};
     req.onsuccess=()=>res(req.result);req.onerror=()=>res(null)}catch{res(null)}}));
 }
 async function idbPut(stName,val){const d=await openIDB();if(!d)return;return new Promise(r=>{try{const tx=d.transaction(stName,"readwrite");tx.objectStore(stName).put(val);tx.oncomplete=tx.onerror=()=>r()}catch{r()}})}
+async function idbGet(stName,k){const d=await openIDB();if(!d)return null;return new Promise(r=>{try{const req=d.transaction(stName,"readonly").objectStore(stName).get(k);req.onsuccess=()=>r(req.result||null);req.onerror=()=>r(null)}catch{r(null)}})}
 async function idbDel(stName,k){const d=await openIDB();if(!d)return;return new Promise(r=>{try{const tx=d.transaction(stName,"readwrite");tx.objectStore(stName).delete(k);tx.oncomplete=tx.onerror=()=>r()}catch{r()}})}
 async function idbAll(stName){const d=await openIDB();if(!d)return[];return new Promise(r=>{try{const req=d.transaction(stName,"readonly").objectStore(stName).getAll();req.onsuccess=()=>r(req.result||[]);req.onerror=()=>r([])}catch{r([])}})}
+function saveSyncCache(){
+  if(!SYNCED||!LAST||!ME?.id)return;
+  clearTimeout(CACHE_T);
+  CACHE_T=setTimeout(()=>{CACHE_T=null;idbPut("meta",{k:"sync",uid:ME.id,last:LAST,ats:{...ATS},store:JSON.parse(JSON.stringify(STORE)),serverR2:JSON.parse(JSON.stringify(SERVER_R2))})},600);
+}
 const r2DirtyEmpty=d=>!d||(!Object.keys(d.b||{}).length&&!Object.keys(d.e||{}).length&&!("c" in d)&&!("d" in d));
 function buildR2Doc(uk){
   const srv=SERVER_R2[uk],u0=byKey[uk]||ALL.find(x=>x.k===uk);
@@ -1350,7 +1356,7 @@ async function pumpR2(uk){
           if("d" in d&&(d.seq?.d||0)<=gen){delete d.d;delete d.seq.d}
           if(r2DirtyEmpty(d)){delete R2_DIRTY[uk];idbDel("r2",uk)}else idbPut("r2",d);
         }
-        BG_ERR=false;warn("");if(!R2_DIRTY[uk])break;n=-1;
+        BG_ERR=false;warn("");saveSyncCache();if(!R2_DIRTY[uk])break;n=-1;
       }catch(err){
         if(err.status===409){
           if(err.body&&typeof err.body.at==="number"){ATS[COL+"/"+uk]=err.body.at;SERVER_R2[uk]=err.body.data||null}else await pull();
@@ -1369,7 +1375,7 @@ async function pumpOp(op){
     let r;if(op.op==="set")r=await api("PUT",`doc/${op.col}/${encodeURIComponent(op.id)}`,op.data,op.base==null?undefined:{"x-base":String(op.base)});
     else if(op.op==="update")r=await api("PATCH",`doc/${op.col}/${encodeURIComponent(op.id)}`,op.patch);
     else if(op.op==="delete")r=await api("DELETE",`doc/${op.col}/${encodeURIComponent(op.id)}`);
-    if(r?.at)ATS[dk]=r.at;const ix=QOPS.indexOf(op);if(ix>=0)QOPS.splice(ix,1);idbDel("ops",op.seq);BG_ERR=false;
+    if(r?.at)ATS[dk]=r.at;const ix=QOPS.indexOf(op);if(ix>=0)QOPS.splice(ix,1);idbDel("ops",op.seq);BG_ERR=false;saveSyncCache();
   }catch(err){
     const ok=(op.col==="cs_log"&&err.status===409)||((op.op==="update"||op.op==="delete")&&err.status===404);
     const bad=err.status>=400&&err.status<500&&err.status!==409&&err.status!==429;
@@ -1384,12 +1390,19 @@ function bgPump(){
   for(const op of[...QOPS])if(!op.busy&&!OP_BUSY.has(op.col+"/"+op.id)&&!opNeedsPhoto(op))pumpOp(op);
 }
 async function bgHydrate(uid){
-  const[phs,r2s,ops]=await Promise.all([idbAll("photos"),idbAll("r2"),idbAll("ops")]);
+  const[cached,phs,r2s,ops]=await Promise.all([idbGet("meta","sync"),idbAll("photos"),idbAll("r2"),idbAll("ops")]);
+  let hadCache=false;
+  if(cached&&cached.uid===uid&&cached.last>0&&Date.now()-cached.last<7*864e5){
+    for(const[c,docs]of Object.entries(cached.store||{}))STORE[c]=docs;
+    Object.assign(ATS,cached.ats||{});Object.assign(SERVER_R2,cached.serverR2||{});
+    LAST=cached.last;SYNCED=true;hadCache=true;
+  }
   const ch=new Set();
   for(const p of phs){if(p.uid&&p.uid!==uid)continue;if(p.blob){const u=URL.createObjectURL(p.blob);QURL.set(p.qid,u);QPH.set(p.qid,{...p,busy:false,dead:false,tries:0})}}
   for(const d of r2s){if(d.uid&&d.uid!==uid)continue;if(r2DirtyEmpty(d)){idbDel("r2",d.uk);continue}R2_DIRTY[d.uk]=d;for(const v of Object.values(d.seq||{}))if(v>R2_GEN)R2_GEN=v;(STORE[COL]??={})[d.uk]=buildR2Doc(d.uk);ch.add(COL)}
   for(const o of ops.sort((a,b)=>a.seq-b.seq)){if(o.uid&&o.uid!==uid)continue;if(o.seq>OP_SEQ)OP_SEQ=o.seq;const item={...o,busy:false};QOPS.push(item);const c=(STORE[o.col]??={});if(o.op==="delete")delete c[o.id];else if(o.op==="set")c[o.id]=JSON.parse(JSON.stringify(o.data));else if(o.op==="update"&&c[o.id])c[o.id]={...c[o.id],...o.patch};ch.add(o.col)}
-  if(ch.size)emit(ch);bgUI();bgPump();
+  if(hadCache)emit(null);else if(ch.size)emit(ch);
+  bgUI();bgPump();
 }
 $("bgPill").onclick=()=>{BG_ERR=false;clearTimeout(BG_RT);BG_RT=null;bgUI();bgPump()};
 addEventListener("online",()=>{BG_ERR=false;clearTimeout(BG_RT);BG_RT=null;bgUI();bgPump()});
@@ -1411,6 +1424,7 @@ async function pull(){
     if(d.del)delete c[d.id];else c[d.id]=d.data;
   }
   LAST=r.now;const first=!SYNCED;SYNCED=true;emit(first?null:ch);
+  if(first||ch.size)saveSyncCache();
 }
 // Poll every 15 s while the page is on screen; stop while hidden and catch up as soon as it is shown again (keeps Cloudflare usage low).
 let LT=null,LBUSY=false;
@@ -2037,7 +2051,7 @@ function menuSheet(){
 }
 
 // ===== account: change my password, sign out, and (admins) manage users
-async function logout(){try{await fetch("/api/logout",{method:"POST"})}catch{}location.reload()}
+async function logout(){try{await idbDel("meta","sync")}catch{}try{await fetch("/api/logout",{method:"POST"})}catch{}location.reload()}
 function pwSheet(){
   openSheet(`<div class="uh"><h2 id="shT">${T("เปลี่ยนรหัสผ่าน","Change password")}</h2>${xBtn}</div>
   <form class="form" id="pwF"><label>${T("รหัสผ่านเดิม","Current password")}<input id="pwO" type="password" autocomplete="current-password" maxlength="200" required></label>
