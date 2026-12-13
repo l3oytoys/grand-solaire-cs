@@ -361,8 +361,8 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
 - **Tablet (`700–900px`)**: `#sheet` opens as a compact centered popup dialog (`top: 50%; left: 50%`) with `44px` prev/next buttons.
 - **PC (`≥901px`)**:
   - General sheets (menu, gallery, unit notes, print, export, settings, etc.) open as a **compact centered popup dialog** (auto-height up to `min(680px, 86vh)`).
-  - Clicking an item in an open unit (`#unit`) opens `#sheet.dock` as a **compact floating popup anchored immediately to the left of `#unit`** at the vertical height of the clicked item, with a **pointer arrow (`#sheet.dock::after`)** positioned by `posDock()` and **no blocking `#scrim`**.
-  - Clicking another item in `#unit` switches the popup & `.last` soft blue highlight in one click; clicking the same item toggles it closed. `posDock()` tracks scroll, resize, and `#ntOpen` expansion.
+  - Clicking an item in an open unit (`#unit`) opens `#sheet.dock` as a **stable floating popup anchored immediately to the left of `#unit`** (aligned with `#unit` top, auto-height up to viewport bottom, `overscroll-behavior: contain` on `.side` and `.sheet`), with a **pointer arrow (`#sheet.dock::after`)** positioned by `posDock()` (only the arrow moves when scrolling `.side`) and **no blocking `#scrim`**.
+  - `render()` updates `#unit` live while `#sheet.dock` is open (using `unitTyping()` instead of `typing()`), so status changes and `‹` / `›` stepping reflect immediately in `#unit`; opening `editSheet` from a docked popup stays inside the same anchored popup.
   - PC keyboard shortcuts when not typing: `1`–`4` for status, `←`/`→` for prev/next item, `Esc` to close.
 - **Item sheet title (`#shT.sht`)**: two-tier layout across all devices — top eyebrow shows the unit number badge + sector breadcrumb (`1203 › ผนังและฝ้า`, via `iGrp(i, u)`, no "ห้อง" prefix), bottom line shows the bold item name + muted secondary language subtitle (`กระเบื้อง Tiles`).
 

@@ -754,9 +754,10 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
   @keyframes popd{from{transform:translate(-50%,-48%) scale(.97);opacity:0}}
 }
 @media(min-width:901px){
+  .side,.sheet{overscroll-behavior:contain}
   .shnav button,#shX{min-width:36px;min-height:36px;width:36px;height:36px}
   .shnav button .ic{width:16px;height:16px}
-  .sheet.dock{top:var(--dt,80px);right:var(--dr,480px);bottom:auto;left:auto;transform:none;width:min(430px,calc(100vw - var(--dr,480px) - 16px));max-height:var(--dmh,min(600px,calc(100vh - 96px)));padding:16px 18px 18px;border-radius:16px;box-shadow:0 12px 36px light-dark(#00000022,#00000080),0 2px 8px light-dark(#0000000f,#0000004d);animation:popa .18s var(--ease)}
+  .sheet.dock{top:var(--dt,76px);right:var(--dr,480px);bottom:auto;left:auto;transform:none;width:min(440px,calc(100vw - var(--dr,480px) - 16px));max-height:var(--dmh,calc(100vh - 92px));padding:16px 18px 18px;border-radius:16px;box-shadow:0 12px 36px light-dark(#00000022,#00000080),0 2px 8px light-dark(#0000000f,#0000004d);animation:popa .18s var(--ease)}
   .sheet.dock>.uh:first-child{top:-16px;margin:-16px -18px 0;padding:12px 18px 8px}
   .sheet.dock::after{content:"";position:fixed;top:var(--at,120px);right:calc(var(--dr,480px) - 7px);width:14px;height:14px;background:var(--card);border-top:1px solid var(--line);border-right:1px solid var(--line);transform:rotate(45deg);z-index:11;pointer-events:none;opacity:var(--ao,1);transition:opacity .12s}
   :root[data-theme=dark] .sheet.dock::after{background:var(--bg)}
@@ -1097,7 +1098,8 @@ function renderNotInst(){const L=wiUnits(),box=$("fixList");$("fixCount").textCo
     return `<button type="button" class="wu" data-k="${esc(u.k)}"><span class="h"><b>${esc(u.u)}</b><span>${u.type?tyTag(u.type):""}</span><em>${w.length} ${T("รายการ","items")}</em></span><span class="wc">${ns.slice(0,12).map(n=>`<span>${esc(n)}</span>`).join("")}${ns.length>12?`<span>+${ns.length-12}</span>`:""}</span></button>`}).join("")}
 function wiText(){const tr=$("fTr").value;return [`${T("รายการที่ยังไม่ติดตั้ง","Items not installed yet")}${tr?` · ${trName(tr)}`:""} (${new Date().toLocaleDateString(loc())})`,...wiItems().map(e=>`\n▪ ${iName(e.b)} (${wiGrp(e.b)}) · ${e.n} ${T("ห้อง","units")}\n`+[...e.fl.entries()].map(([f,us])=>`${T("ชั้น","Fl")} ${f}: ${us.map(u=>u.u).join(", ")}`).join("\n"))].join("\n")}
 const typing=()=>document.activeElement?.tagName==="TEXTAREA"||!!document.activeElement?.closest?.(".pf,.ad")||!!$("pfP")?.files?.length||Object.values(STASH).some(a=>a.length);
-function render(){if(EMITTING){RPEND=true;return}clearTimeout(RLATER);RLATER=0;MC.clear();placeUnit();renderTotals();renderMap();if($("sheet").hidden&&!typing()&&(!phone()||document.body.classList.contains("uopen")))renderUnit();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView();if(view==="plan")renderPlans()}
+const unitTyping=()=>!!document.activeElement?.closest?.("#unit textarea,#unit .pf,#unit .ad")||!!$("pfP")?.files?.length||!!(STASH.pfP?.length);
+function render(){if(EMITTING){RPEND=true;return}clearTimeout(RLATER);RLATER=0;MC.clear();placeUnit();renderTotals();renderMap();const dk=!$("sheet").hidden&&$("sheet").classList.contains("dock");if((($("sheet").hidden&&!typing())||(dk&&!unitTyping()))&&(!phone()||document.body.classList.contains("uopen"))){renderUnit();if(dk)posDock(true)}renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView();if(view==="plan")renderPlans()}
 function warn(m){$("warn").textContent=m;$("warn").hidden=!m}
 // fn(state) returns the patch. If someone else saved this unit since we last saw it, set() gets the newer copy and runs this again, so the patch is rebuilt from it.
 // The change is queued as the items it touched (see the outbox below), so it lands on whatever the server has when it is sent.
@@ -1340,13 +1342,13 @@ async function submitIssue(f){
 }
 let ED_BACK=null;
 function editSheet(id,stay){
-  const v=ISS[id],sh=$("sheet");if(!stay)ED_BACK=!sh.hidden&&$("ntF")?{i:pI(sh.dataset.i),sc:sh.scrollTop}:!sh.hidden&&$("unF")?{u:1,sc:sh.scrollTop}:null;const nt=v.st==="note",grp=v.i===-1?"":iGrp(v.i,byKey[v.k]);setTimeout(()=>{if(!$("sheet").hidden&&$("edF")?.dataset.id===id)$("sheet").dataset.iss=id});openSheet(`<div class="uh"><h2 id="shT" class="sht"><span class="shk2"><span class="shu">${esc(v.u)}</span>${grp?`<span class="shsep">›</span><span>${esc(grp)}</span>`:""}</span><span class="shm">${esc(v.i===-1?T("ทั้งห้อง","Whole unit"):iName(v.i))}</span></h2>${xBtn}</div>
+  const v=ISS[id],sh=$("sheet"),dock=!sh.hidden&&sh.classList.contains("dock");if(!stay)ED_BACK=!sh.hidden&&$("ntF")?{i:pI(sh.dataset.i),sc:sh.scrollTop}:!sh.hidden&&$("unF")?{u:1,sc:sh.scrollTop}:null;const nt=v.st==="note",grp=v.i===-1?"":iGrp(v.i,byKey[v.k]);setTimeout(()=>{if(!$("sheet").hidden&&$("edF")?.dataset.id===id)$("sheet").dataset.iss=id});openSheet(`<div class="uh"><h2 id="shT" class="sht"><span class="shk2"><span class="shu">${esc(v.u)}</span>${grp?`<span class="shsep">›</span><span>${esc(grp)}</span>`:""}</span><span class="shm">${esc(v.i===-1?T("ทั้งห้อง","Whole unit"):iName(v.i))}</span></h2>${xBtn}</div>
   <form class="form" id="edF" data-id="${id}"><label>${nt?T("รายละเอียด","Details"):T("ต้องแก้อะไร","What needs fixing")}<textarea id="edT" maxlength="1000">${esc(v.t)}</textarea></label>${qtChips(v.i)}
   ${phEdit(id)}
   <div class="phw"><span>${T("เพิ่มรูป","Add photos")}</span>${phIn("edP")}</div>
   ${nt?"":`<div class="two"><label>${T("ผู้รับเหมา","Contractor")}<select id="edTr">${trOpts(v.tr||trOf(v.i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="edDue" value="${esc(v.due||"")}"></label></div>`}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="edMsg"></p></form>
-  <div class="row"><button type="button" class="dngb" data-deliss="${id}">${icon("trash")}${T("ลบรายการงานแก้นี้","Delete this defect")}</button></div><p class="note">${T("ลบแล้วยังเก็บไว้ในประวัติ (log) ตามหลักฐาน","Deleted records stay in the history log")}</p>`);
+  <div class="row"><button type="button" class="dngb" data-deliss="${id}">${icon("trash")}${T("ลบรายการงานแก้นี้","Delete this defect")}</button></div><p class="note">${T("ลบแล้วยังเก็บไว้ในประวัติ (log) ตามหลักฐาน","Deleted records stay in the history log")}</p>`,{dock});if(dock)posDock();
 }
 function phEdit(id){const v=ISS[id],g=(k,l)=>(v[k]||[]).length?`<div class="phe"><span>${l}</span><div>${v[k].map(f=>`<span class="phx"><a href="/api/blob/${encodeURIComponent(f)}" data-ph="${id}|${k}|${esc(f)}" draggable="false"><img src="/api/thumb/${encodeURIComponent(f)}" alt="" loading="lazy" draggable="false"></a></span>`).join("")}</div></div>`:"";
   const h=g("ph",T("รูป","Photos"))+g("ph2","");return h?h+`<p class="note">${T("กดค้างที่รูปเพื่อบันทึกหรือลบ","Press and hold a photo to save or delete it")}</p>`:""}
@@ -1378,14 +1380,19 @@ const mayClose=()=>!PWMUST&&(!sheetDirty()||confirm(T("ยังไม่ได�
 // iOS fires click on the backdrop only because it has cursor:pointer (CSS above).
 $("scrim").onclick=()=>{if(mayClose())closeSheet()};
 function stepItem(dir){const ids=[...document.querySelectorAll("#unit button.it[data-i]")].map(e=>e.dataset.i),idx=ids.indexOf(String($("sheet").dataset.i)),nxt=ids[idx+dir];if(nxt==null||!mayClose())return;SHST=[];itemSheet(pI(nxt))}
-function posDock(){const sh=$("sheet");if(sh.hidden||!sh.classList.contains("dock")||phone())return;const unit=$("unit"),ub=unit?.getBoundingClientRect();if(!ub||!ub.width)return;
+function posDock(arrowOnly){const sh=$("sheet");if(sh.hidden||!sh.classList.contains("dock")||phone())return;const unit=$("unit"),ub=unit?.getBoundingClientRect();if(!ub||!ub.width)return;
   const el=[...document.querySelectorAll("#unit button.it[data-i]")].find(e=>e.dataset.i===String(sh.dataset.i)),cb=el?.getBoundingClientRect();
-  const right=Math.max(16,Math.round(innerWidth-ub.left+14)),h=Math.min(sh.scrollHeight||340,Math.min(600,innerHeight-96)),cy=cb?cb.top+cb.height/2:ub.top+120;
-  const top=Math.max(76,Math.min(Math.round(cy-Math.min(110,h*0.35)),Math.max(76,innerHeight-h-16))),maxH=Math.max(240,Math.min(620,innerHeight-top-16));
-  const vis=cb&&cb.bottom>ub.top&&cb.top<ub.bottom&&cy>=top+18&&cy<=top+Math.min(h,maxH)-18;
-  sh.style.setProperty("--dr",right+"px");sh.style.setProperty("--dt",top+"px");sh.style.setProperty("--dmh",maxH+"px");sh.style.setProperty("--at",Math.round(cy-7)+"px");sh.style.setProperty("--ao",vis?"1":"0")}
+  const right=Math.max(16,Math.round(innerWidth-ub.left+14)),unitTop=Math.max(76,Math.round(ub.top)),cy=cb?cb.top+cb.height/2:unitTop+120;
+  if(!arrowOnly){
+    const avail=Math.max(260,innerHeight-unitTop-16),h=Math.min(sh.scrollHeight||340,avail);
+    const top=cy>unitTop+h-24?Math.max(unitTop,Math.min(Math.round(cy-h+36),innerHeight-h-16)):unitTop;
+    const maxH=Math.max(260,innerHeight-top-16);
+    sh.style.setProperty("--dr",right+"px");sh.style.setProperty("--dt",top+"px");sh.style.setProperty("--dmh",maxH+"px");
+  }
+  const sr=sh.getBoundingClientRect(),vis=cb&&cb.bottom>ub.top&&cb.top<ub.bottom&&cy>=sr.top+18&&cy<=sr.bottom-18;
+  sh.style.setProperty("--at",Math.round(cy-7)+"px");sh.style.setProperty("--ao",vis?"1":"0")}
 addEventListener("resize",()=>{if(!$("sheet").hidden&&$("sheet").classList.contains("dock")){$("scrim").hidden=!phone();posDock()}});
-document.addEventListener("scroll",e=>{if(!$("sheet").hidden&&$("sheet").classList.contains("dock")&&(e.target===document||e.target.classList?.contains("side")))posDock()},{capture:true,passive:true});
+document.addEventListener("scroll",e=>{if(!$("sheet").hidden&&$("sheet").classList.contains("dock")){if(e.target.classList?.contains("side"))posDock(true);else if(e.target===document)posDock()}},{capture:true,passive:true});
 /* drawer: drag down from the top of the sheet (content scrolled to the top) to close, as on every phone; a short drag springs back */
 {const sh=$("sheet");let d=null;
   sh.addEventListener("touchstart",e=>{if(!matchMedia("(max-width:699px)").matches||e.touches.length!==1||sh.scrollTop>0||e.target.closest("textarea,input,select,.qtx,.phw,.lbf,[data-trk]"))return;const t=e.touches[0];d={y:t.clientY,x:t.clientX,t:Date.now(),on:false}},{passive:true});
