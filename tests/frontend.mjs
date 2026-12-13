@@ -51,6 +51,21 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.click("#shX");
   });
 
+  await check("a picked photo, not yet saved, opens in the photo viewer when tapped", async () => {
+    const page = a.page;
+    await fresh(page); await openUnit(page, "515"); await openItem(page, 6);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT");
+    await page.setInputFiles("#cmP", [PNG, { ...PNG, name: "b.png" }]);
+    await page.waitForSelector('#sheet [data-phg="cmP"] .pht:not(.add) img >> nth=1');
+    await page.click('#sheet [data-phg="cmP"] .pht:not(.add) img >> nth=1');
+    await page.waitForSelector("#lb");
+    assert.equal(await page.textContent("#lbN"), "2 / 2");
+    assert.match(await page.getAttribute("#lbS2 img", "src"), /^blob:/);
+    await page.keyboard.press("Escape"); await page.waitForSelector("#lb", { state: "detached" });
+    assert.equal(await page.$$eval('#sheet [data-phg="cmP"] .pht:not(.add)', (x) => x.length), 2, "photos still picked");
+    await page.click("#shX");
+  });
+
   await check("room gallery gathers every photo with its details", async () => {
     const page = a.page, at = Date.now(), t = at.toString(36);
     await A("PUT", `/api/doc/issues/ig1${t}`, { k: "u511", u: "511", i: 6, st: "open", t: "gallery crack", team: "", tr: "ot", due: "", ph: ["g1.png", "g2.png"], ph2: [], by: ALICE.name, at });
