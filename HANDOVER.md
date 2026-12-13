@@ -364,6 +364,7 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
   - Clicking an item in an open unit (`#unit`) opens `#sheet.dock` as a **compact floating popup anchored immediately to the left of `#unit`** at the vertical height of the clicked item, with a **pointer arrow (`#sheet.dock::after`)** positioned by `posDock()` and **no blocking `#scrim`**.
   - Clicking another item in `#unit` switches the popup & `.last` soft blue highlight in one click; clicking the same item toggles it closed. `posDock()` tracks scroll, resize, and `#ntOpen` expansion.
   - PC keyboard shortcuts when not typing: `1`–`4` for status, `←`/`→` for prev/next item, `Esc` to close.
+- **Item sheet title (`#shT.sht`)**: two-tier layout across all devices — top eyebrow shows the unit number badge + sector breadcrumb (`1203 › ผนังและฝ้า`, via `iGrp(i, u)`, no "ห้อง" prefix), bottom line shows the bold item name + muted secondary language subtitle (`กระเบื้อง Tiles`).
 
 ## 8. Open items: ask the owner before doing any of these
 

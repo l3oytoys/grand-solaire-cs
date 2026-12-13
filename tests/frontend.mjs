@@ -626,7 +626,7 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.fill("#cmT", text); await page.click("#ntF button.pri");
     await page.waitForFunction((t) => [...document.querySelectorAll("#sheet .cmL .cmt")].some((e) => e.textContent === t), text);
     assert.equal((await page.textContent("#sheet h3.ish small")).trim(), "(1)", "listed on the Bathroom 2 item");
-    assert.match(await page.textContent("#shT"), / 2 · /, "the header names Bathroom 2");
+    assert.match(await page.textContent("#shT .shk2"), / 2\b/, "the header names Bathroom 2");
     assert.equal((await defect(text)).data.i, "1~2");
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); await openItem(page, 1);
     assert.equal(await page.$$eval("#sheet .cmL .cmt", (x, t) => x.filter((e) => e.textContent === t).length, text), 0, "Bathroom 1 does not show Bathroom 2 history");
