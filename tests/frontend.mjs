@@ -967,5 +967,35 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     }
   });
 
+  await check("on desktop, an item sheet docks beside the unit without a scrim, switches items in one click, supports prev/next and 1-4 keys, and menus open as a right drawer", async () => {
+    const d = await login(ALICE);
+    try {
+      const p = d.page;
+      await p.fill("#fQ", "1307"); await p.waitForSelector("#unit button.it");
+      const ids = await p.$$eval("#unit button.it[data-i]", (bs) => bs.slice(0, 3).map((x) => x.dataset.i));
+      await p.click(`#unit button.it[data-i="${ids[0]}"]`);
+      await p.waitForSelector("#sheet.dock #shT");
+      assert.equal(await p.$eval("#scrim", (e) => e.hidden), true, "no blocking scrim when docked beside #unit");
+      const [sb, ub] = await Promise.all([p.locator("#sheet").boundingBox(), p.locator("#unit").boundingBox()]);
+      assert.ok(sb.x + sb.width <= ub.x + 2, `docked sheet (${sb.x}+${sb.width}) sits to the left of #unit (${ub.x})`);
+      assert.equal(await p.$eval(`#unit button.it[data-i="${ids[0]}"]`, (e) => e.classList.contains("last")), true, "open item highlighted in #unit");
+      await p.click(`#unit button.it[data-i="${ids[1]}"]`);
+      await p.waitForFunction((id) => document.getElementById("sheet").dataset.i === id, ids[1]);
+      assert.equal(await p.$eval(`#unit button.it[data-i="${ids[1]}"]`, (e) => e.classList.contains("last")), true, "highlight moves on direct click");
+      await p.click("#shNext");
+      await p.waitForFunction((id) => document.getElementById("sheet").dataset.i === id, ids[2]);
+      await p.keyboard.press("4");
+      await p.waitForSelector(`#unit button.it[data-i="${ids[2]}"].st-1`);
+      await p.click("#shX"); await p.waitForSelector("#sheet", { state: "hidden" });
+      await p.click("#menu"); await p.waitForSelector("#sheet:not([hidden])");
+      assert.equal(await p.$eval("#sheet", (e) => e.classList.contains("dock")), false, "menu is a drawer, not docked");
+      assert.equal(await p.$eval("#scrim", (e) => e.hidden), false, "menu keeps scrim");
+      const mb = await p.locator("#sheet").boundingBox();
+      assert.ok(mb.x + mb.width > 1060 && mb.y < 40, `right-side drawer on desktop: ${JSON.stringify(mb)}`);
+      await p.click("#shX");
+      assert.deepEqual(d.errors, [], "no desktop console errors");
+    } finally { await d.ctx.close(); }
+  });
+
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
 });

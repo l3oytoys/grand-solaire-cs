@@ -733,6 +733,23 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
 .usT{display:flex;flex-direction:column;min-width:0}.usT b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.usId{font-size:13px;color:var(--mute)}.usId code{font-size:13px;color:var(--ink);background:var(--s-);padding:0 5px;border-radius:5px}
 .usP{display:flex;flex-wrap:wrap;gap:4px;margin:0}.usRole,.usSt{font-size:12px;padding:1px 8px;border-radius:10px;background:var(--s-);color:var(--ink)}.usRole.r-admin{background:color-mix(in srgb,var(--sw) 30%,transparent)}.usRole.r-edit{background:color-mix(in srgb,var(--s1) 22%,transparent)}
 .usD{padding:4px 12px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}.usD label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}.usAct{flex-wrap:wrap}.usAct button.danger{color:#d4202f}
+/* desktop-native sheet (right drawer) and docked item inspector beside #unit */
+.shnav{display:none}
+@media(min-width:901px){
+  .sheet{top:16px;right:16px;bottom:16px;left:auto;transform:none;width:min(460px,calc(100vw - 32px));max-height:none;border-radius:18px;padding:18px 20px 24px;border:1px solid var(--line);box-shadow:-10px 0 36px light-dark(#00000018,#00000066);animation:sdr .24s var(--ease)}
+  .sheet>.uh:first-child{top:-18px;margin:-18px -20px 0;padding:14px 20px 10px}
+  .sheet.dock{top:76px;right:calc(max(4vw,14px) + 432px);bottom:16px;width:min(440px,calc(100vw - max(4vw,14px) - 448px));box-shadow:var(--shadow),0 12px 36px light-dark(#0000001a,#00000066)}
+  .sheet.swap{animation:none}
+  .shnav{display:inline-flex;align-items:center;gap:4px;margin-left:auto}
+  .shnav button,#shX{min-width:36px;min-height:36px;width:36px;height:36px;padding:0;border-radius:50%;border:0;background:var(--s-);color:var(--ink);display:grid;place-items:center}
+  .shnav button:disabled{opacity:.35;cursor:default}
+  .shnav button .ic{width:16px;height:16px}
+  .sheet .uh{gap:8px}
+  .sheet .uh #shT{flex:1;min-width:0}
+  :root[data-theme=dark] .sheet{border:1px solid var(--line)}
+  @media(prefers-color-scheme:dark){:root:not([data-theme=light]) .sheet{border:1px solid var(--line)}}
+  @keyframes sdr{from{transform:translateX(20px);opacity:0}}
+}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-plan" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 12h8V4M11 9h4M15 4v8h6"/></symbol><symbol id="i-types" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
@@ -1204,7 +1221,7 @@ const flTm=f=>mc("flt"+f,()=>{const t=[...new Set(U.filter(u=>u.f===f).map(u=>u.
 const teamOpts=v=>[...new Set(U.map(u=>u.team).filter(Boolean))].sort().map(t=>`<option${t===v?" selected":""}>${esc(t)}</option>`).join("");
 const dropPhotos=()=>{for(const k of Object.keys(STASH))if(k!=="pfP")delete STASH[k]};
 // A sheet's HTML is built before it opens, so its photo pickers may show the last sheet's photos: clear them and redraw the pickers empty.
-function openSheet(html){const wasOpen=!$("sheet").hidden;delete $("sheet").dataset.iss;delete $("sheet").dataset.shid;dropPhotos();$("sheet").innerHTML=html;for(const g of $("sheet").querySelectorAll("[data-phg]"))phCount(g.dataset.phg);$("sheet").hidden=false;$("scrim").hidden=false;$("sheet").querySelector("button,textarea,input")?.focus({preventScroll:true,focusVisible:false});$("sheet").scrollTop=0;shTrack(wasOpen)}
+function openSheet(html,opt){const sh=$("sheet"),wasOpen=!sh.hidden,wasDock=sh.classList.contains("dock"),dock=!!(opt?.dock&&!phone()&&document.body.classList.contains("uopen"));delete sh.dataset.iss;delete sh.dataset.shid;dropPhotos();sh.classList.toggle("dock",dock);sh.classList.toggle("swap",wasOpen&&dock&&wasDock);sh.innerHTML=html;for(const g of sh.querySelectorAll("[data-phg]"))phCount(g.dataset.phg);sh.hidden=false;$("scrim").hidden=dock;sh.querySelector("button,textarea,input")?.focus({preventScroll:true,focusVisible:false});sh.scrollTop=0;shTrack(opt?.fresh?false:wasOpen)}
 // sheet history: when a sheet opens from another sheet, show a back button
 let SHST=[],SHCUR=null,SHPEND=null,SHBACK=false,SHFORCE=false;
 const shWrap=f=>function(...a){const prev=SHPEND;SHPEND={f,a};try{return f.apply(this,a)}finally{SHPEND=prev}};
@@ -1213,7 +1230,7 @@ function shTrack(open){const nw=SHPEND;open=open||SHFORCE;SHFORCE=false;
   SHCUR=nw;if(SHST.length){const h=$("sheet").querySelector(".uh");h&&h.insertAdjacentHTML("afterbegin",bkBtn('id="shB"'))}}
 function shBack(){const x=SHST.pop();if(!x)return closeSheet();SHBACK=true;try{x.f(...x.a)}finally{SHBACK=false}}
 let FXB=null;
-function closeSheet(){adFlush();const shI=$("sheet").dataset.i,wasItem=!$("sheet").hidden&&shI!=null&&shI!=="-1"&&!!$("ntF");if(wasItem)LASTI={k:sel,i:shI};if(FXB){sel=FXB.sel;FXB=null;setTimeout(()=>renderFix(),0)}if(BI.hk){BILAST={k:BI.hk,b:BI.hb};BI.hk=BI.hb=BI.ids=null;setTimeout(()=>{biCross();biMark(true)},0)}SHST=[];SHCUR=null;dropPhotos();$("sheet").hidden=true;$("scrim").hidden=true;renderUnit();
+function closeSheet(){adFlush();const sh=$("sheet"),shI=sh.dataset.i,wasItem=!sh.hidden&&shI!=null&&shI!=="-1"&&!!$("ntF");if(wasItem)LASTI={k:sel,i:shI};if(FXB){sel=FXB.sel;FXB=null;setTimeout(()=>renderFix(),0)}if(BI.hk){BILAST={k:BI.hk,b:BI.hb};BI.hk=BI.hb=BI.ids=null;setTimeout(()=>{biCross();biMark(true)},0)}SHST=[];SHCUR=null;dropPhotos();sh.classList.remove("dock","swap");sh.hidden=true;$("scrim").hidden=true;renderUnit();
   if(wasItem){const el=[...document.querySelectorAll("#unit button.it[data-i]")].find(e=>e.dataset.i===String(shI));if(el){el.scrollIntoView({block:"nearest",behavior:"smooth"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1300)}}}
 const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:16px;height:16px"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function formHTML(u,i,kind){
@@ -1224,12 +1241,15 @@ function formHTML(u,i,kind){
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="isMsg"></p></form>`;
 }
 const STB={"-":["ยังไม่ตรวจ","Not checked"],"w":["ยังไม่ติดตั้ง","Not installed"],"x":["ติดตั้งแล้ว ต้องแก้ไข","Installed, needs fix"],"1":["เสร็จ","Done"]};
+const STK={"-":"1","w":"2","x":"3","1":"4"};
 let NTO=null;
-function itemSheet(i){const ntOpen=NTO===sel+"|"+i;
+function itemSheet(i){const ntOpen=NTO===sel+"|"+i,sh=$("sheet"),wasDock=!sh.hidden&&sh.classList.contains("dock"),dock=!phone()&&document.body.classList.contains("uopen");
   const u=byKey[sel],s=st(u),c=sOf(s,i),iss=issOf(u.k).filter(([,v])=>v.i!==-1&&String(v.i)===String(i)).sort((a,b)=>(b[1].at||0)-(a[1].at||0)),op=iss.find(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed"));
-  openSheet(`<div class="uh"><h2 id="shT">${T("ห้อง","Unit")} ${esc(u.u)} · ${esc(iWhere(i,u))} <small class="note">${esc(iSub(i))}</small></h2>${xBtn}</div>
+  const ids=dock?[...document.querySelectorAll("#unit button.it[data-i]")].map(e=>e.dataset.i):[],idx=dock?ids.indexOf(String(i)):-1;
+  const nav=dock&&idx>=0?`<span class="shnav"><button type="button" id="shPrev" aria-label="${T("รายการก่อนหน้า","Previous item")}" title="${T("รายการก่อนหน้า (←)","Previous item (←)")}"${idx<=0?" disabled":""}><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" id="shNext" aria-label="${T("รายการถัดไป","Next item")}" title="${T("รายการถัดไป (→)","Next item (→)")}"${idx>=ids.length-1?" disabled":""}><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="m9 18 6-6-6-6"/></svg></button></span>`:"";
+  openSheet(`<div class="uh"><h2 id="shT">${T("ห้อง","Unit")} ${esc(u.u)} · ${esc(iWhere(i,u))} <small class="note">${esc(iSub(i))}</small></h2>${nav}${xBtn}</div>
   <h3 class="ish">${T("สถานะ","Status")}</h3>
-  <div class="stbtns">${ORD.map(k=>`<button class="${k==="-"?"":"st-"+k}" data-st="${k}" aria-pressed="${c===k}">${P(STB[k])}</button>`).join("")}</div>
+  <div class="stbtns">${ORD.map(k=>`<button class="${k==="-"?"":"st-"+k}" data-st="${k}" aria-pressed="${c===k}" title="${P(STB[k])} (${STK[k]})">${P(STB[k])}</button>`).join("")}</div>
   ${ntOpen?"":`<button type="button" class="ntAdd" id="ntOpen">${icon("plus")}<span>${T("เพิ่มบันทึก / รูป","Add note / photo")}</span>${icon("camera")}</button>`}
   <form class="form cm" id="ntF" data-i="${esc(String(i))}"${ntOpen?"":" hidden"}><label>${c==="x"?T("ต้องแก้อะไร","What needs fixing"):T("รายละเอียด","Details")}<textarea id="cmT" rows="3" maxlength="1000" placeholder="${c==="x"?T("เช่น กระเบื้องแตก 2 แผ่น มุมซ้าย","e.g. 2 cracked tiles, left corner"):T("เช่น ช่างนัดเข้าติดตั้งวันพฤหัส","e.g. installer booked for Thursday")}"></textarea></label>${qtChips(i)}
   <div class="phw"><span>${T("แนบรูป","Photos")}</span>${phIn("cmP")}</div>
@@ -1237,8 +1257,9 @@ function itemSheet(i){const ntOpen=NTO===sel+"|"+i;
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="cmMsg"></p></form>
   <h3 class="ish">${T("ประวัติ","History")} <small class="note">(${iss.length})</small></h3>
   <div class="cmL">${iss.length?iss.map(([id,v])=>cmBubble(id,v)).join(""):`<p class="note">${T("ยังไม่มีประวัติ","No history yet")}</p>`}</div>
-  `);
-  $("sheet").dataset.i=i;
+  `,{dock,fresh:dock&&wasDock});
+  sh.dataset.i=i;
+  if(dock){LASTI={k:sel,i:String(i)};document.querySelectorAll("#unit button.it.last").forEach(e=>e.classList.remove("last"));const el=[...document.querySelectorAll("#unit button.it[data-i]")].find(e=>e.dataset.i===String(i));if(el){el.classList.add("last");el.scrollIntoView({block:"nearest",behavior:"smooth"})}}
 }
 const sPill=c=>{c=c==="f"?"x":c;return `<span class="cmEp st-${c==="-"?"0":c}">${P(ST[c]||ST["-"])}</span>`};
 const emptyDf=v=>v.st!=="note"&&!v.ev&&!v.t&&!(v.ph||[]).length&&!(v.ph2||[]).length;
@@ -1330,18 +1351,20 @@ const phone=()=>matchMedia("(max-width:900px)").matches;
 let FXY=0;
 function pick(k){if(sel!==k)OPEN=null;sel=k;BI.back=view==="item";if(view==="fix"&&!document.body.classList.contains("uopen"))FXY=scrollY;if(view!=="map"&&view!=="fix")setView("map");const was=document.body.classList.contains("uopen");document.body.classList.add("uopen");render();
   if(phone()){if(!was)history.pushState({u:1},"");scrollTo({top:0})}}
-function unpick(){document.body.classList.remove("uopen");if(BI.back){BI.back=false;setView("item")}if(!phone())sel=null;render();if(view==="fix"){scrollTo({top:FXY});return}const c=document.querySelector(".c.sel");if(c&&phone())c.scrollIntoView({block:"center"})}
+function unpick(){if(!$("sheet").hidden&&$("sheet").classList.contains("dock"))closeSheet();document.body.classList.remove("uopen");if(BI.back){BI.back=false;setView("item")}if(!phone())sel=null;render();if(view==="fix"){scrollTo({top:FXY});return}const c=document.querySelector(".c.sel");if(c&&phone())c.scrollIntoView({block:"center"})}
 addEventListener("popstate",()=>{if($("lb"))return;if(!$("sheet").hidden){if(mayClose())closeSheet();if(document.body.classList.contains("uopen"))history.pushState({u:1},"");return}if(document.body.classList.contains("uopen"))unpick()});
 function placeUnit(){const open=!!byKey[sel]&&document.body.classList.contains("uopen"),on=view==="item"&&!phone()&&open,fx=view==="fix"&&open,to=on?$("biSide"):fx?$("fxSide"):document.querySelector("#vMap .side");$("vItem").classList.toggle("main",on);$("vFix").classList.toggle("main",fx||view==="fix"&&!phone());if($("unit").parentNode!==to)to.prepend($("unit"))}
-function setView(v){view=v;if(v==="item"&&document.body.classList.contains("uopen")){document.body.classList.remove("uopen");if(!phone())sel=null}for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tItem","vItem","item"],["tDash","vDash","dash"],["tPlan","vPlan","plan"]]){$(t)?.setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");document.body.classList.toggle("vitem",v==="item");document.body.classList.toggle("vfix",v==="fix");$("fQ").inputMode=v==="fix"?"text":"numeric";$("fQ").placeholder=v==="fix"?T("ค้นหา ห้อง / รายการ","Search unit or item"):T("พิมพ์เลขห้อง เช่น 1205","Unit number, e.g. 1205");render()}
+function setView(v){view=v;if(!$("sheet").hidden&&$("sheet").classList.contains("dock")&&v!=="map"&&v!=="fix")closeSheet();if(v==="item"&&document.body.classList.contains("uopen")){document.body.classList.remove("uopen");if(!phone())sel=null}for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tItem","vItem","item"],["tDash","vDash","dash"],["tPlan","vPlan","plan"]]){$(t)?.setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");document.body.classList.toggle("vitem",v==="item");document.body.classList.toggle("vfix",v==="fix");$("fQ").inputMode=v==="fix"?"text":"numeric";$("fQ").placeholder=v==="fix"?T("ค้นหา ห้อง / รายการ","Search unit or item"):T("พิมพ์เลขห้อง เช่น 1205","Unit number, e.g. 1205");render()}
 $("tMap").onclick=()=>setView("map");$("tFix").onclick=()=>setView("fix");$("tDash").onclick=()=>setView("dash");$("tItem").onclick=()=>setView("item");
 // Typed text or picked photos that are not saved yet: a tap on the backdrop, Esc, ✕, ‹ or the back gesture asks before throwing them away.
 const sheetDirty=()=>[...$("sheet").querySelectorAll("textarea:not([readonly])")].some(t=>t.value.trim()!==t.defaultValue.trim())||Object.entries(STASH).some(([k,a])=>k!=="pfP"&&a.length);
 const mayClose=()=>!PWMUST&&(!sheetDirty()||confirm(T("ยังไม่ได้บันทึก ถ้าปิด ข้อความและรูปที่ใส่ไว้จะหาย ปิดเลยไหม?","Not saved yet. Closing loses the text and photos you added. Close anyway?")));
 // iOS fires click on the backdrop only because it has cursor:pointer (CSS above).
 $("scrim").onclick=()=>{if(mayClose())closeSheet()};
+function stepItem(dir){const ids=[...document.querySelectorAll("#unit button.it[data-i]")].map(e=>e.dataset.i),idx=ids.indexOf(String($("sheet").dataset.i)),nxt=ids[idx+dir];if(nxt==null||!mayClose())return;SHST=[];itemSheet(pI(nxt))}
+addEventListener("resize",()=>{if(!$("sheet").hidden&&$("sheet").classList.contains("dock"))$("scrim").hidden=!phone()});
 /* drawer: drag down from the top of the sheet (content scrolled to the top) to close, as on every phone; a short drag springs back */
-{const sh=$("sheet");let d=null;const base=()=>matchMedia("(min-width:700px)").matches?"translateX(-50%) ":"";
+{const sh=$("sheet");let d=null;const base=()=>matchMedia("(min-width:700px) and (max-width:900px)").matches?"translateX(-50%) ":"";
   sh.addEventListener("touchstart",e=>{if(e.touches.length!==1||sh.scrollTop>0||e.target.closest("textarea,input,select,.qtx,.phw,.lbf,[data-trk]"))return;const t=e.touches[0];d={y:t.clientY,x:t.clientX,t:Date.now(),on:false}},{passive:true});
   sh.addEventListener("touchmove",e=>{if(!d)return;const t=e.touches[0],dy=t.clientY-d.y,dx=t.clientX-d.x;
     if(!d.on){if(Math.abs(dy)<8&&Math.abs(dx)<8)return;if(dy<=0||Math.abs(dx)>Math.abs(dy)||sh.scrollTop>0){d=null;return}d.on=true;sh.classList.add("drag")}
@@ -1349,7 +1372,15 @@ $("scrim").onclick=()=>{if(mayClose())closeSheet()};
   const end=e=>{if(!d)return;const on=d.on,dy=(e.changedTouches?.[0]?.clientY??d.y)-d.y,fast=dy>60&&Date.now()-d.t<250;d=null;if(!on)return;sh.classList.remove("drag");
     const back=()=>{sh.classList.add("snap");sh.style.transform="";setTimeout(()=>sh.classList.remove("snap"),250)};
     if((dy>Math.min(140,sh.offsetHeight/3)||fast)&&mayClose()){sh.style.transform="";closeSheet()}else back()};
-  sh.addEventListener("touchend",end,{passive:true});sh.addEventListener("touchcancel",end,{passive:true})}document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("sheet").hidden&&!$("ctx")&&mayClose())closeSheet()});
+  sh.addEventListener("touchend",end,{passive:true});sh.addEventListener("touchcancel",end,{passive:true})}
+document.addEventListener("keydown",e=>{if($("sheet").hidden||$("ctx")||$("lb")||document.querySelector(".qtpop"))return;
+  if(e.key==="Escape"){if(mayClose())closeSheet();return}
+  if(phone()||!$("ntF")||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.("input,textarea,select,[contenteditable]"))return;
+  const k={"1":"-","2":"w","3":"x","4":"1"}[e.key];
+  if(k){e.preventDefault();document.querySelector(`#sheet button[data-st="${k}"]`)?.click();return}
+  if(e.key==="ArrowLeft"){e.preventDefault();stepItem(-1);return}
+  if(e.key==="ArrowRight"){e.preventDefault();stepItem(1);return}
+});
 document.addEventListener("click",e=>{const r=e.target.closest(".bir[data-rk]");if(r&&!e.target.closest("a"))biCell(r.dataset.rk,r.dataset.ri)});
 document.addEventListener("keydown",e=>{const r=e.target.closest?.(".bir[data-rk]");if(r&&(e.key==="Enter"||e.key===" ")){e.preventDefault();biCell(r.dataset.rk,r.dataset.ri)}});
 document.addEventListener("click",async e=>{
@@ -1358,10 +1389,11 @@ document.addEventListener("click",async e=>{
   const t=e.target.closest("button");if(!t)return;
   if(t.dataset.cmx){const el=t.closest("[data-iss]");if(el)ctxOpen(el);return}
   if(t.dataset.bk){biCell(t.dataset.bk,t.dataset.bi);return}
-  if(t.dataset.k){if(!$("sheet").hidden)closeSheet();pick(t.dataset.k);return}
-  if(t.classList.contains("it")&&sel){itemSheet(pI(t.dataset.i));return}
+  if(t.dataset.k){if(!$("sheet").hidden){if(!mayClose())return;closeSheet()}pick(t.dataset.k);return}
+  if(t.classList.contains("it")&&sel){const i=pI(t.dataset.i);if(!$("sheet").hidden){if(String($("sheet").dataset.i)===String(i)&&$("ntF")){if(mayClose())closeSheet();return}if(!mayClose())return;SHST=[]}itemSheet(i);return}
   if(t.classList.contains("addIt")){addItemSheet(+t.dataset.g);return}
   if(t.id==="pwL"){$("lang").click();return}
+  if(t.id==="shPrev"){stepItem(-1);return}if(t.id==="shNext"){stepItem(1);return}
   if(t.id==="shX"){if(mayClose())closeSheet();return}if(t.id==="shB"){if(mayClose())shBack();return}
   if(t.id==="editMeta"||t.dataset.meta){metaSheet();if(t.dataset.meta)setTimeout(()=>$("mt-hn")?.focus(),250);return}
   if(t.id==="csAdd"){csSheet();return}
