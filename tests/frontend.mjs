@@ -444,25 +444,19 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
   // A save reaches the server from the phone's outbox a moment after the screen shows it, so wait for it (wait=false: expect none).
   const defect = async (text, wait = true) => { for (let n = 0; ; n++) { const d = (await docs("issues")).find((d) => d.data.t === text); if (d || !wait || n > 40) return d; await new Promise((r) => setTimeout(r, 250)); } };
 
-  await check("a failed photo upload blocks the save with a visible error and keeps the photo for a retry", async () => {
+  await check("a failed photo upload does not block the save: the reason shows, the photo waits on the phone and goes up on retry", async () => {
     const { page } = a, text = "crack by window, see photo " + Date.now();
     await page.route("**/api/upload*", (r) => r.fulfill({ status: 502, contentType: "application/json", body: '{"error":"telegram upload failed: Bad Request: chat not found"}' }));
     await needsFix(page, "508", 7, text);
     await page.click("#ntF button.pri");
-    await page.waitForFunction(() => /chat not found/.test(document.getElementById("cmMsg")?.textContent), null, { timeout: 60000 });
-    assert.equal(await defect(text, false), undefined, "nothing saved");
-    assert.equal(await page.$$eval('#sheet [data-phg="cmP"] .pht.bad', (x) => x.length), 1, "photo still picked, marked failed");
-    assert.equal(await page.inputValue("#cmT"), text);
-    // the failed photo's ✕ is above its "!" overlay: tapping it removes the photo; pick it again for the retry
-    await page.click('#sheet [data-phg="cmP"] .pht.bad [data-phrm]');
-    await page.waitForFunction(() => !document.querySelector('#sheet [data-phg="cmP"] .pht:not(.add)'));
-    await page.setInputFiles("#cmP", PNG);
-    await page.waitForFunction(() => { const i = document.querySelector('#sheet [data-phg="cmP"] .pht:not(.add) img'); return i && i.complete && i.naturalWidth > 0; });
+    await page.waitForFunction(() => /chat not found/.test(document.getElementById("warn")?.textContent), null, { timeout: 60000 });
+    assert.equal(await defect(text, false), undefined, "the defect waits for its photo");
+    assert.match(await page.textContent("#offB"), /2/, "the defect and its photo wait to be sent");
     await page.unroute("**/api/upload*");
-    await page.click("#ntF button.pri");
-    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    await page.click("#offB");
     const d = await defect(text);
     assert.equal(d?.data.ph.length, 1, "saved with the photo on retry");
+    assert.equal(d.data.ph[0].startsWith("l-"), false);
   });
 
   await check("a new photo also uploads a thumbnail, and the defect's photo grid shows the thumbnail and opens the full photo", async () => {
@@ -474,6 +468,8 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     assert.ok(id, "saved with the photo");
     assert.equal((await A("PUT", "/api/thumb/" + id, new Uint8Array([255, 216, 255]), { "content-type": "image/jpeg" })).status, 409, "a thumbnail is stored");
     const enc = encodeURIComponent(id);
+    // the open sheet showed the phone's copy of the photo while it uploaded; opened again it shows the server's
+    await fresh(page); await openUnit(page, "520"); await openItem(page, 7);
     await page.waitForSelector(`#sheet a[href="/api/blob/${enc}"] img[src="/api/thumb/${enc}"]`);
   });
 

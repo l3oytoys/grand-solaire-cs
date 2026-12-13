@@ -333,6 +333,12 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
 
 ---
 
+### Photos upload in the background (2026-12-13, ported from Antigravity's fb2e20a on main)
+- `uploadAll` keeps every picked photo on the phone (`keepPh`, IndexedDB `gs-off`/`ph`, id `l-…`) and returns at once, so a save closes the form without waiting.
+- The record goes into the outbox (`Q`). `flush1` uploads photos first, then sends entries. It looks for photos again before each entry, so no `l-` id ever reaches the server. `swapId` swaps the id and keeps the entry's rebuild function (`fn`), so two people adding photos to one defect both keep theirs.
+- A photo the server refuses stays on the phone. `#warn` shows the reason, and tapping the "รอส่ง" badge retries it.
+- Antigravity's other two commits were already in our code: ETag 304 (`src/index.js` `page`) and the `t_full.thumb` Telegram ids (`functions/api/blob`). Their removal of the "สถานะ: …" note was not taken: that note is the item's status history.
+
 ## 8. Open items: ask the owner before doing any of these
 
 1. **Room renumbering to the new boxed numbers.**

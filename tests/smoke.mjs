@@ -67,6 +67,30 @@ suite("smoke: fresh local database, two users (alice is admin)", async (t) => {
     for (const i of open.slice(0, 2)) await page.waitForSelector(`#unit button.it[data-i="${i}"].st-1`, { timeout: 20000 });
   }
 
+  step("a defect with photos saves at once; the photos upload afterwards and the defect on the server names them");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAQAAAAECAIAAAAmkwkpAAAAFklEQVR4nGP4z8AARg///4EYAwUAAIPQA/2FuZ1QAAAAAElFTkSuQmCC", "base64");
+  let letGo, ups = 0;
+  const hold = new Promise((r) => (letGo = r));
+  await a.page.route("**/api/upload*", async (route) => { ups++; await hold; await route.continue(); });
+  await a.page.click(`#unit button.it[data-i="${open[2]}"]`);
+  await a.page.click('#sheet button[data-st="x"]');
+  await a.page.fill("#cmT", "ฉาบผนังต้องแก้ 2 จุด");
+  await a.page.setInputFiles("#cmP", [{ name: "a.png", mimeType: "image/png", buffer: png }, { name: "b.png", mimeType: "image/png", buffer: png }]);
+  await a.page.click('#ntF button.pri');
+  await a.page.waitForSelector("#svT:not([hidden])", { timeout: 5000 });
+  assert.equal(ups <= 1, true, "saved before the photos went up");
+  letGo();
+  let iss;
+  for (let n = 0; n < 100; n++) {
+    iss = (await (await a.ctx.request.get(base + "/api/sync")).json()).docs.find((x) => x.col === "issues" && x.data?.t === "ฉาบผนังต้องแก้ 2 จุด");
+    if (iss?.data.ph?.length === 2 && iss.data.ph.every((x) => !x.startsWith("l-"))) break;
+    await new Promise((r) => setTimeout(r, 200));
+  }
+  assert.equal(iss?.data.ph?.length, 2, "defect saved with both photos");
+  assert.equal(iss.data.ph.some((x) => x.startsWith("l-")), false, "photo ids are the server's, not the phone's");
+  await a.page.unroute("**/api/upload*");
+  await a.page.click("#shX");
+
   step("audit rows carry each user's display name and login id");
   const audit = (await (await a.ctx.request.get(base + "/api/audit?after=0")).json()).rows.filter((r) => r.col === "r2");
   assert.deepEqual([...new Set(audit.map((r) => r.who))].sort(), [who(ALICE), who(BOB)].sort());

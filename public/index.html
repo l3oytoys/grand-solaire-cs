@@ -1178,11 +1178,11 @@ async function uploadAll(input,msg,cap){
   if(!assets){msg.textContent=T("แนบรูปไม่ได้ตอนนี้ ลองใหม่ หรือเอารูปออกแล้วบันทึก","Photos can't be uploaded right now. Try again, or remove the photos to save without them.");return null}
   const th=[...document.querySelectorAll(`[data-phg="${id}"] .pht:not(.add)`)];let bad=0,why="";
   const bar=n=>{msg.innerHTML=`<div class="upb"><i style="width:${Math.round(n/fs.length*100)}%"></i></div>${T("กำลังอัปโหลดรูป","Uploading photo")} ${Math.min(n+1,fs.length)}/${fs.length}${bad?` · ${T("ไม่สำเร็จ","failed")} ${bad}`:""}`};
-  // Three photos travel at once: one at a time left the phone waiting on each round trip in turn.
-  // Each photo gets 20 s; one that takes longer, and every photo after it, waits on the phone and is sent with the outbox.
+  // Each photo is kept on the phone (keepPh) and goes up with the outbox, so the sheet closes at once; the record that names it waits in the outbox until it has.
+  // Only if the phone cannot keep it is it sent here, three at a time, 20 s each; one that takes longer waits on the phone.
   const c1=cap||($("sheet").querySelector("h2")?.textContent||"").replace(/\s+/g," ").trim();let done=0,next=0,slow=false;bar(0);
   const one=async n=>{const f=fs[n];if(f._id){th[n]?.classList.add("ok");return}th[n]?.classList.remove("bad","ok");th[n]?.classList.add("up");let b;
-    try{b=await shrink(f);if(slow||OFF)throw new TypeError("slow network");f._id=(await assets.upload(b,c1,20000)).id;if(b._th&&!f._id.startsWith("t_"))await assets.thumb(f._id,b._th);th[n]?.classList.replace("up","ok")}
+    try{b=await shrink(f);if(!RO()&&await keepPh(f,b,c1)){th[n]?.classList.replace("up","ok");return}if(slow||OFF)throw new TypeError("slow network");f._id=(await assets.upload(b,c1,20000)).id;if(b._th&&!f._id.startsWith("t_"))await assets.thumb(f._id,b._th);th[n]?.classList.replace("up","ok")}
     catch(e){if(b&&isNet(e))slow=true;if(b&&isNet(e)&&await keepPh(f,b,c1))th[n]?.classList.replace("up","ok");else{bad++;why=e.message;th[n]?.classList.replace("up","bad")}}};
   await Promise.all([0,1,2].map(async()=>{while(next<fs.length){await one(next++);bar(++done)}}));
   if(!bad){bar(fs.length);return fs.map(f=>f._id)}
@@ -1782,20 +1782,22 @@ function qPush(e){const p=e.t==="r"&&Q.find(x=>x.t==="r"&&x.id===e.id&&!x.busy);
 function qDoc(c,id,m,v){const cur=STORE[c]?.[id];qPush({t:"d",c,id,m,base:ATS[c+"/"+id]||0,x:m==="DELETE"?null:fillMe(typeof v==="function"?v(cur&&JSON.parse(JSON.stringify(cur))):v),fn:typeof v==="function"?v:null});return Promise.resolve()}
 // After a photo uploads, its local id l-… becomes the server's id in every entry and record that names it.
 function swapId(a,b){const A=JSON.stringify(a),f=v=>JSON.parse(JSON.stringify(v).split(A).join(JSON.stringify(b)));
-  for(const e of Q)if(e.x&&JSON.stringify(e.x).includes(A)){e.x=f(e.x);e.fn=null}
+  for(const e of Q)if(e.x&&JSON.stringify(e.x).includes(A)){e.x=f(e.x);const g=e.fn;if(g)e.fn=c=>f(g(c))}
   for(const c of OFFC)for(const[id,v]of Object.entries(STORE[c]||{}))if(JSON.stringify(v).includes(A))STORE[c][id]=f(v);emit(new Set(OFFC))}
 // A defect is first sent as made, against the copy it was made from; if someone saved it since, fn rebuilds it from theirs.
 // (The local copy already holds this change, so fn must never run on it.)
 const sendQ=e=>{if(e.t==="r")return write(COL,e.id,"PUT",cur=>roomOps(cur,e));if(e.m==="DELETE")return delDoc(e.c,e.id);
   let n=0;ATS[e.c+"/"+e.id]=e.base;return write(e.c,e.id,e.m,cur=>n++&&e.fn?e.fn(cur):e.x)};
 function flush(){return FL??=flush1().catch(()=>{}).finally(()=>{FL=null;offUI()})}
+// Photos go first, looked up again before each entry: one kept while this runs must be up before the entry that names it is sent.
 async function flush1(){
+  for(;;){
   for(const lid of await IDB.keys("ph").catch(()=>[])){const r=await IDB.get("ph",lid);if(!r)continue;let id;
-    try{id=(await upOnce(r.b,r.cap)).id}catch(e){OFF=isNet(e);return}
-    if(r.th)await assets.thumb(id,r.th);swapId("l-"+lid,id);await qSave();await IDB.del("ph",lid)}
-  while(Q.length){const e=Q[0];e.busy=true;
+    try{id=(await upOnce(r.b,r.cap)).id}catch(e){OFF=isNet(e);if(!OFF)warn(T("รูปบางรูปยังอัปโหลดไม่สำเร็จ แตะ รอส่ง เพื่อลองใหม่","Some photos have not uploaded yet. Tap the to-send badge to retry")+" ("+e.message+")");return}
+    if(r.th)await assets.thumb(id,r.th);swapId("l-"+lid,id);await qSave();await IDB.del("ph",lid);offUI()}
+  if(!Q.length)break;{const e=Q[0];e.busy=true;
     try{await sendQ(e)}catch(err){e.busy=false;if(isNet(err)){OFF=true;return}if(err.status!==404)warn(T("บันทึกบางรายการไม่สำเร็จ","Some changes were not saved")+(e.t==="r"?": "+(byKey[e.id]?.u||""):""))}
-    Q.shift();for(const x of Q)if(x.c===e.c&&x.id===e.id)qApply(x);emit(new Set([e.c]));await qSave()}
+    Q.shift();for(const x of Q)if(x.c===e.c&&x.id===e.id)qApply(x);emit(new Set([e.c]));await qSave()}}
   OFF=false;snapSave()}
 // Keeps a photo that could not upload for lack of network on the phone; it uploads with the outbox.
 async function keepPh(f,b,cap){try{const lid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);await IDB.put("ph",lid,{b,th:b._th||null,cap});f._id="l-"+lid;offUI();return true}catch{return false}}
