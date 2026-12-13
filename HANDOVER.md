@@ -356,11 +356,14 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
 
 - The by-item views (`biView`, `biMatrix`, `biTextAll`) list items by `ordItems()`, which is the unit page's order including an admin's drag order (`GSET.iord`). Use it anywhere that lists items "in the unit page's order".
 
-### Desktop-native layout (>=901px, 2026-12-13)
-- On PC (`@media(min-width:901px)`), `#sheet` is no longer a mobile bottom-center popup: general sheets (menu, gallery, unit notes, print, export, settings, etc.) slide in as a **right-side drawer** (`right: 16px; top: 16px; bottom: 16px`).
-- Clicking an item in an open unit (`#unit`) opens `#sheet.dock` **immediately to the left of `#unit`** with **no blocking `#scrim`**, so `#unit` stays crisp and clickable right beside it.
-- Clicking another item in `#unit` switches the inspector directly in one click (moving the `.last` soft blue highlight immediately); clicking the same item toggles it closed. Unsaved text/photos still prompt via `mayClose()`.
-- The docked header adds compact prev/next buttons (`#shPrev` / `#shNext`, hidden on `<=900px` mobile), and PC keyboard shortcuts work when not typing: `1`–`4` for status, `←`/`→` for prev/next item, `Esc` to close.
+### 3-device sheet & popup UX (2026-12-13)
+- **Mobile (`≤699px`)**: keeps the one-handed bottom sheet with drag-down-to-close, plus `44px` prev/next buttons (`#shPrev` / `#shNext`) in the item sheet header.
+- **Tablet (`700–900px`)**: `#sheet` opens as a compact centered popup dialog (`top: 50%; left: 50%`) with `44px` prev/next buttons.
+- **PC (`≥901px`)**:
+  - General sheets (menu, gallery, unit notes, print, export, settings, etc.) open as a **compact centered popup dialog** (auto-height up to `min(680px, 86vh)`).
+  - Clicking an item in an open unit (`#unit`) opens `#sheet.dock` as a **compact floating popup anchored immediately to the left of `#unit`** at the vertical height of the clicked item, with a **pointer arrow (`#sheet.dock::after`)** positioned by `posDock()` and **no blocking `#scrim`**.
+  - Clicking another item in `#unit` switches the popup & `.last` soft blue highlight in one click; clicking the same item toggles it closed. `posDock()` tracks scroll, resize, and `#ntOpen` expansion.
+  - PC keyboard shortcuts when not typing: `1`–`4` for status, `←`/`→` for prev/next item, `Esc` to close.
 
 ## 8. Open items: ask the owner before doing any of these
 
