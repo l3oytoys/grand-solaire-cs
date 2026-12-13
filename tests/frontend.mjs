@@ -23,6 +23,34 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.waitForSelector('#unit button.it[data-i="0"].st-1', { timeout: 5000 });
   });
 
+  await check("the room gallery downloads every photo as one ZIP, named by item, status and date", async () => {
+    const page = a.page, at = Date.now(), t = at.toString(36), PX = [PNG.buffer, Buffer.concat([PNG.buffer, Buffer.from([0])])];
+    const ids = [];
+    for (const buf of PX) ids.push((await A("POST", "/api/upload", new Uint8Array(buf), { "content-type": "image/png" })).body.id);
+    await A("PUT", `/api/doc/issues/iz1${t}`, { k: "u514", u: "514", i: 6, st: "open", t: "zip a", team: "", tr: "ot", due: "", ph: [ids[0]], ph2: [], by: ALICE.name, at });
+    await A("PUT", `/api/doc/issues/iz2${t}`, { k: "u514", u: "514", i: -1, st: "note", t: "zip b", team: "", tr: "", due: "", ph: [ids[1]], ph2: [], by: ALICE.name, at: at + 1 });
+    await fresh(page); await openUnit(page, "514");
+    await page.click("[data-gal]"); await page.waitForSelector("[data-galz]");
+    // headless Chromium names a posted download "download", so the name is read from the answer's header
+    const [dl, res] = await Promise.all([page.waitForEvent("download"), page.waitForResponse((r) => r.url().endsWith("/api/zip")), page.click("[data-galz]")]);
+    assert.match(decodeURIComponent(res.headers()["content-disposition"]), /514.*\.zip$/);
+    const z = (await import("node:fs")).readFileSync(await dl.path());
+    // read the ZIP back: end record -> central directory -> each stored file, with its CRC checked
+    const { crc32 } = await import("node:zlib"), e = z.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6]));
+    let o = z.readUInt32LE(e + 16); const names = [];
+    for (let n = z.readUInt16LE(e + 10); n--; ) {
+      const crc = z.readUInt32LE(o + 16), size = z.readUInt32LE(o + 20), nl = z.readUInt16LE(o + 28), lo = z.readUInt32LE(o + 42);
+      names.push(z.toString("utf8", o + 46, o + 46 + nl));
+      const data = z.subarray(lo + 30 + z.readUInt16LE(lo + 26), lo + 30 + z.readUInt16LE(lo + 26) + size);
+      assert.equal(crc32(data), crc); assert.equal(data.length, size);
+      o += 46 + nl;
+    }
+    assert.equal(names.length, 2);
+    assert.match(names[0], /^001 .+ - .+ \d{4}-\d{2}-\d{2}\.png$/);
+    assert.match(names[1], /^002 (ทั้งห้อง|Whole unit) - /);
+    await page.click("#shX");
+  });
+
   await check("room gallery gathers every photo with its details", async () => {
     const page = a.page, at = Date.now(), t = at.toString(36);
     await A("PUT", `/api/doc/issues/ig1${t}`, { k: "u511", u: "511", i: 6, st: "open", t: "gallery crack", team: "", tr: "ot", due: "", ph: ["g1.png", "g2.png"], ph2: [], by: ALICE.name, at });

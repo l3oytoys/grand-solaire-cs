@@ -18,6 +18,7 @@ import { json, adminOnly } from "../functions/api/_shared.js";
 import { authenticate, login, logout, me, changePassword } from "../functions/api/auth.js";
 import * as users from "../functions/api/users.js";
 import { onRequestPost as translate } from "../functions/api/translate.js";
+import { onRequestPost as zip } from "../functions/api/zip.js";
 export { Hub } from "./hub.js";
 const hub = (env) => env.HUB.get(env.HUB.idFromName("all"));
 
@@ -62,8 +63,8 @@ export default {
           await env.PHOTOS.put("plans/" + k, buf, { httpMetadata: { contentType: type } }); return json({ ok: true });
         }
       }
-      // A read-only account may look at everything but change nothing; it can still change its own password and print (doc numbers).
-      if (user.ro && m !== "GET" && p !== "/api/password" && p !== "/api/docno" && p !== "/api/tr") return json({ error: "read only" }, 403);
+      // A read-only account may look at everything but change nothing; it can still change its own password, print (doc numbers) and download photos (zip).
+      if (user.ro && m !== "GET" && p !== "/api/password" && p !== "/api/docno" && p !== "/api/tr" && p !== "/api/zip") return json({ error: "read only" }, 403);
       if (p === "/api/me" && m === "GET") return me({ user });
       if (p === "/api/password" && m === "POST") return await changePassword({ request, env, user });
       if (p === "/api/users" || p.startsWith("/api/users/")) {
@@ -76,6 +77,7 @@ export default {
       if (p === "/api/audit" && m === "GET") return await audit({ request, env });
       if (p === "/api/docno" && m === "POST") return await docno({ request, env, user });
       if (p === "/api/tr" && m === "POST") return await translate({ request, env, user });
+      if (p === "/api/zip" && m === "POST") return await zip({ request, env, ctx });
       if (p === "/api/upload" && m === "POST") return await upload({ request, env });
       if (p.startsWith("/api/blob/") && m === "GET") return await blob({ request, env, params: { id: p.slice(10) } });
       if (p.startsWith("/api/thumb/") && (m === "GET" || m === "PUT")) return await (m === "GET" ? thumb.onRequestGet : thumb.onRequestPut)({ request, env, params: { id: p.slice(11) } });
