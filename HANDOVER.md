@@ -317,7 +317,7 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
 - Dashboard: KPI `.kw`, per-contractor "ยังไม่ติดตั้ง N", card "ยังไม่ติดตั้งมากสุด", team table column.
 - Print: `pK=inst` → `printInst()` (one page per contractor, one row per unit, floor rows `.qflr` with team; no doc number yet).
 - Excel: sheet "ยังไม่ติดตั้ง" (g7) and two overview rows.
-- Progress mode and the dashboard floor chart show green (% passed) only: the owner found a stacked amber share confusing ("เยอะไป"). Not-installed shows in the งานค้าง mode and the totals.
+- Progress mode: green fill = % passed, red ring = defects, **yellow corner** (`.c.wi::before`) = has items not installed (owner picked this over a stacked amber share and over per-floor badges). Priority dot is purple `--pr` so it does not read as yellow. Cell title gives passed % / not installed / defects.
 - Also counted: daily summary text, project summary print (`printSum`), handover-stage warning, by-item floor picker.
 - Floors 60–65 (46 units) have no team; owner will fill in later.
 
