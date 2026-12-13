@@ -476,8 +476,7 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     assert.ok(id, "saved with the photo");
     assert.equal((await A("PUT", "/api/thumb/" + id, new Uint8Array([255, 216, 255]), { "content-type": "image/jpeg" })).status, 409, "a thumbnail is stored");
     const enc = encodeURIComponent(id);
-    // the open sheet showed the phone's copy of the photo while it uploaded; opened again it shows the server's
-    await fresh(page); await openUnit(page, "520"); await openItem(page, 7);
+    // the open sheet showed the phone's copy while it uploaded; once up, its links move to the server's id (the phone's copy is gone)
     await page.waitForSelector(`#sheet a[href="/api/blob/${enc}"] img[src="/api/thumb/${enc}"]`);
   });
 

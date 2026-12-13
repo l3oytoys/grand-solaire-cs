@@ -1789,7 +1789,10 @@ function qDoc(c,id,m,v){const cur=STORE[c]?.[id];qPush({t:"d",c,id,m,base:ATS[c+
 // After a photo uploads, its local id l-… becomes the server's id in every entry and record that names it.
 function swapId(a,b){const A=JSON.stringify(a),f=v=>JSON.parse(JSON.stringify(v).split(A).join(JSON.stringify(b)));
   for(const e of Q)if(e.x&&JSON.stringify(e.x).includes(A)){e.x=f(e.x);const g=e.fn;if(g)e.fn=c=>f(g(c))}
-  for(const c of OFFC)for(const[id,v]of Object.entries(STORE[c]||{}))if(JSON.stringify(v).includes(A))STORE[c][id]=f(v);emit(new Set(OFFC))}
+  for(const c of OFFC)for(const[id,v]of Object.entries(STORE[c]||{}))if(JSON.stringify(v).includes(A))STORE[c][id]=f(v);emit(new Set(OFFC));
+  // The phone's copy is deleted once uploaded, so links already on screen (and an open viewer) move to the server's id now.
+  for(const el of document.querySelectorAll(`[href*="${a}"],[src*="${a}"],[data-ph*="${a}"]`))for(const at of["href","src","data-ph"]){const v=el.getAttribute(at);if(v?.includes(a))el.setAttribute(at,v.split(a).join(b))}
+  if(LB?.list.some(u=>u.includes(a))){LB.list=LB.list.map(u=>u.split(a).join(b));if(LB.refs){const o=LB.refs;LB.refs=o.map(r=>r?.split(a).join(b));if(LB.det===o)LB.det=LB.refs}lbShow()}}
 // A defect is first sent as made, against the copy it was made from; if someone saved it since, fn rebuilds it from theirs.
 // (The local copy already holds this change, so fn must never run on it.)
 const sendQ=e=>{if(e.t==="r")return write(COL,e.id,"PUT",cur=>roomOps(cur,e));if(e.m==="DELETE")return delDoc(e.c,e.id);
