@@ -1126,7 +1126,7 @@ function cpSheet(k){const u=byKey[sel],src=byKey[k];if(!u||!src)return;const p=c
   <button class="pri" id="cpGo" data-k="${esc(k)}">${T("คัดลอก","Copy")} ${p.set.length} ${T("รายการ","items")}</button>`)}
 async function cpGo(k){const u=byKey[sel],src=byKey[k];if(!u||!src)return;const p=cpPlan(src,u);if(!p.set.length){closeSheet();return}
   const ok=await save(u,s=>{let b=s.b;const e={...s.e};for(const[i,c]of p.set){if(typeof i==="number")b=b.slice(0,i)+c+b.slice(i+1);else e[i]=c}return{b,e}});
-  if(!ok)return;try{await cmNote(u,-1,T(`คัดลอกสถานะจากห้อง ${src.u}: ${p.set.length} รายการ`,`Copied statuses from unit ${src.u}: ${p.set.length} items`))}catch{}
+  if(!ok)return;
   closeSheet();render();toastSaved("✓ "+T(`คัดลอก ${p.set.length} รายการ`,`Copied ${p.set.length} items`))}
 /* auto-translate the team's notes into the app language (Thai <-> English); the stored text never changes, the original is one tap away */
 const TRC=new Map((()=>{try{return JSON.parse(LS.get("gsTr2")||"[]")}catch{return[]}})()),TRSHOW=new Set(),TRQ=new Map();let TRT=0,TRBUSY=false;
