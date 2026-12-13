@@ -2195,7 +2195,7 @@ function offList(u){if(!ADM())return"";const ty=st(u).ty,all=[...ITEMS.map((_,i)
 function unitSheet(kind,keep){const u=byKey[sel],sh=$("sheet"),sc=sh.scrollTop,txt=keep?$("cmT")?.value||"":"",ph=keep?STASH.cmP:null,iss=issOf(u.k).filter(([,v])=>v.i===-1).sort((a,b)=>(b[1].at||0)-(a[1].at||0));UK=kind;
   openSheet(`<div class="uh"><h2 id="shT">${T("ห้อง","Unit")} ${esc(u.u)} · ${T("ทั้งห้อง","Whole unit")}</h2>${xBtn}</div>
   <h3 class="ish">${T("บันทึก","Add a record")}</h3>
-  <form class="form cm" id="unF"><label>${kind==="open"?T("ต้องแก้อะไร","What needs fixing"):T("รายละเอียด","Details")}<textarea id="cmT" rows="3" maxlength="1000" placeholder="${kind==="open"?T("เช่น ห้องมีกลิ่นอับ ต้องทำความสะอาดทั้งห้อง","e.g. musty smell, needs a full clean"):T("เช่น ลูกค้านัดเข้าตรวจวันเสาร์","e.g. customer visiting Saturday")}"></textarea></label>${qtChips(-1)}
+  <form class="form cm" id="unF"><label>${kind==="open"?T("ต้องแก้อะไร","What needs fixing"):T("รายละเอียด","Details")}<textarea id="cmT" rows="3" maxlength="1000" placeholder="${kind==="open"?T("เช่น ห้องมีกลิ่นอับ ต้องทำความสะอาดทั้งห้อง","e.g. musty smell, needs a full clean"):T("เช่น ลูกค้านัดเข้าตรวจวันเสาร์","e.g. customer visiting Saturday")}"></textarea></label>${kind==="open"?qtChips(-1):""}
   <div class="phw"><span>${T("แนบรูป","Photos")}</span>${phIn("cmP")}</div>
   ${kind==="open"?`<div class="two"><label>${T("ผู้รับเหมา","Contractor")}<select id="cmTr">${trOpts("ot")}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="cmDue"></label></div>${trCtBox("cmTr","ot")}`:""}
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="cmMsg"></p></form>

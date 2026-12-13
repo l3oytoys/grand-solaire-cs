@@ -93,6 +93,7 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await fresh(page); await openUnit(page, "510");
     assert.equal((await page.textContent("#addNote .bdg")).trim(), "2");
     await page.click("#addNote .bdg"); await page.waitForSelector("#unF");
+    assert.equal(await page.$("#unF .qtx"), null, "a whole-unit note offers no suggestions, though notes exist");
   });
   await check("editing a defect offers the item's quick texts", async () => {
     const id = "iqe" + Date.now().toString(36), at = Date.now();
