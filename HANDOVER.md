@@ -349,7 +349,7 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
 - The owner said NO to moving photos from Telegram to R2 (it costs money).
 
 ### Room photos as one ZIP (2026-12-13, owner asked for item 4a)
-- The room gallery (`galSheet`) has a button "ดาวน์โหลดรูปทั้งห้อง (ZIP)". `galZip()` posts a hidden form (`m` = {n, f:[[id, name]]}) to `/api/zip`, so the browser saves the file itself, however large.
+- The room gallery (`galSheet`) has a small download icon beside its close button (owner: keep it small and out of the way). `galZip()` posts a hidden form (`m` = {n, f:[[id, name]]}) to `/api/zip`, so the browser saves the file itself, however large.
 - `functions/api/zip.js` fetches each photo through the blob handler (Telegram or R2) and streams a stored, uncompressed ZIP with UTF-8 names. Nothing is held in memory.
 - File names: `001 <item> - <status> <date>`. Photos still waiting on the phone (`l-…`) are left out, with a toast. Read-only accounts may download.
 - The owner said no to the daily Telegram summary (item 5).
