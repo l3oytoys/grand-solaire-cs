@@ -339,6 +339,13 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
 - A photo the server refuses stays on the phone. `#warn` shows the reason, and tapping the "รอส่ง" badge retries it.
 - Antigravity's other two commits were already in our code: ETag 304 (`src/index.js` `page`) and the `t_full.thumb` Telegram ids (`functions/api/blob`). Their removal of the "สถานะ: …" note was not taken: that note is the item's status history.
 
+### Live updates and server logs (2026-12-13, after the owner moved to Workers Paid)
+- `src/hub.js` is a Durable Object `Hub` (one instance, "all"). Pages open a WebSocket at `/api/live` (`liveSock()` in index.html). Each successful write to `/api/doc/` POSTs to the hub, which sends `"sync"` to every page, and each page runs `loop()` (flush + pull) 300 ms later.
+- Polling stays as the fallback: 60 s while the socket is up, 15 s without it. The socket closes while the page is hidden and is not retried while offline. Hibernating sockets plus an auto-answered `ping` keep the cost near zero.
+- The name `live` is already the r2 map in index.html, so do not reuse it.
+- `wrangler.toml` has `[observability] enabled = true`: Workers Logs in the Cloudflare dashboard (Workers → cs → Logs).
+- The owner said NO to moving photos from Telegram to R2 (it costs money).
+
 ## 8. Open items: ask the owner before doing any of these
 
 1. **Room renumbering to the new boxed numbers.**

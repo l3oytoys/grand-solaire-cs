@@ -1531,10 +1531,16 @@ async function pull(){
   for(const d of r.docs){const c=(STORE[d.col]??={}),k=d.col+"/"+d.id;if(ATS[k]===d.at)continue;ATS[k]=d.at;ch.add(d.col);if(d.del)delete c[d.id];else c[d.id]=d.data}
   LAST=r.now;const first=!SYNCED;SYNCED=true;for(const x of Q)if(first||ch.has(x.c))qApply(x);if(first||ch.size)snapSave();emit(first?null:ch);
 }
-// Poll every 15 s while the page is on screen; stop while hidden and catch up as soon as it is shown again (keeps Cloudflare usage low).
-let LT=null,LBUSY=false;
-function loop(){clearTimeout(LT);LT=null;if(document.hidden||LBUSY)return;LBUSY=true;flush().then(pull).catch(()=>{if(!SYNCED)for(const s of SUBS)s.err?.()}).finally(()=>{LBUSY=false;if(!document.hidden)LT=setTimeout(loop,15000)})}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden)loop()});addEventListener("online",()=>loop());
+// Pull when the server says someone saved (live socket), and also every 15 s (60 s while the socket is up) as the fallback.
+// Stop while hidden and catch up as soon as the page is shown again. A "sync" that lands mid-pull runs one more pull after it.
+let LT=null,LBUSY=false,LAGAIN=false,LV=null,LVT=0,LVN=0,LVD=0;
+function loop(){clearTimeout(LT);LT=null;if(document.hidden)return;if(LBUSY){LAGAIN=true;return}LBUSY=true;flush().then(pull).catch(()=>{if(!SYNCED)for(const s of SUBS)s.err?.()}).finally(()=>{LBUSY=false;if(document.hidden)return;const again=LAGAIN;LAGAIN=false;LT=setTimeout(loop,again?0:LV?.readyState===1?60000:15000)})}
+function liveSock(){if(LV||document.hidden||!navigator.onLine||typeof WebSocket==="undefined")return;let w;try{w=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/live")}catch{return}LV=w;
+  const ka=setInterval(()=>{if(w.readyState===1)w.send("ping")},30000);
+  w.onopen=()=>{LVN=0};
+  w.onmessage=e=>{if(e.data!=="sync")return;clearTimeout(LVD);LVD=setTimeout(loop,300)};
+  w.onclose=()=>{clearInterval(ka);if(LV===w)LV=null;if(!document.hidden){clearTimeout(LVT);LVT=setTimeout(liveSock,Math.min(30000,1000*2**LVN++))}}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)LV?.close();else{loop();liveSock()}});addEventListener("online",()=>{loop();liveSock()});
 function showName(){document.body.classList.toggle("ro",RO());$("who").innerHTML=me?`<span class="av">${esc([...me][0].toUpperCase())}</span>${esc(me)}${RO()?` <small class="robadge">👁 ${T("ดูอย่างเดียว","Read only")}</small>`:""}`:""}
 const icon=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="pointer-events:none"><use href="#i-${k}"/></svg>`;
 // The one back button: a round ‹ everywhere (unit header, sheets, menus).
@@ -2865,7 +2871,7 @@ async function start(){
       db.collection(ICOL).onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.k==="string"&&typeof v.t==="string")n[d.id]={...v,i:okI(v.i)?v.i:-1,ph:Array.isArray(v.ph)?v.ph.filter(x=>typeof x==="string"):[],ph2:Array.isArray(v.ph2)?v.ph2.filter(x=>typeof x==="string"):[]}}issAll(n);render();resolveNames()},()=>{});
       db.collection(COL).onSnapshot(s=>{clearTimeout(tm);warn("");const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.b==="string"&&v.b.length===N)n[d.id]=v}live=n;render();resolveNames()},()=>{clearTimeout(tm);warn(T("โหลดข้อมูลล่าสุดไม่สำเร็จ ลองรีโหลดหน้า","Live data did not load. Reload the page."))});
     }else renderUnit();
-    SYNC0=sP;loop();
+    SYNC0=sP;loop();liveSock();
   }catch(err){console.error("start failed",err);renderUnit()}
 }
 start();

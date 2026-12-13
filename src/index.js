@@ -18,6 +18,8 @@ import { json, adminOnly } from "../functions/api/_shared.js";
 import { authenticate, login, logout, me, changePassword } from "../functions/api/auth.js";
 import * as users from "../functions/api/users.js";
 import { onRequestPost as translate } from "../functions/api/translate.js";
+export { Hub } from "./hub.js";
+const hub = (env) => env.HUB.get(env.HUB.idFromName("all"));
 
 // Pages change only on deploy: the browser revalidates each time (no-cache) and gets a 304 while its ETag still matches.
 // Cloudflare weakens the ETag (W/) when it compresses the response, so the comparison ignores W/.
@@ -30,7 +32,7 @@ const page = (request, body, type, extra) => {
 };
 
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url), p = url.pathname, m = request.method;
     try {
       if (p === "/gs-logo-gold.png") return img(logo, "image/png");
@@ -69,6 +71,7 @@ export default {
         if (p === "/api/users" && m === "GET") return await users.onRequestGet({ env });
         if (m === "PUT" && p.length > 11) return await users.onRequestPut({ request, env, user, params: { id: decodeURIComponent(p.slice(11)) } });
       }
+      if (p === "/api/live") return request.headers.get("upgrade") === "websocket" ? hub(env).fetch(request) : json({ error: "websocket only" }, 426);
       if (p === "/api/sync" && m === "GET") return await sync({ request, env });
       if (p === "/api/audit" && m === "GET") return await audit({ request, env });
       if (p === "/api/docno" && m === "POST") return await docno({ request, env, user });
@@ -80,7 +83,8 @@ export default {
         const path = p.slice(9).split("/").map(decodeURIComponent);
         const h = { PUT: doc.onRequestPut, PATCH: doc.onRequestPatch, DELETE: doc.onRequestDelete }[m];
         if (h && adminOnly(path[0], path[1], m) && !user.admin) return json({ error: "admin only" }, 403);
-        if (h) return await h({ request, env, user, params: { path } });
+        // A saved change tells every open page to pull now (see hub.js).
+        if (h) { const r = await h({ request, env, user, params: { path } }); if (r.ok) ctx.waitUntil(hub(env).fetch("https://hub/poke", { method: "POST" }).catch(() => {})); return r; }
       }
       return new Response("Not found", { status: 404 });
     } catch (e) {

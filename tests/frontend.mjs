@@ -15,6 +15,14 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
   const openItem = async (page, i) => { await page.click(`#unit button.it[data-i="${i}"]`); await page.waitForSelector("#sheet #shT"); };
   const a = await login(ALICE, { phone: true }), b = await login(BOB, { phone: true });
 
+  await check("a change saved elsewhere shows on an open page within seconds, not at the next poll", async () => {
+    const { page } = b;
+    await fresh(page); await openUnit(page, "512");
+    await page.waitForTimeout(1500); // let the live socket open and the first poll finish
+    await A("PUT", "/api/doc/r2/u512", { b: "1".repeat(29), e: {}, c: false, d: "", by: "x", at: Date.now() });
+    await page.waitForSelector('#unit button.it[data-i="0"].st-1', { timeout: 5000 });
+  });
+
   await check("room gallery gathers every photo with its details", async () => {
     const page = a.page, at = Date.now(), t = at.toString(36);
     await A("PUT", `/api/doc/issues/ig1${t}`, { k: "u511", u: "511", i: 6, st: "open", t: "gallery crack", team: "", tr: "ot", due: "", ph: ["g1.png", "g2.png"], ph2: [], by: ALICE.name, at });
