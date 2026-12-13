@@ -188,6 +188,8 @@ Writes:
 
 ## 4. Traps already hit (do not repeat)
 
+0. **Production is deployed from branch `claude/festive-gates-l6jzie`, never from `main`.** `main` is ~150 commits behind (last merge: PR #1, 2026-12-09). On 2026-12-13 another agent ("Antigravity") committed to `main` and ran `wrangler deploy` from it (version 43e5b34f), which replaced the live app with the 2026-12-09 version for a few minutes; it was redeployed from this branch (748f27aa). Before any deploy: `git log -1` must be on this branch and `npm test` must give 4 PASS. Work from other agents goes onto this branch, not onto `main`.
+
 **App code**
 1. **Never put a `//` comment inside a one-line function in `index.html`.** Many functions are one line, and the comment kills the rest of it. The app then fails to load: every test times out at login.
 2. **Duplicate HTML attributes.** `class="a" … class="b"`: the browser keeps the first. Build one `class` attribute.
