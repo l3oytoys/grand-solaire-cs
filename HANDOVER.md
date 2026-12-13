@@ -367,7 +367,8 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
   - PC keyboard shortcuts when not typing: `1`–`4` for status, `←`/`→` for prev/next item, `Esc` to close.
 - **Item sheet title (`#shT.sht`)**: two-tier layout across all devices — top eyebrow shows the unit number badge + sector breadcrumb (`1203 › ผนังและฝ้า`, via `iGrp(i, u)`, no "ห้อง" prefix), bottom line shows the bold item name + muted secondary language subtitle (`กระเบื้อง Tiles`).
 - **Unit note button (`#addNote`)**: moved from the bottom of `#unit` up into `.meta.umeta` beside the 🖼️ gallery button as a `📝` icon button (`.lnk.icb.galB`, centered icon, matching 20px red count badge).
-- **Hover effects (`@media(hover:hover)`)**: consistent hover feedback across all buttons (segmented tabs/modes, item chips, status buttons, circular icon buttons `#shX`/`.shnav`/`.bk`/`.galZ`, `.umeta` icons, list rows `.fxh`/`.fxi`/`.wih`/`.tyrow`/`.usH`/`.bimx`, cards `.plc`/`.wu`/`.shc`, lightbox `.lbn`/`.lbf`), scoped to hover-capable pointers so mobile touch stays clean.
+- **Hover effects (`@media(hover:hover)`)**: consistent flicker-free hover feedback across all buttons (no `transform` or `filter` jitter on `.bmc`/`.bic`/`.stbtns`/`.list .card`; `biCross` deduplicates same-cell updates), scoped to hover-capable pointers so mobile touch stays clean.
+- **Side list (`#recent`)**: removed the "ห้องที่มีงานค้าง" chip list at owner's ask (2026-12-13, cluttered); `#recent` now shows only "อัปเดตล่าสุด".
 
 ### Performance optimizations (2026-12-13)
 - `uStats(u)` caches per-unit `st`/`pct`/`touched`/`w` count in `STCACHE` keyed on `live[k]` reference + `SVER` (bumped on `rebuild`, `HID`, `TYI`, `GSET`, `CUST`), eliminating 75k-item rescans and 40k object allocations in `TODO()` / `renderTotals()`.

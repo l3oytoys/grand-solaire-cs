@@ -245,8 +245,7 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.click("#mP");
     assert.match(await page.getAttribute('#map .c[data-k="u1108"]', "class"), /\bwi\b/, "progress mode marks a unit with items not installed (yellow corner)");
     assert.match(await page.getAttribute('#map .c[data-k="u1108"]', "title"), /ยังไม่ติดตั้ง 1/);
-    assert.deepEqual(await page.$$eval("#recent h3", (h) => h.map((x) => x.textContent.replace(/\s*\(.*$/, ""))), ["อัปเดตล่าสุด", "ห้องที่มีงานค้าง"], "recently updated comes first");
-    if (await page.$('#recent [data-rq="w"]')) { await page.click('#recent [data-rq="w"]'); assert.ok(await page.locator("#recent .ch b.cw").count() > 0); await page.click('#recent [data-rq=""]'); }
+    assert.deepEqual(await page.$$eval("#recent h3", (h) => h.map((x) => x.textContent.replace(/\s*\(.*$/, ""))), ["อัปเดตล่าสุด"], "side list shows recently updated only (work-to-do list removed)");
     assert.equal(await page.locator('#fShow option[value="w"]').count(), 1);
     await page.click("#tDash"); await page.waitForSelector("#dash .kpi.kw");
     assert.match(await page.evaluate(() => printSum()), /ห้องยังไม่ติดตั้งครบ/);

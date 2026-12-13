@@ -478,8 +478,8 @@ header.band{padding-top:clamp(14px,2.4vw,28px)}
 .seg3 button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px light-dark(#0000001a,#00000080)}
 
 /* lists & misc */
-.list .card{transition:transform .2s var(--ease),box-shadow .2s}
-.list .card:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
+.list .card{transition:border-color .15s,box-shadow .2s}
+.list .card:hover{border-color:color-mix(in srgb,var(--ink) 24%,var(--line));box-shadow:var(--shadow)}
 .chips .ch,#recent button{border-radius:10px}
 .warn{border:1px solid color-mix(in srgb,var(--sf) 40%,transparent);background:color-mix(in srgb,var(--sf) 10%,var(--card))}
 details summary{list-style:none}details summary::-webkit-details-marker{display:none}
@@ -711,7 +711,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 .hb[data-dtr] .hl{flex-direction:column;align-items:flex-start;gap:1px;white-space:normal}.hb .hl .trs{display:block;font-size:11.5px;color:var(--mute);font-weight:400}
 .dtbl tr.tall td{border-top:2px solid var(--line);cursor:default}.dtbl tr.tall:hover{background:none}
 /* dark: on a phone the open unit sits on the black page, so its item buttons, step box and counts stand out as cards; item colours are stronger */
-:root[data-theme=dark]{--itm:22%}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--itm:22%}}
+:root[data-theme=dark]{--itm:22%;--ith:34%}@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--itm:22%;--ith:34%}}
 /* the open unit, on a phone and beside the map on a computer */
 :root[data-theme=dark] #unit{background:var(--bg)}:root[data-theme=dark] #unit .csb{background:var(--card)}:root[data-theme=dark] #unit .pu-top{background:color-mix(in srgb,var(--bg) 85%,transparent)}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]) #unit{background:var(--bg)}:root:not([data-theme=light]) #unit .csb{background:var(--card)}:root:not([data-theme=light]) #unit .pu-top{background:color-mix(in srgb,var(--bg) 85%,transparent)}}
@@ -776,17 +776,18 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
   :is(#shX,.shnav button,.bk,.galZ):not(:disabled):hover{background:color-mix(in srgb,var(--ink) 13%,var(--s-));color:var(--ink)}
   :is(.qtX,.tyst button):not(:disabled):hover{background:var(--s-);color:var(--ink)}
   :is(.tabs button:not([aria-selected=true]),.mode button:not([aria-pressed=true]),.fxseg button:not([aria-selected=true]),.seg3 button:not([aria-pressed=true]),.wtool .sg button:not(.on),.gseg .sg button:not(.on),#sK button:not(.on)):not(:disabled):hover{background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink)}
-  .it:not([class*=st-]):hover{background:color-mix(in srgb,var(--ink) 5%,var(--card));border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
-  .it:is(.st-w,.st-x,.st-f,.st-1):hover{background:color-mix(in srgb,var(--c) calc(var(--itm,11%) + 10%),var(--card));border-color:color-mix(in srgb,var(--c) 65%,transparent)}
+  .it.st-0:hover{background:color-mix(in srgb,var(--ink) 5%,var(--card));border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+  .it:is(.st-w,.st-x,.st-f,.st-1):hover{background:color-mix(in srgb,var(--c) var(--ith,22%),var(--card));border-color:color-mix(in srgb,var(--c) 65%,transparent)}
   #shAdd:not(:disabled):hover{background:color-mix(in srgb,var(--brand) 88%,#000)}
-  :is(.stbtns button,.pin button):is(.st-w,.st-x,.st-f,.st-1):hover,:is(.okb,.fxa.ok,.qtIns,.gvgo,.seg button[aria-pressed=true],.cst button[aria-pressed=true]):not(:disabled):hover{filter:brightness(1.07)}
+  :is(.stbtns button,.pin button):is(.st-w,.st-x,.st-f,.st-1):hover,:is(.okb,.fxa.ok,.qtIns,.gvgo,.seg button[aria-pressed=true],.cst button[aria-pressed=true]):not(:disabled):hover{box-shadow:inset 0 0 0 99px rgba(255,255,255,.14)}
   .dngb:not(:disabled):hover,.usAct button.danger:not(:disabled):hover{background:color-mix(in srgb,var(--sx) 10%,transparent);border-color:var(--sx);color:var(--sx)}
   :is(.fxh,.wih,.tyrow,.usH,.prb,.bimx thead th button,.bimx tbody th button):not(:disabled):hover{background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink)}
   .fxi:hover{background:color-mix(in srgb,var(--ink) 3%,transparent)}
   .qtm:hover{background:color-mix(in srgb,#1a73e8 10%,transparent)}
-  .bic:not(.na):hover{filter:brightness(.93);transform:scale(1.04)}
-  :root[data-theme=dark] .bic:not(.na):hover{filter:brightness(1.12)}
-  .bmc:hover{filter:brightness(1.1);transform:scale(1.1)}
+  .bic.bs-0:hover{background:color-mix(in srgb,var(--ink) 8%,var(--s-))}
+  .bic[class*=bs-]:not(.bs-0):hover{box-shadow:inset 0 0 0 99px rgba(255,255,255,.16)}
+  .bmc.bs-0:hover{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--ink) 35%,var(--line)),inset 0 0 0 99px color-mix(in srgb,var(--ink) 7%,transparent)}
+  .bmc:not(.bs-0):hover{box-shadow:inset 0 0 0 99px rgba(255,255,255,.18)}
   :is(.plc,.wu,.shc):hover{border-color:color-mix(in srgb,var(--ink) 28%,var(--line));box-shadow:0 4px 14px light-dark(#00000012,#00000045)}
   .lbn:hover{background:#ffffff3d}
   .lbf button:not(.on):hover{opacity:.85}
@@ -1095,11 +1096,7 @@ let RQ="";
 function renderRecent(){
   if(view!=="map"||(phone()&&document.body.classList.contains("uopen")))return;
   const r=Object.entries(live).filter(([k])=>byKey[k]).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(0,12);
-  const tm=TODO(),ks=[...new Set([...tm.keys(),...Object.values(ISS).filter(v=>v.st==="fixed").map(v=>v.k)])].filter(k=>byKey[k]&&filtered(byKey[k])),
-    has=k=>{const v=tm.get(k);return RQ==="d"?!!(v?.d||fixedOf(k)):RQ==="w"?!!v?.w:true},nd=ks.filter(k=>tm.get(k)?.d||fixedOf(k)).length,nw=ks.filter(k=>tm.get(k)?.w).length,
-    fx=ks.filter(has).sort((a,b)=>(byKey[a]._ord??0)-(byKey[b]._ord??0)),n=x=>x.toLocaleString();
-  // Recently updated first (a short row), then the units with work to do.
-  $("recent").innerHTML=(r.length?`<h3>${T("อัปเดตล่าสุด","Recently updated")}</h3>`:"")+r.map(([k])=>`<button data-k="${k}" style="min-height:36px;margin:0 6px 6px 0;font-size:14px">${esc(byKey[k].u)}</button>`).join("")+(ks.length?`<h3>${T("ห้องที่มีงานค้าง","Units with work to do")} (${n(ks.length)})</h3><div class="rq">${[["",T("ทั้งหมด","All"),ks.length],["d",T("ต้องแก้","Defects"),nd],["w",T("ยังไม่ติดตั้ง","Not installed"),nw]].map(([k,l,c])=>`<button type="button" data-rq="${k}" aria-pressed="${RQ===k}"${RQ===k?' class="on"':""}>${l} ${n(c)}</button>`).join("")}</div><div class="chips">`+fx.slice(0,60).map(k=>{const v=tm.get(k),f=fixedOf(k);return `<button data-k="${k}" class="ch">${esc(byKey[k].u)}${v?.d?` <b class="cx">${v.d}</b>`:""}${f?` <b class="cf">${f}</b>`:""}${v?.w?` <b class="cw">${v.w}</b>`:""}</button>`}).join("")+"</div>"+(fx.length>60?`<p class="note">${T(`แสดง 60 จาก ${n(fx.length)} ห้อง · ค้นหาหรือใช้ตัวกรองเพื่อดูห้องอื่น`,`Showing 60 of ${n(fx.length)} · search or filter to see more`)}</p>`:""):"");
+  $("recent").innerHTML=(r.length?`<h3>${T("อัปเดตล่าสุด","Recently updated")}</h3>`:"")+r.map(([k])=>`<button data-k="${k}" style="min-height:36px;margin:0 6px 6px 0;font-size:14px">${esc(byKey[k].u)}</button>`).join("");
 }
 function fxRow(id,v){const late=v.st==="open"&&v.due&&v.due<today(),ph=[...(v.ph||[]).map(f=>["ph",f]),...(v.ph2||[]).map(f=>["ph2",f])];
   // A defect still open ("fixed" is an old state, now shown as open) is closed by CS with one tap.
@@ -2431,8 +2428,10 @@ function byItemSheet(b,f){
 document.addEventListener("pointerdown",e=>{const d=document.querySelector(".bisel[open]");if(d&&!d.contains(e.target)){d.open=false;BI.gdo=false}});
 function biCell(k,b){const u=byKey[k];if(!u)return;const s=st(u),ids=allItems(s.ty).filter(i=>String(baseOf(i))===String(b));if(!ids.length)return;
   const cur=ids.find(i=>["x","f"].includes(sOf(s,i)))??ids.find(i=>sOf(s,i)==="w")??ids[0];sel=k;BI.hk=k;BI.hb=String(b);BI.ids=ids;itemSheet(cur);biCross()}
-function biCross(el){const box=document.querySelector("#vItem .bimx");if(!box)return;box.querySelectorAll(".ch,.cc").forEach(x=>x.classList.remove("ch","cc"));
+function biCross(el){const box=document.querySelector("#vItem .bimx");if(!box)return;
   let k=BI.hk,b=BI.hb;if(el){k=el.dataset.bk||el.dataset.k;b=el.dataset.bi??el.dataset.bii}
+  const sig=`${k??""}|${b??""}`;if(box._cx===sig)return;box._cx=sig;
+  box.querySelectorAll(".ch,.cc").forEach(x=>x.classList.remove("ch","cc"));
   if(k){box.querySelectorAll(`[data-bk="${k}"],thead [data-k="${k}"]`).forEach(x=>x.parentNode.classList.add("cc"))}
   if(b!=null){const tr=box.querySelector(`[data-bii="${CSS.escape(String(b))}"]`)?.closest("tr");tr?.classList.add("ch")}
   if(k&&b!=null)box.querySelector(`[data-bk="${k}"][data-bi="${CSS.escape(String(b))}"]`)?.classList.add("cc")}
