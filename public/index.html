@@ -1041,6 +1041,10 @@ function filtered(u,noQ){
   if(o==="x"&&!openOf(u.k)&&!has(s,"x"))return false;if(o==="w"&&!TODO().get(u.k)?.w)return false;if(o==="f"&&!fixedOf(u.k)&&!has(s,"f"))return false;if(o==="pr"&&!u.pr)return false;if(o==="sold"&&u.sale!=="SOLD")return false;if(o==="fu"&&!/BR$/.test(u.fu||""))return false;if(o==="cb"&&!u.grp&&!u.of)return false;return true;
 }
 const UCOLL=new Intl.Collator(undefined,{numeric:true}),STCACHE=new Map(),CELLC=new Map();
+// Plan walk order: S-A sits on the left of the elevator BEFORE its numbered room (e.g. 38S → 39S → 39, 42S → 43S → 43),
+// while S-C and S-B sit AFTER their numbered room (33 → 33S, 38 → 38S, 42 → 42S).
+const uKey=u=>{const s=String(u.u||"").trim(),m=/^(\d+)(?:\s*-?\s*S)?$/i.exec(s);if(!m)return[parseInt(s,10)||0,0,s];const isS=/S$/i.test(s);return[+m[1],isS?(String(u.type||"").toUpperCase()==="S-A"?-1:1):0,s]};
+const uCmp=(a,b)=>{if(a.f!==b.f)return a.f-b.f;const[na,sa,xa]=uKey(a),[nb,sb,xb]=uKey(b);return na-nb||sa-sb||UCOLL.compare(xa,xb)};
 let byFl=new Map(),SVER=0;
 function uStats(u){const lv=live[u.k],c=STCACHE.get(u.k);if(c&&c.lv===lv&&c.v===SVER)return c;const s=st(u),p=pct(s),tc=touched(s);let w=0;for(const i of allItems(s.ty))if(sOf(s,i)==="w")w++;const r={lv,v:SVER,s,p,tc,w};STCACHE.set(u.k,r);return r}
 function renderTotals(){
@@ -1629,13 +1633,13 @@ function rebuild(){fillTr();
   for(const[k,v]of Object.entries(EXTRA)){if(seen.has(k))continue;seen.add(k);U.push({u:v.u,f:v.f,type:v.type||"",team:v.team||"",cs:v.cs||"",k,added:true})}
   for(const u of U){const m=META[u.k];if(m){for(const f of MSTR)if(typeof m[f]==="string")u[f]=m[f];if(m.pr==="y"||m.pr==="n")u.pr=m.pr==="y"}const x=EXTRA[u.k];if(x&&Array.isArray(x.of)){u.of=x.of;if(!u.added&&typeof x.u==="string"&&x.u)u.u=x.u.slice(0,30)}
     // A studio is a room of its own, numbered like 3836S (the Excel file writes 3836-S).
-    if(!u.added&&/^\d+-S$/.test(u.u))u.u=u.u.replace("-S","S");if(u.added&&x){for(const f of MSTR)if(typeof x[f]==="string"&&x[f])u[f]=x[f];if(x.pr==="y"||x.pr==="n")u.pr=x.pr==="y"}u.hn=String((m&&m.hn)||(x&&x.hn)||"").slice(0,30)}
+    if(/^\d+-S$/.test(u.u))u.u=u.u.replace("-S","S");if(u.added&&x){for(const f of MSTR)if(typeof x[f]==="string"&&x[f])u[f]=x[f];if(x.pr==="y"||x.pr==="n")u.pr=x.pr==="y"}u.hn=String((m&&m.hn)||(x&&x.hn)||"").slice(0,30)}
   // A combined room with no checks of its own starts from its parts' Excel results: not installed in any part wins, then passed.
   const B0=new Map(BASE.map(b=>[b.k,b.s0]));for(const u of U)if(u.of&&!u.s0){const ps=u.of.map(k=>B0.get(k)).filter(Boolean);if(ps.length)u.s0=[...EMPTY].map((_,j)=>ps.some(p=>p[j]==="w")?"w":ps.some(p=>p[j]==="1")?"1":"-").join("")}
   // Each part keeps its own house number; a combined room without one of its own shows both.
   for(const u of U)if(u.of&&!u.hn)u.hn=u.of.map(k=>String(META[k]?.hn||"")).filter(Boolean).join(", ")
   GONE=U.filter(u=>META[u.k]?.gone);U=U.filter(u=>!META[u.k]?.gone);
-  U.sort((a,b)=>a.f-b.f||UCOLL.compare(String(a.u),String(b.u)));byKey={};byFl=new Map();U.forEach((u,ix)=>{u._ord=ix;byKey[u.k]=u;const a=byFl.get(u.f);if(a)a.push(u);else byFl.set(u.f,[u])});SVER++;STCACHE.clear();CELLC.clear();
+  U.sort(uCmp);byKey={};byFl=new Map();U.forEach((u,ix)=>{u._ord=ix;byKey[u.k]=u;const a=byFl.get(u.f);if(a)a.push(u);else byFl.set(u.f,[u])});SVER++;STCACHE.clear();CELLC.clear();
   for(const u of U){const m=/^(\d+)\s*-\s*(\d+)$/.exec(String(u.u).trim()),b=m&&byKey[key(m[2])];if(b&&!b.grp&&b!==u){u.grp=b.grp=[u.k,b.k];u.gname=b.gname=m[1]+" + "+m[2]}}
   const fill=(id,f,first)=>{const el=$(id),v=el.value;el.innerHTML=(first?`<option value="">${first}</option>`:"")+[...new Set(U.map(u=>u[f]).filter(Boolean))].sort().map(t=>`<option>${esc(t)}</option>`).join("");el.value=v};
   fill("fTeam","team",T("ทุกทีม","All teams"));if(U.some(u=>!u.team)){const el=$("fTeam"),v=el.value;el.add(new Option(T("ไม่มีทีม","No team"),"__none"));el.value=v}fill("fType","type",T("ทุก Type","All types"));for(const o of $("fType").options)if(o.value)o.style.cssText=tyVars(o.value);tyAcc();$("typeList").innerHTML=[...new Set(U.map(u=>u.type).filter(Boolean))].sort().map(t=>`<option value="${esc(t)}">`).join("");fill("fCs","cs",T("ทุก CS","All CS"));fill("aTeam","team","");fill("aCs","cs","");
@@ -1990,7 +1994,7 @@ function jobs(withFixed,unsorted){
   for(const [id,v] of Object.entries(ISS)){const u=byKey[v.k];if(!u)continue;
     if(v.st==="open"||(withFixed&&v.st==="fixed")){out.push({id,u,i:v.i,t:v.t||"",due:v.due||"",ph:v.ph?.length||0,st:v.st,team:u.team,tr:v.tr||trOf(v.i),sent:v.sent||""});has.add(u.k+"|"+v.i)}}
   for(const u of U){const s=st(u);for(const i of allItems(s.ty))if(sOf(s,i)==="x"&&!has.has(u.k+"|"+i))out.push({id:null,u,i,t:"",due:"",ph:0,st:"open",team:u.team,tr:trOf(i),sent:""})}
-  return unsorted?out:out.sort((a,b)=>a.u.f-b.u.f||String(a.u.u).localeCompare(String(b.u.u),undefined,{numeric:true}));
+  return unsorted?out:out.sort((a,b)=>a.u.f-b.u.f||(a.u._ord??0)-(b.u._ord??0));
 }
 function jobsFor(o){return jobs(o.fx).filter(j=>(!o.tr||j.tr===o.tr)&&(!o.fl||String(j.u.f)===o.fl)&&(!o.team||j.team===o.team))}
 function tradeText(o){
@@ -2143,7 +2147,7 @@ function printFix(nos){const sets=fixSets(),d=pD(),td=today();if(!sets.length)re
 function printInst(){const tr=$("pT2").value,fl=$("pF2").value,d=pD(),all=wJobs().filter(j=>(!tr||j.tr===tr)&&(!fl||String(j.u.f)===fl)),trs=TRADES.map(t=>t[0]).filter(k=>all.some(j=>j.tr===k));
   if(!all.length)return T("ไม่มีงานที่ยังไม่ติดตั้งสำหรับผู้รับเหมา/ชั้นที่เลือก","Nothing left to install for this contractor and floor");
   return trs.map(k=>{const js=all.filter(j=>j.tr===k),by=new Map();for(const j of js){const e=by.get(j.u.k)||{u:j.u,b:new Set()};e.b.add(baseOf(j.i));by.set(j.u.k,e)}
-    const rows=[...by.values()].sort((a,b)=>b.u.f-a.u.f||String(a.u.u).localeCompare(String(b.u.u),undefined,{numeric:true})),team=[...new Set(rows.map(r=>r.u.team).filter(Boolean))].sort().join(" / ");let cf=null;
+    const rows=[...by.values()].sort((a,b)=>b.u.f-a.u.f||(a.u._ord??0)-(b.u._ord??0)),team=[...new Set(rows.map(r=>r.u.team).filter(Boolean))].sort().join(" / ");let cf=null;
     return `<div class="qdoc qjob"><div class="qhd qrh"><img class="qlogo" src="/gs-logo-gold.png" alt=""><div style="flex:1"><div class="qk">${T("ใบงานติดตั้ง","Installation job sheet")}: ${esc(trName(k))}${team?` · ${T("ทีม","Team")} ${esc(team)}`:""}</div><div class="qi">Grand Solaire</div></div><div class="qun">${fl?`${T("ชั้น","Floor")} ${esc(fl)}`:T("ทุกชั้น","All floors")}</div></div>
     <p class="qi">${T("วันที่ออก","Issued")} ${d} · ${rows.length} ${T("ห้อง","units")} · ${js.length} ${T("รายการ","items")}</p>
     <table class="qct qsplit"><colgroup><col class="qcn"><col style="width:10%"><col><col style="width:14%"><col style="width:18%"></colgroup>
