@@ -1029,9 +1029,12 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.waitForSelector("#ibTrF .trP, .trPhs .trP");
     await page.waitForFunction(() => document.querySelectorAll(".trPhs .trP").length === 2);
     await page.fill("#ibTrT", text);
-    // Toggling the second photo keeps the typed defect text
-    await page.click(".trPhs .trP:nth-child(2)");
+    const y0 = await page.evaluate(() => { const s = document.getElementById("sheet"); s.scrollTop = 60; return s.scrollTop; });
+    // Toggling the second photo keeps the typed defect text and the scroll position
+    await page.$eval(".trPhs .trP:nth-child(2)", (e) => e.click());
     await page.waitForFunction(() => document.querySelectorAll(".trPhs .trP.sel").length === 2);
+    assert.ok(y0 > 0, "the triage sheet scrolls on a phone");
+    assert.equal(await page.evaluate(() => document.getElementById("sheet").scrollTop), y0, "a tap does not jump the sheet to the top");
     assert.equal(await page.inputValue("#ibTrT"), text, "typed text preserved on selection toggle");
     await page.click("#ibTrF button.pri");
     await page.waitForSelector("#sheet", { state: "hidden" });
@@ -1040,6 +1043,23 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     assert.equal(d?.data.ph.length, 2, "triaged defect carries both inbox photos");
     assert.ok(d.data.ph.every((id) => !id.startsWith("l-")), "server blob ids stored");
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "inbox cleared after triage");
+  });
+
+  await check("dragging a category heading in a typed unit saves the order for that type, and the menu says where it moves to", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "525");
+    const sks = await page.$$eval("#unit h3.gh", (x) => x.map((h) => h.dataset.sk));
+    await page.click("#unit h3.gh >> nth=0", { button: "right" }); await page.waitForSelector("#ctx");
+    assert.match(await page.textContent("#ctx .ctxT"), new RegExp(`1 จาก ${sks.length}[\\s\\S]*1B-B`), "the menu shows the position and the type it applies to");
+    assert.match(await page.textContent('#ctx [data-ca="down"]'), /ไปไว้หลัง/, "move down names the neighbour");
+    await page.keyboard.press("Escape"); await page.waitForSelector("#ctx", { state: "detached" });
+    const h0 = await page.locator("#unit h3.gh").nth(0).boundingBox(), g1 = await page.locator("#unit .grp").nth(1).boundingBox();
+    await page.mouse.move(h0.x + 20, h0.y + h0.height / 2); await page.mouse.down(); await page.waitForTimeout(600);
+    for (let s = 1; s <= 8; s++) await page.mouse.move(h0.x + 20, h0.y + h0.height / 2 + (g1.y + g1.height - 4 - h0.y - h0.height / 2) * s / 8);
+    await page.mouse.up();
+    await page.waitForFunction(async ([a0, a1]) => { const o = (await (await fetch("/api/sync?since=0")).json()).docs.find((d) => d.id === "typeitems")?.data.ord?.["1B-B"] || []; return o.indexOf(a1) >= 0 && o.indexOf(a0) > o.indexOf(a1); }, [sks[0], sks[1]], { polling: 300, timeout: 10000 });
+    await page.waitForFunction((a1) => document.querySelector("#unit h3.gh")?.dataset.sk === a1, sks[1]);
+    await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: { "2B-A": { 0: 2 } }, by: "x", at: Date.now() });
   });
 
   await check("photo inbox cloud handoff: phone 1-tap drop streams to cloud pending inbox and another user sorts rooms on another device", async () => {

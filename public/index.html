@@ -601,7 +601,7 @@ h3.ctxGhost{width:auto!important;background:var(--card);padding:4px 10px;border-
 @keyframes lift{to{transform:scale(1.06)}}
 .ctxM{position:fixed;width:min(290px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:auto;background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:16px;box-shadow:0 20px 60px #00000040,0 0 0 1px var(--line);animation:pop2 .26s var(--ease);padding:6px}
 @keyframes pop2{from{transform:scale(.85);opacity:0}}
-.ctxT{font-size:12px;color:var(--mute);padding:8px 10px 4px;font-weight:600}
+.ctxT{font-size:12px;color:var(--mute);padding:8px 10px 4px;font-weight:600}.ctxT small{font-weight:400;font-size:11.5px}
 .cg{display:flex;flex-direction:column;background:var(--bg);border-radius:11px;overflow:hidden;margin-top:6px}
 .cg:first-child{margin-top:0}
 .cr{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;border:0;border-radius:0;background:transparent;padding:0 12px;font-size:15px;font-weight:500;text-align:left;color:var(--ink)}
@@ -1761,7 +1761,7 @@ function dragMove(x,y,ev){if(!DRAG)return;if(!DRAG.on){if(Math.hypot(x-DRAG.x,y-
   const t=document.elementFromPoint(x,y)?.closest(".grp");document.querySelectorAll(".dropT,.dropB,.dropIn").forEach(e=>e.classList.remove("dropT","dropB","dropIn"));DRAG.t=null;
   if(t){if(DRAG.item){const gk=t.querySelector(".gh")?.dataset.gk;if(gk!==itemGrp(pI(DRAG.el.dataset.i))){t.classList.add("dropIn");DRAG.t={k:gk}}
       else if(t.contains(DRAG.el)){DRAG.t={reord:gk,g:t};reordAt(x,y)}}
-    else if(t!==DRAG.el.closest(".grp")){const rr=t.getBoundingClientRect(),after=y>rr.top+rr.height/2;t.classList.add(after?"dropB":"dropT");DRAG.t={k:t.querySelector(".gh").dataset.gk,after}}}
+    else if(t!==DRAG.el.closest(".grp")){const rr=t.getBoundingClientRect(),after=y>rr.top+rr.height/2;t.classList.add(after?"dropB":"dropT");DRAG.t={k:t.querySelector(".gh").dataset.gk,sk:t.querySelector(".gh").dataset.sk,after}}}
   const sc=DRAG.sc||(DRAG.sc=scrollBox(DRAG.el));if(sc){const r=sc.getBoundingClientRect();if(y<r.top+50)sc.scrollTop-=12;else if(y>r.bottom-50)sc.scrollTop+=12}if(y<70)scrollBy(0,-12);else if(y>innerHeight-70)scrollBy(0,12)}
 function scrollBox(e){for(let p=e.parentElement;p&&p!==document.body;p=p.parentElement){const o=getComputedStyle(p).overflowY;if((o==="auto"||o==="scroll")&&p.scrollHeight>p.clientHeight)return p}return null}
 /* stable position of an element: layout box, ignoring any running FLIP transform */
@@ -1775,6 +1775,9 @@ async function dragEnd(){const d=DRAG;DRAG=null;if(!d||!d.on)return;LPX=Date.now
   document.querySelectorAll(".dragSrc,.dropT,.dropB,.dropIn").forEach(e=>e.classList.remove("dragSrc","dropT","dropB","dropIn"));if(!d.t){if(d.mt)renderUnit();return}navigator.vibrate?.(10);
   if(d.t.reord){const o=[...new Set([...d.t.g.querySelectorAll(".items .it[data-i]")].map(e=>String(baseOf(pI(e.dataset.i)))))];await saveGroups({iord:{...(GSET.iord||{}),[d.t.reord]:o}});return}
   if(d.item){const i=pI(d.el.dataset.i),mv={...GSET.move};mv[String(i)]=d.t.k;await saveGroups({move:mv});return}
+  // A unit with a type orders its sections per type (TYI.ord), the same list the menu's move up/down edits.
+  const u=sel?byKey[sel]:null,sk=d.el.dataset.sk;
+  if(u?.type&&sk&&d.t.sk){const o=sections(st(u).ty).map(x=>x.sk).filter(x=>x!==sk);let j=o.indexOf(d.t.sk);if(d.t.after)j++;o.splice(j,0,sk);await saveTyi({ord:{...(TYI.ord||{}),[bty(u.type)]:o}});return}
   const k=d.el.dataset.gk,o=GRP().map(g=>g[3]).filter(x=>x!==k);let j=o.indexOf(d.t.k);if(d.t.after)j++;o.splice(j,0,k);await saveGroups({order:o})}
 document.addEventListener("pointermove",e=>{if(DRAG)dragMove(e.clientX,e.clientY,null)},{passive:true});
 // After the hold, every move belongs to the drag: an unprevented first move lets iOS start scrolling, and it then ignores preventDefault for the rest of the touch.
@@ -1819,8 +1822,8 @@ function ctxPhoto(ref,el){const id=ref.split("|")[0],v=ISS[id];if(!v)return"";
 function ctxIss(id){const v=ISS[id];if(!v)return"";const u=byKey[v.k];
   return `<div class="ctxT">${esc(u?u.u:v.u||"")} · ${v.i===-1?T("ทั้งห้อง","Whole unit"):esc(iName(v.i))}</div>${v.ev||emptyDf(v)?"":`<div class="cg" data-cx="${id}">${cRow("iedit","pen",T("แก้ไข / เพิ่มรูป","Edit / add photos"))}</div>`}<div class="cg" data-cx="${id}">${cRow("idel","trash",T("ลบบันทึกนี้","Delete this record"),' dng')}</div>`}
 function ctxGroup(k,sk){const G=GRP(),gi=G.findIndex(g=>g[3]===k),g=G[gi],u=CTXU?byKey[sel]:null,ty=u?.type||"",secs=ty&&sk?sections(st(u).ty):null,si=secs?secs.findIndex(x=>x.sk===sk):-1,tsec=si>=0?secs[si]:null;
-  const mvUp=tsec?si>0:gi>0,mvDn=tsec?si<secs.length-1:gi<G.length-1,mvLbl=tsec?` (${esc(ty)})`:"";
-  return `<div class="ctxT">${esc(tsec?tsec.label:P(g))}</div><div class="cg" data-cg="${k}"${tsec?` data-csk="${esc(sk)}"`:""}>${cRow("add","plus",T("เพิ่มรายการในหมวดนี้","Add item here"))}${cRow("grename","pen",T("แก้ชื่อหมวด","Rename category"))}${cRow("gdup","plus",T("ทำสำเนาหมวด (Duplicate)","Duplicate category"))}${mvUp?cRow("up","up",T("เลื่อนขึ้น","Move up")+mvLbl):""}${mvDn?cRow("down","down",T("เลื่อนลง","Move down")+mvLbl):""}</div>
+  const L=tsec?secs.map(x=>x.label):G.map(P),pos=tsec?si:gi,mvUp=pos>0,mvDn=pos<L.length-1,nb=d=>`<em>${T(d<0?"ไปไว้ก่อน ":"ไปไว้หลัง ",d<0?"to before ":"to after ")}${esc(L[pos+d])}</em>`;
+  return `<div class="ctxT">${esc(tsec?tsec.label:P(g))} · ${T(`ลำดับ ${pos+1} จาก ${L.length}`,`${pos+1} of ${L.length}`)}${tsec?`<br><small>${T(`ลำดับนี้ใช้กับทุกห้องแบบ ${esc(ty)} · ลากหัวหมวดเพื่อย้ายได้`,`This order applies to every ${esc(ty)} unit · drag the heading to move`)}</small>`:""}</div><div class="cg" data-cg="${k}"${tsec?` data-csk="${esc(sk)}"`:""}>${cRow("add","plus",T("เพิ่มรายการในหมวดนี้","Add item here"))}${cRow("grename","pen",T("แก้ชื่อหมวด","Rename category"))}${cRow("gdup","plus",T("ทำสำเนาหมวด (Duplicate)","Duplicate category"))}${mvUp?cRow("up","up",T("เลื่อนขึ้น","Move up")+nb(-1)):""}${mvDn?cRow("down","down",T("เลื่อนลง","Move down")+nb(1)):""}</div>
   <div class="cg" data-cg="${k}">${ty?cRow("gcnt","rooms",T(`ตั้งค่าแบบ ${esc(ty)}`,`Configure type ${esc(ty)}`)+` <em>${countOf(k,tyKey(u))}</em>`):""}${cRow("grep","rooms",T("ตามจำนวนห้องนอน (1B, 2B…)","Follow bedroom count (1B, 2B…)")+` <em>${isRep(k)?T("เปิด","on"):T("ปิด","off")}</em>`)}</div>
   <div class="cg" data-cg="${k}">${cRow("gnew","folderplus",T("เพิ่มหมวดใหม่","New category"))}${(GSET.hideg||[]).length?cRow("grestore","up",T("คืนหมวดที่ลบไว้","Restore a deleted category")+` <em>${GSET.hideg.length}</em>`):""}</div>
   ${G.length>1?`<div class="cg" data-cg="${k}">${cRow("gdel","trash",T("ลบหมวดนี้","Delete category"),' dng')}</div>`:""}`}
@@ -3060,6 +3063,8 @@ async function commitCloudSort(gs){
 let TRK="",TRSEL=new Set(),TRST="x",TRIT="",TRTXT="",TRDUE="",TRTR="";
 function roomInboxSheet(k){
   const u=byKey[k];if(!u)return;
+  // Re-rendering after a tap must not jump the sheet back to the top.
+  const sh=$("sheet"),keepY=TRK===k&&!sh.hidden&&sh.querySelector(".trGrid")?sh.scrollTop:0;
   if(TRK!==k){TRK=k;TRSEL=new Set();TRIT="";TRTXT="";TRDUE="";TRTR=""}
   sel=k;const list=inboxOf(k),s=st(u),secs=sections(s.ty);
   const ids=new Set(list.map(([id])=>id));
@@ -3100,6 +3105,7 @@ function roomInboxSheet(k){
       <p class="note" id="ibTrMsg"></p>
     </form>
   </div>`:`<p class="note">${T("คัดรูปครบแล้ว หรือกดปุ่มด้านบนเพื่อโยนรูปเข้าห้องนี้ได้เลย","All caught up! Use the buttons above to drop photos directly into this unit.")}</p>`}`,{wide:true});
+  if(keepY)sh.scrollTop=keepY;
   const keepDraft=()=>{if($("ibTrT"))TRTXT=$("ibTrT").value;if($("ibTrDue"))TRDUE=$("ibTrDue").value;if($("ibTrTr"))TRTR=$("ibTrTr").value};
   if($("ibTrT"))$("ibTrT").oninput=e=>TRTXT=e.target.value;
   if($("ibTrDue"))$("ibTrDue").onchange=e=>TRDUE=e.target.value;
