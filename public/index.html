@@ -1233,13 +1233,15 @@ async function cpGo(k){const u=byKey[sel],src=byKey[k];if(!u||!src)return;const 
   closeSheet();render();toastSaved("✓ "+T(`คัดลอก ${p.set.length} รายการ`,`Copied ${p.set.length} items`))}
 /* auto-translate the team's notes into the app language (Thai <-> English); the stored text never changes, the original is one tap away */
 const TRC=new Map((()=>{try{return JSON.parse(LS.get("gsTr2")||"[]")}catch{return[]}})()),TRSHOW=new Set(),TRQ=new Map();let TRT=0,TRBUSY=false;
-const isTh=t=>/[฀-๿]/.test(t),trTo=t=>LANG==="en"?(isTh(t)?"en":null):(!isTh(t)&&/[A-Za-z]{2}/.test(t)?"th":null);
+const ENSKIP=new Set(["mm","cm","km","kg","sqm","hrs","min","sec","ok","no","vs","am","pm","wifi","led","pvc","cctv","hvac","usb","btu","ac","dc","tv","qc","cs"]);
+const hasEnWord=t=>t.split(/[^A-Za-z0-9-]+/).some(w=>/^[A-Za-z]{3,}$/.test(w)&&(/[a-z]/.test(w)||w.length>=5)&&!ENSKIP.has(w.toLowerCase()));
+const isTh=t=>/[\u0e00-\u0e7f]/.test(t),trTo=t=>LANG==="en"?(isTh(t)?"en":null):(isTh(t)?(hasEnWord(t)?"th":null):(/[A-Za-z]{2}/.test(t)?"th":null));
 const tx=t=>t?`<span class="trx" data-tx="${esc(t)}">${esc(t)}</span>`:"";
 // Plain-text summaries (copy / send) use the cached translation; trPass keeps every note's translation fetched in the background.
 const trS=t=>{const to=t&&trTo(t),out=to&&TRC.get(to+"\n"+t);return out||t||""};
 const TRI=`<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true" style="pointer-events:none"><path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>`;
 function trPass(){for(const el of document.querySelectorAll(".trx")){const t=el.dataset.tx,to=trTo(t),k=to&&to+"\n"+t,out=k&&TRC.get(k);
-    const st=!to||!out?"o":TRSHOW.has(k)?"s":"t";if(to&&!TRC.has(k))TRQ.set(k,[to,t]);if(el.dataset.st===st)continue;el.dataset.st=st;
+    const st=!to||!out||out.trim()===t.trim()?"o":TRSHOW.has(k)?"s":"t";if(to&&!TRC.has(k))TRQ.set(k,[to,t]);if(el.dataset.st===st)continue;el.dataset.st=st;
     el.innerHTML=st==="o"?esc(t):`${esc(st==="t"?out:t)}<button type="button" class="trb${st==="s"?" on":""}" data-trk="${esc(k)}" title="${st==="t"?T("แปลอัตโนมัติ · แตะดูข้อความเดิม","Auto-translated · tap for the original"):T("ข้อความเดิม · แตะดูคำแปล","Original · tap for the translation")}" aria-label="${st==="t"?T("ดูข้อความเดิม","Show original"):T("ดูคำแปล","Show translation")}">${TRI}<small>${st==="t"?T("แปลแล้ว","Translated"):T("ต้นฉบับ","Original")}</small></button>`}
   for(const el of document.querySelectorAll(".qtc")){const t=el.dataset.qt,to=trTo(t),k=to&&to+"\n"+t,out=k&&TRC.get(k),l=el.querySelector(".qtl");if(to&&!TRC.has(k))TRQ.set(k,[to,t]);const want=out||t;if(l&&l.textContent!==want)l.textContent=want;if(el.classList.contains("trd")!==!!out)el.classList.toggle("trd",!!out)}
   // Notes that read the same once translated ("close ceiling", "Close ceiling", "ปิดฝ้า") are one suggestion: counts add up, most used first, the rest hidden.
