@@ -2740,7 +2740,7 @@ async function readExifTime(file){
 async function shrinkForAI(src){
   let bm=null;
   try{const blob=typeof src==="string"?await fetch(src).then(r=>{if(!r.ok)throw 0;return r.blob()}):src;
-    bm=await createImageBitmap(blob);const s=Math.min(1,512/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");
+    bm=await createImageBitmap(blob);const s=Math.min(1,384/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");
     cv.width=Math.max(1,Math.round(bm.width*s));cv.height=Math.max(1,Math.round(bm.height*s));
     cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);
     const du=cv.toDataURL("image/jpeg",0.72);cv.width=cv.height=0;return du}catch{return null}finally{bm?.close?.()}
@@ -3012,14 +3012,10 @@ function renderCloudSort(){
   $("sheet").querySelectorAll("[data-bsview]").forEach(im=>im.onclick=()=>{const idx=+im.dataset.bsview;lbOpen(st.photos.map(p=>"/api/blob/"+encodeURIComponent(p.ph)),idx)});
   $("bsCommit").onclick=()=>commitCloudSort(gs);
 }
-// Which photos the AI reads: a new room starts after a walk, so only the first photo after a pause of 12 s or more (rooms side by side are a short walk apart; an extra read costs little, a missed door costs a wrong room)
-// (and the first of the batch) is read; when it shows no number, the next photo gets one try. Without usable times
-// (no pause anywhere in a long batch) every photo is read.
-const AIGAP=12000;
-function aiTargets(ps,all){const gaps=ps.map((p,i)=>i===0||!p.ts||!ps[i-1].ts||p.ts-ps[i-1].ts>=AIGAP);
-  const smart=ps.length<=8||gaps.slice(1).some(Boolean),out=[];
-  ps.forEach((p,i)=>{const want=!smart||gaps[i]||(i>0&&gaps[i-1]&&ps[i-1].aiDone&&!ps[i-1].ai?.room&&!gaps[i]);if(want&&(all||!p.aiDone))out.push({p,idx:i})});return out}
-async function runCloudAIScan(forceAll=false,again=false){
+// Every photo is read: time between shots says nothing reliable about where a room starts (owner, 2026-12-15).
+// Each read stays cheap instead: a 384 px image and a one-line prompt asking for the unit number only.
+const aiTargets=(ps,all)=>ps.map((p,idx)=>({p,idx})).filter(x=>all||!x.p.aiDone);
+async function runCloudAIScan(forceAll=false){
   const st=BSORT;if(!st||st.scanning)return;
   const targets=aiTargets(st.photos,forceAll);
   if(!targets.length)return;
@@ -3054,7 +3050,6 @@ async function runCloudAIScan(forceAll=false,again=false){
     }
   }catch{warn(T("สแกน AI ไม่สำเร็จ ลองใหม่หรือใช้โหมดแบ่งเอง","AI scan failed — retry or use manual split"))}
   st.scanning=false;
-  if(!again&&BSORT===st&&aiTargets(st.photos,false).length)return runCloudAIScan(false,true);
   renderCloudSort();
 }
 async function commitCloudSort(gs){

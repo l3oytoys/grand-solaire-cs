@@ -31,10 +31,9 @@ One photo can show several jobs, and a room needs statuses for many items, not o
 ## AI room cut (`openCloudSort`, `runCloudAIScan`, `functions/api/ai.js`)
 - Prompt asks for the unit number only: `{"room":"433"}` or `{"room":null}`; `max_tokens` 24. No item list, no
   hints (the owner: nothing unnecessary; save Cloudflare AI tokens).
-- `aiTargets()` reads only the first photo after a pause of `AIGAP` (12 s) plus the first of the batch; if it has
-  no number, the next photo gets one try (second pass). Batches without usable times (no pause anywhere, more than
-  8 photos) read every photo.
-- Images go at 512 px (`shrinkForAI`) from `/api/blob` (R2 while staged).
+- Every photo is read (`aiTargets`): the owner said time between shots is not reliable for finding room starts
+  (2026-12-15), so there is no time-gap skipping. Each read is cheap instead: 384 px image (`shrinkForAI`) from
+  `/api/blob` (R2 while staged), one-line prompt, `max_tokens` 24.
 
 ## Room triage (`roomInboxSheet`)
 - Today: pick photos, pick ONE item + status, save; photos leave the inbox. Re-render keeps the scroll position.
