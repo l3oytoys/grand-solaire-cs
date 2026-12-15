@@ -1045,6 +1045,39 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "inbox cleared after triage");
   });
 
+  await check("walk photos open on the unit page: picking a status attaches the photo on screen, Done deletes the unused ones", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "508");
+    await page.click("#unit [data-rinbox]");
+    await page.waitForSelector("#ibAddG", { state: "attached" });
+    await page.setInputFiles("#ibAddG", [PNG, { ...PNG, name: "b.png" }]);
+    await page.waitForFunction(() => document.querySelectorAll(".trPhs .trP").length === 2);
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.click("#unit .ibBar");
+    await page.waitForSelector("#ibvU .ibvImg");
+    assert.match(await page.textContent("#ibvU .ibvC"), /1\/2/);
+    await page.$eval('#ibvU [data-ibvgo="1"]', (e) => e.click());
+    await page.waitForFunction(() => /2\/2/.test(document.querySelector("#ibvU .ibvC")?.textContent));
+    const chip = page.locator("#unit .it[data-i]").first(), i = await chip.getAttribute("data-i");
+    const open = async () => (await docs("issues")).find((x) => x.data.k === "u508" && String(x.data.i) === i && x.data.st === "open");
+    const n0 = (await open())?.data.ph?.length || 0;
+    await chip.click();
+    await page.waitForSelector("#sheet .ibvAt input:checked");
+    await page.click('#sheet [data-st="x"]');
+    await page.waitForSelector("#sheet .ibvAt b:has-text('✓')");
+    const ok = async () => { const d = await open(); return d?.data.ph?.length === n0 + 1 && !d.data.ph.at(-1).startsWith("l-") ? d : null; };
+    for (let n = 0; n < 80 && !(await ok()); n++) await page.waitForTimeout(250);
+    assert.ok(await ok(), "the open defect carries the photo on screen");
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 1, "the used photo left the inbox");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForSelector("#ibvU .ibvT span");
+    await page.click('#ibvU [data-ibvend="ask"]');
+    await page.click('#ibvU [data-ibvend="del"]');
+    await page.waitForSelector("#ibvU", { state: "detached" });
+    for (let n = 0; n < 40 && (await docs("inbox")).some((x) => x.data.k === "u508"); n++) await page.waitForTimeout(250);
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "Done deleted the unused photo");
+  });
+
   await check("dragging a category heading in a typed unit saves the order for that type, and the menu says where it moves to", async () => {
     const { page } = a;
     await fresh(page); await openUnit(page, "525");
