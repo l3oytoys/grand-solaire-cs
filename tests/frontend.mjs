@@ -1010,8 +1010,8 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
   });
 
-  await check("photo inbox: quota bar shows, room photos upload into inbox and triage cleanly into a defect", async () => {
-    const { page } = a, text = "inbox defect " + Date.now();
+  await check("photo inbox: quota bar shows; the unit photo viewer adds, deletes and keeps whole-unit photos", async () => {
+    const { page } = a;
     await fresh(page);
     await page.click("#inboxBtn");
     await page.waitForSelector("#ibQBox .qbar");
@@ -1023,38 +1023,34 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     assert.match(qTxt, /บาท|THB/, "Baht overage cost readout shown");
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
     await openUnit(page, "508");
+    const notes = async () => (await docs("issues")).filter((x) => x.data.k === "u508" && x.data.i === -1 && x.data.st === "note");
+    const w0 = (await notes()).length;
+    // The inbox button opens the photo viewer even with no photos; photos are added, deleted and kept as whole-unit photos there
     await page.click("#unit [data-rinbox]");
-    await page.waitForSelector("#ibAddG", { state: "attached" });
-    await page.setInputFiles("#ibAddG", [PNG, { ...PNG, name: "b.png" }]);
-    await page.waitForSelector("#ibTrF .trP, .trPhs .trP");
-    await page.waitForFunction(() => document.querySelectorAll(".trPhs .trP").length === 2);
-    await page.fill("#ibTrT", text);
-    const y0 = await page.evaluate(() => { const s = document.getElementById("sheet"); s.scrollTop = 60; return s.scrollTop; });
-    // Toggling the second photo keeps the typed defect text and the scroll position
-    await page.$eval(".trPhs .trP:nth-child(2)", (e) => e.click());
-    await page.waitForFunction(() => document.querySelectorAll(".trPhs .trP.sel").length === 2);
-    assert.ok(y0 > 0, "the triage sheet scrolls on a phone");
-    assert.equal(await page.evaluate(() => document.getElementById("sheet").scrollTop), y0, "a tap does not jump the sheet to the top");
-    assert.equal(await page.inputValue("#ibTrT"), text, "typed text preserved on selection toggle");
-    await page.click("#ibTrF button.pri");
-    await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForSelector("#ibvU .ibvE");
+    await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }]);
+    await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 2);
+    await page.click("#ibvU [data-ibvdel]");
+    await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 1);
+    await page.click("#ibvU [data-ibvwh]");
+    await page.waitForSelector("#ibvU .ibvT span");
     await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
-    const d = await defect(text);
-    assert.equal(d?.data.ph.length, 2, "triaged defect carries both inbox photos");
-    assert.ok(d.data.ph.every((id) => !id.startsWith("l-")), "server blob ids stored");
-    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "inbox cleared after triage");
+    for (let n = 0; n < 40 && (await notes()).length === w0; n++) await page.waitForTimeout(250);
+    const w = await notes();
+    assert.equal(w.length, w0 + 1, "one whole-unit photo note saved");
+    assert.ok(w.every((x) => x.data.ph.every((id) => !id.startsWith("l-"))), "server blob ids stored");
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "the deleted and the kept photo left the inbox");
+    await page.click('#ibvU [data-ibvend="ask"]');
+    await page.waitForSelector("#ibvU", { state: "detached" });
   });
 
   await check("walk photos open on the unit page: picking a status attaches the photo on screen, Done deletes the unused ones", async () => {
     const { page } = a;
     await fresh(page); await openUnit(page, "508");
     await page.click("#unit [data-rinbox]");
-    await page.waitForSelector("#ibAddG", { state: "attached" });
-    await page.setInputFiles("#ibAddG", [PNG, { ...PNG, name: "b.png" }, { ...PNG, name: "c.png" }]);
-    await page.waitForFunction(() => document.querySelectorAll(".trPhs .trP").length === 3);
-    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
-    await page.click("#unit .ibBar");
-    await page.waitForSelector("#ibvU .ibvImg");
+    await page.waitForSelector("#ibvU .ibvE");
+    await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }, { ...PNG, name: "c.png" }]);
+    await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 3);
     assert.match(await page.textContent("#ibvU .ibvC"), /1\/3/);
     await page.$eval('#ibvU [data-ibvgo="1"]', (e) => e.click());
     await page.waitForFunction(() => /2\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
