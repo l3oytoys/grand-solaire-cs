@@ -1044,14 +1044,15 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.waitForSelector("#ibvU", { state: "detached" });
   });
 
-  await check("walk photos open on the unit page: picking a status attaches the photo on screen, Done deletes the unused ones", async () => {
-    const { page } = a;
-    await fresh(page); await openUnit(page, "508");
+  await check("walk photos open on the unit page (non-admin, the shipped screen): picking a status attaches the photo on screen, Done deletes the unused ones", async () => {
+    const d = await login(BOB, { phone: true }), { page } = d;
+    await openUnit(page, "508");
     await page.click("#unit [data-rinbox]");
     await page.waitForSelector("#ibvU .ibvE");
     await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }, { ...PNG, name: "c.png" }]);
     await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 3);
     assert.match(await page.textContent("#ibvU .ibvC"), /1\/3/);
+    assert.equal(await page.locator("#ibvU .ibvUse").count(), 0, "the admin-only 📎 button is not shown");
     await page.$eval('#ibvU [data-ibvgo="1"]', (e) => e.click());
     await page.waitForFunction(() => /2\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
     // Tapping the photo opens the viewer; a tap beside the photo closes it
@@ -1078,6 +1079,65 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.waitForSelector("#ibvU", { state: "detached" });
     for (let n = 0; n < 40 && (await docs("inbox")).some((x) => x.data.k === "u508"); n++) await page.waitForTimeout(250);
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "Done deleted the unused photo");
+    await d.page.context().close();
+  });
+
+  await check("v5 room check (admins only): nothing pre-picked, 📎 on the photo picks it, a status saves it and opens the next item", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "510");
+    await page.click("#unit [data-rinbox]");
+    await page.waitForSelector("#ibvU .ibvE");
+    await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }, { ...PNG, name: "c.png" }]);
+    await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 3);
+    const items = await page.$$eval("#unit button.it[data-i]", (es) => es.map((e) => e.dataset.i));
+    await openItem(page, items[0]);
+    assert.match(await page.textContent("#sheet .ibvProg"), new RegExp(`1/${items.length}`), "progress shows item 1 of all");
+    assert.equal(await page.locator("#sheet .ibvAt .on").count(), 0, "no photo is pre-picked");
+    assert.ok(await page.evaluate(() => getComputedStyle(document.getElementById("scrim")).display === "none"), "the photo stays visible: no dimmed backdrop");
+    await page.click("#ibvU .ibvUse");
+    await page.waitForSelector("#sheet .ibvAt.go");
+    await page.click('#sheet [data-st="1"]');
+    await page.waitForFunction((i) => document.getElementById("sheet").dataset.i === i, items[1]);
+    const note = async (i) => (await docs("issues")).find((x) => x.data.k === "u510" && String(x.data.i) === i && x.data.st === "note" && x.data.ph?.length && x.data.ph.every((y) => !y.startsWith("l-")));
+    for (let n = 0; n < 80 && !(await note(items[0])); n++) await page.waitForTimeout(250);
+    assert.equal((await note(items[0]))?.data.ph.length, 1, "item 1's status note carries the picked photo");
+    // Item 2: zoom photo 2 and pick it there, then mark it as needing a fix and save the details
+    await page.$eval('#ibvU [data-ibvj="1"]', (e) => e.click());
+    await page.waitForFunction(() => /2\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
+    await page.$eval("#ibvU .ibvImg>img", (e) => e.click()); await page.waitForSelector("#lb .ibvUse");
+    const ub = await page.locator("#lb .ibvUse").boundingBox(); await page.mouse.click(ub.x + ub.width / 2, ub.y + ub.height / 2);
+    await page.waitForSelector("#lb .ibvUse.on");
+    const sb = await page.locator("#lb .lbs").boundingBox(); await page.mouse.click(sb.x + 6, sb.y + 6);
+    await page.waitForSelector("#lb", { state: "detached" });
+    await page.waitForSelector("#sheet .ibvAt.go");
+    await page.click('#sheet [data-st="x"]');
+    await page.waitForSelector("#sheet #cmT");
+    const df = async () => (await docs("issues")).find((x) => x.data.k === "u510" && String(x.data.i) === items[1] && x.data.st === "open");
+    for (let n = 0; n < 80 && !((await df())?.data.ph?.length); n++) await page.waitForTimeout(250);
+    assert.equal((await df())?.data.ph.length, 1, "the defect carries the photo picked in the zoom view");
+    const txt = "v5 defect " + Date.now();
+    await page.fill("#cmT", txt); await page.click("#ntF button.pri");
+    await page.waitForFunction((i) => document.getElementById("sheet").dataset.i === i, items[2]);
+    for (let n = 0; n < 40 && (await df())?.data.t !== txt; n++) await page.waitForTimeout(250);
+    assert.equal((await df())?.data.t, txt, "the details went on the defect");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.click('#ibvU [data-ibvend="ask"]'); await page.click('#ibvU [data-ibvend="del"]');
+    await page.waitForSelector("#ibvU", { state: "detached" });
+  });
+
+  await check("an admin can switch to 'view as user' in the menu: admin settings hide and the name shows the mode, and switch back", async () => {
+    const { page } = a;
+    await fresh(page);
+    await page.click("#who"); await page.waitForSelector("#m-viewu");
+    assert.ok(await page.isVisible("#m-types"), "admin settings shown");
+    await page.click("#m-viewu");
+    await page.waitForSelector('#m-viewu[aria-checked="true"]');
+    assert.equal(await page.locator("#m-types").count(), 0, "admin settings hidden in user view");
+    assert.match(await page.textContent("#who"), /ผู้ใช้ทั่วไป|User view/);
+    await page.click("#m-viewu");
+    await page.waitForSelector('#m-viewu[aria-checked="false"]');
+    await page.waitForSelector("#m-types");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
   });
 
   await check("dragging a category heading in a typed unit saves the order for that type, and the menu says where it moves to", async () => {

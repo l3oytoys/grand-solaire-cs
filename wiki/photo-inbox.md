@@ -57,6 +57,20 @@ was removed on 2026-12-15 after the owner said "มันซ้ำซ้อน�
   looked for it under "คัดรูป" first (2026-12-15).
 - Tests: frontend "photo inbox: quota bar…" (add, delete, whole-unit) and "walk photos open on the unit page…".
 
+## v5 room check (admins only, 2026-12-15; owner: "ส่งให้แค่ admin เห็น เสถียรแล้วค่อยปล่อย public", "หน้าเดิมห้ามพัง")
+The owner's real flow: walk the floor room by room, a door-number photo splits the rooms → upload → AI sorts into
+rooms → check each room item by item against its photos, attaching a photo only where wanted; fewest taps, zoomable.
+- Gate: `ibvV5()` = `ADM()` and the viewer on. Non-admins keep the v4 behaviour above unchanged (photo on screen
+  pre-picked, thumbnail picker in the popup); tests check both ("…(non-admin, the shipped screen)…" runs as bob in a
+  fresh context, "v5 room check (admins only)…" as alice).
+- Nothing is pre-picked. 📎 "ใช้รูปนี้" on the photo (`.ibvUse`, `data-ibvuse`) toggles `IBV.pk`; it is also in the
+  lightbox (`LB.ibv`, picks `LB.i`). `ibvSync()` repaints the 📎 buttons, strip marks (`.pk`) and the popup row `ibvAt5`.
+- Phone: with an item popup open (`body.ibv5:has(#sheet>.stbtns)`), no scrim, the viewer is fixed in the top 50vh and
+  the popup is the bottom 52vh. Desktop: the popup docks over the right panel, the big photo stays on the left.
+- A status ✓/ยังไม่ติดตั้ง saves and opens the next item (`ibvAuto`, `ibvNext`, also when the same status is tapped
+  again); ✗ stays for details and saving them moves on. In v5 the typed details go on the defect even when it already
+  has the attached photo (the old rule sent them to a note). Header chip "หัวข้อ n/N" (`ibvProg`).
+
 ## Redesign history
 - The old sheet: pick photos, pick ONE item + status, save.
 - **v2 (checklist-first) rejected 2026-12-15:** owner: "logic ยังแปลกๆ … มันต้อง simple กว่านี้", look at how
@@ -65,3 +79,4 @@ was removed on 2026-12-15 after the owner said "มันซ้ำซ้อน�
 - **v3 rejected 2026-12-15:** owner: "simple" means simple to USE (the steps), not a new look; keep the web app's
   own UI. Also no: defects-only with "the rest = done".
 - **v4 picked and shipped 2026-12-15** (see the section above); old sheet merged into it the same day.
+- **v5** (owner: "ใช้ยากมาก … คิดแบบอยู่ในห้อง") mocked, picked ("ทำแบบ v5"), shipped to admins only.

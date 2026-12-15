@@ -45,4 +45,7 @@ If the owner gives you a password for a run, use it only through an env var: `P=
 - A new app version never reloads the page on its own: the yellow bar "มีเวอร์ชันใหม่ แตะเพื่ออัปเดต" (`verBar`) waits
   for a tap, "เผื่อคนกำลังทำอะไรอยู่" (2026-12-15).
 - One screen per job: no old and new screens side by side (room photos: the viewer replaced the old triage sheet, 2026-12-15).
+- New features go to admins first; the old screen must keep working for everyone else until the owner says to release.
+  Admins can switch "ดูแบบผู้ใช้ทั่วไป" (menu → มุมมอง; `VU()`, localStorage `gsViewU`) to see what the team sees;
+  it only hides UI (`ADM()` false), the server still treats them as admin.
 - The owner uses Antigravity (another agent) on this same branch too: pull before work, expect their commits.
