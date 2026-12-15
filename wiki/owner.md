@@ -42,4 +42,7 @@ If the owner gives you a password for a run, use it only through an env var: `P=
 - Floor dropdowns show the floor's team (`flTm`).
 - No daily Telegram summary. No moving all photos to R2; R2 only stages inbox photos until they are used.
 - AI: read the unit number only; nothing extra per photo (save Cloudflare AI tokens).
+- A new app version never reloads the page on its own: the yellow bar "มีเวอร์ชันใหม่ แตะเพื่ออัปเดต" (`verBar`) waits
+  for a tap, "เผื่อคนกำลังทำอะไรอยู่" (2026-12-15).
+- One screen per job: no old and new screens side by side (room photos: the viewer replaced the old triage sheet, 2026-12-15).
 - The owner uses Antigravity (another agent) on this same branch too: pull before work, expect their commits.

@@ -36,26 +36,32 @@ One photo can show several jobs, and a room needs statuses for many items, not o
   `/api/blob` (R2 while staged), one-line prompt, `max_tokens` 24.
 
 ## Checking walk photos in the unit page (`IBV`, shipped 2026-12-15, the owner's pick "แบบที่ 4")
-- The unit page's "มีรูปรอคัด" bar (`.ibBar`, `data-ibv`) opens the viewer `ibvOpen(k)`: `IBV={k,a:[[inbox id, photo id]],i,att,tg,end}`.
+This is the only screen for a room's photos. The old triage sheet `roomInboxSheet` (photo grid plus item/status form)
+was removed on 2026-12-15 after the owner said "มันซ้ำซ้อนเยอะ อันเก่าอันใหม่".
+- `ibvOpen(k)` sets `IBV={k,a:[[inbox id, photo id]],i,pk,tg,end}` and opens even with no photos (empty state `.ibvE`).
+  `ibvPh(r)` reads the photo id from `INBOX` first, so an `l-…` id that finished uploading shows its server copy.
   Phone: sticky `#ibvU .ibv` at the top of `#unit` (photo 30vh, thumbnails, swipe, "จบ"). Desktop (>900 px): the
-  big photo in `#ibv` inside `#vMap>section` (body class `ibvOn` hides the map), ← → keys, and a bar with "จบ" in the unit panel.
-- The usual item popup (`itemSheet`) gains one row `ibvAtHTML(i)` "แนบรูปที่ N" (checkbox `#ibvAtt`, on by default).
-  Picking a status (the `data-st` click) calls `ibvUse`: `promoteIb` sends the photo to Telegram once, the inbox doc
-  goes, the photo stays in `IBV.a` with its new id so it can go with more items. Status ✗ adds it to the open
-  defect's `ph`; other statuses put it on the status note (`cmNote(..., phs, st)`). Same status again with the row
-  on still attaches the photo.
+  big photo in `#ibv` inside `#vMap>section` (body class `ibvOn` hides the map), ← → keys, and a bar in the unit panel.
+- Tool row `.ibvTl` under the photo: 📷 ถ่ายรูป / 🖼️ เพิ่มรูป (`#ibvAddC`, `#ibvAddG`, a document `change` listener
+  calls `ibvAdd`: `uploadOneToInbox` then the new photos join `IBV.a`), and for a photo still in the inbox
+  🏠 รูปทั้งห้อง (`ibvWhole`: an `i:-1` note doc, tag "รูปทั้งห้อง") and 🗑️ ลบ (`ibvDel` → `ibDiscard`).
+- Tapping the photo opens the lightbox; a tap beside the photo there closes it (no X needed).
+- The usual item popup (`itemSheet`) gains one row `ibvAtHTML(i)`: thumbnails to pick several photos (`IBV.pk`, the
+  photo on screen first and picked). Picking a status (the `data-st` click) calls `ibvUse`: `promoteIb` sends each
+  picked photo to Telegram once, its inbox doc goes, the photo stays in `IBV.a` with its new id so it can go with
+  more items. Status ✗ adds them to the open defect's `ph`; other statuses put them on the status note
+  (`cmNote(..., phs, st)`).
 - "จบ" (`ibvEnd`): if photos were not used, asks "ลบทิ้ง" (`ibDiscard` each) or "เก็บไว้" (stay in the inbox).
-- Every way into a room's photos opens the viewer (`ibvGoRoom`): the hub's room list (`data-ibopen`), the 📥 icon
-  (`data-rinbox`, when the room has photos), and sorting a batch into one room. The owner looked for it under "คัดรูป"
-  first (2026-12-15). The old sheet `roomInboxSheet` stays under "จัดการรูป" in the viewer (`data-ibmg`) and opens from
-  the 📥 icon when the room has no photos (to add some).
-- Test: frontend "walk photos open on the unit page…".
+- Every way into a room's photos opens the viewer: the hub's room list (`data-ibopen` → `ibvGoRoom`), the 📥 icon
+  (`data-rinbox`; tapped again it acts as "จบ"), the "มีรูปรอคัด" bar, and sorting a batch into one room. The owner
+  looked for it under "คัดรูป" first (2026-12-15).
+- Tests: frontend "photo inbox: quota bar…" (add, delete, whole-unit) and "walk photos open on the unit page…".
 
-## Room triage sheet (`roomInboxSheet`, older)
-- Pick photos, pick ONE item + status, save; photos leave the inbox. Re-render keeps the scroll position.
+## Redesign history
+- The old sheet: pick photos, pick ONE item + status, save.
 - **v2 (checklist-first) rejected 2026-12-15:** owner: "logic ยังแปลกๆ … มันต้อง simple กว่านี้", look at how
   inspectors really check. Inspection and snag apps record **only defects** (photo → item → status); everything
   else passes.
 - **v3 rejected 2026-12-15:** owner: "simple" means simple to USE (the steps), not a new look; keep the web app's
   own UI. Also no: defects-only with "the rest = done".
-- **v4 picked and shipped 2026-12-15** (see the section above).
+- **v4 picked and shipped 2026-12-15** (see the section above); old sheet merged into it the same day.

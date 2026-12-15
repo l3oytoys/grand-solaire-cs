@@ -15,3 +15,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-15 · triage v3 rejected (keep our UI; "simple" = simple steps); v4 = check photos inside the existing unit page, mockups shown · [photo-inbox](photo-inbox.md)
 - 2026-12-15 · shipped walk-photo checking inside the unit page (owner picked v4), version 2e4846b6 · [photo-inbox](photo-inbox.md)
 - 2026-12-15 · all entry points (hub room list, 📥 icon, one-room sort) open the walk-photo viewer; old sheet under "จัดการรูป" · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · several walk photos per job (pick thumbnails in the item popup); a tap beside a photo in the lightbox closes it; version 0334fb8b · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · old room-photo sheet merged into the viewer (camera/add/whole-unit/delete there, opens with no photos); new version = tap bar, no auto reload (owner); version dcb91e5a · [photo-inbox](photo-inbox.md), [owner](owner.md)
