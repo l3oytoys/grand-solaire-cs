@@ -1,6 +1,6 @@
 // Telegram photo destination: runs the upload handler in Node against a fake Telegram API and a small in-memory stand-in for D1.
 import assert from "node:assert/strict";
-import { onRequestPost as upload } from "../functions/api/upload.js";
+import { onRequestPost as upload, onPromote, onUnstage } from "../functions/api/upload.js";
 import { step } from "./harness.mjs";
 
 // Just enough of D1 for tg.js: the _config/tg row.
@@ -105,5 +105,38 @@ step("caption carries unit details and appends who uploaded the photo for search
   assert.match(gotCap, /หมวด: ห้องน้ำ 1/);
   assert.match(gotCap, /#ห้อง433S #ชั้น4 #ห้องน้ำ1/);
   assert.equal(gotCap.split("\n").at(-1), "📷 โดย: บอย (boy)");
+}
+// A fuller R2 stand-in: get/head/delete and custom metadata.
+function bucket() {
+  const m = new Map();
+  const obj = (v) => v && { customMetadata: v.meta, httpMetadata: v.http, text: async () => new TextDecoder().decode(v.body), arrayBuffer: async () => v.body };
+  return { m, put: async (k, body, o = {}) => { m.set(k, { body: typeof body === "string" ? new TextEncoder().encode(body) : new Uint8Array(body), meta: o.customMetadata, http: o.httpMetadata }); },
+    get: async (k) => obj(m.get(k)), head: async (k) => obj(m.get(k)), delete: async (ks) => { for (const k of [].concat(ks)) m.delete(k); } };
+}
+step("an inbox photo waits in R2, goes to Telegram once when it is used, and a thrown-away one is removed");
+{
+  const DB = fakeDB(); DB.rows.set("tg", { data: JSON.stringify({ chat: "-100", type: "supergroup" }) });
+  const sent = fakeTelegram(), PHOTOS = bucket(), env = { TG_BOT_TOKEN: "x", DB, PHOTOS }, user = { id: "boy", name: "บอย" };
+  const up = async () => (await (await upload({ request: new Request("https://x/api/upload?stage=1&cap=t", { method: "POST", headers: { "content-type": "image/jpeg" }, body: new Uint8Array([9]) }), env, user })).json()).id;
+  const a = await up(), b = await up();
+  assert.equal(sent.length, 0, "staging sends nothing to Telegram");
+  assert.ok(PHOTOS.m.has(a) && PHOTOS.m.get(a).meta.stage === "1");
+  const pro = async (id) => (await onPromote({ request: new Request("https://x/api/promote", { method: "POST", body: JSON.stringify({ id, cap: "🏠 ห้อง 911" }) }), env, user })).json();
+  const p1 = await pro(a), p2 = await pro(a);
+  assert.match(p1.id, /^t_/); assert.equal(p2.id, p1.id, "asking again gives the same Telegram photo");
+  assert.equal(sent.length, 1, "sent to Telegram once");
+  assert.equal(PHOTOS.m.has(a), false, "the staged copy leaves R2");
+  await PHOTOS.put("pkept000001", new Uint8Array([1]));
+  await onUnstage({ env, id: "pkept000001" }); await onUnstage({ env, id: b });
+  assert.equal(PHOTOS.m.has("pkept000001"), true, "a kept photo is never removed as staged");
+  assert.equal(PHOTOS.m.has(b), false, "a thrown-away staged photo is removed");
+}
+step("a phone that retries an upload with the same key gets the first photo back, not a second Telegram post");
+{
+  const DB = fakeDB(); DB.rows.set("tg", { data: JSON.stringify({ chat: "-100", type: "supergroup" }) });
+  const sent = fakeTelegram(), env = { TG_BOT_TOKEN: "x", DB, PHOTOS: bucket() };
+  const go = async () => (await (await upload({ request: new Request("https://x/api/upload?lid=abc123def&cap=t", { method: "POST", headers: { "content-type": "image/jpeg" }, body: new Uint8Array([9]) }), env })).json()).id;
+  const x = await go(), y = await go();
+  assert.equal(x, y); assert.equal(sent.length, 1);
 }
 console.log("PASS");

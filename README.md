@@ -4,7 +4,7 @@
 
 Live: https://cs.aehome.workers.dev
 
-> คนหรือ AI ที่มาทำต่อ: อ่าน [HANDOVER.md](HANDOVER.md) ก่อน (วิธีทำงาน วิธี deploy กับดักที่เจอแล้ว และงานที่ค้าง)
+> คนหรือ AI ที่มาทำต่อ: อ่าน [wiki/index.md](wiki/index.md) ก่อน (วิธีทำงาน วิธี deploy กับดักที่เจอแล้ว และงานที่ค้าง)
 
 ## โครงสร้าง
 - `public/index.html` – หน้าเว็บทั้งหมด (ไฟล์เดียว)

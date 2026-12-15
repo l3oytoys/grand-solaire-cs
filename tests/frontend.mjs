@@ -1062,6 +1062,22 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: { "2B-A": { 0: 2 } }, by: "x", at: Date.now() });
   });
 
+  await check("with a drawer open, a swipe on the dimmed page or on the drawer never scrolls the page behind", async () => {
+    const { page } = a;
+    await fresh(page);
+    await page.evaluate(() => scrollTo(0, 300)); const y0 = await page.evaluate(() => scrollY);
+    assert.ok(y0 > 0, "the map page scrolls");
+    await page.click("#inboxBtn"); await page.waitForSelector("#sheet:not([hidden])"); await page.waitForTimeout(300);
+    const y1 = await page.evaluate(() => scrollY);
+    const pt = await page.evaluate(() => { for (let y = 5; y < innerHeight; y += 10) if (document.elementFromPoint(20, y)?.id === "scrim") return { x: 20, y }; return null; });
+    const cdp = await page.context().newCDPSession(page);
+    const swipe = (x, y) => cdp.send("Input.synthesizeScrollGesture", { x, y, yDistance: -250, gestureSourceType: "touch", speed: 800 });
+    if (pt) await swipe(pt.x, pt.y + 5);
+    const h = await page.locator("#sheet .uh").boundingBox(); await swipe(h.x + h.width / 2, h.y + h.height / 2);
+    assert.equal(await page.evaluate(() => scrollY), y1, "the page behind stayed put");
+    await page.click("#shX");
+  });
+
   await check("photo inbox cloud handoff: phone 1-tap drop streams to cloud pending inbox and another user sorts rooms on another device", async () => {
     await fresh(a.page);
     await a.page.click("#inboxBtn");

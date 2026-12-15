@@ -1,0 +1,11 @@
+# Log
+
+Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. Newest at the bottom.
+
+- 2026-12-09 … 12-13 · see [features](features.md) for everything built before the wiki existed
+- 2026-12-15 · category hold-drag now saves the per-type order; menu shows position and neighbour · [ui-devices](ui-devices.md)
+- 2026-12-15 · inbox triage taps keep the sheet's scroll position · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · inbox photos staged in R2, sent to Telegram once on use; upload retry key stops duplicate posts · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · AI reads the unit number only, at pauses between rooms · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · modal sheet blocks scrolling/dragging the page behind · [ui-devices](ui-devices.md)
+- 2026-12-15 · wiki replaces HANDOVER.md (deleted); `wiki-keeper` agent added · [index](index.md)

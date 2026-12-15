@@ -9,7 +9,7 @@ import sw from "../public/sw.txt";
 const img = (b, t) => new Response(b, { headers: { "content-type": t, "cache-control": "public, max-age=604800" } });
 import { onRequestGet as sync } from "../functions/api/sync.js";
 import * as doc from "../functions/api/doc/[[path]].js";
-import { onRequestPost as upload } from "../functions/api/upload.js";
+import { onRequestPost as upload, onPromote, onUnstage } from "../functions/api/upload.js";
 import { onRequestGet as audit } from "../functions/api/audit.js";
 import { onRequestPost as docno } from "../functions/api/docno.js";
 import { onRequestGet as blob } from "../functions/api/blob/[id].js";
@@ -86,6 +86,8 @@ export default {
       if (p === "/api/ai/scan" && m === "POST") return await ai.onRequestPost({ request, env, user });
       if (p === "/api/zip" && m === "POST") return await zip({ request, env, ctx });
       if (p === "/api/upload" && m === "POST") return await upload({ request, env, user });
+      if (p === "/api/promote" && m === "POST") return await onPromote({ request, env, user });
+      if (p.startsWith("/api/stage/") && m === "DELETE") return await onUnstage({ env, id: p.slice(11) });
       if (p.startsWith("/api/blob/") && m === "GET") return await blob({ request, env, params: { id: p.slice(10) } });
       if (p.startsWith("/api/thumb/") && (m === "GET" || m === "PUT")) return await (m === "GET" ? thumb.onRequestGet : thumb.onRequestPut)({ request, env, params: { id: p.slice(11) } });
       if (p.startsWith("/api/doc/")) {

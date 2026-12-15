@@ -73,31 +73,20 @@ export async function onRequestGet({ env }) {
   return json(await readQuota(env));
 }
 
-function buildPrompt(floor, items) {
-  const itemLines = (items || []).slice(0, 60).map((x) => `${x.id}:${x.label}`).join("; ");
-  return (
-    "You analyze one condominium construction inspection photo from Grand Solaire Pattaya.\n" +
-    (floor ? `Context: inspector is walking on Floor ${floor}.\n` : "") +
-    "Return ONLY a compact JSON object with keys: door (boolean), room (string or null), item (string or null), hint (short Thai label <= 36 chars).\n" +
-    "- Set door=true ONLY if this photo is clearly a room entrance door number sign, unit number sticker, or handwritten unit number on/beside a door used to identify which unit starts here.\n" +
-    "- If a unit number is clearly readable on a door/wall sign, put it in room (keep digits and optional S or -S, e.g. \"433\", \"433S\", \"1046\"). If only the last 2 digits show (e.g. \"33\" or \"33-S\") and a floor context is given, prepend the floor number.\n" +
-    "- If door=false, pick the single best matching checklist item id from this list (or null if unsure): " +
-    (itemLines || "none") + "\n" +
-    "- In hint, write a brief natural Thai label of what is shown (e.g. \"ป้ายหน้าห้อง 433\", \"กระเบื้องพื้นห้องน้ำ\", \"ตู้ครัวและหินท็อป\").\n" +
-    "Reply with ONLY valid JSON, no markdown fences."
-  );
+// Room number only: the shortest prompt and answer (most of the cost was an item list and a Thai hint per photo).
+function buildPrompt(floor) {
+  return "Read the condo unit number on a door sign, sticker or handwriting in this photo. " +
+    (floor ? `The photo was taken on floor ${floor}; if only the last 2 digits show, put ${floor} in front. ` : "") +
+    'Reply JSON only: {"room":"433"} (digits, optional S) or {"room":null} if no unit number is clearly readable.';
 }
 
-function parseResult(raw, validIds) {
+function parseResult(raw) {
   const s = typeof raw === "string" ? raw : JSON.stringify(raw || "");
-  const m = s.match(/\{[\s\S]*\}/);
-  if (!m) return { door: false, room: null, item: null, hint: "" };
+  const m = s.match(/\{[\s\S]*?\}/);
   try {
-    const o = JSON.parse(m[0]);
+    const o = m ? JSON.parse(m[0]) : {};
     const room = typeof o.room === "string" ? o.room.trim().toUpperCase().replace(/[^0-9S-]/g, "").slice(0, 12) || null : null;
-    const item = typeof o.item === "string" && validIds.has(o.item) ? o.item : null;
-    const hint = typeof o.hint === "string" ? o.hint.trim().slice(0, 60) : "";
-    return { door: Boolean(o.door) && !!room, room, item: Boolean(o.door) && !!room ? null : item, hint };
+    return { door: !!room, room, item: null, hint: "" };
   } catch {
     return { door: false, room: null, item: null, hint: "" };
   }
@@ -110,12 +99,12 @@ async function runVision(env, model, sysPrompt, dataUrl) {
       {
         role: "user",
         content: [
-          { type: "text", text: "Analyze this photo and reply with JSON only." },
+          { type: "text", text: "Unit number?" },
           { type: "image_url", image_url: { url: dataUrl } },
         ],
       },
     ],
-    max_tokens: 160,
+    max_tokens: 24,
     temperature: 0,
   });
   const txt = r?.response ?? r?.choices?.[0]?.message?.content ?? "";
@@ -141,11 +130,7 @@ export async function onRequestPost({ request, env }) {
   }
 
   const floor = Number.isInteger(b?.floor) && b.floor >= 1 && b.floor <= 80 ? b.floor : null;
-  const items = Array.isArray(b?.items)
-    ? b.items.filter((x) => x && typeof x.id === "string" && typeof x.label === "string").slice(0, 60)
-    : [];
-  const validIds = new Set(items.map((x) => x.id));
-  const sysPrompt = buildPrompt(floor, items);
+  const sysPrompt = buildPrompt(floor);
 
   let chosenModel = null;
   let scanned = 0;
@@ -159,7 +144,7 @@ export async function onRequestPost({ request, env }) {
         if (txt) {
           chosenModel = m;
           scanned++;
-          return { i: p.i, ...parseResult(txt, validIds) };
+          return { i: p.i, ...parseResult(txt) };
         }
       } catch (e) {
         lastErr = String(e && e.message || e).slice(0, 120);

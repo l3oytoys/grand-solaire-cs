@@ -601,7 +601,7 @@ h3.ctxGhost{width:auto!important;background:var(--card);padding:4px 10px;border-
 @keyframes lift{to{transform:scale(1.06)}}
 .ctxM{position:fixed;width:min(290px,calc(100vw - 20px));max-height:calc(100vh - 20px);overflow:auto;background:color-mix(in srgb,var(--card) 92%,transparent);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);border-radius:16px;box-shadow:0 20px 60px #00000040,0 0 0 1px var(--line);animation:pop2 .26s var(--ease);padding:6px}
 @keyframes pop2{from{transform:scale(.85);opacity:0}}
-.ctxT{font-size:12px;color:var(--mute);padding:8px 10px 4px;font-weight:600}.ctxT small{font-weight:400;font-size:11.5px}
+.ctxT{font-size:12px;color:var(--mute);padding:8px 10px 4px;font-weight:600}.ctxT small{font-weight:400;font-size:11.5px}html:has(#scrim:not([hidden])),html:has(#scrim:not([hidden])) body{overflow:hidden;overscroll-behavior:none}html{scrollbar-gutter:stable}.ibProg{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;margin:0 0 10px}.ibProg .note{margin:6px 0 0}
 .cg{display:flex;flex-direction:column;background:var(--bg);border-radius:11px;overflow:hidden;margin-top:6px}
 .cg:first-child{margin-top:0}
 .cr{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;border:0;border-radius:0;background:transparent;padding:0 12px;font-size:15px;font-weight:500;text-align:left;color:var(--ink)}
@@ -1514,6 +1514,17 @@ function posDock(arrowOnly){const sh=$("sheet");if(sh.hidden||!sh.classList.cont
   sh.style.setProperty("--at",Math.round(cy-7)+"px");sh.style.setProperty("--ao",vis?"1":"0")}
 addEventListener("resize",()=>{if(!$("sheet").hidden&&$("sheet").classList.contains("dock")){$("scrim").hidden=!phone();posDock()}});
 document.addEventListener("scroll",e=>{if(!$("sheet").hidden&&$("sheet").classList.contains("dock")){if(e.target.classList?.contains("side"))posDock(true);else if(e.target===document)posDock(true)}},{capture:true,passive:true});
+/* A modal sheet (scrim shown) owns every touch: the page behind never scrolls or drags. iOS ignores overflow:hidden for
+   touch scrolling and passes a scroll the sheet cannot use (too short, or already at its end) on to the page, so a touch
+   move is stopped unless something under the finger inside the sheet can still scroll that way. */
+let SHT0=null;document.addEventListener("touchstart",e=>{SHT0=e.touches[0]},{passive:true});
+document.addEventListener("touchmove",e=>{if($("scrim").hidden||DRAG||!e.cancelable||e.touches.length!==1||e.target.closest?.("#lb,#ctx,.qtpop,input[type=range]"))return;
+  const sh=$("sheet"),t=e.touches[0],dy=SHT0?t.clientY-SHT0.clientY:0,dx=SHT0?t.clientX-SHT0.clientX:0;
+  if(sh.contains(e.target))for(let el=e.target;el;el=el.parentElement){const cs=getComputedStyle(el);
+    if(Math.abs(dx)>Math.abs(dy)){if(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+1)return}
+    else if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1&&(dy>0?el.scrollTop>0:el.scrollTop+el.clientHeight<el.scrollHeight-1))return;
+    if(el===sh)break}
+  if(sh.classList.contains("drag"))return;e.preventDefault()},{passive:false});
 /* drawer: drag down from the top of the sheet (content scrolled to the top) to close, as on every phone; a short drag springs back */
 {const sh=$("sheet");let d=null;
   sh.addEventListener("touchstart",e=>{if(!matchMedia("(max-width:699px)").matches||e.touches.length!==1||sh.scrollTop>0||e.target.closest("textarea,input,select,.qtx,.phw,.lbf,[data-trk]"))return;const t=e.touches[0];d={y:t.clientY,x:t.clientX,t:Date.now(),on:false}},{passive:true});
@@ -2020,16 +2031,16 @@ async function flush1(){
   for(;;){
   const phKeys=await IDB.keys("ph").catch(()=>[]);
   if(phKeys.length){UPBG.total=Math.max(UPBG.total,UPBG.done+phKeys.length);offUI()}
-  for(const lid of phKeys){const r=await IDB.get("ph",lid);if(!r)continue;let id;
+  for(const lid of phKeys){const r=await IDB.get("ph",lid);if(!r){await IDB.del("ph",lid).catch(()=>{});continue}let id;
     offUI();
-    try{id=(await upOnce(r.b,r.cap)).id}catch(e){OFF=isNet(e);UPBG.run=false;if(!OFF)warn(T("รูปบางรูปยังอัปโหลดไม่สำเร็จ แตะ รอส่ง เพื่อลองใหม่","Some photos have not uploaded yet. Tap the to-send badge to retry")+" ("+e.message+")");offUI();return}
+    try{id=(await upOnce(r.b,r.cap,30000,r.stage?"&stage=1":"&lid="+lid)).id}catch(e){OFF=isNet(e);UPBG.run=false;if(!OFF)warn(T("รูปบางรูปยังอัปโหลดไม่สำเร็จ แตะ รอส่ง เพื่อลองใหม่","Some photos have not uploaded yet. Tap the to-send badge to retry")+" ("+e.message+")");offUI();return}
     if(r.th)await assets.thumb(id,r.th);swapId("l-"+lid,id);await qSave();await IDB.del("ph",lid);UPBG.done++;offUI()}
-  if(!Q.length)break;{const e=Q[0];e.busy=true;offUI();
+  if(!Q.length){if((await IDB.keys("ph").catch(()=>[])).length)continue;break}{const e=Q[0];e.busy=true;offUI();
     try{await sendQ(e)}catch(err){e.busy=false;if(isNet(err)){OFF=true;UPBG.run=false;offUI();return}if(err.status!==404)warn(T("บันทึกบางรายการไม่สำเร็จ","Some changes were not saved")+(e.t==="r"?": "+(byKey[e.id]?.u||""):""))}
     Q.shift();for(const x of Q)if(x.c===e.c&&x.id===e.id)qApply(x);emit(new Set([e.c]));await qSave();offUI()}}
   OFF=false;snapSave()}
 // Keeps a photo that could not upload for lack of network on the phone; it uploads with the outbox.
-async function keepPh(f,b,cap){try{const lid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);await IDB.put("ph",lid,{b,th:b._th||null,cap});f._id="l-"+lid;UPBG.total++;offUI();return true}catch{return false}}
+async function keepPh(f,b,cap,stage){try{const lid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);await IDB.put("ph",lid,{b,th:b._th||null,cap,...(stage?{stage:1}:{})});f._id="l-"+lid;UPBG.total++;offUI();return true}catch{return false}}
 function offUI(){const b=$("offB");if(!b)return;IDB.keys("ph").catch(()=>[]).then(k=>{const phN=k.length,n=Q.length+phN;b.hidden=!OFF&&!n;
   if(!n&&!OFF){UPBG={run:false,done:0,total:0};b.classList.remove("on","up");return}
   const active=!OFF&&(!!FL||UPBG.run);
@@ -2044,8 +2055,8 @@ function offUI(){const b=$("offB");if(!b)return;IDB.keys("ph").catch(()=>[]).the
 function makeAssets(){return{upload:async(b,cap,ms)=>{if(RO())return roNo();for(let n=0;;n++){try{return await upOnce(b,cap,ms)}catch(e){if(n>=3||isNet(e))throw e;await new Promise(r=>setTimeout(r,[2000,5000,10000][n]))}}},
   thumb:(id,b)=>fetch("/api/thumb/"+encodeURIComponent(id),{method:"PUT",headers:{"content-type":"image/jpeg"},body:b}).catch(()=>{})}}
 // A weak signal can leave an upload hanging: after ms it is given up as if offline (TypeError), so the photo waits on the phone.
-async function upOnce(b,cap,ms=30000){{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);let r;
-  try{r=authed(await fetch("/api/upload?cap="+encodeURIComponent((cap||"").slice(0,600)),{method:"POST",headers:{"content-type":b.type||"image/jpeg"},body:b,signal:ac.signal}))}catch(e){throw e?.name==="AbortError"?new TypeError("slow network"):e}finally{clearTimeout(tm)}if(!r.ok)throw new Error((await r.json().catch(()=>null))?.error||r.status);return r.json()}}
+async function upOnce(b,cap,ms=30000,qs=""){{const ac=new AbortController(),tm=setTimeout(()=>ac.abort(),ms);let r;
+  try{r=authed(await fetch("/api/upload?cap="+encodeURIComponent((cap||"").slice(0,600))+qs,{method:"POST",headers:{"content-type":b.type||"image/jpeg"},body:b,signal:ac.signal}))}catch(e){throw e?.name==="AbortError"?new TypeError("slow network"):e}finally{clearTimeout(tm)}if(!r.ok)throw new Error((await r.json().catch(()=>null))?.error||r.status);return r.json()}}
 
 const teamsAll=()=>[...new Set([...U.map(u=>u.team),...Object.values(ISS).map(v=>v.team)].filter(Boolean))].sort();
 const teamLink=t=>location.origin+location.pathname+"?team="+encodeURIComponent(t)+"&view=fix";
@@ -2810,21 +2821,32 @@ function buildSortGroups(st){
   });
   return gs;
 }
+// Inbox photos are staged in R2 (no Telegram post); promoteIb sends each to Telegram once, when a record uses it.
 async function uploadOneToInbox(file,u,meta={}){
-  const b=await shrink(file),mi=meta.item?pI(meta.item):null;
+  const b=await shrink(file);if(b===file&&file.size>1.5e6)throw new Error("shrink");
   const fl=u?u.f:(+meta.floor||0);
-  const cap=u
-    ?tgCap(u,{...(mi!=null?{i:mi}:{cat:meta.door?"หน้าห้อง / ทางเข้า":"กล่องพักรูป",where:meta.hint||""}),kind:meta.door?"ป้ายหน้าห้อง":"กล่องพักรูป",t:mi!=null&&meta.hint?meta.hint:"",tag:"#กล่องพักรูป"})
-    :tgCap(null,{cat:"รอระบุห้อง",kind:meta.door?"ป้ายหน้าห้อง (รอตัดสิน)":"กล่องพักรูป (รอตัดสิน)",where:[fl?`ชั้น ${fl}`:"",meta.pRaw?`อ่านได้ ${meta.pRaw}`:"",meta.hint||""].filter(Boolean).join(" · "),tag:[fl?`#ชั้น${fl}`:"","#กล่องพักรูป"].filter(Boolean).join(" ")});
   let phId;
-  if(!RO()&&await keepPh(file,b,cap)){phId=file._id}
-  else{phId=(await assets.upload(b,cap,20000)).id;if(b._th&&!phId.startsWith("t_"))await assets.thumb(phId,b._th).catch(()=>{})}
+  if(!RO()&&await keepPh(file,b,"",true)){phId=file._id}
+  else{phId=(await upOnce(b,"",30000,"&stage=1")).id;if(b._th)await assets.thumb(phId,b._th).catch(()=>{})}
   const id="ib"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const doc=u
     ?{k:u.k,u:u.u,f:u.f,ph:phId,at:meta.ts||Date.now(),up:Date.now(),by:me,...(meta.door?{door:1}:{}),...(meta.item?{aiI:meta.item}:{}),...(meta.hint?{aiH:meta.hint}:{})}
     :{k:PENDING_K,u:"",f:fl,ph:phId,at:meta.ts||Date.now(),up:Date.now(),by:me,pGrp:meta.pGrp||"misc",pRaw:meta.pRaw||"",pRec:meta.pRec||"",pMsg:meta.pMsg||"",...(meta.door?{door:1}:{}),...(meta.item?{aiI:meta.item}:{}),...(meta.hint?{aiH:meta.hint}:{})};
   await db.collection("inbox").doc(id).set(doc);ibSet(id,doc);return id;
 }
+// The Telegram ids of inbox photos about to be used in a record: each staged photo is sent once; the inbox keeps the new id.
+async function promoteIb(rows,cap){const out=[];
+  for(const[id,v]of rows){
+    // A photo still on the phone: send the outbox now and wait for its server id.
+    for(let n=0;String((INBOX[id]||v).ph).startsWith("l-");n++){if(n>=240)throw new Error(T("รูปยังอัปโหลดไม่เสร็จ","A photo has not uploaded yet"));if(!(n%20))flush();await new Promise(r=>setTimeout(r,250))}
+    const ph=(INBOX[id]||v).ph;
+    if(!/^p[0-9a-z]+$/.test(ph)){out.push(ph);continue}
+    const r=authed(await fetch("/api/promote",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:ph,cap})}));
+    if(!r.ok)throw new Error((await r.json().catch(()=>null))?.error||r.status);
+    const nid=(await r.json()).id;out.push(nid);if(nid!==ph&&INBOX[id]){const nd={...INBOX[id],ph:nid};await db.collection("inbox").doc(id).set(nd);ibSet(id,nd)}}
+  return out}
+// A photo thrown away from the inbox: the record goes, and a staged copy leaves R2.
+async function ibDiscard(id){const ph=INBOX[id]?.ph;await db.collection("inbox").doc(id).delete();ibDrop(id);if(/^p[0-9a-z]+$/.test(ph||""))fetch("/api/stage/"+ph,{method:"DELETE"}).catch(()=>{})}
 let PFL={};
 async function assignPendingGroup(gid,k){
   const u=byKey[k];if(!u)return;
@@ -2851,7 +2873,7 @@ function inboxHubSheet(){
       +pool.map(u=>`<option value="${esc(u.k)}">${esc(u.u)}${u.type?` · ${esc(u.type)}`:""}${!fl?` (${T("ชั้น","Fl.")}${u.f})`:""}</option>`).join("");
   };
   openSheet(`<div class="uh"><h2 id="shT">📥 ${T("คัดรูป / โยนรูปเข้าห้อง","Photo inbox & AI room sort")}</h2>${xBtn}</div>
-  <div id="ibQBox">${quotaHTML(0)}</div>
+  <div id="ibQBox">${quotaHTML(0)}</div><div id="ibProg">${bulkHTML()}</div>
   ${RO()?"":`<div class="row" style="margin:6px 0 12px">
     <label class="pri" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 14px;border-radius:12px;cursor:pointer;font-weight:700">📤 ${T("โยนรูปเข้ากล่องพัก (ไปจัดต่อบนคอมได้)","Drop photos to cloud inbox (sort on PC/any device)")}<input type="file" id="ibBulkIn" accept="image/*" multiple hidden></label>
   </div>
@@ -2885,30 +2907,30 @@ function inboxHubSheet(){
   $("sheet").querySelectorAll("[data-puse]").forEach(b=>b.onclick=()=>{const[gid,k]=b.dataset.puse.split("|");assignPendingGroup(gid,k)});
   $("sheet").querySelectorAll("[data-pfl]").forEach(s=>s.onchange=()=>{PFL[s.dataset.pfl]=+s.value||0;inboxHubSheet()});
   $("sheet").querySelectorAll("[data-passign]").forEach(b=>b.onclick=()=>{const gid=b.dataset.passign,selEl=$("sheet").querySelector(`[data-psel="${CSS.escape(gid)}"]`);if(!selEl?.value){warn(T("เลือกห้องก่อนกดย้ายเข้าห้อง","Pick a unit first"));return}assignPendingGroup(gid,selEl.value)});
-  $("sheet").querySelectorAll("[data-pdel]").forEach(b=>b.onclick=async()=>{const gid=b.dataset.pdel,rows=inboxOf(PENDING_K).filter(([,v])=>(v.pGrp||"misc")===gid);if(!rows.length||!confirm(T(`ลบรูปที่รอตัดสินทั้งกลุ่ม (${rows.length} รูป)?`,`Delete all ${rows.length} photo(s) in this pending group?`)))return;for(const[id]of rows){await db.collection("inbox").doc(id).delete();ibDrop(id)}render();toastSaved("✓ "+T(`ลบ ${rows.length} รูปแล้ว`,`Deleted ${rows.length} photo(s)`));inboxHubSheet()});
+  $("sheet").querySelectorAll("[data-pdel]").forEach(b=>b.onclick=async()=>{const gid=b.dataset.pdel,rows=inboxOf(PENDING_K).filter(([,v])=>(v.pGrp||"misc")===gid);if(!rows.length||!confirm(T(`ลบรูปที่รอตัดสินทั้งกลุ่ม (${rows.length} รูป)?`,`Delete all ${rows.length} photo(s) in this pending group?`)))return;for(const[id]of rows){await ibDiscard(id)}render();toastSaved("✓ "+T(`ลบ ${rows.length} รูปแล้ว`,`Deleted ${rows.length} photo(s)`));inboxHubSheet()});
   $("sheet").querySelectorAll("[data-pcut]").forEach(b=>b.onclick=async e=>{e.stopPropagation();const[gid,pj]=b.dataset.pcut.split("|"),rows=inboxOf(PENDING_K).filter(([,v])=>(v.pGrp||"misc")===gid).slice(+pj);if(!rows.length)return;const ng="pg"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);for(const[id,v]of rows){const nd={...v,pGrp:ng,pRaw:"",pRec:"",pMsg:""};await db.collection("inbox").doc(id).set(nd);ibSet(id,nd)}render();toastSaved("✓ "+T("แยกกลุ่มรอตัดสินแล้ว","Split into new pending group"));inboxHubSheet()});
   $("sheet").querySelectorAll("[data-pview]").forEach(im=>im.onclick=()=>{const[gi,pj]=im.dataset.pview.split("|").map(Number),g=pgs[gi];if(g)lbOpen(g.rows.map(([,v])=>"/api/blob/"+encodeURIComponent(v.ph)),pj)});
   const bi=$("ibBulkIn");if(bi)bi.onchange=async e=>{const raw=[...e.target.files];e.target.value="";if(raw.length)streamBulkDrop(raw)};
 }
 // Streams picked photos 1-by-1 straight into IndexedDB + D1 pending inbox so low-RAM phones never hold full-size photos in memory
 // and photos immediately upload in background so anyone can open & sort them on PC.
+// One intake queue: photos picked while an earlier batch is still being taken in join it. Progress shows in the inbox
+// (and the upload badge), so closing a sheet never stops it; each photo starts uploading as soon as it is shrunk.
+let BULK=null;
+const bulkHTML=()=>BULK?`<div class="ibProg"><b>📤 ${T(`กำลังรับรูป ${BULK.done+BULK.fail}/${BULK.tot}`,`Taking in ${BULK.done+BULK.fail}/${BULK.tot}`)}</b><div class="upb"><i style="width:${Math.max(4,Math.round((BULK.done+BULK.fail)/BULK.tot*100))}%"></i></div><p class="note">${T("ปิดหน้าต่างนี้ได้ ระบบรับต่อเอง · อย่าปิดแอป/รีเฟรชจนกว่าจะครบ","You can close this panel; it keeps going. Do not close or reload the app until done.")}${BULK.fail?` · ${T(`ไม่สำเร็จ ${BULK.fail}`,`${BULK.fail} failed`)}`:""}</p></div>`:"";
+function bulkUI(){const el=$("ibProg");if(el)el.innerHTML=bulkHTML()}
+addEventListener("beforeunload",e=>{if(BULK){e.preventDefault();e.returnValue=""}});
 async function streamBulkDrop(rawFiles){
-  const tot=rawFiles.length,batchId="pg"+Date.now().toString(36)+Math.random().toString(36).slice(2,4);
+  if(BULK){BULK.q.push(...rawFiles);BULK.tot+=rawFiles.length;bulkUI();return}
   const flDef=$("fFloor").value?+$("fFloor").value:(byKey[sel]?.f||0);
-  openSheet(`<div class="uh"><h2 id="shT">📤 ${T("กำลังรับรูปเข้ากล่องพัก…","Saving photos to cloud inbox…")}</h2>${xBtn}</div>
-  <div class="upb"><i id="bsRdBar" style="width:4%"></i></div>
-  <p class="note" id="bsRdTxt"><span class="spn"></span>${T("กำลังย่อและรับรูปทีละรูป (ไม่กินแรม)","Shrinking & saving 1-by-1 (low RAM)")} 0/${tot}…</p>`,{wide:true});
-  let ok=0,fail=0;
-  for(let i=0;i<tot;i++){
-    const f=rawFiles[i];
-    const b=$("bsRdBar"),tx=$("bsRdTxt");
-    if(b)b.style.width=Math.max(4,Math.round((i+1)/tot*100))+"%";
-    if(tx)tx.innerHTML=`<span class="spn"></span>${T("กำลังย่อและรับรูปทีละรูป","Shrinking & saving")} ${i+1}/${tot}…`;
-    try{const ex=await readExifTime(f);await uploadOneToInbox(f,null,{ts:ex.ts,pGrp:batchId,floor:flDef});ok++}catch{fail++}
-  }
-  render();flush();
-  toastSaved("✓ "+T(`รับ ${ok} รูปเข้ากล่องพักแล้ว (กำลังอัปโหลดเบื้องหลัง · เปิดจัดต่อบนคอมได้เลย)`,`Saved ${ok} photo(s) to cloud inbox (uploading in background — open on PC anytime)`));
+  BULK={q:[...rawFiles],tot:rawFiles.length,done:0,fail:0,gid:"pg"+Date.now().toString(36)+Math.random().toString(36).slice(2,4)};
   inboxHubSheet();
+  while(BULK.q.length){const f=BULK.q.shift();
+    try{const ex=await readExifTime(f);await uploadOneToInbox(f,null,{ts:ex.ts,pGrp:BULK.gid,floor:flDef});BULK.done++}catch{BULK.fail++}
+    flush();bulkUI()}
+  const{done,fail}=BULK;BULK=null;render();
+  toastSaved("✓ "+T(`รับ ${done} รูปเข้ากล่องพักแล้ว${fail?` · ไม่สำเร็จ ${fail}`:""}`,`${done} photo(s) in the inbox${fail?` · ${fail} failed`:""}`));
+  if($("ibQBox"))inboxHubSheet();
 }
 // Cloud AI Room Sorter: works directly on D1 pending inbox photos from ANY device (PC, tablet, or phone) with zero local files in RAM.
 async function openCloudSort(gid){
@@ -2927,7 +2949,7 @@ function renderCloudSort(){
   const gs=buildSortGroups(st);
   const fls=[...byFl.keys()].sort((a,b)=>a-b);
   const t0=st.photos[0]?.ts,t1=st.photos.at(-1)?.ts;
-  const unscanned=st.photos.filter(p=>!p.aiDone).length;
+  const unscanned=aiTargets(st.photos,false).length;
   const warns=gs.filter(g=>g.status==="warn").length,activeGs=gs.filter(g=>!g.skip);
   const resolvedGs=activeGs.filter(g=>g.k&&byKey[g.k]&&g.status!=="err"),pendingGs=activeGs.filter(g=>!g.k||!byKey[g.k]||g.status==="err");
   const moveCount=resolvedGs.reduce((s,g)=>s+g.photos.filter((_,j)=>!(st.skipDoor&&j===0&&g.photos[0]?.ai?.door&&g.photos.length>1)).length,0);
@@ -2938,7 +2960,7 @@ function renderCloudSort(){
       +(recU?`<option value="${esc(recU.k)}"${curK===recU.k?" selected":""}>⭐ ${esc(recU.u)}${recU.type?` · ${esc(recU.type)}`:""} (${T("แนะนำ","Suggested")})</option>`:"")
       +pool.map(u=>`<option value="${esc(u.k)}"${curK===u.k?" selected":""}>${esc(u.u)}${u.type?` · ${esc(u.type)}`:""}${!st.floor?` (${T("ชั้น","Fl.")}${u.f})`:""}</option>`).join("");
   };
-  const scanNeed=unscanned||st.photos.length;
+  const scanNeed=unscanned||aiTargets(st.photos,true).length;
   const commitLabel=st.saving?`<span class="spn"></span>${T("กำลังย้ายเข้ากล่องห้อง…","Assigning to units…")}`
     :resolvedGs.length&&pendingGs.length?`✓ ${T(`ย้าย ${moveCount} รูปเข้า ${resolvedGs.length} ห้อง (เหลือรอตัดสิน ${pendingGs.length} กลุ่ม)`,`Move ${moveCount} to ${resolvedGs.length} unit(s) (${pendingGs.length} stay pending)`)}`
     :resolvedGs.length?`✓ ${T(`ย้าย ${moveCount} รูปเข้ากล่องของ ${resolvedGs.length} ห้อง`,`Move ${moveCount} photo(s) to ${resolvedGs.length} unit(s)`)}${warns?` (${T(`เตือน ${warns}`,`${warns} warn`)})`:""}`
@@ -2951,10 +2973,10 @@ function renderCloudSort(){
   </div>
   <div class="row" style="margin-top:8px">
     ${st.manual?`<span class="note" style="margin:0">${T("แตะปุ่ม ✂️ บนรูปป้ายหน้าประตูเพื่อแบ่งเป็นห้องใหม่","Tap ✂️ on any door photo to start a new room group.")}</span>`
-      :`<button type="button" class="pri" id="bsScan"${st.scanning||!AIQ?.hasAI?" disabled":""}>${st.scanning?`<span class="spn"></span>${T("กำลังสแกน","Scanning")} ${st.scanDone}/${st.photos.length}…`:`🤖 ${unscanned?T(`ให้ AI อ่านป้ายแยกห้อง (${unscanned} รูป)`,`Run AI room split (${unscanned})`):T("สแกน AI ใหม่อีกครั้ง","Re-run AI scan")}${batchThb(scanNeed)>0?` (~+${fmtThb(batchThb(scanNeed))} ${T("บาท","THB")})`:""}`}</button>`}
+      :`<button type="button" class="pri" id="bsScan"${st.scanning||!AIQ?.hasAI?" disabled":""}>${st.scanning?`<span class="spn"></span>${T("กำลังสแกน","Scanning")} ${st.scanDone}/${st.scanTot||0}…`:`🤖 ${unscanned?T(`ให้ AI อ่านป้ายแยกห้อง (${unscanned} รูป)`,`Run AI room split (${unscanned})`):T("สแกน AI ใหม่อีกครั้ง","Re-run AI scan")}${batchThb(scanNeed)>0?` (~+${fmtThb(batchThb(scanNeed))} ${T("บาท","THB")})`:""}`}</button>`}
     <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute);margin-left:auto;cursor:pointer"><input type="checkbox" id="bsSkipD"${st.skipDoor?" checked":""} style="width:16px;height:16px;min-height:0;accent-color:var(--s1)"> ${T("ข้ามรูปป้ายหน้าประตู","Skip door-sign photos")}</label>
   </div></div>
-  <div id="bsProg">${st.scanning?`<div class="upb"><i style="width:${Math.max(5,Math.round(st.scanDone/Math.max(1,st.photos.length)*100))}%"></i></div><p class="note"><span class="spn"></span>${T("กำลังให้ AI อ่านป้ายหน้าห้อง","AI scanning photos")} ${st.scanDone}/${st.photos.length}…</p>`:""}</div>
+  <div id="bsProg">${st.scanning?`<div class="upb"><i style="width:${Math.max(5,Math.round(st.scanDone/Math.max(1,st.scanTot||1)*100))}%"></i></div><p class="note"><span class="spn"></span>${T("กำลังให้ AI อ่านป้ายหน้าห้อง","AI scanning photos")} ${st.scanDone}/${st.scanTot||0}…</p>`:""}</div>
   <div class="sgL">${gs.map((g,gi)=>{
     const u=g.k?byKey[g.k]:null,recU=g.recK?byKey[g.recK]:null;
     const tA=fmtClock(g.photos[0]?.ts),tB=fmtClock(g.photos.at(-1)?.ts);
@@ -2990,12 +3012,18 @@ function renderCloudSort(){
   $("sheet").querySelectorAll("[data-bsview]").forEach(im=>im.onclick=()=>{const idx=+im.dataset.bsview;lbOpen(st.photos.map(p=>"/api/blob/"+encodeURIComponent(p.ph)),idx)});
   $("bsCommit").onclick=()=>commitCloudSort(gs);
 }
-async function runCloudAIScan(forceAll=false){
+// Which photos the AI reads: a new room starts after a walk, so only the first photo after a pause of 12 s or more (rooms side by side are a short walk apart; an extra read costs little, a missed door costs a wrong room)
+// (and the first of the batch) is read; when it shows no number, the next photo gets one try. Without usable times
+// (no pause anywhere in a long batch) every photo is read.
+const AIGAP=12000;
+function aiTargets(ps,all){const gaps=ps.map((p,i)=>i===0||!p.ts||!ps[i-1].ts||p.ts-ps[i-1].ts>=AIGAP);
+  const smart=ps.length<=8||gaps.slice(1).some(Boolean),out=[];
+  ps.forEach((p,i)=>{const want=!smart||gaps[i]||(i>0&&gaps[i-1]&&ps[i-1].aiDone&&!ps[i-1].ai?.room&&!gaps[i]);if(want&&(all||!p.aiDone))out.push({p,idx:i})});return out}
+async function runCloudAIScan(forceAll=false,again=false){
   const st=BSORT;if(!st||st.scanning)return;
-  const targets=st.photos.map((p,idx)=>({p,idx})).filter(x=>forceAll||!x.p.aiDone);
+  const targets=aiTargets(st.photos,forceAll);
   if(!targets.length)return;
-  st.scanning=true;st.scanDone=st.photos.length-targets.length;renderCloudSort();
-  const itemHints=ordItems().filter(i=>itemGrp(i)!==FG).slice(0,55).map(i=>{const g=GRP().find(x=>x[3]===itemGrp(i));return{id:String(i),label:(g?P(g)+"/":"")+iName(i)}});
+  st.scanning=true;st.scanDone=0;st.scanTot=targets.length;renderCloudSort();
   try{
     for(let off=0;off<targets.length;off+=4){
       const batch=targets.slice(off,off+4);
@@ -3006,7 +3034,7 @@ async function runCloudAIScan(forceAll=false){
         if(du)payload.push({i:tk.idx,dataUrl:du});
       }
       if(payload.length){
-        const r=await fetch("/api/ai/scan",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({photos:payload,floor:st.floor||null,items:itemHints})});
+        const r=await fetch("/api/ai/scan",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({photos:payload,floor:st.floor||null})});
         if(r.ok){
           const d=await r.json();
           if(d.quota)AIQ=d.quota;
@@ -3016,16 +3044,18 @@ async function runCloudAIScan(forceAll=false){
             if(res.door&&res.room)st.breaks.add(res.i);
             // Persist AI scan result to D1 immediately so quota is never wasted re-scanning on another device.
             const cur=INBOX[p.id];
-            if(cur){const nd={...cur,aiDone:1,door:res.door?1:0,pRaw:res.room||"",aiI:res.item||"",aiH:res.hint||"",f:st.floor||cur.f||0};await db.collection("inbox").doc(p.id).set(nd);ibSet(p.id,nd)}
+            if(cur){const nd={...cur,aiDone:1,door:res.door?1:0,pRaw:res.room||"",f:st.floor||cur.f||0};await db.collection("inbox").doc(p.id).set(nd);ibSet(p.id,nd)}
           }
         }
       }
-      st.scanDone=Math.min(st.photos.length,st.photos.length-targets.length+off+batch.length);
+      st.scanDone=Math.min(targets.length,off+batch.length);
       if(BSORT!==st)return;
       renderCloudSort();
     }
   }catch{warn(T("สแกน AI ไม่สำเร็จ ลองใหม่หรือใช้โหมดแบ่งเอง","AI scan failed — retry or use manual split"))}
-  st.scanning=false;renderCloudSort();
+  st.scanning=false;
+  if(!again&&BSORT===st&&aiTargets(st.photos,false).length)return runCloudAIScan(false,true);
+  renderCloudSort();
 }
 async function commitCloudSort(gs){
   const st=BSORT;if(!st||st.saving)return;
@@ -3039,7 +3069,7 @@ async function commitCloudSort(gs){
       roomCnt++;onlyRoomK=u.k;
       for(let j=0;j<g.photos.length;j++){
         const p=g.photos[j],cur=INBOX[p.id];if(!cur)continue;
-        if(st.skipDoor&&j===0&&p.ai?.door&&g.photos.length>1){await db.collection("inbox").doc(p.id).delete();ibDrop(p.id);continue}
+        if(st.skipDoor&&j===0&&p.ai?.door&&g.photos.length>1){await ibDiscard(p.id);continue}
         const nd={...cur,k:u.k,u:u.u,f:u.f,pGrp:"",pRaw:"",pRec:"",pMsg:""};
         await db.collection("inbox").doc(p.id).set(nd);ibSet(p.id,nd);movedPh++;
       }
@@ -3070,13 +3100,9 @@ function roomInboxSheet(k){
   const ids=new Set(list.map(([id])=>id));
   for(const id of[...TRSEL])if(!ids.has(id))TRSEL.delete(id);
   if(!TRSEL.size&&list.length)TRSEL.add(list[0][0]);
-  // Pick AI suggestion from selected photos
-  const selRows=list.filter(([id])=>TRSEL.has(id));
-  const aiRow=selRows.find(([,v])=>v.aiI||v.aiH);
   const allItIds=secs.flatMap(x=>x.its.map(String));
-  let curIt=TRIT&&allItIds.includes(TRIT)?TRIT:(aiRow?.[1].aiI&&allItIds.includes(String(aiRow[1].aiI))?String(aiRow[1].aiI):allItIds[0]||"");
+  const curIt=TRIT&&allItIds.includes(TRIT)?TRIT:allItIds[0]||"";
   TRIT=curIt;
-  const aiLabel=aiRow?.[1].aiI&&allItIds.includes(String(aiRow[1].aiI))?iWhere(pI(aiRow[1].aiI),u):(aiRow?.[1].aiH||"");
   const itemOpts=secs.map(x=>`<optgroup label="${esc(x.label)}">${x.its.map(i=>`<option value="${esc(String(i))}"${String(i)===curIt?" selected":""}>${esc(x.label)} › ${esc(P(nm(baseOf(i))))}</option>`).join("")}</optgroup>`).join("");
   const curTr=TRTR||(curIt?trOf(pI(curIt)):"ot");
   openSheet(`<div class="uh"><h2 id="shT" class="sht"><span class="shk2"><span class="shu">${esc(u.u)}</span>${u.type?`<span class="shsep">›</span><span>${esc(u.type)} · ${T("ชั้น","Fl.")} ${u.f}</span>`:""}</span><span class="shm">📥 ${T("คัดรูปลงรายการ","Triage room photos")}<small>${list.length?T(`เหลือ ${list.length} รูป`,`${list.length} photo(s) left`):T("ไม่มีรูปรอคัดในห้องนี้","No unsorted photos")}</small></span></h2>${xBtn}</div>
@@ -3095,7 +3121,6 @@ function roomInboxSheet(k){
       </div>`}
     </div>
     <form class="form" id="ibTrF">
-      ${aiLabel?`<div class="aiChip">✨ ${T("AI แนะนำ:","AI suggests:")} ${esc(aiLabel)}</div>`:""}
       <label>${T("รายการ","Item")}<select id="ibTrIt">${itemOpts}</select></label>
       <div class="stbtns">${[["w",P(STB.w),"st-w"],["x",P(STB.x),"st-x"],["1",P(STB["1"]),"st-1"],["note",T("บันทึก","Note"),""]].map(([c,l,cls])=>`<button type="button" class="${cls}" data-trst="${c}" aria-pressed="${TRST===c}">${esc(l)}</button>`).join("")}</div>
       <div id="ibTrQt">${curIt?qtChips(pI(curIt)):""}</div>
@@ -3116,26 +3141,27 @@ function roomInboxSheet(k){
     for(let i=0;i<raw.length;i++){
       const f=raw[i];
       showP(Math.round((i+1)/raw.length*100),`${T("กำลังย่อและรับรูปเข้าห้อง","Shrinking & saving photo")} ${i+1}/${raw.length}…`);
-      try{const ex=await readExifTime(f);await uploadOneToInbox(f,u,{ts:ex.ts});ok++}catch{}
+      try{const ex=await readExifTime(f);await uploadOneToInbox(f,u,{ts:ex.ts});ok++;flush()}catch{}
     }
-    flush();
     toastSaved("✓ "+T(`โยน ${ok} รูปเข้าห้อง ${u.u} แล้ว (กำลังอัปโหลดเบื้องหลัง)`,`Added ${ok} photo(s) to ${u.u} (uploading in background)`));roomInboxSheet(k)};
   if($("ibAddC"))$("ibAddC").onchange=addH;
   if($("ibAddG"))$("ibAddG").onchange=addH;
   if($("ibSelAll"))$("ibSelAll").onclick=()=>{keepDraft();if(TRSEL.size===list.length)TRSEL.clear();else list.forEach(([id])=>TRSEL.add(id));roomInboxSheet(k)};
   $("sheet").querySelectorAll("[data-trp]").forEach(el=>el.onclick=e=>{if(e.target.closest("[data-trzm]"))return;keepDraft();const id=el.dataset.trp;TRSEL.has(id)?TRSEL.delete(id):TRSEL.add(id);roomInboxSheet(k)});
   $("sheet").querySelectorAll("[data-trzm]").forEach(b=>b.onclick=e=>{e.stopPropagation();const idx=+b.dataset.trzm;lbOpen(list.map(([,v])=>"/api/blob/"+encodeURIComponent(v.ph)),idx)});
-  if($("ibTrDel"))$("ibTrDel").onclick=async()=>{const ids=[...TRSEL];if(!ids.length)return;keepDraft();for(const id of ids){await db.collection("inbox").doc(id).delete();ibDrop(id)}TRSEL.clear();render();toastSaved("✓ "+T(`ลบ ${ids.length} รูปแล้ว`,`Deleted ${ids.length} photo(s)`));roomInboxSheet(k)};
+  if($("ibTrDel"))$("ibTrDel").onclick=async()=>{const ids=[...TRSEL];if(!ids.length)return;keepDraft();for(const id of ids){await ibDiscard(id)}TRSEL.clear();render();toastSaved("✓ "+T(`ลบ ${ids.length} รูปแล้ว`,`Deleted ${ids.length} photo(s)`));roomInboxSheet(k)};
   if($("ibTrWhole"))$("ibTrWhole").onclick=async()=>{const rows=list.filter(([id])=>TRSEL.has(id));if(!rows.length)return;keepDraft();
-    const nid="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i:-1,st:"note",t:TRTXT.trim()||T("รูปหน้างาน","Site photos"),team:u.team||"",tr:"ot",due:"",ph:rows.map(([id,v])=>INBOX[id]?.ph||v.ph),ph2:[],by:me,at:Date.now()};
+    let phs;try{phs=await promoteIb(rows,tgCap(u,{cat:"ทั้งห้อง",kind:"รูปหน้างาน",t:TRTXT.trim()}))}catch(e){warn(e.message);return}
+    const nid="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i:-1,st:"note",t:TRTXT.trim()||T("รูปหน้างาน","Site photos"),team:u.team||"",tr:"ot",due:"",ph:phs,ph2:[],by:me,at:Date.now()};
     await db.collection(ICOL).doc(nid).set(doc);issSet(nid,doc);
     for(const[id]of rows){await db.collection("inbox").doc(id).delete();ibDrop(id)}TRSEL.clear();TRTXT="";render();toastSaved("✓ "+T("ย้ายไปเก็บรูปทั้งห้องแล้ว","Moved to whole-unit photos"));roomInboxSheet(k)};
   if($("ibTrIt"))$("ibTrIt").onchange=e=>{TRIT=e.target.value;TRTR=TRIT?trOf(pI(TRIT)):"ot";const q=$("ibTrQt");if(q)q.innerHTML=TRIT?qtChips(pI(TRIT)):"";const tr=$("ibTrTr");if(tr&&TRIT)tr.value=TRTR};
   $("sheet").querySelectorAll("[data-trst]").forEach(b=>b.onclick=()=>{keepDraft();TRST=b.dataset.trst;roomInboxSheet(k)});
   const tf=$("ibTrF");if(tf)tf.onsubmit=async e=>{e.preventDefault();const rows=list.filter(([id])=>TRSEL.has(id));if(!rows.length||!TRIT)return;
-    const item=pI(TRIT),txt=$("ibTrT").value.trim().slice(0,1000),phs=rows.map(([id,v])=>INBOX[id]?.ph||v.ph),tr=TRST==="x"?$("ibTrTr").value:trOf(item),due=TRST==="x"?$("ibTrDue").value:"";
+    const item=pI(TRIT),txt=$("ibTrT").value.trim().slice(0,1000),tr=TRST==="x"?$("ibTrTr").value:trOf(item),due=TRST==="x"?$("ibTrDue").value:"";
     const btn=tf.querySelector("button.pri");btn.disabled=true;
     try{
+      const phs=await promoteIb(rows,tgCap(u,{i:item,kind:TRST==="x"?"งานต้องแก้ไข":"",t:txt}));
       if(TRST==="1"||TRST==="w"||TRST==="x")await setItem(u,item,TRST);
       const stVal=TRST==="x"?"open":"note";
       const op=TRST==="x"?issOf(u.k).find(([,v])=>String(v.i)===String(item)&&(v.st==="open"||v.st==="fixed")&&emptyDf(v)):null;
@@ -3146,7 +3172,7 @@ function roomInboxSheet(k){
       const left=inboxOf(k).length;
       toastSaved("✓ "+T(`บันทึกแล้ว${left?` · เหลืออีก ${left} รูป`:" · คัดครบทั้งห้องแล้ว!"}`,`Saved${left?` · ${left} left`:" · All done!"}`));
       if(left)roomInboxSheet(k);else closeSheet();
-    }catch{$("ibTrMsg").textContent=T("บันทึกไม่สำเร็จ","Not saved");btn.disabled=false}};
+    }catch(e){$("ibTrMsg").textContent=T("บันทึกไม่สำเร็จ","Not saved")+(e?.message?" · "+e.message:"");btn.disabled=false}};
 }
 
 // ===== admin: document number prefixes (settings/cfg; the server reads them when it issues a number)
