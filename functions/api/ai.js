@@ -6,10 +6,8 @@ const PER_PHOTO = 15;
 const MAX_BATCH = 6;
 const MAX_DATA_URL = 320000;
 const MODELS = [
-  "@cf/google/gemma-3-12b-it",
   "@cf/mistralai/mistral-small-3.1-24b-instruct",
   "@cf/meta/llama-4-scout-17b-16e-instruct",
-  "@cf/meta/llama-3.2-11b-vision-instruct",
 ];
 
 const utcDay = () => new Date().toISOString().slice(0, 10);
