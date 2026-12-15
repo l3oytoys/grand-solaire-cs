@@ -11,3 +11,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-15 · wiki replaces HANDOVER.md (deleted); `wiki-keeper` agent added · [index](index.md)
 - 2026-12-15 · AI reads every photo again (owner: counting seconds is not reliable); 384 px images keep it cheap · [photo-inbox](photo-inbox.md)
 - 2026-12-15 · triage redesign v2 mockups (checklist-first, "ที่เหลือผ่านหมด") shown; waiting for the owner · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · triage v2 rejected ("ต้อง simple กว่านี้"); v3 defects-only clickable prototype published (private artifact) · [photo-inbox](photo-inbox.md)
