@@ -14,3 +14,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-15 · triage v2 rejected ("ต้อง simple กว่านี้"); v3 defects-only clickable prototype published (private artifact) · [photo-inbox](photo-inbox.md)
 - 2026-12-15 · triage v3 rejected (keep our UI; "simple" = simple steps); v4 = check photos inside the existing unit page, mockups shown · [photo-inbox](photo-inbox.md)
 - 2026-12-15 · shipped walk-photo checking inside the unit page (owner picked v4), version 2e4846b6 · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · all entry points (hub room list, 📥 icon, one-room sort) open the walk-photo viewer; old sheet under "จัดการรูป" · [photo-inbox](photo-inbox.md)

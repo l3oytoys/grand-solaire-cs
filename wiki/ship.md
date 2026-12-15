@@ -33,3 +33,8 @@ Schema changes:
 2. Run `npm test` once and check you get 4 PASS before changing anything.
 3. Read [owner](owner.md) and [traps](traps.md) again. Then read the owner's latest message and answer in Thai.
 4. Update the wiki page it belongs to (and [log](log.md)) when you ship something, learn a trap, or the owner decides an open item.
+
+**When `wrangler deploy` fails with code 10013** (seen 2026-12-15 on `/workers/scripts/cs/deployments`): the upload
+works, only switching the live version fails. Run `npx wrangler versions upload`, then retry
+`POST /accounts/<acct>/workers/scripts/cs/deployments` with `{"strategy":"percentage","versions":[{"version_id":"<id>","percentage":100}]}`
+(curl through the proxy) until it says `"success": true`, then check the live page.

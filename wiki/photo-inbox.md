@@ -45,7 +45,10 @@ One photo can show several jobs, and a room needs statuses for many items, not o
   defect's `ph`; other statuses put it on the status note (`cmNote(..., phs, st)`). Same status again with the row
   on still attaches the photo.
 - "จบ" (`ibvEnd`): if photos were not used, asks "ลบทิ้ง" (`ibDiscard` each) or "เก็บไว้" (stay in the inbox).
-- The 📥 icon in the unit toolbar still opens the old sheet `roomInboxSheet` (add photos, delete, whole-unit photos).
+- Every way into a room's photos opens the viewer (`ibvGoRoom`): the hub's room list (`data-ibopen`), the 📥 icon
+  (`data-rinbox`, when the room has photos), and sorting a batch into one room. The owner looked for it under "คัดรูป"
+  first (2026-12-15). The old sheet `roomInboxSheet` stays under "จัดการรูป" in the viewer (`data-ibmg`) and opens from
+  the 📥 icon when the room has no photos (to add some).
 - Test: frontend "walk photos open on the unit page…".
 
 ## Room triage sheet (`roomInboxSheet`, older)
