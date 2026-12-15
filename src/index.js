@@ -32,6 +32,9 @@ const page = (request, body, type, extra) => {
   const seen = (request.headers.get("if-none-match") || "").split(",").some((t) => t.trim().replace(/^W\//, "") === etag);
   return seen ? new Response(null, { status: 304, headers }) : new Response(body, { headers });
 };
+// The app page carries its own build tag (__GSV__); /api/ver tells an open or cached page that a newer build is live so it reloads itself.
+let APP;
+const app = () => APP ??= (() => { const v = tagOf(html).slice(1, -1); return { v, html: html.replace("__GSV__", v) }; })();
 
 export default {
   async fetch(request, env, ctx) {
@@ -42,10 +45,11 @@ export default {
       if (p === "/favicon.png" || p === "/favicon.ico") return img(fav, "image/png");
       if (p === "/apple-touch-icon.png") return img(touch, "image/png");
       if (p === "/sw.js") return page(request, sw, "text/javascript; charset=utf-8");
+      if (p === "/api/ver") return new Response(JSON.stringify({ v: app().v }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
       if (p === "/api/login" && m === "POST") return await login(request, env);
       if (p === "/api/logout" && m === "POST") return await logout(request, env);
       const user = await authenticate(request, env);
-      if (p === "/" || p === "/index.html") return page(request, user ? html : loginHtml, "text/html; charset=utf-8", user ? { "x-gs-page": "app" } : {});
+      if (p === "/" || p === "/index.html") return page(request, user ? app().html : loginHtml, "text/html; charset=utf-8", user ? { "x-gs-page": "app" } : {});
       if (!user) return json({ error: "auth" }, 401);
       // Until a new password is chosen, only /api/me and /api/password answer (logout is handled above).
       if (user.must && p !== "/api/me" && p !== "/api/password") return json({ error: "pwchange" }, 403);
