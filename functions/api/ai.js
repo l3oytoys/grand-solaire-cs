@@ -1,8 +1,12 @@
 import { json } from "./_shared.js";
 
 // Daily free Workers AI allocation resets at 00:00 UTC (07:00 Bangkok time).
+// Usage beyond the free allocation continues uninterrupted at $0.011 / 1,000 Neurons.
 const FREE_NEURONS = 10000;
 const PER_PHOTO = 15;
+const USD_PER_1K = 0.011;
+const THB_PER_USD = 35;
+const THB_PER_1K = Math.round(USD_PER_1K * THB_PER_USD * 1000) / 1000; // 0.385 THB / 1,000 Neurons
 const MAX_BATCH = 6;
 const MAX_DATA_URL = 320000;
 const MODELS = [
@@ -11,6 +15,7 @@ const MODELS = [
 ];
 
 const utcDay = () => new Date().toISOString().slice(0, 10);
+const neuronsToThb = (n) => Math.round(Math.max(0, n) * (THB_PER_1K / 1000) * 10000) / 10000;
 const nextResetAt = () => {
   const d = new Date();
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate() + 1, 0, 0, 0);
@@ -31,21 +36,34 @@ export async function bumpAIUsage(env, neurons, scans = 0, trCalls = 0) {
 
 export async function readQuota(env) {
   const day = utcDay();
+  const monthPrefix = day.slice(0, 7) + "-%";
   let row = null;
+  let mo = null;
   try {
     row = await env.DB.prepare("SELECT neurons, scans, tr_calls FROM ai_usage WHERE day=?").bind(day).first();
+    mo = await env.DB.prepare(
+      "SELECT COALESCE(SUM(CASE WHEN neurons > ? THEN neurons - ? ELSE 0 END), 0) AS over_n FROM ai_usage WHERE day LIKE ?"
+    ).bind(FREE_NEURONS, FREE_NEURONS, monthPrefix).first();
   } catch {}
   const used = Number(row?.neurons || 0);
   const left = Math.max(0, FREE_NEURONS - used);
+  const over = Math.max(0, used - FREE_NEURONS);
+  const monthOver = Number(mo?.over_n || 0);
   return {
     day,
     used,
     limit: FREE_NEURONS,
     left,
+    over,
     perPhoto: PER_PHOTO,
     photosLeft: Math.floor(left / PER_PHOTO),
     scans: Number(row?.scans || 0),
     trCalls: Number(row?.tr_calls || 0),
+    thbToday: neuronsToThb(over),
+    monthOver,
+    thbMonth: neuronsToThb(monthOver),
+    thbPer1k: THB_PER_1K,
+    allowOver: true,
     resetAt: nextResetAt(),
     hasAI: !!env.AI,
   };

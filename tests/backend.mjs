@@ -150,7 +150,23 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal(q.status, 200);
     assert.equal(q.body.limit, 10000);
     assert.equal(q.body.left, 10000);
+    assert.equal(q.body.over, 0);
+    assert.equal(q.body.thbToday, 0);
+    assert.equal(q.body.thbMonth, 0);
+    assert.equal(q.body.allowOver, true);
     assert.equal(q.body.perPhoto, 15);
+    // Simulate over-limit usage in D1: 12,000 neurons today -> 2,000 overage -> 0.77 THB
+    const todayUtc = new Date().toISOString().slice(0, 10);
+    run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command",
+      `INSERT OR REPLACE INTO ai_usage (day, neurons, scans, tr_calls, at) VALUES ('${todayUtc}', 12000, 800, 0, ${Date.now()})`]);
+    const qOver = await B("GET", "/api/ai/quota");
+    assert.equal(qOver.status, 200);
+    assert.equal(qOver.body.left, 0);
+    assert.equal(qOver.body.over, 2000);
+    assert.equal(qOver.body.thbToday, 0.77);
+    assert.equal(qOver.body.thbMonth, 0.77);
+    run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command",
+      `DELETE FROM ai_usage WHERE day='${todayUtc}'`]);
     assert.equal((await B("POST", "/api/ai/scan", { photos: [] })).status, 400, "empty batch rejected");
     assert.equal((await B("POST", "/api/ai/scan", { photos: [{ i: 0, dataUrl: "https://evil.example/x.jpg" }] })).status, 400, "non-dataUrl rejected");
     const id = "ib" + Date.now();

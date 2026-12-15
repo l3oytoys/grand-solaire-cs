@@ -1015,7 +1015,9 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await fresh(page);
     await page.click("#inboxBtn");
     await page.waitForSelector("#ibQBox .qbar");
-    assert.match(await page.textContent("#ibQBox"), /10,000/, "daily free neuron quota shown");
+    const qTxt = await page.textContent("#ibQBox");
+    assert.match(qTxt, /10,000/, "daily free neuron quota shown");
+    assert.match(qTxt, /บาท|THB/, "Baht overage cost readout shown");
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
     await openUnit(page, "508");
     await page.click("#unit [data-rinbox]");
