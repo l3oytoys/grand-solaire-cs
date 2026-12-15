@@ -37,7 +37,11 @@ One photo can show several jobs, and a room needs statuses for many items, not o
 
 ## Room triage (`roomInboxSheet`)
 - Today: pick photos, pick ONE item + status, save; photos leave the inbox. Re-render keeps the scroll position.
-- **Redesign proposed (mockups shown 2026-12-15, waiting for the owner):** photo-first checking. Big photo + film
-  strip; below, the room's full checklist with ✓ / ✗ / ⏳ per item; ✗ opens a detail line with quick chips and
-  "แนบรูปนี้"; a photo can be attached to several items; "รูปนี้เสร็จ → รูปถัดไป". Desktop: film strip | photo |
-  checklist, keys ← → and 1 2 3. Do not build until the owner picks.
+- **Redesign, second version (mockups shown 2026-12-15, waiting for the owner's pick):** checklist-first room
+  check. Photo on top (30% of a phone screen) with the film strip laid over its bottom edge; section tabs with
+  counts; one row per item with ✓ / ✗ / ⏳ icon buttons; ✗ opens a note line, quick chips and the attached photos
+  (the photo on screen is attached by itself, others can be added); a photo badge counts the items it is attached
+  to; bottom bar "ที่เหลือผ่านหมด (N)" + "บันทึก <unit> → ห้องถัดไป". Desktop: photo + strip on the left, checklist
+  on the right, keys ← → photo, ↑ ↓ item, 1 2 3 status, Enter save room. Hub: one "เพิ่มรูปทั้งชั้น" button,
+  intake progress, AI result, photos with no unit number, rooms by floor with checked x/total. SVG icons, no emoji.
+  The first version (photo-first, one photo at a time) was set aside. Do not build until the owner picks.
