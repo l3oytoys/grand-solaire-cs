@@ -1,12 +1,16 @@
 import { json } from "./_shared.js";
 import { tgChat, saveTgChat } from "./tg.js";
 const OK = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"]);
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, user }) {
   const type = (request.headers.get("content-type") || "").split(";")[0].trim();
   if (!OK.has(type)) return json({ error: "images only" }, 415);
   const buf = await request.arrayBuffer();
   if (!buf.byteLength || buf.byteLength > 8 * 1024 * 1024) return json({ error: "size" }, 413);
-  const cap = (new URL(request.url).searchParams.get("cap") || "").slice(0, 200);
+  const rawCap = (new URL(request.url).searchParams.get("cap") || "").trim().slice(0, 600);
+  const who = user ? (user.name && user.name !== user.id ? `${user.name} (${user.id})` : (user.name || user.id || "")) : "";
+  const bkk = new Date(Date.now() + 7 * 3600000);
+  const ts = `${bkk.getUTCDate()}/${bkk.getUTCMonth() + 1}/${bkk.getUTCFullYear() + 543} ${String(bkk.getUTCHours()).padStart(2, "0")}:${String(bkk.getUTCMinutes()).padStart(2, "0")}`;
+  const cap = [rawCap, who ? `📷 โดย: ${who} · ${ts}` : ""].filter(Boolean).join("\n").slice(0, 1000);
   const chat = env.TG_BOT_TOKEN ? await tgChat(env) : null;
   if (chat) {
     let d = await sendPhoto(env, chat, buf, type, cap);

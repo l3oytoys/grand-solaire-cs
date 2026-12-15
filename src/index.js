@@ -81,7 +81,7 @@ export default {
       if (p === "/api/ai/quota" && m === "GET") return await ai.onRequestGet({ env });
       if (p === "/api/ai/scan" && m === "POST") return await ai.onRequestPost({ request, env, user });
       if (p === "/api/zip" && m === "POST") return await zip({ request, env, ctx });
-      if (p === "/api/upload" && m === "POST") return await upload({ request, env });
+      if (p === "/api/upload" && m === "POST") return await upload({ request, env, user });
       if (p.startsWith("/api/blob/") && m === "GET") return await blob({ request, env, params: { id: p.slice(10) } });
       if (p.startsWith("/api/thumb/") && (m === "GET" || m === "PUT")) return await (m === "GET" ? thumb.onRequestGet : thumb.onRequestPut)({ request, env, params: { id: p.slice(11) } });
       if (p.startsWith("/api/doc/")) {

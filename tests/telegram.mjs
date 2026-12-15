@@ -83,4 +83,26 @@ step("with no group, Telegram is asked again only after a minute");
   for (let n = 0; n < 3; n++) assert.equal((await post({ TG_BOT_TOKEN: "x", DB, PHOTOS: r2().PHOTOS })).status, 200);
   assert.equal(asked, 1);
 }
+step("caption carries unit details and appends who uploaded the photo for search");
+{
+  const DB = fakeDB(); DB.rows.set("tg", { data: JSON.stringify({ chat: "-100", type: "group" }) });
+  let gotCap = "";
+  globalThis.fetch = async (url, init) => {
+    if (String(url).includes("/sendPhoto")) {
+      gotCap = init.body.get("caption") || "";
+      return Response.json({ ok: true, result: { photo: [{ file_id: "s" }, { file_id: "BIG" }] } });
+    }
+    throw new Error("unexpected " + url);
+  };
+  const capIn = "🏠 ห้อง 433S (ชั้น 4 · S-A)\n📌 งานต้องแก้ไข · กระเบื้อง\n#ห้อง433S #ชั้น4";
+  const res = await upload({
+    request: new Request("https://x/api/upload?cap=" + encodeURIComponent(capIn), { method: "POST", headers: { "content-type": "image/jpeg" }, body: new Uint8Array([255, 216, 255]) }),
+    env: { TG_BOT_TOKEN: "x", DB, PHOTOS: r2().PHOTOS },
+    user: { id: "boy", name: "บอย" },
+  });
+  assert.equal(res.status, 200);
+  assert.match(gotCap, /ห้อง 433S/);
+  assert.match(gotCap, /#ห้อง433S #ชั้น4/);
+  assert.match(gotCap, /📷 โดย: บอย \(boy\)/);
+}
 console.log("PASS");
