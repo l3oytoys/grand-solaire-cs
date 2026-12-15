@@ -1015,6 +1015,9 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await fresh(page);
     await page.click("#inboxBtn");
     await page.waitForSelector("#ibQBox .qbar");
+    const sb = await page.locator("#sheet").boundingBox();
+    const vw = page.viewportSize().width;
+    assert.ok(sb && Math.abs(sb.x) <= 1 && Math.abs(sb.width - vw) <= 2, `mobile inbox drawer full width: ${JSON.stringify(sb)} vs vw=${vw}`);
     const qTxt = await page.textContent("#ibQBox");
     assert.match(qTxt, /10,000/, "daily free neuron quota shown");
     assert.match(qTxt, /บาท|THB/, "Baht overage cost readout shown");
