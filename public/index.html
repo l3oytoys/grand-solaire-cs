@@ -1180,7 +1180,8 @@ const QTX=/^(สถานะ|status)\s*:/i;
 // Suggestions are the notes the team wrote on this same item (base item, so every bedroom shares them; whole-unit notes for the whole unit), most used first.
 // A note in the other language is shown, and inserted, as its translation; trPass fills the label once the translation arrives.
 function qtTexts(i){const m=new Map(),b=i===-1?"-1":String(baseOf(i));
-  for(const v of Object.values(ISS)){const t=(v.t||"").trim();if(!t||t.length>40||QTX.test(t)||String(v.i===-1?-1:baseOf(v.i))!==b)continue;const k=t.toLowerCase(),e=m.get(k)||{t,n:0};e.n++;m.set(k,e)}
+  for(const v of Object.values(ISS)){if(String(v.i===-1?-1:baseOf(v.i))!==b)continue;
+    for(const raw of String(v.t||"").split(",")){const t=raw.trim();if(!t||t.length>40||QTX.test(t))continue;const k=t.toLowerCase(),e=m.get(k)||{t,n:0};e.n++;m.set(k,e)}}
   return [...m.values()].sort((a,b)=>b.n-a.n).slice(0,24)}
 const QTMAX=5,qtChips=i=>{const L=qtTexts(i);if(!L.length)return"";const nmI=i===-1?T("ทั้งห้อง","Whole unit"):iName(baseOf(i));
   return `<div class="qtw"><div class="qth" title="${esc(nmI)}">💬 ${T("คำที่ใช้บ่อย · กดค้างเพื่อแก้","Common notes · hold to edit")}</div>
