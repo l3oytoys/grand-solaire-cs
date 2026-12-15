@@ -1,4 +1,4 @@
-export const COLS = new Set(["r2", "units_extra", "issues", "items_extra", "settings", "unit_meta", "cs_log", "groups", "ship"]);
+export const COLS = new Set(["r2", "units_extra", "issues", "items_extra", "settings", "unit_meta", "cs_log", "groups", "ship", "inbox"]);
 // Add-only: once written, a record in these collections cannot be changed or deleted.
 export const LOCKED = new Set(["cs_log"]);
 // Only an admin may change project settings: checklist items, and every settings doc except the per-unit bathroom side (mirror), which inspectors set on site.

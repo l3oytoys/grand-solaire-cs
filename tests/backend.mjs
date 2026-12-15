@@ -145,6 +145,28 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await B("GET", "/api/me")).body.ro, false);
   });
 
+  await check("photo inbox sync and AI quota/scan endpoints enforce schema and read-only rules", async () => {
+    const q = await B("GET", "/api/ai/quota");
+    assert.equal(q.status, 200);
+    assert.equal(q.body.limit, 10000);
+    assert.equal(q.body.left, 10000);
+    assert.equal(q.body.perPhoto, 15);
+    assert.equal((await B("POST", "/api/ai/scan", { photos: [] })).status, 400, "empty batch rejected");
+    assert.equal((await B("POST", "/api/ai/scan", { photos: [{ i: 0, dataUrl: "https://evil.example/x.jpg" }] })).status, 400, "non-dataUrl rejected");
+    const id = "ib" + Date.now();
+    assert.equal((await B("PUT", `/api/doc/inbox/${id}`, { k: "u508", u: "508", f: 5, ph: "p1", at: 1 })).status, 200, "inbox PUT");
+    assert.equal((await doc("inbox", id)).data.ph, "p1", "inbox synced");
+    assert.equal((await B("DELETE", `/api/doc/inbox/${id}`)).status, 200, "inbox DELETE");
+    assert.equal(await doc("inbox", id), undefined, "inbox removed");
+    assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: true })).status, 200);
+    try {
+      assert.equal((await B("PUT", `/api/doc/inbox/${id}`, { k: "u508", ph: "p2" })).status, 403, "ro inbox PUT blocked");
+      assert.equal((await B("POST", "/api/ai/scan", { photos: [{ i: 0, dataUrl: "data:image/jpeg;base64,/9j/4AAQ" }] })).status, 403, "ro AI scan blocked");
+    } finally {
+      assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: false })).status, 200);
+    }
+  });
+
   await check("a locked account answers exactly like a wrong password", async () => {
     const login = async (id, pw) => { const r = await fetch(base + "/api/login", { method: "POST", body: JSON.stringify({ id, pw }) }); return [r.status, await r.text()]; };
     const nobody = await login("nosuchuser", "wrong-wrong");

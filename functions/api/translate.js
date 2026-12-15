@@ -1,4 +1,5 @@
 import { json } from "./_shared.js";
+import { bumpAIUsage } from "./ai.js";
 // Machine translation of the team's free-text notes, Thai <-> English, for reading only: the stored note never changes.
 // Each (target language, text) pair is translated once and kept in the tr table, so every phone after the first reads the cache.
 // No AI binding, or a model answer that is not a JSON array of the same length, leaves those texts untranslated (null).
@@ -42,6 +43,7 @@ export async function onRequestPost({ request, env, user }) {
     if (!out) continue;
     const at = Date.now();
     await env.DB.batch(part.map((t, j) => env.DB.prepare("INSERT OR REPLACE INTO tr (k,out,at) VALUES (?,?,?)").bind(key(t), out[j], at)));
+    await bumpAIUsage(env, Math.max(10, part.length * 4), 0, 1);
     part.forEach((t, j) => got.set(key(t), out[j]));
   }
   return json({ out: texts.map((t) => got.get(key(t)) ?? null) });

@@ -1010,5 +1010,32 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
   });
 
+  await check("photo inbox: quota bar shows, room photos upload into inbox and triage cleanly into a defect", async () => {
+    const { page } = a, text = "inbox defect " + Date.now();
+    await fresh(page);
+    await page.click("#inboxBtn");
+    await page.waitForSelector("#ibQBox .qbar");
+    assert.match(await page.textContent("#ibQBox"), /10,000/, "daily free neuron quota shown");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await openUnit(page, "508");
+    await page.click("#unit [data-rinbox]");
+    await page.waitForSelector("#ibAddG", { state: "attached" });
+    await page.setInputFiles("#ibAddG", [PNG, { ...PNG, name: "b.png" }]);
+    await page.waitForSelector("#ibTrF .trP, .trPhs .trP");
+    await page.waitForFunction(() => document.querySelectorAll(".trPhs .trP").length === 2);
+    await page.fill("#ibTrT", text);
+    // Toggling the second photo keeps the typed defect text
+    await page.click(".trPhs .trP:nth-child(2)");
+    await page.waitForFunction(() => document.querySelectorAll(".trPhs .trP.sel").length === 2);
+    assert.equal(await page.inputValue("#ibTrT"), text, "typed text preserved on selection toggle");
+    await page.click("#ibTrF button.pri");
+    await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    const d = await defect(text);
+    assert.equal(d?.data.ph.length, 2, "triaged defect carries both inbox photos");
+    assert.ok(d.data.ph.every((id) => !id.startsWith("l-")), "server blob ids stored");
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "inbox cleared after triage");
+  });
+
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
 });

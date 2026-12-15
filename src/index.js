@@ -18,6 +18,7 @@ import { json, adminOnly } from "../functions/api/_shared.js";
 import { authenticate, login, logout, me, changePassword } from "../functions/api/auth.js";
 import * as users from "../functions/api/users.js";
 import { onRequestPost as translate } from "../functions/api/translate.js";
+import * as ai from "../functions/api/ai.js";
 import { onRequestPost as zip } from "../functions/api/zip.js";
 export { Hub } from "./hub.js";
 const hub = (env) => env.HUB.get(env.HUB.idFromName("all"));
@@ -77,6 +78,8 @@ export default {
       if (p === "/api/audit" && m === "GET") return await audit({ request, env });
       if (p === "/api/docno" && m === "POST") return await docno({ request, env, user });
       if (p === "/api/tr" && m === "POST") return await translate({ request, env, user });
+      if (p === "/api/ai/quota" && m === "GET") return await ai.onRequestGet({ env });
+      if (p === "/api/ai/scan" && m === "POST") return await ai.onRequestPost({ request, env, user });
       if (p === "/api/zip" && m === "POST") return await zip({ request, env, ctx });
       if (p === "/api/upload" && m === "POST") return await upload({ request, env });
       if (p.startsWith("/api/blob/") && m === "GET") return await blob({ request, env, params: { id: p.slice(10) } });
