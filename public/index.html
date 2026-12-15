@@ -1588,7 +1588,8 @@ document.addEventListener("click",async e=>{
   if(t.dataset.rq!=null){RQ=t.dataset.rq;renderRecent();return}
   if(t.id==="mP"||t.id==="mT"||t.id==="mS"||t.id==="mW"){setMode(t.id==="mT"?"team":t.id==="mS"?"stage":t.id==="mW"?"todo":"prog");return}
   if(t.id==="inboxBtn"){inboxHubSheet();return}
-  if(t.dataset.rinbox){roomInboxSheet(t.dataset.rinbox);return}
+  if(t.dataset.rinbox){const k=t.dataset.rinbox;if(inboxOf(k).length&&!ibvOn())ibvOpen(k);else roomInboxSheet(k);return}
+  if(t.dataset.ibmg!=null){roomInboxSheet(IBV?.k||sel);return}
   if(t.dataset.ibv){ibvOpen(t.dataset.ibv);return}
   if(t.dataset.ibvgo){ibvGo(+t.dataset.ibvgo);return}
   if(t.dataset.ibvj){ibvGo(+t.dataset.ibvj-IBV.i);return}
@@ -2856,13 +2857,14 @@ async function uploadOneToInbox(file,u,meta={}){
 let IBV=null,IBSW=null;
 const ibvOn=()=>!!IBV&&IBV.k===sel&&IBV.a.length>0;
 const ibvAtt=i=>ibvOn()&&IBV.att&&!$("sheet").hidden&&!(IBV.tg[IBV.a[IBV.i][0]]||[]).some(x=>String(x[0])===String(i));
+function ibvGoRoom(k){if(!inboxOf(k).length)return roomInboxSheet(k);closeSheet();pick(k);ibvOpen(k)}
 function ibvOpen(k){const a=inboxOf(k).map(([id,v])=>[id,v.ph]);if(!a.length)return;sel=k;IBV={k,a,i:0,att:true,tg:{},end:false};render();if(phone())scrollTo(0,0)}
 function ibvBody(){const{a,i,tg}=IBV,[id,ph]=a[i],tags=tg[id]||[],ch=d=>`<svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="${d}"/></svg>`;
   return `<div class="ibvImg"><img src="/api/blob/${encodeURIComponent(ph)}" alt=""><span class="ibvC">${T("รูป","Photo")} ${i+1}/${a.length}</span><button type="button" class="ibvN l" data-ibvgo="-1" aria-label="${T("รูปก่อน","Previous photo")}"${i?"":" disabled"}>${ch("m15 18-6-6 6-6")}</button><button type="button" class="ibvN r" data-ibvgo="1" aria-label="${T("รูปถัดไป","Next photo")}"${i<a.length-1?"":" disabled"}>${ch("m9 18 6-6-6-6")}</button>${tags.length?`<div class="ibvT">${tags.map(([x,c])=>`<span><i style="background:var(--s${c})"></i>${esc(P(nm(baseOf(x))))}</span>`).join("")}</div>`:""}</div>
   <div class="ibvS">${a.map(([id2,p2],j)=>`<button type="button" data-ibvj="${j}" class="${j===i?"on":""}${tg[id2]?" used":""}" aria-label="${T("รูป","Photo")} ${j+1}"><img src="/api/thumb/${encodeURIComponent(p2)}" alt="" loading="lazy"></button>`).join("")}</div>`}
 function ibvFoot(){const left=IBV.a.filter(([id])=>INBOX[id]).length;
   return IBV.end?`<div class="ibvR"><span>${T(`รูปที่ยังไม่ได้แนบ ${left} รูป`,`${left} photo(s) not attached`)}</span><button type="button" class="st-x" data-ibvend="del">${T("ลบทิ้ง","Delete")}</button><button type="button" data-ibvend="keep">${T("เก็บไว้","Keep")}</button></div>`
-  :`<div class="ibvR"><span>${phone()?T("แตะหัวข้อแล้วเลือกสถานะ รูปนี้แนบไปด้วย","Tap an item and pick a status: this photo goes with it"):`📥 ${T("กำลังดูรูปรอตรวจ","Checking photos")} <b>${IBV.i+1}/${IBV.a.length}</b>`}</span><button type="button" data-ibvend="ask">${T("จบ","Done")}</button></div>`}
+  :`<div class="ibvR"><span>${phone()?T("แตะหัวข้อแล้วเลือกสถานะ รูปนี้แนบไปด้วย","Tap an item and pick a status: this photo goes with it"):`📥 ${T("กำลังดูรูปรอตรวจ","Checking photos")} <b>${IBV.i+1}/${IBV.a.length}</b>`}</span><button type="button" data-ibmg>${T("จัดการรูป","Manage")}</button><button type="button" data-ibvend="ask">${T("จบ","Done")}</button></div>`}
 function ibvAtHTML(i){if(!ibvOn())return"";const[id,ph]=IBV.a[IBV.i];
   if((IBV.tg[id]||[]).some(x=>String(x[0])===String(i)))return `<div class="ibvAt"><img src="/api/thumb/${encodeURIComponent(ph)}" alt=""><span><b>✓ ${T(`แนบรูปที่ ${IBV.i+1} แล้ว`,`Photo ${IBV.i+1} attached`)}</b></span></div>`;
   return `<label class="ibvAt"><img src="/api/thumb/${encodeURIComponent(ph)}" alt=""><span><b>${T(`แนบรูปที่ ${IBV.i+1}`,`Attach photo ${IBV.i+1}`)}</b><small>${T("รูปที่เปิดอยู่ จะแนบเมื่อเลือกสถานะ","The photo on screen goes with the status you pick")}</small></span><input type="checkbox" id="ibvAtt"${IBV.att?" checked":""}></label>`}
@@ -2950,7 +2952,7 @@ function inboxHubSheet(){
   <h3 class="ish">${T("ห้องที่มีรูปรอคัด","Units with unsorted photos")} <small class="note">(${list.length} ${T("ห้อง","units")} · ${tot} ${T("รูป","photos")})</small></h3>
   <div class="ibHubL">${list.length?list.map(x=>`<button type="button" class="ibRoom" data-ibopen="${esc(x.u.k)}"><b>${esc(x.u.u)}</b>${x.u.type?tyTag(x.u.type):""}<small>${T("ชั้น","Fl.")} ${esc(x.u.f)}${x.u.team?` · ${esc(x.u.team)}`:""}</small><span class="ibC">${x.n} ${T("รูป","photos")}</span></button>`).join(""):`<p class="note">${T("ยังไม่มีรูปรอคัด — โยนรูปด้านบน หรือเปิดห้องแล้วกด 📥 เพื่อโยนเข้าห้องเดียวก็ได้","No unsorted photos yet — use Drop photos above or tap 📥 inside any unit.")}</p>`}</div>`,{wide:true});
   fetchQuota().then(()=>{const qb=$("ibQBox");if(qb)qb.innerHTML=quotaHTML(0)});
-  $("sheet").querySelectorAll("[data-ibopen]").forEach(b=>b.onclick=()=>roomInboxSheet(b.dataset.ibopen));
+  $("sheet").querySelectorAll("[data-ibopen]").forEach(b=>b.onclick=()=>ibvGoRoom(b.dataset.ibopen));
   if($("ibSortAll"))$("ibSortAll").onclick=()=>openCloudSort("__all__");
   $("sheet").querySelectorAll("[data-psort]").forEach(b=>b.onclick=()=>openCloudSort(b.dataset.psort));
   $("sheet").querySelectorAll("[data-puse]").forEach(b=>b.onclick=()=>{const[gid,k]=b.dataset.puse.split("|");assignPendingGroup(gid,k)});
@@ -3131,7 +3133,7 @@ async function commitCloudSort(gs){
     :roomCnt?T(`ย้าย ${movedPh} รูปเข้ากล่องของ ${roomCnt} ห้องแล้ว`,`Moved ${movedPh} photo(s) to ${roomCnt} unit(s)`)
     :T(`บันทึกกลุ่มรอตัดสินไว้แล้ว (${pendCnt} กลุ่ม)`,`Saved ${pendCnt} pending group(s)`);
   toastSaved("✓ "+sumTxt);
-  if(roomCnt===1&&!pendCnt)roomInboxSheet(onlyRoomK);else inboxHubSheet();
+  if(roomCnt===1&&!pendCnt)ibvGoRoom(onlyRoomK);else inboxHubSheet();
 }
 // ===== Room Photo Inbox Triage (assign unsorted photos to checklist items / defects without re-uploading) =====
 let TRK="",TRSEL=new Set(),TRST="x",TRIT="",TRTXT="",TRDUE="",TRTR="";

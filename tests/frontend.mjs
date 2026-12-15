@@ -1130,11 +1130,13 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await b.page.waitForSelector('#bsCommit');
     await b.page.selectOption('[data-bssel="0"]', "u508");
     await b.page.click("#bsCommit");
-    await b.page.waitForSelector("#ibTrF");
+    await b.page.waitForSelector("#ibvU .ibvImg");
     await b.page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "__pending__").length, 0, "pending cleared");
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 2, "both photos moved to u508 without re-upload");
-    await b.page.click("#shX");
+    await b.page.click('#ibvU [data-ibvend="ask"]'); await b.page.click('#ibvU [data-ibvend="keep"]');
+    await b.page.waitForSelector("#ibvU", { state: "detached" });
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 2, "Keep leaves the photos in the inbox");
   });
 
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
