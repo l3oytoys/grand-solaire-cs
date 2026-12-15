@@ -35,15 +35,24 @@ One photo can show several jobs, and a room needs statuses for many items, not o
   (2026-12-15), so there is no time-gap skipping. Each read is cheap instead: 384 px image (`shrinkForAI`) from
   `/api/blob` (R2 while staged), one-line prompt, `max_tokens` 24.
 
-## Room triage (`roomInboxSheet`)
-- Today: pick photos, pick ONE item + status, save; photos leave the inbox. Re-render keeps the scroll position.
+## Checking walk photos in the unit page (`IBV`, shipped 2026-12-15, the owner's pick "แบบที่ 4")
+- The unit page's "มีรูปรอคัด" bar (`.ibBar`, `data-ibv`) opens the viewer `ibvOpen(k)`: `IBV={k,a:[[inbox id, photo id]],i,att,tg,end}`.
+  Phone: sticky `#ibvU .ibv` at the top of `#unit` (photo 30vh, thumbnails, swipe, "จบ"). Desktop (>900 px): the
+  big photo in `#ibv` inside `#vMap>section` (body class `ibvOn` hides the map), ← → keys, and a bar with "จบ" in the unit panel.
+- The usual item popup (`itemSheet`) gains one row `ibvAtHTML(i)` "แนบรูปที่ N" (checkbox `#ibvAtt`, on by default).
+  Picking a status (the `data-st` click) calls `ibvUse`: `promoteIb` sends the photo to Telegram once, the inbox doc
+  goes, the photo stays in `IBV.a` with its new id so it can go with more items. Status ✗ adds it to the open
+  defect's `ph`; other statuses put it on the status note (`cmNote(..., phs, st)`). Same status again with the row
+  on still attaches the photo.
+- "จบ" (`ibvEnd`): if photos were not used, asks "ลบทิ้ง" (`ibDiscard` each) or "เก็บไว้" (stay in the inbox).
+- The 📥 icon in the unit toolbar still opens the old sheet `roomInboxSheet` (add photos, delete, whole-unit photos).
+- Test: frontend "walk photos open on the unit page…".
+
+## Room triage sheet (`roomInboxSheet`, older)
+- Pick photos, pick ONE item + status, save; photos leave the inbox. Re-render keeps the scroll position.
 - **v2 (checklist-first) rejected 2026-12-15:** owner: "logic ยังแปลกๆ … มันต้อง simple กว่านี้", look at how
   inspectors really check. Inspection and snag apps record **only defects** (photo → item → status); everything
   else passes.
 - **v3 rejected 2026-12-15:** owner: "simple" means simple to USE (the steps), not a new look; keep the web app's
   own UI. Also no: defects-only with "the rest = done".
-- **v4 (mockups shown 2026-12-15, waiting for the owner):** no new screen. Check photos inside the existing unit
-  page: the room's inbox photos replace the `ibBar` line with a sticky photo viewer (phone: top of the page,
-  thumbnails, "จบ"; desktop ≥ the map area shows the big photo, ← → keys, "กลับไปแผนผัง"). The inspector taps
-  item chips and picks the status in the usual item popup, which gains one row "แนบรูปที่ N" (on by default):
-  the photo on screen is attached when a status is chosen. "จบ" removes the unused photos from the inbox.
+- **v4 picked and shipped 2026-12-15** (see the section above).
