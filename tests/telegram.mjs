@@ -94,7 +94,7 @@ step("caption carries unit details and appends who uploaded the photo for search
     }
     throw new Error("unexpected " + url);
   };
-  const capIn = "🏠 ห้อง 433S (ชั้น 4 · S-A)\n📌 งานต้องแก้ไข · กระเบื้อง\n#ห้อง433S #ชั้น4";
+  const capIn = "🏠 ห้อง 433S (ชั้น 4 · S-A)\n📂 หมวด: ห้องน้ำ 1\n📌 งานต้องแก้ไข · กระเบื้อง\n#ห้อง433S #ชั้น4 #ห้องน้ำ1";
   const res = await upload({
     request: new Request("https://x/api/upload?cap=" + encodeURIComponent(capIn), { method: "POST", headers: { "content-type": "image/jpeg" }, body: new Uint8Array([255, 216, 255]) }),
     env: { TG_BOT_TOKEN: "x", DB, PHOTOS: r2().PHOTOS },
@@ -102,7 +102,8 @@ step("caption carries unit details and appends who uploaded the photo for search
   });
   assert.equal(res.status, 200);
   assert.match(gotCap, /ห้อง 433S/);
-  assert.match(gotCap, /#ห้อง433S #ชั้น4/);
-  assert.match(gotCap, /📷 โดย: บอย \(boy\)/);
+  assert.match(gotCap, /หมวด: ห้องน้ำ 1/);
+  assert.match(gotCap, /#ห้อง433S #ชั้น4 #ห้องน้ำ1/);
+  assert.equal(gotCap.split("\n").at(-1), "📷 โดย: บอย (boy)");
 }
 console.log("PASS");

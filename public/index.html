@@ -1291,25 +1291,26 @@ document.addEventListener("change",e=>{const t=e.target;if(t.dataset?.cam){const
 // Uploads the photos picked in `input`. They stay picked (in STASH) until the caller has saved its record, so nothing is lost if the save fails.
 // Returns all their ids, or null if any photo failed: the failed ones stay on screen marked ! with the reason in msg, and the caller must not save.
 // A photo that already uploaded keeps its id (f._id) and is not sent again on the next try.
-// Structured, searchable caption for Telegram photo archive (unit, floor, type, team, item/task, notes, capture time, hashtags; server appends uploader + upload time).
+// Structured, searchable caption for Telegram photo archive (unit, floor, type, team, room category, item/task, notes, hashtags; server appends uploader).
 function tgCap(u,o={}){
   const L=[];
   if(u){
     const meta=[u.f?`ชั้น ${u.f}`:"",u.type||"",u.team?`ทีม ${u.team}`:""].filter(Boolean).join(" · ");
     L.push(`🏠 ห้อง ${u.u}${meta?` (${meta})`:""}`);
   }
-  const job=[o.kind||"",o.where||""].filter(Boolean).join(" · ");
+  const hasI=o.i!=null;
+  const cat=o.cat||(hasI?(o.i===-1?"ทั้งห้อง":iGrp(o.i,u)):"");
+  const item=o.where||(hasI&&o.i!==-1?P(nm(baseOf(o.i))):"");
+  if(cat)L.push(`📂 หมวด: ${cat}`);
+  const job=[o.kind||"",item].filter(Boolean).join(" · ");
   if(job)L.push(`📌 ${job}`);
   if(o.t)L.push(`📝 ${String(o.t).trim().slice(0,220)}`);
-  if(o.ts){
-    const d=new Date(o.ts).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
-    L.push(`🕒 เวลาถ่าย: ${d}`);
-  }
-  if(u){
-    const uTag=String(u.u||"").replace(/[^0-9A-Za-zก-๙]/g,"");
-    const tTag=String(u.type||"").replace(/[^0-9A-Za-zก-๙]/g,"");
-    L.push([uTag?`#ห้อง${uTag}`:"",u.f?`#ชั้น${u.f}`:"",tTag?`#${tTag}`:"",o.tag||""].filter(Boolean).join(" "));
-  }else if(o.tag)L.push(o.tag);
+  const clean=s=>String(s||"").replace(/[^0-9A-Za-zก-๙]/g,"");
+  const tags=[];
+  if(u){const uT=clean(u.u),tT=clean(u.type);if(uT)tags.push(`#ห้อง${uT}`);if(u.f)tags.push(`#ชั้น${u.f}`);if(tT)tags.push(`#${tT}`)}
+  const cT=clean(cat);if(cT)tags.push(`#${cT}`);
+  if(o.tag)tags.push(o.tag);
+  if(tags.length)L.push(tags.join(" "));
   return L.filter(Boolean).join("\n").slice(0,600);
 }
 async function uploadAll(input,msg,cap){
@@ -1399,7 +1400,7 @@ async function cmSubmit(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("cmMsg"),t
   const cuP=cu?(cu.checked?(opE?.[1].src==="cu"?{src:"cu"}:cuFlag(u.k)):{src:""}):{};if(!cuP){msg.textContent=NORK();return}
   f.querySelectorAll("button").forEach(b=>b.disabled=true);f.classList.add("busy");const sb=f.querySelector("button.pri");sb.innerHTML=`<span class="spn"></span>${T("กำลังบันทึก…","Saving…")}`;
   const idle=()=>{f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)};
-  try{const ph=await uploadAll($("cmP"),msg,tgCap(u,{kind:c==="x"?"งานต้องแก้ไข":c==="w"?"ยังไม่ติดตั้ง":c==="1"?"ตรวจผ่าน":"บันทึก",where:iWhere(i,u),t,tag:c==="x"?"#ดีเฟกต์":""}));if(!ph){idle();return}
+  try{const ph=await uploadAll($("cmP"),msg,tgCap(u,{i,kind:c==="x"?"งานต้องแก้ไข":c==="w"?"ยังไม่ติดตั้ง":c==="1"?"ตรวจผ่าน":"บันทึก",t,tag:c==="x"?"#ดีเฟกต์":""}));if(!ph){idle();return}
     if(opE){const[id,v]=opE,p={};if(meta){p.tr=tr;p.due=due||"";Object.assign(p,cuP)}
       if(c==="x"&&!v.t&&!(v.ph||[]).length&&(t||ph.length)){p.t=t;p.ph=ph}else if(t||ph.length)await cmNote(u,i,t,ph);
       if(Object.keys(p).length&&!await upd(id,x=>p.ph?{...p,t:[x.t,t].filter(Boolean).join(" / "),ph:[...(x.ph||[]),...ph]}:p))throw 0}
@@ -1420,7 +1421,7 @@ function adFlush(){document.querySelectorAll(".ad").forEach(a=>{if(a._t)adSave(a
 document.addEventListener("input",e=>{const a=e.target.closest?.(".ad");if(!a||!e.target.classList.contains("adT"))return;clearTimeout(a._t);a._t=setTimeout(()=>adSave(a),700)});
 document.addEventListener("focusout",e=>{if(e.target.classList?.contains("adT")){const a=e.target.closest(".ad");if(a?._t)adSave(a)}});
 document.addEventListener("change",async e=>{const x=e.target,a=x.closest?.(".ad");if(!a)return;const id=a.dataset.ad,v=ISS[id],m=a.querySelector(".adM");if(!v)return;
-  if(x.type==="file"){const vu=byKey[v.k];const ph=await uploadAll($("adP"),m,tgCap(vu||{u:v.u},{kind:"งานต้องแก้ไข",where:v.i===-1?"ทั้งห้อง":iWhere(v.i,vu),t:v.t,tag:"#ดีเฟกต์"}));if(!ph?.length)return;const ok=await upd(id,c=>({ph:[...(c.ph||[]),...ph]}));if(ok)delete STASH.adP;a.querySelector(".adPh").innerHTML=phEdit(id);phCount("adP");m.textContent=ok?T("บันทึกแล้ว ✓","Saved ✓"):T("บันทึกไม่สำเร็จ","Not saved");return}
+  if(x.type==="file"){const vu=byKey[v.k];const ph=await uploadAll($("adP"),m,tgCap(vu||{u:v.u},{i:v.i,kind:"งานต้องแก้ไข",t:v.t,tag:"#ดีเฟกต์"}));if(!ph?.length)return;const ok=await upd(id,c=>({ph:[...(c.ph||[]),...ph]}));if(ok)delete STASH.adP;a.querySelector(".adPh").innerHTML=phEdit(id);phCount("adP");m.textContent=ok?T("บันทึกแล้ว ✓","Saved ✓"):T("บันทึกไม่สำเร็จ","Not saved");return}
   let patch=null;if(x.classList.contains("adTr"))patch={tr:x.value};else if(x.classList.contains("adDue"))patch={due:x.value};else if(x.classList.contains("adC")){patch=x.checked?v.src==="cu"?{src:"cu"}:cuFlag(v.k):{src:""};if(!patch){x.checked=false;m.textContent=NORK();return}}
   if(patch)m.textContent=await upd(id,patch)?T("บันทึกแล้ว ✓","Saved ✓"):T("บันทึกไม่สำเร็จ","Not saved")});
 function addItemSheet(g){
@@ -1437,7 +1438,7 @@ async function submitIssue(f){
   const u=byKey[sel],i=pI(f.dataset.i),msg=$("isMsg"),kind=$("isK").value;if(!db){msg.textContent=T("ต้องเข้าสู่ระบบก่อน","Sign in first");return}
   if(kind==="note"&&!$("isT").value.trim()&&!$("isP").files.length){msg.textContent=T("จดข้อความหรือแนบรูปก่อน","Write something or add a photo");return}
   const cuP=$("isC")?.checked?cuFlag(u.k):{};if(!cuP){msg.textContent=NORK();return}
-  f.querySelector("button").disabled=true;const ph=await uploadAll($("isP"),msg,tgCap(u,{kind:kind==="note"?"บันทึก":"งานต้องแก้ไข",where:i===-1?"ทั้งห้อง":iWhere(i,u),t:$("isT").value.trim(),tag:kind==="note"?"":"#ดีเฟกต์"}));if(!ph){f.querySelector("button").disabled=false;return}
+  f.querySelector("button").disabled=true;const ph=await uploadAll($("isP"),msg,tgCap(u,{i,kind:kind==="note"?"บันทึก":"งานต้องแก้ไข",t:$("isT").value.trim(),tag:kind==="note"?"":"#ดีเฟกต์"}));if(!ph){f.querySelector("button").disabled=false;return}
   const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const doc={k:u.k,u:u.u,i,st:kind,t:$("isT").value.trim().slice(0,1000),team:u.team||"",tr:$("isTr")?.value||trOf(i),due:$("isDue")?.value||"",ph,ph2:[],by:me,at:Date.now(),...cuP};
   try{await db.collection(ICOL).doc(id).set(doc);issSet(id,doc);if(kind==="open"&&i!==-1)await setItem(u,i,"x");msg.textContent=T("บันทึกแล้ว","Saved");
@@ -1641,7 +1642,7 @@ document.addEventListener("submit",async e=>{
   if(e.target.id==="isF"){e.preventDefault();submitIssue(e.target)}
     if(e.target.id==="edF"){e.preventDefault();const f=e.target,id=f.dataset.id,sb=f.querySelector("button.pri");f.querySelectorAll("button").forEach(b=>b.disabled=true);f.classList.add("busy");sb.innerHTML=`<span class="spn"></span>${T("กำลังบันทึก…","Saving…")}`;
     const idle=()=>{f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)};
-    const ev=ISS[id],eu=ev&&byKey[ev.k];const ph=await uploadAll($("edP"),$("edMsg"),tgCap(eu||(ev?{u:ev.u}:null),{kind:ev?.st==="note"?"บันทึก":"งานต้องแก้ไข",where:ev?(ev.i===-1?"ทั้งห้อง":iWhere(ev.i,eu)):"",t:$("edT").value.trim(),tag:ev?.st==="note"?"":"#ดีเฟกต์"}));if(!ph){idle();return}const p={t:$("edT").value.trim().slice(0,1000)};if($("edTr")){p.tr=$("edTr").value;p.due=$("edDue").value}
+    const ev=ISS[id],eu=ev&&byKey[ev.k];const ph=await uploadAll($("edP"),$("edMsg"),tgCap(eu||(ev?{u:ev.u}:null),{i:ev?.i,kind:ev?.st==="note"?"บันทึก":"งานต้องแก้ไข",t:$("edT").value.trim(),tag:ev?.st==="note"?"":"#ดีเฟกต์"}));if(!ph){idle();return}const p={t:$("edT").value.trim().slice(0,1000)};if($("edTr")){p.tr=$("edTr").value;p.due=$("edDue").value}
     if(await upd(id,c=>({...p,ph:[...(c.ph||[]),...ph]}))){delete STASH.edP;render();const sh=$("sheet");if(sh.hidden||$("edF")!==f){toastSaved();return}const b=ED_BACK;
       if(b&&b.i!=null){itemSheet(b.i);sh.scrollTop=b.sc}else if(b&&b.u){unitSheet(UK);sh.scrollTop=b.sc}else{const sc=sh.scrollTop;editSheet(id,true);sh.scrollTop=sc}
       const m=$("cmMsg")||$("edMsg");if(m){m.innerHTML=`<span class="svd">✓ ${T("บันทึกแล้ว","Saved")}</span>`;setTimeout(()=>{if(m.isConnected)m.textContent=""},2500)}}
@@ -2452,7 +2453,7 @@ async function unitSubmit(f){const u=byKey[sel],msg=$("cmMsg"),t=$("cmT").value.
   const hasPh=(STASH.cmP||[]).length;if(!t&&!hasPh){msg.textContent=T("พิมพ์ข้อความหรือแนบรูปก่อน","Write something or add a photo");return}
   const tr=$("cmTr")?.value,due=$("cmDue")?.value;f.querySelectorAll("button").forEach(b=>b.disabled=true);f.classList.add("busy");const sb=f.querySelector("button.pri");sb.innerHTML=`<span class="spn"></span>${T("กำลังบันทึก…","Saving…")}`;
   const idle=()=>{f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)};
-  try{const ph=await uploadAll($("cmP"),msg,tgCap(u,{kind:UK==="open"?"งานต้องแก้ไขทั้งห้อง":"บันทึกทั้งห้อง",where:"ทั้งห้อง",t,tag:UK==="open"?"#ดีเฟกต์":""}));if(!ph){idle();return}
+  try{const ph=await uploadAll($("cmP"),msg,tgCap(u,{cat:"ทั้งห้อง",kind:UK==="open"?"งานต้องแก้ไขทั้งห้อง":"บันทึกทั้งห้อง",t,tag:UK==="open"?"#ดีเฟกต์":""}));if(!ph){idle();return}
     if(UK==="open"){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i:-1,st:"open",t,team:u.team||"",tr:tr||"ot",due:due||"",ph,ph2:[],by:me,at:Date.now()};await db.collection(ICOL).doc(id).set(doc);issSet(id,doc)}
     else await cmNote(u,-1,t,ph);
     delete STASH.cmP;const sh=$("sheet"),here=!sh.hidden&&$("unF")===f,sc=sh.scrollTop;render();
@@ -2524,7 +2525,7 @@ async function quick(i,c){const u=byKey[sel],k=String(i),cur=sOf(st(u),i);
 }
 async function saveQuick(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("pfMsg"),t=$("pfT").value.trim();
   f.querySelectorAll("button").forEach(b=>b.disabled=true);
-  const ph=await uploadAll($("pfP"),msg,tgCap(u,{kind:"รูปตรวจงาน",where:iWhere(i,u),t}));
+  const ph=await uploadAll($("pfP"),msg,tgCap(u,{i,kind:"รูปตรวจงาน",t}));
   if(!ph){f.querySelectorAll("button").forEach(b=>b.disabled=false);return}
   if(!t&&!ph.length){OPEN=null;renderUnit();return}
   const op=issOf(u.k).find(([,v])=>v.i===i&&v.st==="open");
@@ -2802,7 +2803,7 @@ function buildSortGroups(st){
   return gs;
 }
 async function uploadOneToInbox(file,u,meta={}){
-  const b=await shrink(file),cap=tgCap(u,{kind:meta.door?"ป้ายหน้าห้อง (กล่องพักรูป)":"กล่องพักรูป",where:meta.item?iWhere(pI(meta.item),u):(meta.hint||""),t:meta.hint&&meta.item?meta.hint:"",ts:meta.ts,tag:"#กล่องพักรูป"});
+  const b=await shrink(file),mi=meta.item?pI(meta.item):null,cap=tgCap(u,{...(mi!=null?{i:mi}:{cat:meta.door?"หน้าห้อง / ทางเข้า":"กล่องพักรูป",where:meta.hint||""}),kind:meta.door?"ป้ายหน้าห้อง":"กล่องพักรูป",t:mi!=null&&meta.hint?meta.hint:"",tag:"#กล่องพักรูป"});
   let phId;
   if(!RO()&&await keepPh(file,b,cap)){phId=file._id}
   else{phId=(await assets.upload(b,cap,20000)).id;if(b._th&&!phId.startsWith("t_"))await assets.thumb(phId,b._th).catch(()=>{})}
@@ -3119,7 +3120,7 @@ document.addEventListener("submit",async e=>{const f=e.target;if(f.id!=="shF"&&f
       return{name,ld,eta,qty,...(nw?{no,rc:null}:{}),h:nw?shLog(cur,{a:"new"}):moved||ren?shLog(cur,moved?{a:"date",ld:cur.ld||"",eta:cur.eta||""}:{a:"edit"}):cur.h||[]}});
     toastSaved();shipItemSheet(id);return}
   const id=$("sheet").dataset.shid,m=$("shRm"),d=$("shRd").value;if(!id||!dISO.test(d)){m.textContent=T("ใส่วันที่รับ","Enter the date received");return}
-  const b=f.querySelector("button.pri");b.disabled=true;try{const sx=SHIP[id];const ph=await uploadAll($("shP"),m,tgCap(null,{kind:"รับของเข้า / ตู้คอนเทนเนอร์",where:sx?.name||"",t:`วันที่รับ ${d} · ${P(SHCOND[$("shRc").value])}`+($("shRt").value.trim()?` · ${$("shRt").value.trim()}`:""),tag:"#ของเข้า"}));if(ph===null)return;
+  const b=f.querySelector("button.pri");b.disabled=true;try{const sx=SHIP[id];const ph=await uploadAll($("shP"),m,tgCap(null,{cat:"ของเข้า / ตู้คอนเทนเนอร์",kind:"รับของเข้า",where:sx?.name||"",t:`${P(SHCOND[$("shRc").value])}`+($("shRt").value.trim()?` · ${$("shRt").value.trim()}`:""),tag:"#ของเข้า"}));if(ph===null)return;
     await shSave(id,cur=>({rc:{d,c:$("shRc").value,t:$("shRt").value.trim().slice(0,500),ph,by:me,at:Date.now()},h:shLog(cur,{a:"rc"})}));dropPhotos();toastSaved("✓ "+T("บันทึกรับของแล้ว","Marked as received"));shipItemSheet(id)}
   finally{b.disabled=false}});
 // Dashboard: what arrives in the next 7 days, and what is due and not received.
@@ -3391,7 +3392,7 @@ async function saveCs(f){const u=byKey[sel],m=$("csMsg");if(!u||!db)return;
   f.querySelector("button.pri").disabled=true;
   const fx=f._cs||={id:"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),n:custRounds(u.k)+1};
   const s=$("csS").value,t=$("csT").value.trim().slice(0,1000),d=$("csDate").value||today(),r=s==="cust"?fx.n:0;
-  const ph=await uploadAll($("csP"),m,tgCap(u,{kind:`ขั้นตอน CS · ${stName(s)}${r?" ครั้งที่ "+r:""}`,where:`วันที่ ${d}`,t,tag:"#ขั้นตอนCS"}));if(!ph){f.querySelector("button.pri").disabled=false;return}
+  const ph=await uploadAll($("csP"),m,tgCap(u,{cat:"ขั้นตอน CS",kind:`${stName(s)}${r?" ครั้งที่ "+r:""}`,t,tag:"#ขั้นตอนCS"}));if(!ph){f.querySelector("button.pri").disabled=false;return}
   const id=fx.id,doc={k:u.k,u:u.u,s,d,t,ph,by:me,at:fx.at,...(s==="cust"?{r,res:$("csR").value,...(nx?{nx}:{}),...(why?{why}:{}),...(whyT?{whyT}:{})}:{})};
   try{await db.collection("cs_log").doc(id).set(doc);closeSheet();render()}
   catch(e){if(e.status===409){await pull().catch(()=>{});closeSheet();warn(T("ขั้นตอนนี้บันทึกไปแล้วตอนลองครั้งก่อน ถ้าต้องแก้ ให้บันทึกเพิ่มอีกรายการ","This step was already saved by an earlier try. To correct it, add another entry."));return}
