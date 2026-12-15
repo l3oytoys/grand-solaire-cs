@@ -1029,9 +1029,11 @@ const has=(s,c)=>allItems(s.ty).some(i=>sOf(s,i)===c);
 // Issues of each unit, newest first, built once from ISS and dropped on every change to it. Change ISS only through issSet/issDrop/issAll (lint-xss checks).
 let ISX=null;const NOISS=Object.freeze([]),issSet=(id,v)=>{ISS[id]=v;ISX=null},issDrop=id=>{delete ISS[id];ISX=null},issAll=n=>{ISS=n;ISX=null};
 const issOf=k=>{if(!ISX){ISX=new Map();for(const e of Object.entries(ISS)){const a=ISX.get(e[1].k);a?a.push(e):ISX.set(e[1].k,[e])}for(const a of ISX.values())Object.freeze(a.sort((a,b)=>(b[1].at||0)-(a[1].at||0)))}return ISX.get(k)||NOISS};
+const PENDING_K="__pending__";
 let INBOX={},IBX=null;const ibSet=(id,v)=>{INBOX[id]=v;IBX=null},ibDrop=id=>{delete INBOX[id];IBX=null},ibAll=n=>{INBOX=n;IBX=null};
 const inboxOf=k=>{if(!IBX){IBX=new Map();for(const e of Object.entries(INBOX)){const a=IBX.get(e[1].k);a?a.push(e):IBX.set(e[1].k,[e])}for(const a of IBX.values())Object.freeze(a.sort((a,b)=>(a[1].at||0)-(b[1].at||0)))}return IBX.get(k)||NOISS};
-const inboxTotal=()=>Object.values(INBOX).filter(v=>byKey[v.k]).length;
+const inboxTotal=()=>Object.values(INBOX).filter(v=>v.k===PENDING_K||byKey[v.k]).length;
+const pendingGroups=()=>{const m=new Map();for(const[id,v]of inboxOf(PENDING_K)){const gid=v.pGrp||"misc";let g=m.get(gid);if(!g){g={gid,raw:v.pRaw||"",recK:v.pRec||"",msg:v.pMsg||"",f:+v.f||0,by:v.by||"",rows:[]};m.set(gid,g)}g.rows.push([id,v]);if(!g.raw&&v.pRaw)g.raw=v.pRaw;if(!g.recK&&v.pRec)g.recK=v.pRec;if(!g.msg&&v.pMsg)g.msg=v.pMsg;if(!g.f&&v.f)g.f=+v.f}return[...m.values()].sort((a,b)=>(a.rows[0]?.[1].at||0)-(b.rows[0]?.[1].at||0))};
 const openOf=k=>issOf(k).filter(([,v])=>v.st==="open").length;
 const fixedOf=k=>issOf(k).filter(([,v])=>v.st==="fixed").length;
 const nameOf=id=>!id?T("ไม่ทราบชื่อ","Unknown"):/^u_/.test(id)?"ae":id;
@@ -1274,8 +1276,9 @@ document.addEventListener("click",e=>{const b=e.target.closest?.("[data-trk]");i
 const setItem=(u,i,c)=>save(u,s=>typeof i==="number"?{b:s.b.slice(0,i)+c+s.b.slice(i+1)}:{e:{...s.e,[i]:c}});
 // The photo at 1280 px for upload (Telegram keeps photos at 1280 px), with a 240 px copy for the photo grids in ._th (none if the browser cannot decode it).
 async function shrink(file){
-  try{const bm=await createImageBitmap(file),jpg=(n,q)=>{const s=Math.min(1,n/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");cv.width=Math.round(bm.width*s);cv.height=Math.round(bm.height*s);cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);return new Promise(r=>cv.toBlob(r,"image/jpeg",q))};
-    const b=await jpg(1280,.8)||file;b._th=await jpg(240,.7);return b}catch{return file}
+  let bm=null;
+  try{bm=await createImageBitmap(file);const jpg=(n,q)=>{const s=Math.min(1,n/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");cv.width=Math.max(1,Math.round(bm.width*s));cv.height=Math.max(1,Math.round(bm.height*s));cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);return new Promise(r=>cv.toBlob(bl=>{cv.width=cv.height=0;r(bl)},"image/jpeg",q))};
+    const b=await jpg(1280,.8)||file;b._th=await jpg(240,.7);return b}catch{return file}finally{bm?.close?.()}
 }
 // Photo picker: a camera button (opens the camera directly; each shot is kept) and a gallery button (pick several).
 let STASH={};
@@ -2720,11 +2723,13 @@ async function readExifTime(file){
   if(fm){const ts=new Date(+fm[1],+fm[2]-1,+fm[3],+fm[4],+fm[5],+fm[6]).getTime();if(Number.isFinite(ts))return{ts,src:T("ชื่อไฟล์","Filename")}}
   return{ts:file.lastModified||Date.now(),src:T("เวลาไฟล์","File time")};
 }
-async function shrinkForAI(file){
-  try{const bm=await createImageBitmap(file),s=Math.min(1,512/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");
+async function shrinkForAI(src){
+  let bm=null;
+  try{const blob=typeof src==="string"?await fetch(src).then(r=>{if(!r.ok)throw 0;return r.blob()}):src;
+    bm=await createImageBitmap(blob);const s=Math.min(1,512/Math.max(bm.width,bm.height)),cv=document.createElement("canvas");
     cv.width=Math.max(1,Math.round(bm.width*s));cv.height=Math.max(1,Math.round(bm.height*s));
-    cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);bm.close?.();
-    return cv.toDataURL("image/jpeg",0.72)}catch{return null}
+    cv.getContext("2d").drawImage(bm,0,0,cv.width,cv.height);
+    const du=cv.toDataURL("image/jpeg",0.72);cv.width=cv.height=0;return du}catch{return null}finally{bm?.close?.()}
 }
 function normRoomMatch(raw,fl){
   const s=String(raw||"").trim().toUpperCase().replace(/\s+/g,"").replace(/-S$/,"S").replace(/[^0-9S]/g,"");
@@ -2803,58 +2808,126 @@ function buildSortGroups(st){
   return gs;
 }
 async function uploadOneToInbox(file,u,meta={}){
-  const b=await shrink(file),mi=meta.item?pI(meta.item):null,cap=tgCap(u,{...(mi!=null?{i:mi}:{cat:meta.door?"หน้าห้อง / ทางเข้า":"กล่องพักรูป",where:meta.hint||""}),kind:meta.door?"ป้ายหน้าห้อง":"กล่องพักรูป",t:mi!=null&&meta.hint?meta.hint:"",tag:"#กล่องพักรูป"});
+  const b=await shrink(file),mi=meta.item?pI(meta.item):null;
+  const fl=u?u.f:(+meta.floor||0);
+  const cap=u
+    ?tgCap(u,{...(mi!=null?{i:mi}:{cat:meta.door?"หน้าห้อง / ทางเข้า":"กล่องพักรูป",where:meta.hint||""}),kind:meta.door?"ป้ายหน้าห้อง":"กล่องพักรูป",t:mi!=null&&meta.hint?meta.hint:"",tag:"#กล่องพักรูป"})
+    :tgCap(null,{cat:"รอระบุห้อง",kind:meta.door?"ป้ายหน้าห้อง (รอตัดสิน)":"กล่องพักรูป (รอตัดสิน)",where:[fl?`ชั้น ${fl}`:"",meta.pRaw?`อ่านได้ ${meta.pRaw}`:"",meta.hint||""].filter(Boolean).join(" · "),tag:[fl?`#ชั้น${fl}`:"","#กล่องพักรูป"].filter(Boolean).join(" ")});
   let phId;
   if(!RO()&&await keepPh(file,b,cap)){phId=file._id}
   else{phId=(await assets.upload(b,cap,20000)).id;if(b._th&&!phId.startsWith("t_"))await assets.thumb(phId,b._th).catch(()=>{})}
   const id="ib"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-  const doc={k:u.k,u:u.u,f:u.f,ph:phId,at:meta.ts||Date.now(),up:Date.now(),by:me,...(meta.door?{door:1}:{}),...(meta.item?{aiI:meta.item}:{}),...(meta.hint?{aiH:meta.hint}:{})};
+  const doc=u
+    ?{k:u.k,u:u.u,f:u.f,ph:phId,at:meta.ts||Date.now(),up:Date.now(),by:me,...(meta.door?{door:1}:{}),...(meta.item?{aiI:meta.item}:{}),...(meta.hint?{aiH:meta.hint}:{})}
+    :{k:PENDING_K,u:"",f:fl,ph:phId,at:meta.ts||Date.now(),up:Date.now(),by:me,pGrp:meta.pGrp||"misc",pRaw:meta.pRaw||"",pRec:meta.pRec||"",pMsg:meta.pMsg||"",...(meta.door?{door:1}:{}),...(meta.item?{aiI:meta.item}:{}),...(meta.hint?{aiH:meta.hint}:{})};
   await db.collection("inbox").doc(id).set(doc);ibSet(id,doc);return id;
 }
+let PFL={};
+async function assignPendingGroup(gid,k){
+  const u=byKey[k];if(!u)return;
+  const rows=inboxOf(PENDING_K).filter(([,v])=>(v.pGrp||"misc")===gid);
+  if(!rows.length)return;
+  for(const[id,v]of rows){
+    const nd={...v,k:u.k,u:u.u,f:u.f,pGrp:"",pRaw:"",pRec:"",pMsg:""};
+    await db.collection("inbox").doc(id).set(nd);ibSet(id,nd);
+  }
+  render();toastSaved("✓ "+T(`ย้าย ${rows.length} รูปเข้ากล่องห้อง ${u.u} แล้ว`,`Moved ${rows.length} photo(s) to ${u.u}`));inboxHubSheet();
+}
 function inboxHubSheet(){
+  const pgs=pendingGroups(),pTot=pgs.reduce((s,g)=>s+g.rows.length,0);
   const byU=new Map();
   for(const[id,v]of Object.entries(INBOX)){const u=byKey[v.k];if(!u)continue;const e=byU.get(u.k)||{u,n:0,last:0};e.n++;if((v.up||v.at||0)>e.last)e.last=v.up||v.at||0;byU.set(u.k,e)}
   const list=[...byU.values()].sort((a,b)=>a.u.f-b.u.f||(a.u._ord??0)-(b.u._ord??0));
   const tot=list.reduce((s,x)=>s+x.n,0);
+  const fls=[...byFl.keys()].sort((a,b)=>a-b);
+  const pOpts=(fl,recK)=>{
+    const pool=fl?byFl.get(fl)||[]:U;
+    const recU=recK?byKey[recK]:null;
+    return `<option value="">${T("เลือกห้องที่ถูกต้อง ▾","Pick unit ▾")}</option>`
+      +(recU?`<option value="${esc(recU.k)}">⭐ ${esc(recU.u)}${recU.type?` · ${esc(recU.type)}`:""} (${T("แนะนำ","Suggested")})</option>`:"")
+      +pool.map(u=>`<option value="${esc(u.k)}">${esc(u.u)}${u.type?` · ${esc(u.type)}`:""}${!fl?` (${T("ชั้น","Fl.")}${u.f})`:""}</option>`).join("");
+  };
   openSheet(`<div class="uh"><h2 id="shT">📥 ${T("คัดรูป / โยนรูปเข้าห้อง","Photo inbox & AI room sort")}</h2>${xBtn}</div>
   <div id="ibQBox">${quotaHTML(0)}</div>
   ${RO()?"":`<div class="row" style="margin:6px 0 12px">
-    <label class="pri" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 14px;border-radius:12px;cursor:pointer;font-weight:700">🤖 ${T("โยนรูปกองรวม (AI แยกห้อง)","Bulk drop photos (AI sort)")}<input type="file" id="ibBulkIn" accept="image/*" multiple hidden></label>
+    <label class="pri" style="flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;padding:0 14px;border-radius:12px;cursor:pointer;font-weight:700">📤 ${T("โยนรูปเข้ากล่องพัก (ไปจัดต่อบนคอมได้)","Drop photos to cloud inbox (sort on PC/any device)")}<input type="file" id="ibBulkIn" accept="image/*" multiple hidden></label>
   </div>
-  <p class="note" style="margin:-4px 0 10px">${T("ถ่ายหน้าประตูคั่นแต่ละห้องแล้วเลือกหลายสิบรูปทีเดียวได้เลย ระบบเรียงตามเวลาถ่าย EXIF และเช็คเลขห้อง Studio (-S) ก่อนลงให้","Take a door-sign photo before each room and pick all photos at once. Sorted by EXIF time with Studio (-S) check.")}</p>`}
+  <p class="note" style="margin:-4px 0 10px">${T("เลือกรูปหลายสิบรูปทีเดียวได้เลย ระบบย่อและทยอยส่งทีละรูป (ไม่กินแรมมือถือ) แล้วไปกดให้ AI แยกห้องต่อบนคอมหรือเครื่องไหนก็ได้","Pick dozens of photos at once — shrunk & queued 1-by-1 (low RAM) straight to cloud inbox so anyone can run AI room sort on PC later.")}</p>`}
+  ${pgs.length?`<div class="uh" style="margin:8px 0 6px;padding:0;position:static"><h3 class="ish" style="margin:0">❓ ${T("รอแยกห้อง / รอคนตัดสิน","Pending room sort")} <small class="note">(${pgs.length} ${T("กลุ่ม","groups")} · ${pTot} ${T("รูป","photos")})</small></h3>${!RO()&&pgs.length>1?`<button type="button" class="pri" id="ibSortAll" style="min-height:36px;padding:0 12px;font-size:13px">🤖 ${T("จัดแยกห้องทั้งหมด","Sort all")} (${pTot})</button>`:""}</div>
+  <div class="sgL">${pgs.map((g,gi)=>{
+    const fl=PFL[g.gid]!==undefined?PFL[g.gid]:g.f;
+    const recU=g.recK?byKey[g.recK]:null;
+    const tA=fmtClock(g.rows[0]?.[1].at),tB=fmtClock(g.rows.at(-1)?.[1].at);
+    const hd="❓ "+(g.raw?T('รอระบุห้อง (อ่านได้ "'+g.raw+'")','Pending unit (read "'+g.raw+'")'):T("รอแยกห้อง / ระบุห้อง","Pending room sort"));
+    return `<div class="sgC warn" data-pg="${esc(g.gid)}">
+      <div class="sgH"><b>${esc(hd)}</b><span class="sgT">${g.rows.length} ${T("รูป","photos")}${tA?` · ${esc(tA)}${tB&&tB!==tA?`–${esc(tB)}`:""}`:""}${g.by?` · ${esc(nameOf(g.by))}`:""}</span></div>
+      ${g.msg?`<div class="sgMsg">${esc(g.msg)}</div>`:""}
+      ${RO()?"":`<div class="sgActs">
+        <button type="button" class="pri" data-psort="${esc(g.gid)}" style="min-height:34px;padding:0 12px">🤖 ${T("จัดแยกห้อง (AI / แบ่งเอง)","Sort rooms (AI / manual)")}</button>
+        ${recU?`<button type="button" class="rec" data-puse="${esc(g.gid)}|${esc(recU.k)}">⭐ ${T("ใช้","Use")} ${esc(recU.u)}${recU.type?` (${esc(recU.type)})`:""}</button>`:""}
+        <select data-pfl="${esc(g.gid)}" style="max-width:110px"><option value="">${T("ทุกชั้น","All fl.")}</option>${fls.map(f=>`<option value="${f}"${fl===f?" selected":""}>${T("ชั้น","Fl.")} ${f}</option>`).join("")}</select>
+        <select data-psel="${esc(g.gid)}">${pOpts(fl,g.recK)}</select>
+        <button type="button" data-passign="${esc(g.gid)}" style="min-height:34px;padding:0 10px">✓ ${T("ย้ายเข้าห้อง","Assign")}</button>
+        <button type="button" data-pdel="${esc(g.gid)}" title="${T("ลบกลุ่มนี้","Delete group")}">🗑️</button>
+      </div>`}
+      <div class="sgTh">${g.rows.map(([id,v],pj)=>`<span class="sgPh${pj===0&&v.door?" div":""}"><img src="/api/thumb/${encodeURIComponent(v.ph)}" data-pview="${gi}|${pj}" alt="" loading="lazy">${!RO()&&pj>0?`<button type="button" class="sgCut" data-pcut="${esc(g.gid)}|${pj}" title="${T("แยกเป็นอีกกลุ่มตั้งแต่รูปนี้","Split into new pending group here")}">✂</button>`:""}<em>${v.pRaw?esc(v.pRaw):esc(fmtClock(v.at))}</em></span>`).join("")}</div>
+    </div>`;
+  }).join("")}</div>`:""}
   <h3 class="ish">${T("ห้องที่มีรูปรอคัด","Units with unsorted photos")} <small class="note">(${list.length} ${T("ห้อง","units")} · ${tot} ${T("รูป","photos")})</small></h3>
-  <div class="ibHubL">${list.length?list.map(x=>`<button type="button" class="ibRoom" data-ibopen="${esc(x.u.k)}"><b>${esc(x.u.u)}</b>${x.u.type?tyTag(x.u.type):""}<small>${T("ชั้น","Fl.")} ${esc(x.u.f)}${x.u.team?` · ${esc(x.u.team)}`:""}</small><span class="ibC">${x.n} ${T("รูป","photos")}</span></button>`).join(""):`<p class="note">${T("ยังไม่มีรูปรอคัด — โยนรูปด้านบน หรือเปิดห้องแล้วกด 📥 เพื่อโยนเข้าห้องเดียวก็ได้","No unsorted photos yet — use Bulk drop above or tap 📥 inside any unit.")}</p>`}</div>`,{wide:true});
+  <div class="ibHubL">${list.length?list.map(x=>`<button type="button" class="ibRoom" data-ibopen="${esc(x.u.k)}"><b>${esc(x.u.u)}</b>${x.u.type?tyTag(x.u.type):""}<small>${T("ชั้น","Fl.")} ${esc(x.u.f)}${x.u.team?` · ${esc(x.u.team)}`:""}</small><span class="ibC">${x.n} ${T("รูป","photos")}</span></button>`).join(""):`<p class="note">${T("ยังไม่มีรูปรอคัด — โยนรูปด้านบน หรือเปิดห้องแล้วกด 📥 เพื่อโยนเข้าห้องเดียวก็ได้","No unsorted photos yet — use Drop photos above or tap 📥 inside any unit.")}</p>`}</div>`,{wide:true});
   fetchQuota().then(()=>{const qb=$("ibQBox");if(qb)qb.innerHTML=quotaHTML(0)});
   $("sheet").querySelectorAll("[data-ibopen]").forEach(b=>b.onclick=()=>roomInboxSheet(b.dataset.ibopen));
-  const bi=$("ibBulkIn");if(bi)bi.onchange=async e=>{const raw=[...e.target.files];e.target.value="";if(!raw.length)return;
-    openSheet(`<div class="uh"><h2 id="shT">📥 ${T("กำลังเตรียมรูป…","Preparing photos…")}</h2>${xBtn}</div><div class="upb"><i id="bsRdBar" style="width:4%"></i></div><p class="note" id="bsRdTxt"><span class="spn"></span>${T("กำลังอ่านไฟล์รูป","Reading photos")} 0/${raw.length}…</p>`,{wide:true});
-    const fs=await memFiles(raw,(d,tot)=>{const b=$("bsRdBar"),tx=$("bsRdTxt");if(b)b.style.width=Math.max(4,Math.round(d/tot*100))+"%";if(tx)tx.innerHTML=`<span class="spn"></span>${T("กำลังอ่านไฟล์รูป","Reading photos")} ${d}/${tot}…`});
-    if(fs.length)bulkSortStart(fs);else inboxHubSheet()};
+  if($("ibSortAll"))$("ibSortAll").onclick=()=>openCloudSort("__all__");
+  $("sheet").querySelectorAll("[data-psort]").forEach(b=>b.onclick=()=>openCloudSort(b.dataset.psort));
+  $("sheet").querySelectorAll("[data-puse]").forEach(b=>b.onclick=()=>{const[gid,k]=b.dataset.puse.split("|");assignPendingGroup(gid,k)});
+  $("sheet").querySelectorAll("[data-pfl]").forEach(s=>s.onchange=()=>{PFL[s.dataset.pfl]=+s.value||0;inboxHubSheet()});
+  $("sheet").querySelectorAll("[data-passign]").forEach(b=>b.onclick=()=>{const gid=b.dataset.passign,selEl=$("sheet").querySelector(`[data-psel="${CSS.escape(gid)}"]`);if(!selEl?.value){warn(T("เลือกห้องก่อนกดย้ายเข้าห้อง","Pick a unit first"));return}assignPendingGroup(gid,selEl.value)});
+  $("sheet").querySelectorAll("[data-pdel]").forEach(b=>b.onclick=async()=>{const gid=b.dataset.pdel,rows=inboxOf(PENDING_K).filter(([,v])=>(v.pGrp||"misc")===gid);if(!rows.length||!confirm(T(`ลบรูปที่รอตัดสินทั้งกลุ่ม (${rows.length} รูป)?`,`Delete all ${rows.length} photo(s) in this pending group?`)))return;for(const[id]of rows){await db.collection("inbox").doc(id).delete();ibDrop(id)}render();toastSaved("✓ "+T(`ลบ ${rows.length} รูปแล้ว`,`Deleted ${rows.length} photo(s)`));inboxHubSheet()});
+  $("sheet").querySelectorAll("[data-pcut]").forEach(b=>b.onclick=async e=>{e.stopPropagation();const[gid,pj]=b.dataset.pcut.split("|"),rows=inboxOf(PENDING_K).filter(([,v])=>(v.pGrp||"misc")===gid).slice(+pj);if(!rows.length)return;const ng="pg"+Date.now().toString(36)+Math.random().toString(36).slice(2,5);for(const[id,v]of rows){const nd={...v,pGrp:ng,pRaw:"",pRec:"",pMsg:""};await db.collection("inbox").doc(id).set(nd);ibSet(id,nd)}render();toastSaved("✓ "+T("แยกกลุ่มรอตัดสินแล้ว","Split into new pending group"));inboxHubSheet()});
+  $("sheet").querySelectorAll("[data-pview]").forEach(im=>im.onclick=()=>{const[gi,pj]=im.dataset.pview.split("|").map(Number),g=pgs[gi];if(g)lbOpen(g.rows.map(([,v])=>"/api/blob/"+encodeURIComponent(v.ph)),pj)});
+  const bi=$("ibBulkIn");if(bi)bi.onchange=async e=>{const raw=[...e.target.files];e.target.value="";if(raw.length)streamBulkDrop(raw)};
 }
-async function bulkSortStart(files){
-  if(BSORT?.photos)for(const p of BSORT.photos)if(p.url)URL.revokeObjectURL(p.url);
-  openSheet(`<div class="uh"><h2 id="shT">📥 ${T("กำลังอ่านเวลาถ่าย EXIF…","Reading EXIF capture times…")}</h2>${xBtn}</div><div class="upb"><i id="bsExBar" style="width:4%"></i></div><p class="note" id="bsExTxt"><span class="spn"></span>${T("กำลังเรียงรูปตามเวลาถ่ายจริง","Sorting photos chronologically")} 0/${files.length}…</p>`,{wide:true});
-  const items=[];
-  for(let i=0;i<files.length;i++){
-    const f=files[i],ex=await readExifTime(f);
-    items.push({file:f,url:URL.createObjectURL(f),ts:ex.ts,src:ex.src,name:f.name||"",ai:null});
-    const b=$("bsExBar"),tx=$("bsExTxt");if(b)b.style.width=Math.max(4,Math.round((i+1)/files.length*100))+"%";if(tx)tx.innerHTML=`<span class="spn"></span>${T("กำลังเรียงรูปตามเวลาถ่ายจริง","Sorting photos chronologically")} ${i+1}/${files.length}…`;
-  }
-  items.sort((a,b)=>a.ts-b.ts||UCOLL.compare(a.name,b.name));
+// Streams picked photos 1-by-1 straight into IndexedDB + D1 pending inbox so low-RAM phones never hold full-size photos in memory
+// and photos immediately upload in background so anyone can open & sort them on PC.
+async function streamBulkDrop(rawFiles){
+  const tot=rawFiles.length,batchId="pg"+Date.now().toString(36)+Math.random().toString(36).slice(2,4);
   const flDef=$("fFloor").value?+$("fFloor").value:(byKey[sel]?.f||0);
-  BSORT={photos:items,floor:flDef,manual:false,skipDoor:true,breaks:new Set([0]),overrides:{},scanning:false,scanDone:0,uploading:false};
-  await fetchQuota();
-  renderBulkSort();
+  openSheet(`<div class="uh"><h2 id="shT">📤 ${T("กำลังรับรูปเข้ากล่องพัก…","Saving photos to cloud inbox…")}</h2>${xBtn}</div>
+  <div class="upb"><i id="bsRdBar" style="width:4%"></i></div>
+  <p class="note" id="bsRdTxt"><span class="spn"></span>${T("กำลังย่อและรับรูปทีละรูป (ไม่กินแรม)","Shrinking & saving 1-by-1 (low RAM)")} 0/${tot}…</p>`,{wide:true});
+  let ok=0,fail=0;
+  for(let i=0;i<tot;i++){
+    const f=rawFiles[i];
+    const b=$("bsRdBar"),tx=$("bsRdTxt");
+    if(b)b.style.width=Math.max(4,Math.round((i+1)/tot*100))+"%";
+    if(tx)tx.innerHTML=`<span class="spn"></span>${T("กำลังย่อและรับรูปทีละรูป","Shrinking & saving")} ${i+1}/${tot}…`;
+    try{const ex=await readExifTime(f);await uploadOneToInbox(f,null,{ts:ex.ts,pGrp:batchId,floor:flDef});ok++}catch{fail++}
+  }
+  render();flush();
+  toastSaved("✓ "+T(`รับ ${ok} รูปเข้ากล่องพักแล้ว (กำลังอัปโหลดเบื้องหลัง · เปิดจัดต่อบนคอมได้เลย)`,`Saved ${ok} photo(s) to cloud inbox (uploading in background — open on PC anytime)`));
+  inboxHubSheet();
 }
-function renderBulkSort(){
+// Cloud AI Room Sorter: works directly on D1 pending inbox photos from ANY device (PC, tablet, or phone) with zero local files in RAM.
+async function openCloudSort(gid){
+  const rows=inboxOf(PENDING_K).filter(([,v])=>gid==="__all__"||(v.pGrp||"misc")===gid);
+  if(!rows.length){inboxHubSheet();return}
+  const photos=rows.map(([id,v])=>({id,v,ph:v.ph,ts:v.at||0,aiDone:!!v.aiDone,ai:(v.door||v.pRaw||v.aiI||v.aiH)?{door:!!v.door,room:v.pRaw||"",item:v.aiI||"",hint:v.aiH||""}:null}));
+  const breaks=new Set([0]);
+  photos.forEach((p,idx)=>{if(idx>0&&p.ai?.door&&p.ai?.room)breaks.add(idx)});
+  const flDef=rows.find(([,v])=>+v.f)?.[1].f||($("fFloor").value?+$("fFloor").value:(byKey[sel]?.f||0));
+  BSORT={gid,photos,floor:+flDef||0,manual:false,skipDoor:true,breaks,overrides:{},scanning:false,scanDone:0,saving:false};
+  await fetchQuota();
+  renderCloudSort();
+}
+function renderCloudSort(){
   const st=BSORT;if(!st)return;
   const gs=buildSortGroups(st);
   const fls=[...byFl.keys()].sort((a,b)=>a-b);
-  const t0=st.photos[0]?.ts,t1=st.photos.at(-1)?.ts,src0=st.photos[0]?.src||"EXIF";
-  const flUs=st.floor?byFl.get(st.floor)||[]:U;
-  const flSList=st.floor?(byFl.get(st.floor)||[]).filter(x=>/S$/i.test(x.u)).map(x=>x.u).join(", "):"";
-  const errs=gs.filter(g=>g.status==="err").length,warns=gs.filter(g=>g.status==="warn").length,activeGs=gs.filter(g=>!g.skip);
-  const keepCount=activeGs.reduce((s,g)=>s+g.photos.filter((_,j)=>!(st.skipDoor&&j===0&&g.photos[0]?.ai?.door&&g.photos.length>1)).length,0);
+  const t0=st.photos[0]?.ts,t1=st.photos.at(-1)?.ts;
+  const unscanned=st.photos.filter(p=>!p.aiDone).length;
+  const warns=gs.filter(g=>g.status==="warn").length,activeGs=gs.filter(g=>!g.skip);
+  const resolvedGs=activeGs.filter(g=>g.k&&byKey[g.k]&&g.status!=="err"),pendingGs=activeGs.filter(g=>!g.k||!byKey[g.k]||g.status==="err");
+  const moveCount=resolvedGs.reduce((s,g)=>s+g.photos.filter((_,j)=>!(st.skipDoor&&j===0&&g.photos[0]?.ai?.door&&g.photos.length>1)).length,0);
   const roomOpts=(curK,recK)=>{
     const pool=st.floor?byFl.get(st.floor)||[]:U;
     const recU=recK?byKey[recK]:null;
@@ -2862,15 +2935,20 @@ function renderBulkSort(){
       +(recU?`<option value="${esc(recU.k)}"${curK===recU.k?" selected":""}>⭐ ${esc(recU.u)}${recU.type?` · ${esc(recU.type)}`:""} (${T("แนะนำ","Suggested")})</option>`:"")
       +pool.map(u=>`<option value="${esc(u.k)}"${curK===u.k?" selected":""}>${esc(u.u)}${u.type?` · ${esc(u.type)}`:""}${!st.floor?` (${T("ชั้น","Fl.")}${u.f})`:""}</option>`).join("");
   };
-  openSheet(`<div class="uh"><h2 id="shT" class="sht"><span class="shm">📥 ${T("โยนรูปแยกห้อง (AI)","Bulk photo sort (AI)")}<small>${st.photos.length} ${T("รูป","photos")} · ${T("เรียงตาม","Sorted by")} ${esc(src0)} (${esc(fmtClock(t0))}–${esc(fmtClock(t1))})</small></span></h2>${xBtn}</div>
-  <div id="bsQ">${quotaHTML(st.manual?0:st.photos.length)}</div>
+  const scanNeed=unscanned||st.photos.length;
+  const commitLabel=st.saving?`<span class="spn"></span>${T("กำลังย้ายเข้ากล่องห้อง…","Assigning to units…")}`
+    :resolvedGs.length&&pendingGs.length?`✓ ${T(`ย้าย ${moveCount} รูปเข้า ${resolvedGs.length} ห้อง (เหลือรอตัดสิน ${pendingGs.length} กลุ่ม)`,`Move ${moveCount} to ${resolvedGs.length} unit(s) (${pendingGs.length} stay pending)`)}`
+    :resolvedGs.length?`✓ ${T(`ย้าย ${moveCount} รูปเข้ากล่องของ ${resolvedGs.length} ห้อง`,`Move ${moveCount} photo(s) to ${resolvedGs.length} unit(s)`)}${warns?` (${T(`เตือน ${warns}`,`${warns} warn`)})`:""}`
+    :`💾 ${T("บันทึกการจัดกลุ่มไว้รอตัดสินต่อ","Save pending groups for later")}`;
+  openSheet(`<div class="uh"><h2 id="shT" class="sht"><span class="shm">🤖 ${T("จัดแยกห้องจากกล่องพัก (AI)","Cloud room sort (AI)")}<small>${st.photos.length} ${T("รูป","photos")}${t0?` · ${esc(fmtClock(t0))}${t1&&t1!==t0?`–${esc(fmtClock(t1))}`:""}`:""}</small></span></h2>${xBtn}</div>
+  <div id="bsQ">${quotaHTML(st.manual?0:scanNeed)}</div>
   <div class="qbox" style="margin-top:-4px"><div class="qrow">
     <select id="bsFl"><option value="">${T("ชั้นที่ถ่าย: ตรวจทุกชั้นอัตโนมัติ","Floor: auto-detect all")}</option>${fls.map(f=>{const n=(byFl.get(f)||[]).length,ss=(byFl.get(f)||[]).filter(x=>/S$/i.test(x.u)).map(x=>x.u).join(",");return `<option value="${f}"${st.floor===f?" selected":""}>${T("ชั้น","Fl.")} ${f} (${n} ${T("ห้อง","units")}${ss?` · ${esc(ss)}`:""})</option>`}).join("")}</select>
     <label><input type="checkbox" id="bsMan"${st.manual?" checked":""}> ${T("โหมดแบ่งห้องเอง (0 โควตา)","Manual split (0 quota)")}</label>
   </div>
   <div class="row" style="margin-top:8px">
     ${st.manual?`<span class="note" style="margin:0">${T("แตะปุ่ม ✂️ บนรูปป้ายหน้าประตูเพื่อแบ่งเป็นห้องใหม่","Tap ✂️ on any door photo to start a new room group.")}</span>`
-      :`<button type="button" class="pri" id="bsScan"${st.scanning||!AIQ?.hasAI?" disabled":""}>${st.scanning?`<span class="spn"></span>${T("กำลังสแกน","Scanning")} ${st.scanDone}/${st.photos.length}…`:`🤖 ${T("ให้ AI อ่านป้ายแยกห้อง","Run AI room split")}${batchThb(st.photos.length)>0?` (~+${fmtThb(batchThb(st.photos.length))} ${T("บาท","THB")})`:""}`}</button>`}
+      :`<button type="button" class="pri" id="bsScan"${st.scanning||!AIQ?.hasAI?" disabled":""}>${st.scanning?`<span class="spn"></span>${T("กำลังสแกน","Scanning")} ${st.scanDone}/${st.photos.length}…`:`🤖 ${unscanned?T(`ให้ AI อ่านป้ายแยกห้อง (${unscanned} รูป)`,`Run AI room split (${unscanned})`):T("สแกน AI ใหม่อีกครั้ง","Re-run AI scan")}${batchThb(scanNeed)>0?` (~+${fmtThb(batchThb(scanNeed))} ${T("บาท","THB")})`:""}`}</button>`}
     <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--mute);margin-left:auto;cursor:pointer"><input type="checkbox" id="bsSkipD"${st.skipDoor?" checked":""} style="width:16px;height:16px;min-height:0;accent-color:var(--s1)"> ${T("ข้ามรูปป้ายหน้าประตู","Skip door-sign photos")}</label>
   </div></div>
   <div id="bsProg">${st.scanning?`<div class="upb"><i style="width:${Math.max(5,Math.round(st.scanDone/Math.max(1,st.photos.length)*100))}%"></i></div><p class="note"><span class="spn"></span>${T("กำลังให้ AI อ่านป้ายหน้าห้อง","AI scanning photos")} ${st.scanDone}/${st.photos.length}…</p>`:""}</div>
@@ -2878,46 +2956,52 @@ function renderBulkSort(){
     const u=g.k?byKey[g.k]:null,recU=g.recK?byKey[g.recK]:null;
     const tA=fmtClock(g.photos[0]?.ts),tB=fmtClock(g.photos.at(-1)?.ts);
     const uLbl=u?u.u:(g.raw||"");
-    const title=g.skip?"⏭ "+T("ข้ามกลุ่มนี้","Skipped"):g.status==="err"?"⛔ "+(g.raw?T('ไม่พบห้อง "'+g.raw+'"','Unit "'+g.raw+'" not found'):T("ยังไม่ระบุห้อง","Unit not set")):(g.status==="warn"?"⚠️ ":"✓ ")+uLbl;
+    const title=g.skip?"⏸ "+T("พักไว้ก่อน (ยังไม่ย้าย)","Hold in pending"):g.status==="err"?"❓ "+(g.raw?T('ไม่พบห้อง "'+g.raw+'" (พักรอตัดสิน)','Unit "'+g.raw+'" not found (stays pending)'):T("ยังไม่ระบุห้อง (พักรอตัดสิน)","Unit not set (stays pending)")):(g.status==="warn"?"⚠️ ":"✓ ")+uLbl;
     return `<div class="sgC ${g.status}" data-gi="${gi}">
       <div class="sgH"><b>${esc(title)}</b>${u?.type?tyTag(u.type):""}<span class="sgT">${g.photos.length} ${T("รูป","photos")} · ${esc(tA)}${tB&&tB!==tA?`–${esc(tB)}`:""}</span></div>
       ${g.msg?`<div class="sgMsg">${esc(g.msg)}</div>`:""}
       <div class="sgActs">
-        ${recU&&g.status==="warn"?`<button type="button" class="rec" data-bsuse="${gi}|${esc(recU.k)}">✓ ${T("ใช้","Use")} ${esc(recU.u)}${recU.type?` (${esc(recU.type)})`:""}</button>`:""}
+        ${recU&&(g.status==="warn"||g.status==="err")?`<button type="button" class="rec" data-bsuse="${gi}|${esc(recU.k)}">✓ ${T("ใช้","Use")} ${esc(recU.u)}${recU.type?` (${esc(recU.type)})`:""}</button>`:""}
         ${u&&g.status==="warn"?`<button type="button" data-bsok="${gi}">${T("คงไว้","Keep")} ${esc(u.u)}${u.type?` (${esc(u.type)})`:""}</button>`:""}
         ${g.dupOf!=null?`<button type="button" class="rec" data-bsmrg="${gi}|${g.dupOf}">${T("รวมเข้ากลุ่มเดียวกัน","Merge with earlier")}</button>`:""}
         <select data-bssel="${gi}">${roomOpts(g.k,g.recK)}</select>
         ${gi>0?`<button type="button" data-bsup="${gi}" title="${T("รวมกับกลุ่มบน","Merge with above")}">⬆️</button>`:""}
-        <button type="button" data-bsskip="${gi}">${g.skip?T("คืนกลุ่ม","Restore"):T("ข้าม","Skip")}</button>
+        <button type="button" data-bsskip="${gi}">${g.skip?T("คืนกลุ่ม","Restore"):T("พักไว้ก่อน","Hold")}</button>
       </div>
       <div class="sgTh">${g.photos.map((p,pj)=>{const giIdx=g.start+pj;const isDiv=pj===0&&(p.ai?.door||st.breaks.has(giIdx));
-        return `<span class="sgPh${isDiv?" div":""}"><img src="${p.url}" data-bsview="${giIdx}" alt="">${pj>0?`<button type="button" class="sgCut" data-bscut="${giIdx}" title="${T("แยกเป็นห้องใหม่ตั้งแต่รูปนี้","Split new room here")}">✂</button>`:""}<em>${isDiv&&p.ai?.room?esc(p.ai.room):esc(fmtClock(p.ts))}</em></span>`}).join("")}</div>
+        return `<span class="sgPh${isDiv?" div":""}"><img src="/api/thumb/${encodeURIComponent(p.ph)}" data-bsview="${giIdx}" alt="" loading="lazy">${pj>0?`<button type="button" class="sgCut" data-bscut="${giIdx}" title="${T("แยกเป็นห้องใหม่ตั้งแต่รูปนี้","Split new room here")}">✂</button>`:""}<em>${isDiv&&p.ai?.room?esc(p.ai.room):esc(fmtClock(p.ts))}</em></span>`}).join("")}</div>
     </div>`;
   }).join("")}</div>
-  <div class="tysv"><button type="button" class="pri" id="bsCommit"${errs||!activeGs.length||st.scanning||st.uploading?" disabled":""}>${errs?`⛔ ${T(`แก้กลุ่มที่มีปัญหา ${errs} กลุ่มก่อนส่งเข้าห้อง`,`Fix ${errs} unresolved group(s) first`)}`:st.uploading?`<span class="spn"></span>${T("กำลังส่งรูปเข้าห้อง…","Uploading to units…")}`:`✓ ${T(`ส่ง ${keepCount} รูปเข้ากล่องของ ${activeGs.length} ห้อง`,`Send ${keepCount} photo(s) to ${activeGs.length} unit(s)`)}`}${!errs&&warns?` (${T(`มีคำเตือน ${warns}`,`${warns} warning`)})`:""}</button></div>`,{wide:true});
-  $("bsFl").onchange=e=>{st.floor=+e.target.value||0;for(const g of gs)if(!st.overrides[g.start]?.k&&g.raw){const m=normRoomMatch(g.raw,st.floor);if(m)st.overrides[g.start]={...st.overrides[g.start],k:m.k}}renderBulkSort()};
-  $("bsMan").onchange=e=>{st.manual=e.target.checked;renderBulkSort()};
-  $("bsSkipD").onchange=e=>{st.skipDoor=e.target.checked;renderBulkSort()};
-  const sc=$("bsScan");if(sc)sc.onclick=()=>runBulkAIScan();
-  $("sheet").querySelectorAll("[data-bsuse]").forEach(b=>b.onclick=()=>{const[gi,k]=b.dataset.bsuse.split("|");const g=gs[+gi];st.overrides[g.start]={...st.overrides[g.start],k,okWarn:true,skip:false};renderBulkSort()});
-  $("sheet").querySelectorAll("[data-bsok]").forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.bsok];st.overrides[g.start]={...st.overrides[g.start],okWarn:true};renderBulkSort()});
-  $("sheet").querySelectorAll("[data-bssel]").forEach(s=>s.onchange=()=>{const g=gs[+s.dataset.bssel];st.overrides[g.start]={...st.overrides[g.start],k:s.value,okWarn:true,skip:false};renderBulkSort()});
-  $("sheet").querySelectorAll("[data-bsskip]").forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.bsskip];st.overrides[g.start]={...st.overrides[g.start],skip:!g.skip};renderBulkSort()});
-  $("sheet").querySelectorAll("[data-bsup]").forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.bsup];st.breaks.delete(g.start);delete st.overrides[g.start];renderBulkSort()});
-  $("sheet").querySelectorAll("[data-bsmrg]").forEach(b=>b.onclick=()=>{const[gi,ti]=b.dataset.bsmrg.split("|").map(Number);const g=gs[gi],t=gs[ti];const mv=st.photos.splice(g.start,g.photos.length);const ins=t.start+t.photos.length;st.photos.splice(ins,0,...mv);st.breaks=new Set([0]);st.overrides={};for(let i=0;i<st.photos.length;i++)if(st.photos[i].ai?.door)st.breaks.add(i);renderBulkSort()});
-  $("sheet").querySelectorAll("[data-bscut]").forEach(b=>b.onclick=e=>{e.stopPropagation();const idx=+b.dataset.bscut;st.breaks.add(idx);renderBulkSort()});
-  $("sheet").querySelectorAll("[data-bsview]").forEach(im=>im.onclick=()=>{const idx=+im.dataset.bsview;lbOpen(st.photos.map(p=>p.url),idx)});
-  $("bsCommit").onclick=()=>commitBulkSort(gs);
+  <div class="tysv"><button type="button" class="pri" id="bsCommit"${st.scanning||st.saving?" disabled":""}>${commitLabel}</button></div>`,{wide:true});
+  $("bsFl").onchange=e=>{st.floor=+e.target.value||0;for(const g of gs)if(!st.overrides[g.start]?.k&&g.raw){const m=normRoomMatch(g.raw,st.floor);if(m)st.overrides[g.start]={...st.overrides[g.start],k:m.k}}renderCloudSort()};
+  $("bsMan").onchange=e=>{st.manual=e.target.checked;renderCloudSort()};
+  $("bsSkipD").onchange=e=>{st.skipDoor=e.target.checked;renderCloudSort()};
+  const sc=$("bsScan");if(sc)sc.onclick=()=>runCloudAIScan(!unscanned);
+  $("sheet").querySelectorAll("[data-bsuse]").forEach(b=>b.onclick=()=>{const[gi,k]=b.dataset.bsuse.split("|");const g=gs[+gi];st.overrides[g.start]={...st.overrides[g.start],k,okWarn:true,skip:false};renderCloudSort()});
+  $("sheet").querySelectorAll("[data-bsok]").forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.bsok];st.overrides[g.start]={...st.overrides[g.start],okWarn:true};renderCloudSort()});
+  $("sheet").querySelectorAll("[data-bssel]").forEach(s=>s.onchange=()=>{const g=gs[+s.dataset.bssel];st.overrides[g.start]={...st.overrides[g.start],k:s.value,okWarn:true,skip:false};renderCloudSort()});
+  $("sheet").querySelectorAll("[data-bsskip]").forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.bsskip];st.overrides[g.start]={...st.overrides[g.start],skip:!g.skip};renderCloudSort()});
+  $("sheet").querySelectorAll("[data-bsup]").forEach(b=>b.onclick=()=>{const g=gs[+b.dataset.bsup];st.breaks.delete(g.start);delete st.overrides[g.start];renderCloudSort()});
+  $("sheet").querySelectorAll("[data-bsmrg]").forEach(b=>b.onclick=()=>{const[gi,ti]=b.dataset.bsmrg.split("|").map(Number);const g=gs[gi],t=gs[ti];const mv=st.photos.splice(g.start,g.photos.length);const ins=t.start+t.photos.length;st.photos.splice(ins,0,...mv);st.breaks=new Set([0]);st.overrides={};for(let i=0;i<st.photos.length;i++)if(st.photos[i].ai?.door)st.breaks.add(i);renderCloudSort()});
+  $("sheet").querySelectorAll("[data-bscut]").forEach(b=>b.onclick=e=>{e.stopPropagation();const idx=+b.dataset.bscut;st.breaks.add(idx);renderCloudSort()});
+  $("sheet").querySelectorAll("[data-bsview]").forEach(im=>im.onclick=()=>{const idx=+im.dataset.bsview;lbOpen(st.photos.map(p=>"/api/blob/"+encodeURIComponent(p.ph)),idx)});
+  $("bsCommit").onclick=()=>commitCloudSort(gs);
 }
-async function runBulkAIScan(){
+async function runCloudAIScan(forceAll=false){
   const st=BSORT;if(!st||st.scanning)return;
-  st.scanning=true;st.scanDone=0;renderBulkSort();
+  const targets=st.photos.map((p,idx)=>({p,idx})).filter(x=>forceAll||!x.p.aiDone);
+  if(!targets.length)return;
+  st.scanning=true;st.scanDone=st.photos.length-targets.length;renderCloudSort();
   const itemHints=ordItems().filter(i=>itemGrp(i)!==FG).slice(0,55).map(i=>{const g=GRP().find(x=>x[3]===itemGrp(i));return{id:String(i),label:(g?P(g)+"/":"")+iName(i)}});
   try{
-    for(let off=0;off<st.photos.length;off+=4){
-      const batch=st.photos.slice(off,off+4);
+    for(let off=0;off<targets.length;off+=4){
+      const batch=targets.slice(off,off+4);
       const payload=[];
-      for(let j=0;j<batch.length;j++){const du=await shrinkForAI(batch[j].file);if(du)payload.push({i:off+j,dataUrl:du})}
+      for(const tk of batch){
+        const curPh=INBOX[tk.p.id]?.ph||tk.p.ph;
+        const du=await shrinkForAI("/api/blob/"+encodeURIComponent(curPh));
+        if(du)payload.push({i:tk.idx,dataUrl:du});
+      }
       if(payload.length){
         const r=await fetch("/api/ai/scan",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({photos:payload,floor:st.floor||null,items:itemHints})});
         if(r.ok){
@@ -2925,39 +3009,52 @@ async function runBulkAIScan(){
           if(d.quota)AIQ=d.quota;
           for(const res of d.results||[]){
             const p=st.photos[res.i];if(!p)continue;
-            p.ai={door:!!res.door,room:res.room||"",item:res.item||"",hint:res.hint||""};
+            p.aiDone=true;p.ai={door:!!res.door,room:res.room||"",item:res.item||"",hint:res.hint||""};
             if(res.door&&res.room)st.breaks.add(res.i);
+            // Persist AI scan result to D1 immediately so quota is never wasted re-scanning on another device.
+            const cur=INBOX[p.id];
+            if(cur){const nd={...cur,aiDone:1,door:res.door?1:0,pRaw:res.room||"",aiI:res.item||"",aiH:res.hint||"",f:st.floor||cur.f||0};await db.collection("inbox").doc(p.id).set(nd);ibSet(p.id,nd)}
           }
         }
       }
-      st.scanDone=Math.min(st.photos.length,off+batch.length);
+      st.scanDone=Math.min(st.photos.length,st.photos.length-targets.length+off+batch.length);
       if(BSORT!==st)return;
-      renderBulkSort();
+      renderCloudSort();
     }
   }catch{warn(T("สแกน AI ไม่สำเร็จ ลองใหม่หรือใช้โหมดแบ่งเอง","AI scan failed — retry or use manual split"))}
-  st.scanning=false;renderBulkSort();
+  st.scanning=false;renderCloudSort();
 }
-async function commitBulkSort(gs){
-  const st=BSORT;if(!st||st.uploading)return;
-  const active=gs.filter(g=>!g.skip&&g.k&&byKey[g.k]);
-  if(!active.length)return;
-  st.uploading=true;renderBulkSort();
-  const tasks=[];
-  for(const g of active){
-    const u=byKey[g.k];
-    g.photos.forEach((p,j)=>{
-      if(st.skipDoor&&j===0&&p.ai?.door&&g.photos.length>1)return;
-      tasks.push({u,p,door:j===0&&!!p.ai?.door});
-    });
+async function commitCloudSort(gs){
+  const st=BSORT;if(!st||st.saving)return;
+  st.saving=true;renderCloudSort();
+  const batchId=Date.now().toString(36);
+  let roomCnt=0,movedPh=0,pendCnt=0,onlyRoomK="";
+  for(let gi=0;gi<gs.length;gi++){
+    const g=gs[gi];
+    const u=!g.skip&&g.k&&byKey[g.k]&&g.status!=="err"?byKey[g.k]:null;
+    if(u){
+      roomCnt++;onlyRoomK=u.k;
+      for(let j=0;j<g.photos.length;j++){
+        const p=g.photos[j],cur=INBOX[p.id];if(!cur)continue;
+        if(st.skipDoor&&j===0&&p.ai?.door&&g.photos.length>1){await db.collection("inbox").doc(p.id).delete();ibDrop(p.id);continue}
+        const nd={...cur,k:u.k,u:u.u,f:u.f,pGrp:"",pRaw:"",pRec:"",pMsg:""};
+        await db.collection("inbox").doc(p.id).set(nd);ibSet(p.id,nd);movedPh++;
+      }
+    }else{
+      pendCnt++;const pGrp=`pg${batchId}_${gi}`;
+      for(const p of g.photos){
+        const cur=INBOX[p.id];if(!cur)continue;
+        const nd={...cur,k:PENDING_K,u:"",f:st.floor||cur.f||0,pGrp,pRaw:g.raw||"",pRec:g.recK||"",pMsg:g.msg||""};
+        await db.collection("inbox").doc(p.id).set(nd);ibSet(p.id,nd);
+      }
+    }
   }
-  let done=0,fail=0,next=0;
-  const prog=()=>{const el=$("bsProg");if(el)el.innerHTML=`<div class="upb"><i style="width:${Math.max(4,Math.round(done/Math.max(1,tasks.length)*100))}%"></i></div><p class="note"><span class="spn"></span>${T("กำลังย่อและส่งรูปเข้ากล่องห้อง","Preparing photos for units")} ${done}/${tasks.length}${fail?` · ${T("พลาด","failed")} ${fail}`:""}</p>`};
-  prog();
-  await Promise.all([0,1,2].map(async()=>{while(next<tasks.length){const tk=tasks[next++];try{await uploadOneToInbox(tk.p.file,tk.u,{ts:tk.p.ts,door:tk.door,item:tk.p.ai?.item,hint:tk.p.ai?.hint})}catch{fail++}done++;prog()}}));
-  for(const p of st.photos)if(p.url)URL.revokeObjectURL(p.url);
-  BSORT=null;render();flush();
-  toastSaved("✓ "+T(`เก็บ ${done-fail} รูปเข้ากล่องของ ${active.length} ห้องแล้ว (กำลังอัปโหลดเบื้องหลัง)`,`Queued ${done-fail} photo(s) for ${active.length} unit(s) (uploading in background)`));
-  if(active.length===1)roomInboxSheet(active[0].k);else inboxHubSheet();
+  BSORT=null;render();
+  const sumTxt=roomCnt&&pendCnt?T(`ย้าย ${movedPh} รูปเข้า ${roomCnt} ห้อง · พักรอตัดสินอีก ${pendCnt} กลุ่ม`,`Moved ${movedPh} photo(s) to ${roomCnt} unit(s) · ${pendCnt} group(s) stay pending`)
+    :roomCnt?T(`ย้าย ${movedPh} รูปเข้ากล่องของ ${roomCnt} ห้องแล้ว`,`Moved ${movedPh} photo(s) to ${roomCnt} unit(s)`)
+    :T(`บันทึกกลุ่มรอตัดสินไว้แล้ว (${pendCnt} กลุ่ม)`,`Saved ${pendCnt} pending group(s)`);
+  toastSaved("✓ "+sumTxt);
+  if(roomCnt===1&&!pendCnt)roomInboxSheet(onlyRoomK);else inboxHubSheet();
 }
 // ===== Room Photo Inbox Triage (assign unsorted photos to checklist items / defects without re-uploading) =====
 let TRK="",TRSEL=new Set(),TRST="x",TRIT="",TRTXT="",TRDUE="",TRTR="";
@@ -3009,13 +3106,14 @@ function roomInboxSheet(k){
   if($("ibTrTr"))$("ibTrTr").onchange=e=>TRTR=e.target.value;
   const addH=async e=>{const raw=[...e.target.files];e.target.value="";if(!raw.length)return;keepDraft();
     const showP=(pct,label)=>{const msg=$("ibUpMsg");if(msg)msg.innerHTML=`<div class="upb"><i style="width:${Math.max(4,pct)}%"></i></div><p class="note"><span class="spn"></span>${esc(label)}</p>`};
-    showP(5,`${T("กำลังอ่านไฟล์รูป","Reading photos")} 0/${raw.length}…`);
-    const fs=await memFiles(raw,(d,tot)=>showP(Math.round(d/tot*40),`${T("กำลังอ่านไฟล์รูป","Reading photos")} ${d}/${tot}…`));
-    if(!fs.length){const msg=$("ibUpMsg");if(msg)msg.textContent="";return}
-    let n=0;
-    for(const f of fs){const ex=await readExifTime(f);showP(40+Math.round(++n/fs.length*60),`${T("กำลังย่อและโยนเข้าห้อง","Preparing photo")} ${n}/${fs.length}…`);try{await uploadOneToInbox(f,u,{ts:ex.ts})}catch{}}
+    let ok=0;
+    for(let i=0;i<raw.length;i++){
+      const f=raw[i];
+      showP(Math.round((i+1)/raw.length*100),`${T("กำลังย่อและรับรูปเข้าห้อง","Shrinking & saving photo")} ${i+1}/${raw.length}…`);
+      try{const ex=await readExifTime(f);await uploadOneToInbox(f,u,{ts:ex.ts});ok++}catch{}
+    }
     flush();
-    toastSaved("✓ "+T(`โยน ${fs.length} รูปเข้าห้อง ${u.u} แล้ว (กำลังอัปโหลดเบื้องหลัง)`,`Added ${fs.length} photo(s) to ${u.u} (uploading in background)`));roomInboxSheet(k)};
+    toastSaved("✓ "+T(`โยน ${ok} รูปเข้าห้อง ${u.u} แล้ว (กำลังอัปโหลดเบื้องหลัง)`,`Added ${ok} photo(s) to ${u.u} (uploading in background)`));roomInboxSheet(k)};
   if($("ibAddC"))$("ibAddC").onchange=addH;
   if($("ibAddG"))$("ibAddG").onchange=addH;
   if($("ibSelAll"))$("ibSelAll").onclick=()=>{keepDraft();if(TRSEL.size===list.length)TRSEL.clear();else list.forEach(([id])=>TRSEL.add(id));roomInboxSheet(k)};
@@ -3023,13 +3121,13 @@ function roomInboxSheet(k){
   $("sheet").querySelectorAll("[data-trzm]").forEach(b=>b.onclick=e=>{e.stopPropagation();const idx=+b.dataset.trzm;lbOpen(list.map(([,v])=>"/api/blob/"+encodeURIComponent(v.ph)),idx)});
   if($("ibTrDel"))$("ibTrDel").onclick=async()=>{const ids=[...TRSEL];if(!ids.length)return;keepDraft();for(const id of ids){await db.collection("inbox").doc(id).delete();ibDrop(id)}TRSEL.clear();render();toastSaved("✓ "+T(`ลบ ${ids.length} รูปแล้ว`,`Deleted ${ids.length} photo(s)`));roomInboxSheet(k)};
   if($("ibTrWhole"))$("ibTrWhole").onclick=async()=>{const rows=list.filter(([id])=>TRSEL.has(id));if(!rows.length)return;keepDraft();
-    const nid="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i:-1,st:"note",t:TRTXT.trim()||T("รูปหน้างาน","Site photos"),team:u.team||"",tr:"ot",due:"",ph:rows.map(([,v])=>v.ph),ph2:[],by:me,at:Date.now()};
+    const nid="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i:-1,st:"note",t:TRTXT.trim()||T("รูปหน้างาน","Site photos"),team:u.team||"",tr:"ot",due:"",ph:rows.map(([id,v])=>INBOX[id]?.ph||v.ph),ph2:[],by:me,at:Date.now()};
     await db.collection(ICOL).doc(nid).set(doc);issSet(nid,doc);
     for(const[id]of rows){await db.collection("inbox").doc(id).delete();ibDrop(id)}TRSEL.clear();TRTXT="";render();toastSaved("✓ "+T("ย้ายไปเก็บรูปทั้งห้องแล้ว","Moved to whole-unit photos"));roomInboxSheet(k)};
   if($("ibTrIt"))$("ibTrIt").onchange=e=>{TRIT=e.target.value;TRTR=TRIT?trOf(pI(TRIT)):"ot";const q=$("ibTrQt");if(q)q.innerHTML=TRIT?qtChips(pI(TRIT)):"";const tr=$("ibTrTr");if(tr&&TRIT)tr.value=TRTR};
   $("sheet").querySelectorAll("[data-trst]").forEach(b=>b.onclick=()=>{keepDraft();TRST=b.dataset.trst;roomInboxSheet(k)});
   const tf=$("ibTrF");if(tf)tf.onsubmit=async e=>{e.preventDefault();const rows=list.filter(([id])=>TRSEL.has(id));if(!rows.length||!TRIT)return;
-    const item=pI(TRIT),txt=$("ibTrT").value.trim().slice(0,1000),phs=rows.map(([,v])=>v.ph),tr=TRST==="x"?$("ibTrTr").value:trOf(item),due=TRST==="x"?$("ibTrDue").value:"";
+    const item=pI(TRIT),txt=$("ibTrT").value.trim().slice(0,1000),phs=rows.map(([id,v])=>INBOX[id]?.ph||v.ph),tr=TRST==="x"?$("ibTrTr").value:trOf(item),due=TRST==="x"?$("ibTrDue").value:"";
     const btn=tf.querySelector("button.pri");btn.disabled=true;
     try{
       if(TRST==="1"||TRST==="w"||TRST==="x")await setItem(u,item,TRST);
@@ -3525,7 +3623,7 @@ async function auditExport(){let after=0,rows=[];for(let i=0;i<40;i++){const r=a
     [a.n,new Date(a.at).toLocaleString(loc()),COLN[a.col]||a.col,OPN[a.op]||a.op,un,a.who||nameOf(d.cb||d.fb||d.by||""),a.data.slice(0,3000)].forEach((x,c)=>g.set(r,c,x));r++}
   const blob=await xlsx([{name:T("ประวัติทั้งหมด","History"),cells:g.m,freeze:1,widths:[[1,18],[2,14],[3,12],[6,80]]}]);
   const el=document.createElement("a");el.href=URL.createObjectURL(blob);el.download=`GS_history_${today()}.xlsx`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},2000);$("exMsg").textContent=T(`ดาวน์โหลดแล้ว ${rows.length} รายการ`,`Downloaded ${rows.length} rows`)}
-addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);grpSheet=shWrap(grpSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);pwSheet=shWrap(pwSheet);usersSheet=shWrap(usersSheet);shipSheet=shWrap(shipSheet);cfgSheet=shWrap(cfgSheet);depsSheet=shWrap(depsSheet);depEditSheet=shWrap(depEditSheet);inboxHubSheet=shWrap(inboxHubSheet);roomInboxSheet=shWrap(roomInboxSheet);shipItemSheet=shWrap(shipItemSheet);
+addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);grpSheet=shWrap(grpSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);pwSheet=shWrap(pwSheet);usersSheet=shWrap(usersSheet);shipSheet=shWrap(shipSheet);cfgSheet=shWrap(cfgSheet);depsSheet=shWrap(depsSheet);depEditSheet=shWrap(depEditSheet);inboxHubSheet=shWrap(inboxHubSheet);openCloudSort=shWrap(openCloudSort);roomInboxSheet=shWrap(roomInboxSheet);shipItemSheet=shWrap(shipItemSheet);
 async function start(){
   $("map").innerHTML=LDG("กำลังโหลดห้อง…","Loading units…");
   // Ask for the account, the unit list and the first sync at once. The server refuses the last two until a forced password change is done, so they are asked again after it.

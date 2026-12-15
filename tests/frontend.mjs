@@ -1042,5 +1042,31 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "inbox cleared after triage");
   });
 
+  await check("photo inbox cloud handoff: phone 1-tap drop streams to cloud pending inbox and another user sorts rooms on another device", async () => {
+    await fresh(a.page);
+    await a.page.click("#inboxBtn");
+    await a.page.waitForSelector("#ibBulkIn", { state: "attached" });
+    // 1-tap drop: streams 1-by-1 straight to D1 __pending__ + background upload (zero RAM staging, no extra button)
+    await a.page.setInputFiles("#ibBulkIn", [PNG, { ...PNG, name: "p2.png" }]);
+    await a.page.waitForSelector("[data-pg]");
+    await a.page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    const pendDocs = (await docs("inbox")).filter((x) => x.data.k === "__pending__");
+    assert.equal(pendDocs.length, 2, "2 pending photos stored in D1 immediately");
+    assert.ok(pendDocs.every((x) => !x.data.ph.startsWith("l-")), "uploaded to server/Telegram");
+    // Another user (bob, e.g. on PC) opens the cloud room sorter directly from D1 and assigns unit 508
+    await fresh(b.page);
+    await b.page.click("#inboxBtn");
+    await b.page.waitForSelector("[data-psort]");
+    await b.page.click("[data-psort]");
+    await b.page.waitForSelector('#bsCommit');
+    await b.page.selectOption('[data-bssel="0"]', "u508");
+    await b.page.click("#bsCommit");
+    await b.page.waitForSelector("#ibTrF");
+    await b.page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "__pending__").length, 0, "pending cleared");
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 2, "both photos moved to u508 without re-upload");
+    await b.page.click("#shX");
+  });
+
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
 });
