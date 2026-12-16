@@ -169,11 +169,13 @@ async function data(env, u, unitsText, mb) {
 
 // can: this user may edit or delete it (their own entry, or any contractor's entry for an app admin).
 const issOut = (id, v, u, adm) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", me: v.crew?.id === u.id, can: v.crew?.id === u.id || (!!adm && !!v.crew), ed: !!v.edited });
+// Photo ids a contractor may attach: freshly uploaded ones, or ones the note already has. At most 8.
+const photoIds = (l, keep) => Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === "string" && (keep.includes(x) || /^(t_[A-Za-z0-9_.-]{10,420}|p[0-9a-z]{6,40})$/.test(x))))].slice(0, 8) : [];
 // POST {k, i, v: "1" (installed) | "p" (problem), t, ph}: v "1" sets the item done; both add a status note the CS app shows as NEW.
 async function setItem(request, env, u, unitsText, mb) {
   const b = await request.json().catch(() => ({}));
   const i = String(b.i || ""), v = b.v === "1" ? "1" : b.v === "p" ? "p" : "", t = String(b.t || "").trim().slice(0, 500);
-  const ph = Array.isArray(b.ph) ? b.ph.filter((x) => typeof x === "string" && /^(t_[A-Za-z0-9_.-]{10,420}|p[0-9a-z]{6,40})$/.test(x)).slice(0, 8) : [];
+  const ph = photoIds(b.ph, []);
   if (!mb.items.includes(baseId(i)) || !v || (v === "p" && !t && !ph.length)) return json({ error: "bad" }, 400);
   const x = (await unitList(env, unitsText)).get(String(b.k || ""));
   if (!x) return json({ error: "unit" }, 404);
@@ -213,7 +215,7 @@ async function undone(env, v, who, now) {
   return !other && await setR2(env, v.k, v.i, "1", "w", who, now) ? "w" : null;
 }
 
-// POST {id, t, v} changes one note: its text, and with v "1" | "p" its status (installed, or back to a problem/log
+// POST {id, t, v, ph} changes one note: its text, its photos (ph: the full new list), and with v "1" | "p" its status (installed, or back to a problem/log
 // entry: the room's item turns not installed again without deleting the entry). {id, del: true} deletes it.
 // Only the contractor who wrote it may, or an app admin (adm) for any contractor's note.
 async function fixNote(request, env, u, mb, unitsText) {
@@ -231,8 +233,9 @@ async function fixNote(request, env, u, mb, unitsText) {
   }
   const t = String(b.t || "").trim().slice(0, 500), head0 = /^(สถานะ: เสร็จ|แจ้งปัญหา)/.exec(String(v.t || ""))?.[1] || "";
   const head = b.v === "1" && head0 ? "สถานะ: เสร็จ" : b.v === "p" && head0 ? "แจ้งปัญหา" : head0, flip = head !== head0;
-  if (head === "แจ้งปัญหา" && !flip && !t && !(v.ph || []).length) return json({ error: "bad" }, 400);
-  const nv = { ...v, t: head ? head + (t ? "\n" + t : "") : t, edited: now };
+  const ph = Array.isArray(b.ph) ? photoIds(b.ph, [...(v.ph || []), ...(v.ph2 || [])]).filter((x) => !(v.ph2 || []).includes(x)) : v.ph || [];
+  if (head === "แจ้งปัญหา" && !flip && !t && !ph.length && !(v.ph2 || []).length) return json({ error: "bad" }, 400);
+  const nv = { ...v, t: head ? head + (t ? "\n" + t : "") : t, ph, edited: now };
   if (flip) { if (head === "สถานะ: เสร็จ") nv.ev = "1"; else delete nv.ev; }
   if (!await put(env, "issues", id, nv, cur.at, who)) return json({ error: "busy" }, 409);
   let st = null;

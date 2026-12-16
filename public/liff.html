@@ -47,7 +47,9 @@ h2{font-size:20px;margin:6px 0 8px}
 .pill{margin-left:auto;font-size:12px;font-weight:600;padding:3px 9px;border-radius:9px;flex:none;white-space:nowrap}
 .p1{background:#0b8f881c;color:var(--k)}.pw{background:#d9ad4530;color:#8a6a16}.px{background:#e8710a22;color:#c45a00}.p-{background:var(--card);color:var(--mute)}
 .seg{display:flex;gap:8px;margin:12px 0}.seg button{flex:1;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700}
-.seg .on1{background:var(--k);border-color:var(--k);color:#fff}.seg .onp{background:var(--x);border-color:var(--x);color:#fff}
+.seg [data-v="1"],.seg [data-es="1"]{border:2px solid var(--k);color:var(--k);background:#0b8f8814}.seg [data-v="p"],.seg [data-es="p"]{border:2px solid #e8710a99;color:#c45a00;background:#e8710a0d}
+.seg .on1{background:var(--k)!important;border-color:var(--k);color:#fff!important;box-shadow:0 3px 10px #0b8f8855}.seg .onp{background:var(--x)!important;border-color:var(--x);color:#fff!important;box-shadow:0 3px 10px #e8710a55}
+.ct{font-size:11.5px;font-weight:600;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1px 7px;margin-left:6px;white-space:nowrap}
 .shots{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .shot{width:76px;height:76px;border-radius:12px;overflow:hidden;position:relative;background:var(--card)}
 .shot img{width:100%;height:100%;object-fit:cover;display:block}
@@ -159,7 +161,7 @@ function menu(){if($("mn"))return $("mn").remove();const cur=localStorage.getIte
 // One contractor in several teams works in one at a time; the choice is kept on this phone and sent with every call.
 async function switchTeam(k){localStorage.setItem("gsCrewTm",k);navigator.vibrate?.(8);const n=D.teams.find(t=>t.k===k)?.n||"";
   try{await load()}catch{return toast("เปลี่ยนทีมไม่สำเร็จ")}go({v:"home"});toast("ทีม "+n)}
-function head(){const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(D.team.n+(D.teams?.length>1?" ▾":"")+" · "+[...new Set(D.items.map(x=>x.n))].join(", ")):"Grand Solaire · ช่าง"}</small></div>`}
+function head(){const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(D.team.n+(D.teams?.length>1?" ▾":"")+" · "+[...new Set(D.items.map(x=>x.n+(x.g?` (${x.g})`:"")))].join(", ")):"Grand Solaire · ช่าง"}</small></div>`}
 // A contractor only asks to join; the admin picks the team when approving.
 function joinView(){
   $("app").innerHTML=`<h2>สวัสดี คุณ${esc(ME.name)}</h2><p class="m">บัญชี LINE นี้ยังไม่ได้อยู่ในทีมช่าง กดส่งคำขอ แล้วแอดมินจะเลือกทีมและอนุมัติให้</p>
@@ -235,8 +237,8 @@ function roomView(){
   const fp=FPLAN.find(([a,b])=>u.f>=a&&u.f<=b);
   let lastCat=null;
   const cards=ids.map(i=>{const it=itm(i),c=u.st[i],on=FORM?.i===i,h=itemHist(u.k,i),cat=catOf(i,u),hd=cat!==lastCat?`<div class="dh">${esc(cat||"อื่นๆ")}</div>`:"";lastCat=cat;
-    return hd+`<div class="card${on?" on":""}"><div class="row" data-it="${esc(i)}"><b>${esc(it?.n||i)}</b>${nNotes(u.k,i)?`<span class="cmt">💬 ${nNotes(u.k,i)}</span>`:""}<span class="pill ${ST[c][1]}">${ST[c][0]}</span></div>
-    ${on?`<div class="seg"><button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ติดตั้งแล้ว</button><button data-v="p" class="${FORM.v==="p"?"onp":""}">ลงบันทึก/แจ้งปัญหา</button></div>
+    return hd+`<div class="card${on?" on":""}"><div class="row" data-it="${esc(i)}"><b>${esc(it?.n||i)}</b>${cat?`<span class="ct">${esc(cat)}</span>`:""}${nNotes(u.k,i)?`<span class="cmt">💬 ${nNotes(u.k,i)}</span>`:""}<span class="pill ${ST[c][1]}">${ST[c][0]}</span></div>
+    ${on?`<div class="seg"><button data-v="p" class="${FORM.v==="p"?"onp":""}">ลงบันทึก/แจ้งปัญหา</button><button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ติดตั้งแล้ว</button></div>
       <div class="shots">${FORM.ph.map((p,j)=>`<div class="shot"><img src="${esc(p.url)}" data-fi="${j}" alt=""><button data-rm="${j}" aria-label="ลบรูป">✕</button></div>`).join("")}
         <label class="add"><b>📷</b>ถ่ายรูป<input type="file" accept="image/*" capture="environment" data-file></label><label class="add"><b>🖼️</b>คลังภาพ<input type="file" accept="image/*" multiple data-file></label></div>
       <textarea id="t" placeholder="${FORM.v==="p"?"ปัญหาคืออะไร (ต้องใส่)":"หมายเหตุ (ไม่ใส่ก็ได้)"}">${esc(FORM.t)}</textarea>${(q=>q.length?`<div class="qt"><small>แตะเพื่อเติมข้อความ (จากที่เคยกรอก)</small>${q.map(x=>`<button data-qt="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:"")(qtTexts(bOf(i)))}
@@ -249,7 +251,7 @@ function roomView(){
 function fixView(){const l=fixList();if(!l.length)return `<p class="m" style="text-align:center;margin-top:30px">ไม่มีงานต้องแก้ 👍</p>`;
   return l.map(u=>{const i=Object.keys(u.st).find(i=>u.st[i]==="x"),cs=D.iss.filter(v=>v.k===u.k&&v.i===i&&!v.me).sort((a,b)=>b.at-a.at)[0];
     return `<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(u.k)}"><div><b>${esc(u.u)}</b> ${esc(iLab(i,u))}<div class="m" style="font-size:12.5px">${esc(cs?cs.t:"")}</div></div><span class="pill px">ต้องแก้</span></button>`}).join("")}
-// Everyone's entries for the team's items (other contractors and CS too). The search box matches room, person,
+// Contractors' entries for the team's items (CS notes are left out, so the daily count is the contractors' work). The search box matches room, person,
 // item and text; the date box picks one day; the chips split mine from others. Typing redraws only #hl so focus stays.
 let HF="all",HQ="",HD="";
 const ymd=t=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
@@ -259,7 +261,7 @@ function histView(){
 function histList(){
   const words=HQ.toLowerCase().split(/\s+/).filter(Boolean),
     hit=v=>(!HD||ymd(v.at)===HD)&&(!words.length||(t=>words.every(w=>t.includes(w)))([v.u,v.me?"ฉัน "+v.by:v.by,iLab(v.i,D.by.get(v.k)),v.t].join(" ").toLowerCase())),
-    all=D.iss.filter(hit).sort((a,b)=>b.at-a.at),l=HF==="me"?all.filter(v=>v.me):HF==="other"?all.filter(v=>!v.me):all,
+    all=D.iss.filter(v=>v.by!=="CS"&&hit(v)).sort((a,b)=>b.at-a.at),l=HF==="me"?all.filter(v=>v.me):HF==="other"?all.filter(v=>!v.me):all,
     day=t=>new Date(t).toLocaleDateString("th-TH",{weekday:"short",day:"numeric",month:"short"});
   const today=ymd(Date.now()),nT=l.filter(v=>ymd(v.at)===today).length,nM=all.filter(v=>v.me).length,fil=words.length||HD;
   let out=`<div class="chips">${[["all","ทั้งหมด",all.length],["me","ของฉัน",nM],["other","คนอื่น",all.length-nM]].map(([k,n,c])=>`<button data-hf="${k}" class="${HF===k?"on":""}">${n} ${c}</button>`).join("")}${fil?`<button data-hclr>✕ ล้างตัวกรอง</button>`:""}</div>
@@ -276,7 +278,7 @@ function go(v,mode){const s=history.state;if(mode==="push")history.pushState({V:
 // A back button uses the real back when the screen it names is the previous entry.
 function up(v){const s=history.state;s?.d>0&&JSON.stringify(s.p)===JSON.stringify(v)?history.back():go(v)}
 function openRoom(k,mode="push"){go({v:"room",k,f:D.by.get(k)?.f},mode)}
-addEventListener("popstate",e=>{if(!D)return;const ov=$("pv")||$("ed")||$("lv");ov?.remove();if(e.state?.pv)return;
+addEventListener("popstate",e=>{if(!D)return;const ov=$("lv")||$("pv")||$("ed");ov?.remove();if(e.state?.pv)return;
   if(ov&&JSON.stringify(e.state?.V)===JSON.stringify(V)){if(ov.id==="ed"||ov.id==="lv"){if(FORM&&$("t"))FORM.t=$("t").value;show()}return}V=e.state?.V||{v:"home"};FORM=null;show()});
 // A photo starts uploading as soon as it is picked; saving only waits for what is still on the way.
 const upload=p=>p.up??=shrink(p.f).then(b=>api("POST","photo",b,true)).then(r=>r.id).catch(e=>{p.up=null;throw e});
@@ -335,16 +337,24 @@ function editNote(id,held){const v=D.iss.find(x=>x.id===id);if(!v||!(v.can??v.me
   const el=document.createElement("div");el.id="ed";
   el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">แก้ไขรายการ ${esc(v.u)} · ${esc(iLab(v.i,u))}</b><div class="m" style="margin:2px 0 10px">${esc(when(v.at))}${done?" · ✓ ติดตั้งแล้ว":/^แจ้งปัญหา/.test(v.t)?" · ลงบันทึก/แจ้งปัญหา":""}</div>
     ${!v.me?`<div class="m" style="margin:-6px 0 8px">ของ ${esc(v.by)} · แก้ในฐานะแอดมิน</div>`:""}
-    ${done||/^แจ้งปัญหา/.test(v.t)?`<div class="seg" id="ess"><button data-es="1" class="${done?"on1":""}">✓ ติดตั้งแล้ว</button><button data-es="p" class="${done?"":"onp"}">ยังไม่ติดตั้ง / บันทึก</button></div>`:""}
+    ${done||/^แจ้งปัญหา/.test(v.t)?`<div class="seg" id="ess"><button data-es="p" class="${done?"":"onp"}">ยังไม่ติดตั้ง / บันทึก</button><button data-es="1" class="${done?"on1":""}">✓ ติดตั้งแล้ว</button></div>`:""}
+    <div class="shots" id="eph"></div>
     <textarea id="edt" placeholder="ข้อความ">${esc(body)}</textarea><button class="go" id="eds">บันทึกการแก้ไข</button>
     <button class="del" id="edd">🗑 ลบรายการนี้${done?" (ห้องกลับเป็นยังไม่ติดตั้ง)":""}</button><button class="cnl" id="edc">ยกเลิก</button></div>`;
   document.body.append(el);history.pushState({V,d:(history.state?.d||0)+1,p:V,pv:1},"");
   // Lifting the finger after the hold sends a click to whatever is under it now (the backdrop): ignore it.
+  // Photos: the ones saved ({id}) and new picks ({f,url}, uploading at once); ✕ takes one out, tap opens it full screen.
+  const EP=v.ph.map(id=>({id}));
+  const drawPh=()=>{$("eph").innerHTML=EP.map((p,j)=>`<div class="shot"><img ${p.id?`data-src="blob/${encodeURIComponent(p.id)}"`:`src="${esc(p.url)}"`} data-ej="${j}" alt=""><button data-erm="${j}" aria-label="ลบรูป">✕</button></div>`).join("")+(EP.length<8?`<label class="add"><b>📷</b>ถ่ายรูป<input type="file" accept="image/*" capture="environment" data-efile></label><label class="add"><b>🖼️</b>คลังภาพ<input type="file" accept="image/*" multiple data-efile></label>`:"");fillImgs($("eph"))};
+  drawPh();
+  el.onchange=e=>{if(e.target.dataset.efile==null)return;for(const f of e.target.files)if(EP.length<8){const p={f,url:URL.createObjectURL(f)};EP.push(p);upload(p).catch(()=>{})}drawPh()};
   const t0=Date.now();let es=done?"1":"p";
   el.onclick=async e=>{const t=e.target;if(held&&Date.now()-t0<500)return;if(t===el||t.id==="edc")return history.back();
+    if(t.dataset.erm){EP.splice(+t.dataset.erm,1);navigator.vibrate?.(8);drawPh();return}
+    if(t.dataset.ej){const j=+t.dataset.ej;viewer(EP.map(p=>p.id?{id:p.id}:{url:p.url,f:p.f}),j,v.u);return}
     if(t.dataset.es){es=t.dataset.es;el.querySelectorAll("[data-es]").forEach(b=>b.className=b.dataset.es!==es?"":es==="1"?"on1":"onp");navigator.vibrate?.(8);return}
     if(t.id==="eds"){t.disabled=true;t.textContent="กำลังบันทึก…";
-      try{const r=await api("POST","fix",{id,t:$("edt").value,...($("ess")?{v:es}:{})});Object.assign(v,r.iss);if(r.st&&u)u.st[v.i]=r.st;keep();FL=id;setTimeout(()=>FL=null,1500);history.back();
+      try{const ph=[];for(const p of EP)ph.push(p.id||await upload(p));const r=await api("POST","fix",{id,t:$("edt").value,ph,...($("ess")?{v:es}:{})});Object.assign(v,r.iss);if(r.st&&u)u.st[v.i]=r.st;keep();FL=id;setTimeout(()=>FL=null,1500);history.back();
         toast(r.st==="1"?`✓ ${v.u} ติดตั้งแล้ว`:r.st==="w"?`${v.u} กลับเป็นยังไม่ติดตั้ง`:"✓ แก้ไขแล้ว")}
       catch{t.disabled=false;t.textContent="บันทึกการแก้ไข";toast("แก้ไม่สำเร็จ ลองใหม่")}}
     if(t.id==="edd"){if(!t.classList.contains("sure")){t.classList.add("sure");t.textContent="แตะอีกครั้งเพื่อยืนยันลบ";navigator.vibrate?.(10);return}

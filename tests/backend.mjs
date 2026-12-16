@@ -45,6 +45,9 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     const ed = await S("POST", "/api/crew/fix", { id: note.id, t: "ประกอบครบ ขาดมือจับ" });
     assert.deepEqual([ed.status, ed.body.iss.t, ed.body.iss.ed], [200, "สถานะ: เสร็จ\nประกอบครบ ขาดมือจับ", true]);
     assert.equal((await doc("issues", note.id)).data.t, "สถานะ: เสร็จ\nประกอบครบ ขาดมือจับ");
+    // Photos are edited as a whole list; an id that is neither uploaded-looking nor already there is dropped.
+    await S("POST", "/api/crew/fix", { id: note.id, t: "ประกอบครบ ขาดมือจับ", ph: ["pabc12345", "../evil"] });
+    assert.deepEqual((await doc("issues", note.id)).data.ph, ["pabc12345"]);
     // Switching the status back (without deleting) undoes installed; switching again sets it done.
     const fp = await S("POST", "/api/crew/fix", { id: note.id, t: "ขาดมือจับ", v: "p" });
     assert.deepEqual([fp.status, fp.body.st, fp.body.iss.t], [200, "w", "แจ้งปัญหา\nขาดมือจับ"]);

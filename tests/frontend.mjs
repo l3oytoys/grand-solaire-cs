@@ -1274,7 +1274,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await lp.waitForTimeout(400);
     assert.ok(await lp.isVisible("#ed"), "the editor stays open after the hold"); await lp.waitForTimeout(300); await lp.click("#edc");
     await lp.waitForSelector("#ed", { state: "detached" });
-    await lp.click('.h[data-nid]', { button: "right" }); await lp.fill("#edt", "ประกอบครบ แก้");
+    await lp.click('.h[data-nid]', { button: "right" }); assert.equal(await lp.locator("#eph .shot").count(), 1, "the entry's photo can be edited"); await lp.fill("#edt", "ประกอบครบ แก้");
     await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" }); await lp.waitForSelector("text=แก้ไขแล้ว");
     assert.ok(await until(async () => (await docs("issues")).find((x) => x.data.crew?.id === "Ufe1")?.data.t === "สถานะ: เสร็จ\nประกอบครบ แก้"), "edited");
     // The status switches back to not installed in the editor, without deleting the entry, and back to installed.
@@ -1289,7 +1289,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click("[data-back]"); await lp.waitForSelector('.cell.w[data-k="u503"]');
     // History shows everyone's entries with a mine/others filter; the theme switch sits behind the avatar.
     await lp.click('.back[data-tab="home"]'); await lp.click('[data-tab="hist"]'); await lp.click('[data-hf="me"]'); assert.equal(await lp.locator('#app .card[data-k="u503"]').count(), 0, "my entry was deleted");
-    await lp.click('[data-hf="all"]'); assert.ok(await lp.locator("#app .card[data-k]").count() > 0, "others' entries show");
+    await lp.click('[data-hf="all"]'); assert.equal(await lp.locator('#app .card[data-k="u504"]').count(), 1, "contractors' entries only: the CS note on 504 is not listed");
     // Search narrows by room, person, item or text; a word that matches nothing shows the empty note.
     const room = (await lp.textContent("#hl .card b")).trim(); await lp.fill("#hq", room);
     await lp.waitForFunction((r) => [...document.querySelectorAll("#hl .card b")].every((b) => b.textContent.trim() === r) && document.querySelector("[data-hclr]"), room);
