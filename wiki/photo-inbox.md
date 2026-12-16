@@ -84,8 +84,14 @@ Replaces the v5 popup flow for admins (`ibvV5()`); everyone else keeps the chips
 - A status goes through `stPick(i,k)` (shared with the popup's `data-st` click): photos picked with 📎 go with it
   (`ibvAtt` no longer needs the popup open in D). ✗ opens `form.zx[data-zf]` in the row (text + `qtChips` + Save →
   `zSave`: text replaces the defect's `t`, newly picked photos are added); a saved ✗ row shows the text and ✏️ แก้.
-- Phone: only the photo + strip stay sticky (`#ibvU`); the tools/จบ row moved to `#ibvF` below it, so the list has room.
+- Photo tools (owner on the old tool row "ยังไม่เข้าใจการใช้งาน ดูแล้วมัน งง"; mockups ก/ข, picked "เอาแบบ ข"): one
+  "⋯ จัดการรูป" button on the photo (`[data-ibvmn]`, `IBV.mn`) opens `ibvMenu()`: 📷 ถ่ายรูป / เพิ่มรูป (`label` for the
+  always-present `#ibvAddG`), 🏠 เก็บรูปนี้เป็นรูปทั้งห้อง, 🗑️ ลบรูปนี้, ✕ ปิดรูป (= the old จบ). A click outside closes it.
+  `ibvFoot()` is empty in D except the "delete or keep the unused photos?" question; the empty viewer shows
+  "📷 ถ่ายรูป / เพิ่มรูป" and "✕ ปิดรูป" directly. Non-admins keep the old tool row.
+- Phone: only the photo + strip stay sticky (`#ibvU`); `#ibvF` below it holds only that question, so the list has room.
   Rows have `scroll-margin` so focus/scroll keeps them clear of the photo and `.zF`.
+- A redraw while typing in a row's details (sync, another save) keeps the text, focus and caret (`zTyping`/`zRestore` in `renderUnit`); a full run caught the focus being lost.
 - v5's auto-next (`ibvAuto`, `ibvNext`, `ibvProg`, `ibvItems`) was removed; the popup now just stays on the item.
 - Test: frontend "room check D (admins only)…". `ONLY=<text>` in `tests/harness.mjs` runs one check while working.
 

@@ -12,6 +12,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
   const openUnit = async (page, u) => { if (await page.isVisible("#back")) await page.click("#back"); await page.fill("#fQ", ""); await page.fill("#fQ", u); await page.waitForSelector("#unit .pu-top"); };
   // Saves leave the phone through its outbox, so the server has them a moment later.
   const until = async (f, ms = 15000) => { const end = Date.now() + ms; for (;;) { const v = await f(); if (v || Date.now() > end) return v; await new Promise((r) => setTimeout(r, 250)); } };
+  // Admins (room check D) reach the photo tools through the "⋯ จัดการรูป" menu on the photo.
+  const ibvMenu = async (page, sel) => { if (!(await page.locator(".ibvMenu").count())) await page.click("[data-ibvmn]"); await page.click(`.ibvMenu ${sel}`); };
   const openItem = async (page, i) => { await page.click(`#unit button.it[data-i="${i}"]`); await page.waitForSelector("#sheet #shT"); };
   const a = await login(ALICE, { phone: true }), b = await login(BOB, { phone: true });
 
@@ -1030,9 +1032,9 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector("#ibvU .ibvE");
     await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }]);
     await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 2);
-    await page.click("[data-ibvdel]");
+    await ibvMenu(page, "[data-ibvdel]");
     await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 1);
-    await page.click("[data-ibvwh]");
+    await ibvMenu(page, "[data-ibvwh]");
     await page.waitForSelector("#ibvU .ibvT span");
     await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
     for (let n = 0; n < 40 && (await notes()).length === w0; n++) await page.waitForTimeout(250);
@@ -1040,7 +1042,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal(w.length, w0 + 1, "one whole-unit photo note saved");
     assert.ok(w.every((x) => x.data.ph.every((id) => !id.startsWith("l-"))), "server blob ids stored");
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "the deleted and the kept photo left the inbox");
-    await page.click('[data-ibvend="ask"]');
+    await ibvMenu(page, '[data-ibvend="ask"]');
     await page.waitForSelector("#ibvU", { state: "detached" });
   });
 
@@ -1094,6 +1096,11 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 3);
     await page.waitForSelector("#zD .zT [data-zz].on");
     assert.equal(await page.locator("#unit button.it[data-i]").count(), 0, "the zone checklist takes the place of the item chips");
+    // The photo tools are one labelled menu on the photo; a click elsewhere closes it
+    assert.equal(await page.locator("#ibvU .ibvTl, #ibvF .ibvTl").count(), 0, "no tool row under the photo");
+    await page.click("[data-ibvmn]"); await page.waitForSelector('.ibvMenu >> text=ลบรูปนี้');
+    assert.match(await page.textContent(".ibvMenu"), /ถ่ายรูป \/ เพิ่มรูป[\s\S]*เก็บรูปนี้เป็นรูปทั้งห้อง[\s\S]*ปิดรูป/);
+    await page.click("#zD .zH b"); await page.waitForSelector(".ibvMenu", { state: "detached" });
     const z0 = await page.textContent("#zD .zH b"), items = await page.$$eval("#zD .zr[data-zr]", (es) => es.map((e) => e.dataset.zr));
     assert.ok(items.length >= 2, "the zone lists its items");
     // Next photo: the same picture element stays (no black flash); 📎 on the photo picks it
@@ -1125,6 +1132,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     for (let n = 0; n < 80 && !((await df())?.data.ph?.length); n++) await page.waitForTimeout(250);
     assert.equal((await df())?.data.ph.length, 1, "the defect carries the picked photo");
     const txt = "D defect " + Date.now();
+    // A redraw while typing (a sync from someone else) keeps the text and the focus
+    await page.type(`${row(items[1])} form.zx textarea`, "half typed");
+    await page.evaluate(() => renderUnit());
+    assert.deepEqual(await page.evaluate(() => [document.activeElement?.closest?.("form.zx") != null, document.querySelector("#zD form.zx textarea")?.value]), [true, "half typed"], "typing survives a redraw");
     await page.fill(`${row(items[1])} form.zx textarea`, txt); await page.click(`${row(items[1])} form.zx button.pri`);
     await page.waitForSelector(`${row(items[1])} .zt:has-text("${txt}")`);
     for (let n = 0; n < 40 && (await df())?.data.t !== txt; n++) await page.waitForTimeout(250);
@@ -1137,19 +1148,19 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector(`${row(items[0])} [data-zs="-"].on`);
     await page.click("#zD [data-zo]"); await page.waitForSelector("#sheet .stbtns");
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
-    await page.click('[data-ibvend="ask"]'); await page.click('[data-ibvend="del"]');
+    await ibvMenu(page, '[data-ibvend="ask"]'); await page.click('[data-ibvend="del"]');
     await page.waitForSelector("#ibvU", { state: "detached" });
     await page.waitForSelector("#unit button.it[data-i]");
   });
 
   await check("desktop room check: the item popup does not cover 📎 ใช้รูปนี้ on the big photo", async () => {
     const d = await login(ALICE), { page } = d;
-    await openUnit(page, "510"); await page.click("#unit [data-rinbox]"); await page.waitForSelector("#ibvU");
+    await openUnit(page, "510"); await page.click("#unit [data-rinbox]"); await page.waitForSelector("#ibv .ibvImg");
     await page.setInputFiles("#ibvAddG", [{ ...PNG, name: "d.png" }]); await page.waitForSelector("#ibv .ibvUse");
     await page.click("#zD [data-zo]"); await page.waitForSelector("#sheet .stbtns");
     const cover = await page.evaluate(() => { const b = document.querySelector("#ibv .ibvUse"); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b.contains(e) || `covered by ${e ? e.tagName + "#" + e.id + "." + e.className + " in #" + e.closest("[id]")?.id : "nothing"} at ${Math.round(r.x)},${Math.round(r.y)} ${innerWidth}x${innerHeight}`; });
     assert.equal(cover, true, "📎 ใช้รูปนี้ is clickable with the popup open: " + cover);
-    await page.click("#shX").catch(() => {}); await page.click('[data-ibvend="ask"]'); await page.click('[data-ibvend="del"]'); await page.waitForSelector("#ibvU", { state: "detached" });
+    await page.click("#shX").catch(() => {}); await ibvMenu(page, '[data-ibvend="ask"]'); await page.click('[data-ibvend="del"]'); await page.waitForSelector("#ibvU", { state: "detached" });
     assert.deepEqual(d.errors, []); await d.ctx.close();
   });
 
