@@ -1231,7 +1231,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const { page } = a;
     await fresh(page);
     // He only asks; the admin picks team goi, then approves.
-    await page.click("#who"); await page.click("#m-crew"); await page.selectOption('#sheet [data-crtm="Ufe1"]', "goi");
+    await page.click("#who"); await page.click("#m-crew");
+    // The Telegram part of the sheet loads on its own; with no bot set up it says so.
+    await page.waitForSelector("#crTg >> text=ยังไม่ได้ตั้งบอท Telegram");
+    await page.selectOption('#sheet [data-crtm="Ufe1"]', "goi");
     assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.tm === "goi"), "moved to team goi");
     await page.click('#sheet [data-crok="Ufe1"]');
     assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.ok), "approved");

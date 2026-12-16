@@ -2,6 +2,10 @@
 import assert from "node:assert/strict";
 import { onRequestPost as upload, onPromote, onUnstage } from "../functions/api/upload.js";
 import { step } from "./harness.mjs";
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { tgJoin, tgHook, tgAdm } from "../functions/api/crewtg.js";
 
 // Just enough of D1 for tg.js: the _config/tg row.
 function fakeDB() {
@@ -135,5 +139,61 @@ step("a phone that retries an upload with the same key gets the first photo back
   const go = async () => (await (await upload({ request: new Request("https://x/api/upload?lid=abc123def&cap=t", { method: "POST", headers: { "content-type": "image/jpeg" }, body: new Uint8Array([9]) }), env })).json()).id;
   const x = await go(), y = await go();
   assert.equal(x, y); assert.equal(sent.length, 1);
+}
+// Contractor join requests (functions/api/crewtg.js) against the real schema in SQLite, shaped like D1.
+function sqliteD1() {
+  const db = new DatabaseSync(":memory:"); db.exec(readFileSync(new URL("../schema.sql", import.meta.url), "utf8"));
+  const prepare = (sql) => { let args = []; const st = { bind: (...a) => { args = a; return st; }, first: async () => db.prepare(sql).get(...args) ?? null, all: async () => ({ results: db.prepare(sql).all(...args) }), run: async () => ({ meta: { changes: Number(db.prepare(sql).run(...args).changes) } }) }; return st; };
+  return { db, prepare, batch: async (sts) => { const out = []; for (const st of sts) out.push(await st.run()); return out; } };
+}
+step("join requests go to an admin's own Telegram chat once linked (not the photo group), and the buttons approve, add, move and take out of teams");
+{
+  const DB = sqliteD1(), calls = [], env = { TG_BOT_TOKEN: "x", TG_CHAT_ID: "-500", DB };
+  globalThis.fetch = async (url, init) => {
+    const m = String(url).split("/").pop(), b = JSON.parse(init.body); calls.push({ m, b });
+    if (m === "getWebhookInfo") return Response.json({ ok: true, result: { url: "" } });
+    if (m === "getMe") return Response.json({ ok: true, result: { username: "gsbot" } });
+    return Response.json({ ok: true, result: {} });
+  };
+  const sent = () => calls.filter((c) => c.m === "sendMessage"), last = (m) => calls.filter((c) => c.m === m).at(-1)?.b, buttons = (b) => b.reply_markup.inline_keyboard.flat();
+  DB.prepare("INSERT INTO docs VALUES ('settings','crews',?,1,0)").bind(JSON.stringify({ list: [{ k: "a", n: "ทีมเอ" }, { k: "b", n: "ทีมบี" }] })).run();
+  DB.prepare("INSERT INTO docs VALUES ('crew','U1',?,1,0)").bind(JSON.stringify({ n: "ช่างหนึ่ง", tm: "", ok: false })).run();
+  const teams = [{ k: "a", n: "ทีมเอ" }, { k: "b", n: "ทีมบี" }], o = "https://cs.test", sec = createHash("sha256").update("crew-hook:x").digest("hex").slice(0, 48);
+  const hook = (u) => tgHook(new Request(o + "/api/tghook", { method: "POST", headers: { "x-telegram-bot-api-secret-token": sec }, body: JSON.stringify(u) }), env, () => {});
+  const msg = (chat, text) => hook({ message: { chat: { id: chat, type: "private" }, from: { first_name: "Ann" }, text } });
+  const press = (chat, data) => hook({ callback_query: { id: "q", data, from: { first_name: "Ann" }, message: { chat: { id: chat }, message_id: 1 } } });
+  const crew = () => JSON.parse(DB.db.prepare("SELECT data FROM docs WHERE col='crew' AND id='U1'").get().data);
+  const adm = (p, m = "GET") => tgAdm(new Request(o + p, { method: m }), env, p).then((r) => r.json());
+
+  await tgJoin(env, o, "U1", { name: "ช่างหนึ่ง" }, teams);
+  assert.deepEqual(sent().map((c) => c.b.chat_id), ["-500"], "with no admin chat linked, the request goes to the photo group");
+  const { url } = await adm("/api/tgadm/link", "POST"), code = url.split("start=")[1];
+  assert.match(url, /^https:\/\/t\.me\/gsbot\?start=\w+$/);
+  assert.ok(last("setWebhook").allowed_updates.includes("message"), "the hook now receives messages too");
+  await msg(888, "/start wrong");
+  assert.deepEqual((await adm("/api/tgadm")).chats, [], "a wrong code links nothing");
+  await msg(777, "/start " + code);
+  assert.deepEqual((await adm("/api/tgadm")).chats, [{ id: "777", n: "Ann" }]);
+  await msg(888, "/start " + code);
+  assert.equal((await adm("/api/tgadm")).chats.length, 1, "the link works once");
+  calls.length = 0;
+  await tgJoin(env, o, "U1", { name: "ช่างหนึ่ง" }, teams);
+  assert.deepEqual(sent().map((c) => c.b.chat_id), ["777"], "the request goes only to the admin's own chat");
+  assert.ok(buttons(sent()[0].b).some((x) => x.callback_data === "cj|U1|a"));
+  await press(888, "cj|U1|a");
+  assert.equal(crew().ok, false, "a stranger's chat cannot approve");
+  await press(777, "cj|U1|a");
+  assert.deepEqual([crew().ok, crew().tm, crew().tms], [true, "a", ["a"]]);
+  assert.equal(DB.db.prepare("SELECT who FROM audit WHERE id='U1'").get().who, "Ann (Telegram)");
+  assert.ok(buttons(last("editMessageText")).some((x) => x.text === "+ เพิ่มเข้า ทีมบี"), "after approval the message offers the other teams");
+  await press(777, "ca|U1|b"); assert.deepEqual(crew().tms, ["a", "b"], "add");
+  await press(777, "cr|U1|a"); assert.deepEqual([crew().tm, crew().tms], ["b", ["b"]], "leave one of two teams");
+  await press(777, "cr|U1|b"); assert.deepEqual(crew().tms, ["b"], "the last team stays");
+  await press(777, "cv|U1|a"); assert.deepEqual([crew().tm, crew().tms], ["a", ["a"]], "move");
+  await msg(777, "ทีม");
+  assert.ok(buttons(last("sendMessage")).some((x) => x.callback_data === "cm|U1"), "typing ทีม lists the contractors");
+  calls.length = 0; await msg(888, "ทีม"); assert.equal(sent().length, 0, "a stranger gets no list");
+  await adm("/api/tgadm/777", "DELETE");
+  assert.deepEqual((await adm("/api/tgadm")).chats, []);
 }
 console.log("PASS");

@@ -21,6 +21,8 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal(r.body.member, null); assert.deepEqual(r.body.teams, [{ k: "goi", n: "ทีม goi" }]);
     assert.equal((await S("POST", "/api/crew/join", { tm: "nope" })).status, 400);
     assert.equal((await fetch(base + "/api/tghook", { method: "POST", body: "{}" })).status, 403, "Telegram's hook needs its secret");
+    assert.equal((await B("POST", "/api/tgadm/link")).status, 403, "only an admin links a Telegram chat for join requests");
+    assert.equal((await A("GET", "/api/tgadm")).body.bot, false);
     assert.deepEqual((await S("POST", "/api/crew/join", { tm: "goi" })).body.member, { tm: "goi", ok: false });
     assert.equal((await S("GET", "/api/crew/data")).status, 403, "not approved yet");
     assert.equal((await B("PATCH", "/api/doc/crew/Ugoi1", { ok: true })).status, 403, "only an admin approves");

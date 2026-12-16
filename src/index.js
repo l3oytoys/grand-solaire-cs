@@ -1,7 +1,7 @@
 import html from "../public/index.html";
 import loginHtml from "../public/login.html";
 import liffHtml from "../public/liff.html";
-import { tgHook } from "../functions/api/crewtg.js";
+import { tgHook, tgAdm } from "../functions/api/crewtg.js";
 import units from "../public/units.json";
 import logo from "../public/gs-logo-gold.png";
 import logoDark from "../public/gs-logo.png";
@@ -84,6 +84,8 @@ export default {
         if (p === "/api/users" && m === "GET") return await users.onRequestGet({ env });
         if (m === "PUT" && p.length > 11) return await users.onRequestPut({ request, env, user, params: { id: decodeURIComponent(p.slice(11)) } });
       }
+      // Admins pick the Telegram chats that get contractor join requests (functions/api/crewtg.js).
+      if (p === "/api/tgadm" || p.startsWith("/api/tgadm/")) return user.admin ? await tgAdm(request, env, p) : json({ error: "admin only" }, 403);
       if (p === "/api/live") return request.headers.get("upgrade") === "websocket" ? hub(env).fetch(request) : json({ error: "websocket only" }, 426);
       if (p === "/api/sync" && m === "GET") return await sync({ request, env });
       if (p === "/api/audit" && m === "GET") return await audit({ request, env });

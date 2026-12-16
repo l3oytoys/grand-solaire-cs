@@ -59,3 +59,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16: owner decision: the 10 entries flipped to problem by the old editor label are fixed by hand in the app, not by a data repair.
 - 2026-12-16: CS photo check (desktop): 'ใช้รูปนี้' moved to the photo's bottom-left; the item popup covered it.
 - 2026-12-16: room check redesign: mockups A/B/C, owner liked C but needs continuous photo browsing plus the rest of the checklist; agent brainstorm → mockups D and E sent, waiting for the pick.
+- 2026-12-16: crew join requests go to admins' own Telegram chats (linked from CS > ทีมช่าง LINE); Telegram buttons also add, move and take contractors out of teams; "ทีม" lists contractors. Owner: "ให้มันส่งอนุมัติในส่วนตัวได้ไหม ไม่ใช่ส่งในกลุ่มรูป", "ให้เลือกได้ด้วย ปรับ ย้าย เพิ่ม ทีมได้".

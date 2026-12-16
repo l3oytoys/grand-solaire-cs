@@ -1,5 +1,7 @@
-// Contractor join requests in Telegram: a new request posts to the photo group with one button per team and a decline
-// button; pressing one approves the contractor into that team (or declines) without opening the CS app.
+// Contractor join requests in Telegram. A new request goes, with one button per team and a decline button, to the
+// admins' own Telegram chats (an admin links theirs from the CS app); with none linked yet it goes to the photo group.
+// In those chats an admin also adds, moves or takes a contractor out of a team: the buttons under an approved
+// contractor, or "ทีม" typed to the bot for the list of contractors.
 // Telegram calls back /api/tghook, which checks the secret Telegram was given when the hook was set.
 import { json } from "./_shared.js";
 import { tgChat } from "./tg.js";
@@ -7,56 +9,143 @@ import { tgChat } from "./tg.js";
 const tg = (env, m, b) => fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/${m}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(b) }).then((r) => r.json()).catch(() => null);
 const hex = async (s) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const secret = (env) => hex("crew-hook:" + env.TG_BOT_TOKEN).then((h) => h.slice(0, 48));
+const cfg = async (env, id) => { const r = await env.DB.prepare("SELECT data FROM docs WHERE col='_config' AND id=?").bind(id).first(); try { return r ? JSON.parse(r.data) : null; } catch { return null; } };
+const setCfg = (env, id, d) => env.DB.prepare("INSERT OR REPLACE INTO docs (col,id,data,at,del) VALUES ('_config',?,?,?,1)").bind(id, JSON.stringify(d), Date.now()).run();
+const admins = async (env) => (await cfg(env, "tgadm"))?.chats || [];
+const teamList = async (env) => { const s = await env.DB.prepare("SELECT data FROM docs WHERE col='settings' AND id='crews' AND del=0").first(); const l = s ? JSON.parse(s.data).list : []; return (Array.isArray(l) ? l : []).filter((t) => t && t.k); };
+const teamsOf = (m, list) => [...new Set([m.tm, ...(Array.isArray(m.tms) ? m.tms : [])].filter(Boolean).map(String))].filter((k) => list.some((t) => t.k === k));
+const nameOf = (f) => [f?.first_name, f?.last_name].filter(Boolean).join(" ").slice(0, 60) || "Telegram";
+const HOOK = 2; // bump when allowed_updates changes, so the hook is set again
 
 // The hook is set once per URL. If the bot already sends its updates somewhere else, it is left alone and the message
 // only links to the CS app.
 async function hook(env, origin) {
-  const url = origin + "/api/tghook", row = await env.DB.prepare("SELECT data FROM docs WHERE col='_config' AND id='tghook'").first();
-  const saved = row ? JSON.parse(row.data) : null;
-  if (saved?.url === url) return saved.ok;
+  const url = origin + "/api/tghook", saved = await cfg(env, "tghook");
+  if (saved?.url === url && saved.v === HOOK) return saved.ok;
   const info = await tg(env, "getWebhookInfo", {}), cur = info?.result?.url || "";
   let ok = false;
-  if (!cur || cur === url) ok = !!(await tg(env, "setWebhook", { url, secret_token: await secret(env), allowed_updates: ["callback_query"] }))?.ok;
-  await env.DB.prepare("INSERT OR REPLACE INTO docs (col,id,data,at,del) VALUES ('_config','tghook',?,?,1)").bind(JSON.stringify({ url, ok }), Date.now()).run();
+  if (!cur || cur === url) ok = !!(await tg(env, "setWebhook", { url, secret_token: await secret(env), allowed_updates: ["callback_query", "message"] }))?.ok;
+  await setCfg(env, "tghook", { url, ok, v: HOOK });
   return ok;
 }
 
+// What a request or a contractor looks like in the chat, with its buttons.
+function view(id, m, list, origin) {
+  if (!m.ok) return {
+    text: `ช่างขอเข้าแอปช่าง (LINE)\n${m.n}\nกดทีมเพื่ออนุมัติ`,
+    kb: [...list.map((t) => [{ text: "อนุมัติเข้า " + t.n, callback_data: `cj|${id}|${t.k}` }]), [{ text: "ปฏิเสธ", callback_data: `cx|${id}` }], [{ text: "เปิดในเว็บ CS", url: origin + "/" }]],
+  };
+  const mine = teamsOf(m, list), tn = (k) => list.find((t) => t.k === k)?.n || k;
+  return {
+    text: `${m.n}\nทีม: ${mine.map(tn).join(", ") || "ไม่มีทีม"}${m.adm ? "\nแอดมินแอปช่าง (เห็นทุกทีม)" : ""}`,
+    kb: [...list.map((t) => mine.includes(t.k)
+      ? (mine.length > 1 ? [{ text: "ออกจาก " + t.n, callback_data: `cr|${id}|${t.k}` }] : null)
+      : [{ text: "+ เพิ่มเข้า " + t.n, callback_data: `ca|${id}|${t.k}` }, { text: "ย้ายไป " + t.n, callback_data: `cv|${id}|${t.k}` }]).filter(Boolean),
+    [{ text: "เสร็จ", callback_data: `cd|${id}` }]],
+  };
+}
+const send = (env, chat, v) => tg(env, "sendMessage", { chat_id: chat, text: v.text, reply_markup: { inline_keyboard: v.kb } });
+
 export async function tgJoin(env, origin, id, u, teams) {
   if (!env.TG_BOT_TOKEN) return;
-  const chat = await tgChat(env); if (!chat) return;
-  const live = await hook(env, origin).catch(() => false);
-  const kb = live ? [...teams.map((t) => [{ text: "อนุมัติเข้า " + t.n, callback_data: `cj|${id}|${t.k}` }]), [{ text: "ปฏิเสธ", callback_data: `cx|${id}` }]] : [];
-  kb.push([{ text: "เปิดในเว็บ CS", url: origin + "/" }]);
-  await tg(env, "sendMessage", { chat_id: chat, text: `ช่างขอเข้าแอปช่าง (LINE)\n${u.name}\n${live ? "กดทีมเพื่ออนุมัติ" : "อนุมัติในเว็บ CS: เมนู > ทีมช่าง LINE"}`, reply_markup: { inline_keyboard: kb } });
+  const own = (await admins(env)).map((c) => c.id), chats = own.length ? own : [await tgChat(env)].filter(Boolean);
+  if (!chats.length) return;
+  const live = await hook(env, origin).catch(() => false), m = { n: u.name, ok: false };
+  const v = live ? view(id, m, teams, origin) : { text: `ช่างขอเข้าแอปช่าง (LINE)\n${u.name}\nอนุมัติในเว็บ CS: เมนู > ทีมช่าง LINE`, kb: [[{ text: "เปิดในเว็บ CS", url: origin + "/" }]] };
+  await Promise.all(chats.map((c) => send(env, c, v)));
 }
 
-// Telegram's button presses. Only presses in our own group count, and each is recorded in the audit with the Telegram name.
+// The CS app (admins): which Telegram chats get the requests, and a one-time link that adds the admin's own chat.
+export async function tgAdm(request, env, p) {
+  const m = request.method;
+  if (p === "/api/tgadm" && m === "GET") return json({ chats: (await admins(env)).map((c) => ({ id: c.id, n: c.n })), bot: !!env.TG_BOT_TOKEN });
+  if (p === "/api/tgadm/link" && m === "POST") {
+    if (!env.TG_BOT_TOKEN) return json({ error: "no bot" }, 400);
+    const me = await tg(env, "getMe", {}), bot = me?.result?.username;
+    if (!bot) return json({ error: "bot" }, 502);
+    if (!await hook(env, new URL(request.url).origin).catch(() => false)) return json({ error: "hook" }, 409);
+    const code = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    await setCfg(env, "tglink", { code, exp: Date.now() + 15 * 60000 });
+    return json({ url: `https://t.me/${bot}?start=${code}` });
+  }
+  if (p.startsWith("/api/tgadm/") && m === "DELETE") {
+    const id = decodeURIComponent(p.slice(11));
+    await setCfg(env, "tgadm", { chats: (await admins(env)).filter((c) => String(c.id) !== id) });
+    return json({ ok: true });
+  }
+  return json({ error: "not found" }, 404);
+}
+
+// Messages to the bot: "/start <code>" from the CS link adds that private chat; "ทีม" in an admin chat lists the
+// contractors. Anything else, and every message from a chat that is not an admin's, is ignored.
+async function message(env, msg, origin) {
+  const chat = msg.chat, text = String(msg.text || "").trim();
+  if (chat?.type !== "private") return;
+  const st = /^\/start\s+(\w+)$/.exec(text);
+  if (st) {
+    const link = await cfg(env, "tglink");
+    if (!link || link.code !== st[1] || link.exp < Date.now()) { await send(env, chat.id, { text: "ลิงก์นี้ใช้ไม่ได้แล้ว ขอลิงก์ใหม่ในเว็บ CS: เมนู > ทีมช่าง LINE", kb: [] }); return; }
+    const list = (await admins(env)).filter((c) => String(c.id) !== String(chat.id));
+    await setCfg(env, "tgadm", { chats: [...list, { id: String(chat.id), n: nameOf(msg.from) }] });
+    await setCfg(env, "tglink", {});
+    await send(env, chat.id, { text: "ตั้งแล้ว: คำขอเข้าแอปช่างจะส่งมาที่แชทนี้ กดปุ่มทีมเพื่ออนุมัติ\nพิมพ์ ทีม เพื่อเพิ่ม ย้าย หรือเอาช่างออกจากทีม", kb: [] });
+    return;
+  }
+  if (!(await admins(env)).some((c) => String(c.id) === String(chat.id))) return;
+  if (/^\/?(ทีม|team|teams)$/i.test(text)) {
+    const r = await env.DB.prepare("SELECT id, data FROM docs WHERE col='crew' AND del=0").all(), rows = (r.results || []).map((x) => [x.id, JSON.parse(x.data)]).filter(([, m]) => m && m.n);
+    const list = await teamList(env), tn = (m) => m.ok ? teamsOf(m, list).map((k) => list.find((t) => t.k === k).n).join(", ") || "ไม่มีทีม" : "รออนุมัติ";
+    rows.sort((a, b) => (a[1].ok === b[1].ok ? 0 : a[1].ok ? 1 : -1) || String(a[1].n).localeCompare(String(b[1].n)));
+    await send(env, chat.id, { text: rows.length ? "เลือกช่างเพื่อจัดการทีม" : "ยังไม่มีช่างในแอป", kb: rows.slice(0, 90).map(([id, m]) => [{ text: `${m.n} · ${tn(m)}`.slice(0, 60), callback_data: `cm|${id}` }]) });
+  }
+}
+
+// Telegram's updates. Button presses count only in an admin's chat or our photo group, and each change is recorded in
+// the audit with the Telegram name.
 export async function tgHook(request, env, poke) {
   if (!env.TG_BOT_TOKEN || request.headers.get("x-telegram-bot-api-secret-token") !== await secret(env)) return json({ error: "no" }, 403);
-  const q = (await request.json().catch(() => ({}))).callback_query;
+  const up = await request.json().catch(() => ({})), origin = new URL(request.url).origin;
+  if (up.message) { await message(env, up.message, origin); return json({ ok: true }); }
+  const q = up.callback_query;
   if (!q?.data || !q.message) return json({ ok: true });
-  const chat = await tgChat(env), by = `${[q.from?.first_name, q.from?.last_name].filter(Boolean).join(" ").slice(0, 60) || "Telegram"} (Telegram)`;
+  const from = String(q.message.chat?.id), by = `${nameOf(q.from)} (Telegram)`;
   const answer = (text) => tg(env, "answerCallbackQuery", { callback_query_id: q.id, text });
-  if (String(q.message.chat?.id) !== String(chat)) { await answer("กลุ่มนี้อนุมัติไม่ได้"); return json({ ok: true }); }
+  if (!(await admins(env)).some((c) => String(c.id) === from) && from !== String(await tgChat(env))) { await answer("แชทนี้จัดการช่างไม่ได้"); return json({ ok: true }); }
   const [op, id, tm] = q.data.split("|"), row = await env.DB.prepare("SELECT data,at FROM docs WHERE col='crew' AND id=? AND del=0").bind(id || "").first();
-  const done = (text) => Promise.all([tg(env, "editMessageText", { chat_id: q.message.chat.id, message_id: q.message.message_id, text }), answer(text.split("\n")[0])]);
-  if (!row) { await done("คำขอนี้ไม่มีแล้ว (อนุมัติหรือลบไปแล้ว)"); return json({ ok: true }); }
-  const m = JSON.parse(row.data), at = Date.now();
-  if (op === "cj") {
-    const s = await env.DB.prepare("SELECT data FROM docs WHERE col='settings' AND id='crews' AND del=0").first(), team = (s ? JSON.parse(s.data).list || [] : []).find((t) => t && t.k === tm);
-    if (!team) { await answer("ไม่พบทีมนี้"); return json({ ok: true }); }
-    const d = JSON.stringify({ ...m, tm, ok: true });
+  const edit = (v) => tg(env, "editMessageText", { chat_id: q.message.chat.id, message_id: q.message.message_id, text: v.text, reply_markup: { inline_keyboard: v.kb } });
+  if (!row) { await Promise.all([edit({ text: "ช่างคนนี้ไม่อยู่ในแอปแล้ว (ปฏิเสธหรือเอาออกแล้ว)", kb: [] }), answer("ไม่มีช่างคนนี้แล้ว")]); return json({ ok: true }); }
+  const m = JSON.parse(row.data), list = await teamList(env), team = list.find((t) => t.k === tm), mine = teamsOf(m, list);
+  const save = async (d, note) => {
+    const at = Date.now(), s = JSON.stringify(d);
     const [w] = await env.DB.batch([
-      env.DB.prepare("UPDATE docs SET data=?, at=MAX(?, at+1) WHERE col='crew' AND id=? AND at=? AND del=0").bind(d, at, id, row.at),
-      env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT 'crew',?,'set',?,?,? WHERE changes() > 0").bind(id, d, at, by)]);
-    if (!w.meta.changes) { await answer("ลองกดอีกครั้ง"); return json({ ok: true }); }
-    await done(`อนุมัติ ${m.n} เข้า ${team.n}\nโดย ${by}`);
-  } else if (op === "cx") {
+      env.DB.prepare("UPDATE docs SET data=?, at=MAX(?, at+1) WHERE col='crew' AND id=? AND at=? AND del=0").bind(s, at, id, row.at),
+      env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT 'crew',?,'set',?,?,? WHERE changes() > 0").bind(id, s, at, by)]);
+    if (!w.meta.changes) { await answer("ลองกดอีกครั้ง"); return; }
+    await Promise.all([edit(view(id, d, list, origin)), answer(note)]);
+    poke();
+  };
+  if (op === "cm") { await Promise.all([send(env, from, view(id, m, list, origin)), answer("")]); return json({ ok: true }); }
+  if (op === "cd") { const v = view(id, m, list, origin); await Promise.all([edit({ text: v.text, kb: [] }), answer("")]); return json({ ok: true }); }
+  if (op === "cx") {
+    if (m.ok) { await Promise.all([edit(view(id, m, list, origin)), answer("อนุมัติไปแล้ว")]); return json({ ok: true }); }
     await env.DB.batch([
-      env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT col,id,'delete',data,?,? FROM docs WHERE col='crew' AND id=? AND del=0").bind(at, by, id),
-      env.DB.prepare("UPDATE docs SET data='{}', del=1, at=MAX(?, at+1) WHERE col='crew' AND id=? AND del=0").bind(at, id)]);
-    await done(`ปฏิเสธ ${m.n}\nโดย ${by}`);
+      env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT col,id,'delete',data,?,? FROM docs WHERE col='crew' AND id=? AND del=0").bind(Date.now(), by, id),
+      env.DB.prepare("UPDATE docs SET data='{}', del=1, at=MAX(?, at+1) WHERE col='crew' AND id=? AND del=0").bind(Date.now(), id)]);
+    await Promise.all([edit({ text: `ปฏิเสธ ${m.n}\nโดย ${by}`, kb: [] }), answer("ปฏิเสธแล้ว")]);
+    poke();
+    return json({ ok: true });
   }
-  poke();
+  if (!team) { await answer("ไม่พบทีมนี้"); return json({ ok: true }); }
+  if (op === "cj") {
+    if (m.ok) { await Promise.all([edit(view(id, m, list, origin)), answer("อนุมัติไปแล้ว")]); return json({ ok: true }); }
+    await save({ ...m, tm, tms: [tm], ok: true }, `อนุมัติ ${m.n} เข้า ${team.n}`);
+  } else if (!m.ok) await answer("ยังไม่ได้อนุมัติ");
+  else if (op === "ca") await save({ ...m, tm: mine[0] || tm, tms: [...new Set([...mine, tm])] }, `เพิ่มเข้า ${team.n}`);
+  else if (op === "cv") await save({ ...m, tm, tms: [tm] }, `ย้ายไป ${team.n}`);
+  else if (op === "cr") {
+    const l = mine.filter((k) => k !== tm);
+    if (!l.length) await answer("ต้องอยู่อย่างน้อย 1 ทีม");
+    else await save({ ...m, tm: l.includes(m.tm) ? m.tm : l[0], tms: l }, `ออกจาก ${team.n}`);
+  }
   return json({ ok: true });
 }
