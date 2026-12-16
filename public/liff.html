@@ -181,7 +181,9 @@ function pull(){clearTimeout(pull.t);pull.t=setTimeout(async()=>{if(BUSY||docume
   if(f==="hq"&&$("hq")){$("hq").focus();$("hq").setSelectionRange(9e9,9e9)}
   if(q&&$("q")){$("q").value=q;$("q").dispatchEvent(new Event("input",{bubbles:true}))}},1200)}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&D&&TOKEN){pull();live()}});
-function prep(){ME=D.me;D.by=new Map(D.units.map(u=>[u.k,u]));head()}
+// An item a contractor has written about is no longer "not entered yet": it shows as not installed until it is done.
+function seen(){for(const v of D.iss){const u=v.by!=="CS"&&D.by.get(v.k);if(u&&u.st[v.i]==="-")u.st[v.i]="w"}}
+function prep(){ME=D.me;D.by=new Map(D.units.map(u=>[u.k,u]));seen();head()}
 const keep=()=>{try{localStorage.setItem("gsCrewD",JSON.stringify({...D,by:undefined}))}catch{}};
 
 // Status of a unit for the team: "1" all done, "x" something to fix, "w" partly done, "g" nothing entered yet (grey).
@@ -287,7 +289,7 @@ async function save(){
   try{const ph=[];for(const p of FORM.ph)ph.push(await upload(p));
     const r=await api("POST","set",{k:u.k,i:FORM.i,v:FORM.v,t:FORM.t,ph}),v=FORM.v;
     // The answer carries the new note and status, so nothing is loaded again.
-    if(r.st)u.st[FORM.i]=r.st;if(r.iss)D.iss.push(r.iss);keep();BUSY=false;FORM=null;
+    if(r.st)u.st[FORM.i]=r.st;if(r.iss)D.iss.push(r.iss);seen();keep();BUSY=false;FORM=null;
     toast(v==="1"?`✓ บันทึกแล้ว ${u.u}`:`ส่งบันทึก/แจ้งปัญหา ${u.u} แล้ว`);
     if(v==="1"){const us=D.units.filter(x=>x.f===u.f),ix=us.findIndex(x=>x.k===u.k),nx=[...us.slice(ix+1),...us.slice(0,ix)].find(x=>uSt(x)!=="1"&&(!TYF||x.ty===TYF));return nx?openRoom(nx.k,"replace"):go({v:"floor",f:u.f},"replace")}
     show();

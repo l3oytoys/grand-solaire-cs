@@ -1246,6 +1246,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await A("PUT", "/api/doc/r2/u505", { b: "-".repeat(29), e: { cabx: "1" }, c: false, d: "" });
     await A("PUT", "/api/doc/issues/icsnote1", { k: "u504", u: "504", i: "cabx", st: "note", t: "บานไม่ตรง", team: "", tr: "fu", due: "", ph: [], ph2: [], by: "Alice", at: Date.now() });
     await lp.waitForSelector('.cell.k[data-k="u505"]', { timeout: 15000 });
+    // A CS note leaves a room "not entered"; a contractor's entry turns it "not installed".
+    assert.equal(await lp.locator('.cell.g[data-k="u504"]').count(), 1, "a CS note does not count");
+    await fetch(base + "/api/crew/set", { method: "POST", headers: { authorization: "Bearer test:Ufe1:Somchai", "content-type": "application/json" }, body: JSON.stringify({ k: "u504", i: "cabx", v: "p", t: "รอของ" }) });
+    await lp.waitForSelector('.cell.w[data-k="u504"]', { timeout: 15000 });
     await lp.click('[data-k="u503"]'); assert.match(await lp.textContent(".card .cmt"), /1/); assert.equal(await lp.textContent("#app .dh"), "ห้องน้ำ", "items sit under their category");
     await lp.click('[data-qt="ประกอบครบ"]'); assert.equal(await lp.inputValue("#t"), "ประกอบครบ");
     // LINE's back swipe steps back inside the app: room → floor → floors.
@@ -1284,7 +1288,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal((await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx, "w", "undone in the CS data");
     await lp.click("[data-back]"); await lp.waitForSelector('.cell.w[data-k="u503"]');
     // History shows everyone's entries with a mine/others filter; the theme switch sits behind the avatar.
-    await lp.click('.back[data-tab="home"]'); await lp.click('[data-tab="hist"]'); await lp.click('[data-hf="me"]'); assert.equal(await lp.locator("#app .card[data-k]").count(), 0, "my entry was deleted");
+    await lp.click('.back[data-tab="home"]'); await lp.click('[data-tab="hist"]'); await lp.click('[data-hf="me"]'); assert.equal(await lp.locator('#app .card[data-k="u503"]').count(), 0, "my entry was deleted");
     await lp.click('[data-hf="all"]'); assert.ok(await lp.locator("#app .card[data-k]").count() > 0, "others' entries show");
     // Search narrows by room, person, item or text; a word that matches nothing shows the empty note.
     const room = (await lp.textContent("#hl .card b")).trim(); await lp.fill("#hq", room);
