@@ -23,3 +23,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16 · photo flicker on › fixed: re-renders keep the viewer's <img> (`ibvKeep`), a new photo swaps in once decoded; owner then asked for "หน้าเลือก status แบบเดิม" (asking which part) · [photo-inbox](photo-inbox.md)
 - 2026-12-16 · owner picked "หน้าตา popup แบบเดิม": v5 popup back to its usual look (no fixed half viewer), keeps 📎 + auto-next, adds a row of all room photos + 🔍 ดูรูปใหญ่ (lightbox with 📎); flaky once: non-admin walk test timed out on "2/3" after ›, passed on rerun · [photo-inbox](photo-inbox.md)
 - 2026-12-16 · v5 popup revert deployed (aa730486, live-checked); LIFF contractor app mockup (#ติดตั้ง command → floors/rooms/types → fill + photos) sent, waiting for answers · [open-items](open-items.md)
+- 2026-12-16 · owner: contractor entries flow into CS with contractor info; contractors see type/floor plans; mockup ⑥–⑧ sent · [open-items](open-items.md)

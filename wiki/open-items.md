@@ -27,4 +27,5 @@
 ## LINE contractor app (LIFF), design sent 2026-12-16, waiting for the owner's answers
 - Owner: contractors type a command in the LINE group (`#ติดตั้ง`, `#install`, or others set by admin) → bot answers with a button → LIFF page: floors → rooms with unit types → room items of their trade → status + photos + note; saved into the CS web app; LINE name/picture from LINE.
 - Must use **office-v2**'s LINE channel (owner: "ไม่ใช่มันต้องเป็น officev2"), not worker `delicate-tooth-03c8`.
+- Owner 2026-12-16 added: contractor entries must show in the CS app with who entered them; contractors can view the 📐 type plan and 🏢 floor plan (same `/plans/` images). Mockup ⑥–⑧: plan tabs in LIFF, item history row with LINE avatar + "ช่างไฟฟ้า · LINE" badge, CS list "งานจากช่าง".
 - Open: can bot webhook move to cs (office-v2 webhook already used?); contractor marks "installed" directly or waits for CS check; which LINE group; trades list.
