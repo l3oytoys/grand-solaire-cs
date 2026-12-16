@@ -1,0 +1,148 @@
+// The contractor app (LINE LIFF, /liff): a contractor signs in with LINE, an admin approves them into a team, and they
+// see only their team's checklist items: unit number, floor, type and status, never customer data.
+// "Installed" sets the item to done (r2) and adds a status note (issues) carrying `crew`, which the CS app shows as NEW.
+import { json } from "./_shared.js";
+import { onRequestPost as upload } from "./upload.js";
+import { onRequestGet as blob } from "./blob/[id].js";
+
+const N = 29, EMPTY = "-".repeat(N);
+const ID = /^[0-9A-Za-z_-]{1,64}$/;
+
+// A LINE access token is verified against the LINE Login channel (the one office-v2's LIFF apps live in), then the
+// profile is read with it. Tests set CREW_TEST=1 and send "test:<userId>:<name>" instead.
+const SEEN = new Map();
+async function lineUser(request, env) {
+  const tok = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  if (!tok || tok.length > 2000) return null;
+  if (env.CREW_TEST === "1" && tok.startsWith("test:")) { const [, id, name] = tok.split(":"); return ID.test(id || "") ? { id, name: name || id, pic: "" } : null; }
+  const hit = SEEN.get(tok); if (hit && hit.exp > Date.now()) return hit.u;
+  const v = await fetch("https://api.line.me/oauth2/v2.1/verify?access_token=" + encodeURIComponent(tok)).then((r) => r.ok ? r.json() : null).catch(() => null);
+  if (!v || !env.LINE_LOGIN_CHANNEL || String(v.client_id) !== String(env.LINE_LOGIN_CHANNEL) || !(v.expires_in > 0)) return null;
+  const p = await fetch("https://api.line.me/v2/profile", { headers: { authorization: "Bearer " + tok } }).then((r) => r.ok ? r.json() : null).catch(() => null);
+  if (!p || !ID.test(p.userId || "")) return null;
+  const u = { id: p.userId, name: String(p.displayName || "").trim().slice(0, 60) || "LINE", pic: /^https:\/\//.test(p.pictureUrl || "") ? String(p.pictureUrl).slice(0, 400) : "" };
+  if (SEEN.size > 500) SEEN.clear();
+  SEEN.set(tok, { u, exp: Date.now() + 5 * 60000 });
+  return u;
+}
+
+const get = async (env, col, id) => { const r = await env.DB.prepare("SELECT data,at,del FROM docs WHERE col=? AND id=?").bind(col, id).first(); return r && !r.del ? { d: JSON.parse(r.data), at: r.at } : null; };
+const all = async (env, col) => (await env.DB.prepare("SELECT id,data FROM docs WHERE col=? AND del=0").bind(col).all()).results.map((r) => [r.id, JSON.parse(r.data)]);
+// Writes only if the doc is still at `base` (0 = no live doc), with its audit row, like PUT /api/doc with x-base. Returns the new at, or 0.
+async function put(env, col, id, data, base, who) {
+  const s = JSON.stringify(data), at = Date.now();
+  const [w] = await env.DB.batch([
+    env.DB.prepare("INSERT INTO docs (col,id,data,at,del) VALUES (?,?,?,?,0) ON CONFLICT(col,id) DO UPDATE SET data=excluded.data, at=MAX(excluded.at, docs.at+1), del=0 WHERE docs.at=? OR (?=0 AND docs.del=1) RETURNING at").bind(col, id, s, at, base, base),
+    env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT ?,?,?,?,?,? WHERE changes() > 0").bind(col, id, "set", s, at, who)]);
+  return w.meta.changes ? w.results[0].at : 0;
+}
+
+const key = (u) => "u" + String(u).replace(/[^0-9A-Za-z_-]/g, "_");
+// The unit list as the CS app builds it (units.json, then units_extra and unit_meta), cut down to number, floor, type and the seed statuses.
+async function unitList(env, unitsText) {
+  const raw = JSON.parse(unitsText), extra = Object.fromEntries(await all(env, "units_extra")), meta = Object.fromEntries(await all(env, "unit_meta"));
+  const out = new Map();
+  for (const a of raw) { const k = key(a[0]); out.set(k, { k, u: String(a[0]), f: a[1], type: a[3] || "", team: a[5] || "", s0: typeof a[7] === "string" && a[7].length === N ? a[7].replace(/0/g, "w") : EMPTY }); }
+  for (const [k, x] of Object.entries(extra)) if (!out.has(k) && x && x.u) out.set(k, { k, u: String(x.u), f: x.f, type: x.type || "", team: x.team || "", s0: EMPTY, added: true });
+  for (const u of out.values()) {
+    const m = meta[u.k], x = extra[u.k];
+    if (m && typeof m.type === "string") u.type = m.type;
+    if (m && typeof m.team === "string") u.team = m.team;
+    if (u.added && x && typeof x.type === "string" && x.type) u.type = x.type;
+    if (/^\d+-S$/.test(u.u)) u.u = u.u.replace("-S", "S");
+    if (m && m.gone) out.delete(u.k);
+  }
+  return out;
+}
+const code = (c) => c === "1" ? "1" : c === "x" || c === "f" ? "x" : c === "w" ? "w" : "-";
+const statusOf = (doc, u, i) => /^\d+$/.test(i) ? code((doc ? String(doc.b || "") : u.s0)[+i]) : code(doc?.e?.[i]);
+
+async function teamOf(env, member) {
+  const s = await get(env, "settings", "crews"), list = Array.isArray(s?.d?.list) ? s.d.list : [];
+  return { list, team: member ? list.find((t) => t && t.k === member.tm) || null : null };
+}
+
+// Everything the app needs on open: who I am, my membership, the teams I may ask to join.
+async function me(env, u) {
+  const m = await get(env, "crew", u.id), { list } = await teamOf(env, m?.d);
+  return json({ me: u, member: m ? { tm: m.d.tm, ok: !!m.d.ok } : null, teams: list.map((t) => ({ k: t.k, n: t.n })) });
+}
+
+async function join(request, env, u) {
+  const b = await request.json().catch(() => ({})), { list } = await teamOf(env, null);
+  if (!list.some((t) => t.k === b.tm)) return json({ error: "team" }, 400);
+  const cur = await get(env, "crew", u.id);
+  if (cur) return json({ member: { tm: cur.d.tm, ok: !!cur.d.ok } });
+  await put(env, "crew", u.id, { n: u.name, pic: u.pic, tm: b.tm, ok: false, at: Date.now() }, 0, `${u.name} (LINE)`);
+  return json({ member: { tm: b.tm, ok: false } });
+}
+
+// An approved member, their team and its items; null when not approved.
+async function member(env, u) {
+  const m = await get(env, "crew", u.id);
+  if (!m?.d?.ok) return null;
+  const { team } = await teamOf(env, m.d);
+  return team ? { m: m.d, team, items: (team.items || []).map(String) } : null;
+}
+
+async function data(env, u, unitsText, mb) {
+  const units = await unitList(env, unitsText), items = Object.fromEntries(await all(env, "items_extra")), r2 = Object.fromEntries(await all(env, "r2"));
+  const tyi = (await get(env, "settings", "typeitems"))?.d || {}, hide = tyi.hide || {}, only = tyi.only || {};
+  const its = mb.items.map((i) => ({ i, n: items[i]?.th || items[i]?.en || "#" + i })), set = new Set(mb.items);
+  const fits = (u, i) => !(hide[u.type] || []).map(String).includes(i) && (!Array.isArray(only[i]) || !only[i].length || only[i].includes(u.type));
+  const list = [];
+  for (const x of units.values()) {
+    const st = {}; for (const i of mb.items) if (fits(x, i)) st[i] = statusOf(r2[x.k], x, i);
+    if (Object.keys(st).length) list.push({ k: x.k, u: x.u, f: x.f, ty: x.type, st });
+  }
+  const keys = new Set(list.map((x) => x.k));
+  const iss = (await all(env, "issues")).filter(([, v]) => v && keys.has(v.k) && set.has(String(v.i)))
+    .map(([id, v]) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", me: v.crew?.id === u.id }));
+  const plans = (await get(env, "settings", "plans"))?.d || {};
+  return json({ team: { k: mb.team.k, n: mb.team.n }, items: its, units: list, iss, plans });
+}
+
+// POST {k, i, v: "1" (installed) | "p" (problem), t, ph}: v "1" sets the item done; both add a status note the CS app shows as NEW.
+async function setItem(request, env, u, unitsText, mb) {
+  const b = await request.json().catch(() => ({}));
+  const i = String(b.i || ""), v = b.v === "1" ? "1" : b.v === "p" ? "p" : "", t = String(b.t || "").trim().slice(0, 500);
+  const ph = Array.isArray(b.ph) ? b.ph.filter((x) => typeof x === "string" && /^(t_[A-Za-z0-9_.-]{10,420}|p[0-9a-z]{6,40})$/.test(x)).slice(0, 8) : [];
+  if (!mb.items.includes(i) || !v || (v === "p" && !t && !ph.length)) return json({ error: "bad" }, 400);
+  const x = (await unitList(env, unitsText)).get(String(b.k || ""));
+  if (!x) return json({ error: "unit" }, 404);
+  const who = `${u.name} (LINE ${mb.team.n})`, now = Date.now();
+  if (v === "1") {
+    let ok = 0;
+    for (let n = 0; n < 5 && !ok; n++) {
+      const cur = await get(env, "r2", x.k), d = cur ? cur.d : { b: x.s0, e: {}, c: false, d: "" };
+      ok = await put(env, "r2", x.k, { ...d, e: { ...(d.e && typeof d.e === "object" ? d.e : {}), [i]: "1" }, by: who, at: now }, cur ? cur.at : 0, who);
+    }
+    if (!ok) return json({ error: "busy" }, 503);
+  }
+  const items = await get(env, "items_extra", i), id = "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
+  const note = { k: x.k, u: x.u, i, st: "note", t: (v === "1" ? "สถานะ: เสร็จ" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
+  if (v === "1") note.ev = "1";
+  await put(env, "issues", id, note, 0, who);
+  return json({ ok: true, id });
+}
+
+// /api/crew/*: answers the contractor app. `poke` tells open CS pages to pull.
+export async function crew(request, env, p, unitsText, poke) {
+  const u = await lineUser(request, env);
+  if (!u) return json({ error: "line" }, 401);
+  const m = request.method;
+  if (p === "/api/crew/me" && m === "GET") return me(env, u);
+  if (p === "/api/crew/join" && m === "POST") return join(request, env, u);
+  const mb = await member(env, u);
+  if (!mb) return json({ error: "not approved" }, 403);
+  if (p === "/api/crew/data" && m === "GET") return data(env, u, unitsText, mb);
+  if (p === "/api/crew/set" && m === "POST") { const r = await setItem(request, env, u, unitsText, mb); if (r.ok) poke(); return r; }
+  if (p === "/api/crew/photo" && m === "POST") return upload({ request, env, user: { id: "LINE", name: `${u.name} · ${mb.team.n}` } });
+  if (p.startsWith("/api/crew/blob/") && m === "GET") return blob({ request, env, params: { id: p.slice(15) } });
+  if (p.startsWith("/api/crew/plan/") && m === "GET") {
+    const k = p.slice(15); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 });
+    const o = await env.PHOTOS.get("plans/" + k);
+    return o ? new Response(o.body, { headers: { "content-type": o.httpMetadata?.contentType || "image/webp", "cache-control": "private, max-age=86400" } }) : new Response("Not found", { status: 404 });
+  }
+  return new Response("Not found", { status: 404 });
+}

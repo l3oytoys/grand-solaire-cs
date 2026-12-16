@@ -241,6 +241,11 @@ body.vdash .filters,body.vdash #sum,body.vdash #tot{display:none}
 .csb #csAdd{margin-left:auto;min-height:38px}
 .lg{border-left:3px solid var(--sc,var(--line));padding:4px 0 6px 10px;margin:6px 0}.lg.voided>:not(.vdb){text-decoration:line-through;opacity:.6}.lg .vdb{font-size:13px;font-weight:600;color:var(--sx)}.lg[data-lg]{-webkit-touch-callout:none;user-select:none}.lg .by{display:block}
 .cu{display:inline-flex;align-items:center;gap:4px;font-size:13px;white-space:nowrap}.cu input{width:18px;height:18px;min-height:0}
+.c.cnw{position:relative;overflow:visible}.c.cnw::after{content:"NEW";position:absolute;top:-7px;right:-6px;background:#e11d48;color:#fff;font:700 9px/1 system-ui,sans-serif;padding:3px 4px;border-radius:6px;letter-spacing:.3px;z-index:2;pointer-events:none}
+.it.inw{box-shadow:0 0 0 2px #e11d48 inset}.it.inw::before{content:"NEW";position:absolute;top:3px;right:4px;background:#e11d48;color:#fff;font:700 9px/1 system-ui,sans-serif;padding:2px 4px;border-radius:5px}.it.inw{position:relative}
+.crewBar{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1px solid #fecdd3;background:#fff0f3;color:#9f1239;font:inherit;text-align:left;cursor:pointer}.crewBar span{margin-left:auto;font-size:13px;color:var(--ink)}
+.crb{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:1px 8px 1px 2px;border-radius:999px;background:#06c75518;border:1px solid #06c75566;color:var(--ink)}.crb img{width:18px;height:18px;border-radius:50%;object-fit:cover}
+.crw{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.crw img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--line)}.crw .sp{margin-left:auto;display:flex;gap:6px}
 .cub{font-size:12px;padding:1px 8px;border-radius:999px;background:#0891b21f;border:1px solid #0891b2;color:var(--ink)}
 .rmL{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.rmL button{min-height:34px;padding:0 10px;font-size:14px}
 
@@ -1118,7 +1123,7 @@ function renderMap(){
       return c.html}).join("");
     return `<div class="fl" data-f="${f}"><em${hasFP(f)?` class="flp" data-fplan="${f}" title="${T("ดูแปลนชั้น","Floor plan")}"`:""}>${T("ชั้น","Fl")} ${f}</em><em class="fpc">${pcs(tot/us.length)}%</em><div class="cells">${cells}</div></div>`});
   // Same floors as last time: replace only the floors whose HTML changed (one changed unit redraws one floor, not 2,479 cells).
-  const old=m._fl;if(old&&old.fs===fs.join()&&m.children.length===nw.length)nw.forEach((h,j)=>{if(h!==old[j])m.children[j].outerHTML=h});else m.innerHTML=nw.join("");nw.fs=fs.join();m._fl=nw;
+  const old=m._fl;if(old&&old.fs===fs.join()&&m.children.length===nw.length)nw.forEach((h,j)=>{if(h!==old[j])m.children[j].outerHTML=h});else m.innerHTML=nw.join("");nw.fs=fs.join();m._fl=nw;crewMark()
 }
 // A defect's photos as one set: older records also hold "after" photos (ph2) from the removed contractor step.
 const issPh=(v,id)=>[...(v.ph||[]).map(f=>[f,`${id}|ph|${f}`]),...(v.ph2||[]).map(f=>[f,`${id}|ph2|${f}`])];
@@ -1139,7 +1144,7 @@ function biMark(fl){const box=$("vItem");if(!box)return;box.querySelectorAll(".l
   const b=CSS.escape(String(BILAST.b)),els=box.querySelectorAll(`[data-bk="${BILAST.k}"][data-bi="${b}"],.bir[data-rk="${BILAST.k}"][data-ri="${b}"]`);
   els.forEach((el,j)=>{el.classList.add("last");if(!fl)return;if(!j)el.scrollIntoView({block:"nearest",behavior:"smooth"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1300)})}
 function chip(s,i){const c=sOf(s,i);return `<button class="it st-${c==="-"?"0":c}${LASTI&&LASTI.k===sel&&String(LASTI.i)===String(i)?" last":""}" data-i="${esc(i)}" aria-label="${esc(iName(i))}: ${P(ST[c])}">${esc(P(nm(baseOf(i))))}${qty(i,s.ty)}<small>${P(ST[c])}</small></button>`}
-function renderUnit(){ibvKeep(renderUnit0)}
+function renderUnit(){ibvKeep(renderUnit0);crewItems()}
 function renderUnit0(){
   const u=byKey[sel];ibvPaint();
   if(u&&(!phone()||document.body.classList.contains("uopen"))){renderUnitPhone(u);return}
@@ -1417,9 +1422,9 @@ function itemSheet(i){const ntOpen=NTO===sel+"|"+i,sh=$("sheet"),wasDock=!sh.hid
 const sPill=c=>{c=c==="f"?"x":c;return `<span class="cmEp st-${c==="-"?"0":c}">${P(ST[c]||ST["-"])}</span>`};
 const emptyDf=v=>v.st!=="note"&&!v.ev&&!v.t&&!(v.ph||[]).length&&!(v.ph2||[]).length;
 function cmBubble(id,v,lab){const L=lab?`<div class="uhn">${esc(lab)}</div>`:"";
-  if(v.ev||emptyDf(v)){const e=v.ev||"x";return `<div class="cmE" data-iss="${id}">${L}<div class="cmh"><b>${esc(nameOf(v.by))}</b><span>${fmt(v.at)}</span>${sPill(e)}</div></div>`}
+  if((v.ev&&!v.crew)||emptyDf(v)){const e=v.ev||"x";return `<div class="cmE" data-iss="${id}">${L}<div class="cmh"><b>${esc(nameOf(v.by))}</b><span>${fmt(v.at)}</span>${sPill(e)}</div></div>`}
   const late=v.st==="open"&&v.due&&v.due<today();
-  return `<div class="chb${v.st!=="note"?" cm-df":""}" data-iss="${id}">${L}<div class="cmh"><b>${esc(nameOf(v.by))}</b><span>${fmt(v.at)}</span>${v.st!=="note"?sPill("x"):""}${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}${v.add?` ★ ${T("เพิ่มหลังครั้งที่","added after visit")} ${esc(v.add)}`:""}</span>`:""}</div>${v.rk?`<div class="note">${T("หมายเหตุที่เพิ่ม","Reason added")}: ${esc(v.rk)}</div>`:""}${dlTag(v)}
+  return `<div class="chb${v.st!=="note"?" cm-df":""}" data-iss="${id}">${L}<div class="cmh"><b>${esc(v.crew?v.crew.n:nameOf(v.by))}</b><span>${fmt(v.at)}</span>${v.crew?crewTag(v.crew)+(v.ev?sPill(v.ev):""):""}${v.st!=="note"?sPill("x"):""}${v.src==="cu"?`<span class="cub">${T("ลูกค้าแจ้ง","customer")}${v.add?` ★ ${T("เพิ่มหลังครั้งที่","added after visit")} ${esc(v.add)}`:""}</span>`:""}</div>${v.rk?`<div class="note">${T("หมายเหตุที่เพิ่ม","Reason added")}: ${esc(v.rk)}</div>`:""}${dlTag(v)}
   ${v.t?`<div class="cmt">${tx(v.t)}</div>`:v.st==="note"?"":`<div class="note">${T("(ไม่มีรายละเอียด)","(no details)")}</div>`}${photos(issPh(v,id))}${v.fn?`<div class="note">${T("แก้","Fix")}: ${tx(v.fn)}</div>`:""}
   ${v.st!=="note"&&(v.due||v.tr)?`<div class="note">${esc(trName(v.tr||trOf(v.i)))}${v.due?` · ${T("กำหนด","Due")} ${fmtD(v.due)}`:""}</div>`:""}</div>`}
 document.addEventListener("input",e=>{if(e.target.id==="cmT"){const t=e.target;t.style.height="auto";t.style.height=Math.min(t.scrollHeight+2,140)+"px"}});
@@ -1502,7 +1507,7 @@ async function itemAfter(v){const u=byKey[v.k];if(!u||v.i===-1)return;const rest
 const phone=()=>matchMedia("(max-width:900px)").matches;
 // In the fix list a unit opens beside the list (over it on a phone), as on the map; Back returns to the same place in the list.
 let FXY=0;
-function pick(k){if(sel!==k)OPEN=null;sel=k;BI.back=view==="item";if(view==="fix"&&!document.body.classList.contains("uopen"))FXY=scrollY;if(view!=="map"&&view!=="fix")setView("map");const was=document.body.classList.contains("uopen");document.body.classList.add("uopen");render();
+function pick(k){if(sel!==k)OPEN=null;crewOpen(k);sel=k;BI.back=view==="item";if(view==="fix"&&!document.body.classList.contains("uopen"))FXY=scrollY;if(view!=="map"&&view!=="fix")setView("map");const was=document.body.classList.contains("uopen");document.body.classList.add("uopen");render();
   if(phone()){if(!was)history.pushState({u:1},"");scrollTo({top:0})}}
 function unpick(){if(!$("sheet").hidden&&$("sheet").classList.contains("dock"))closeSheet();document.body.classList.remove("uopen");if(BI.back){BI.back=false;setView("item")}if(!phone())sel=null;render();if(view==="fix"){scrollTo({top:FXY});return}const c=document.querySelector(".c.sel");if(c&&phone())c.scrollIntoView({block:"center"})}
 addEventListener("popstate",()=>{if($("lb"))return;if(!$("sheet").hidden){if(mayClose())closeSheet();if(document.body.classList.contains("uopen"))history.pushState({u:1},"");return}if(document.body.classList.contains("uopen"))unpick()});
@@ -1632,7 +1637,7 @@ document.addEventListener("click",async e=>{
     if(m==="map"){if(document.body.classList.contains("uopen"))unpick();setView("map");document.body.classList.add("showmap");renderMap()}
     if(m==="filter"){$("fMore").classList.add("open");$("fBtn").setAttribute("aria-expanded",true);scrollTo({top:$(".filters").offsetTop})}
     if(m==="add"){if(document.body.classList.contains("uopen"))unpick();document.body.classList.add("showadd");const d=document.querySelector(".side>details");d.open=true;d.scrollIntoView({block:"start"})}
-    if(m==="cfg")cfgSheet();if(m==="deps")depsSheet();if(m==="pw")pwSheet();if(m==="users")usersSheet();if(m==="logout")logout();if(m==="lang")$("lang").click();return}
+    if(m==="cfg")cfgSheet();if(m==="crew")crewAdmSheet();if(m==="deps")depsSheet();if(m==="pw")pwSheet();if(m==="users")usersSheet();if(m==="logout")logout();if(m==="lang")$("lang").click();return}
   if(t.id==="fClr"){for(const id of["fFloor","fTeam","fShow","fType"])$(id).value="";fCount();renderMap();renderFix();renderRecent();return}
   if(t.dataset.ok!=null&&sel){await passItem(pI(t.dataset.ok));return}
   if(t.dataset.no!=null&&sel){const i=pI(t.dataset.no);for(const[id,v]of issOf(sel))if(v.i===i&&v.st==="fixed")await upd(id,{st:"open",cat:0,fat:0});await setItem(byKey[sel],i,"x");itemSheet(i);showForm("note",i);return}
@@ -2687,11 +2692,52 @@ function menuSheet(){
   <button class="mi" id="m-inbox"><span>${icon("image")}</span>${T("คัดรูป / โยนรูป (AI)","Photo inbox (AI)")}${inboxTotal()?` (${inboxTotal()})`:""}</button>${it("m-ship","🚚","ของเข้า (ตู้คอนเทนเนอร์)","Deliveries (containers)")}${it("m-jobs","🛠","ใบงานส่งช่าง","Send to contractors")}${it("m-plan","📐","แปลน (ชั้น / Type)","Plans (floor / type)")}${it("m-byitem","▦","ดูตามรายการ ทั้งชั้น","One item, whole floor")}${it("m-print","🖨","พิมพ์","Print")}${it("m-xlsx","📊","ส่งออก Excel","Export Excel")}</div></div>
   <h4 class="mh">${T("ประวัติ","History")}</h4><div class="mgrid">${it("m-log","📜","ใครทำอะไร (log)","Who did what (log)")}</div>
   ${ADM()?`<h4 class="mh">${T("ตั้งค่า (ผู้ดูแล)","Settings (admin)")}</h4><div class="mgrid">${it("m-types","🏠","Type","Unit types")}
-  ${it("m-rooms","🏗","จัดการห้อง","Rooms")}${it("m-trade","⚙️","ช่างประจำรายการ","Contractor per item")}<button class="mi" id="m-deps"><span>${icon("jobs")}</span>${T("รายการพ่วงกัน","Linked items")}</button><button class="mi" id="m-cfg"><span>${icon("clock")}</span>${T("เลขเอกสาร / กำหนดแก้","Doc numbers / fix deadline")}</button></div>`:""}
+  ${it("m-rooms","🏗","จัดการห้อง","Rooms")}${it("m-trade","⚙️","ช่างประจำรายการ","Contractor per item")}<button class="mi" id="m-deps"><span>${icon("jobs")}</span>${T("รายการพ่วงกัน","Linked items")}</button><button class="mi" id="m-crew"><span>${icon("users")}</span>${T("ทีมช่าง LINE","LINE contractor teams")}${crewPend()?` (${crewPend()})`:""}</button><button class="mi" id="m-cfg"><span>${icon("clock")}</span>${T("เลขเอกสาร / กำหนดแก้","Doc numbers / fix deadline")}</button></div>`:""}
   <h4 class="mh">${T("บัญชี","Account")}</h4><div class="mgrid">${it("m-pw","🔑","เปลี่ยนรหัสผ่าน","Change password")}${ADM()?it("m-users","👥","ผู้ใช้งาน","Users"):""}${it("m-logout","🚪","ออกจากระบบ","Sign out")}</div>
   ${ME?.admin?`<h4 class="mh">${T("มุมมอง","View")}</h4><div class="mgrid"><button class="mi mSw" id="m-viewu" role="switch" aria-checked="${VU()}"><span>${icon("users")}</span><b class="mSwT">${T("ดูแบบผู้ใช้ทั่วไป","View as user")}<small>${T("เห็นเหมือนทีมเห็น: ซ่อนเมนูผู้ดูแลและของใหม่ที่ยังทดลอง","See what the team sees: hides admin tools and features in testing")}</small></b><i class="sw" aria-hidden="true"></i></button></div>`:""}
   <h4 class="mh mlang">${T("ภาษา","Language")}</h4><div class="mgrid mlang"><button class="mi" id="m-lang"><span>${icon("lang")}</span>${T("English","ภาษาไทย")}</button></div><div style="height:8px"></div>`);
 }
+// ===== contractor app (LINE LIFF, /liff; server in functions/api/crew.js) — admins only until it is stable
+// A contractor's note carries `crew`; an admin sees it as NEW on the map, the item and a bar until they open that unit.
+function crewSeen(){try{return JSON.parse(LS.get("gsCrewSeen")||"{}")||{}}catch{return{}}}
+function crewNew(){if(!ADM())return[];const s=crewSeen();return Object.entries(ISS).filter(([,v])=>v&&v.crew&&byKey[v.k]&&v.at>(s[v.k]||0)).sort((a,b)=>b[1].at-a[1].at)}
+let CREWK=null;
+function crewOpen(k){if(!ADM())return;const s=crewSeen();if(CREWK?.k!==k)CREWK={k,since:s[k]||0};s[k]=Date.now();LS.set("gsCrewSeen",JSON.stringify(s))}
+function crewTag(c){return `<span class="crb">${/^https:\/\//.test(c.pic||"")?`<img src="${esc(c.pic)}" alt="" referrerpolicy="no-referrer">`:""}${esc(c.tn||c.tm||"")} · LINE</span>`}
+function crewMark(){const m=$("map");if(!m)return;const nw=crewNew(),ks=new Set(nw.map(([,v])=>v.k));
+  m.querySelectorAll(".c.cnw").forEach(c=>{if(!ks.has(c.dataset.k))c.classList.remove("cnw")});
+  for(const k of ks)m.querySelector(`.c[data-k="${CSS.escape(k)}"]`)?.classList.add("cnw");
+  let b=$("crewBar");if(!nw.length){b?.remove();return}
+  if(!b){b=document.createElement("button");b.id="crewBar";b.className="crewBar";b.onclick=crewSheet;m.before(b)}
+  b.innerHTML=`🛠️ <b>${T("ใหม่จากช่าง","New from contractors")} ${nw.length}</b><span>${T("ดูทั้งหมด ›","See all ›")}</span>`}
+function crewItems(){if(!ADM()||!CREWK||CREWK.k!==sel)return;
+  for(const v of Object.values(ISS))if(v&&v.crew&&v.k===sel&&v.at>CREWK.since)document.querySelector(`#unit .it[data-i="${CSS.escape(String(v.i))}"]`)?.classList.add("inw")}
+function crewSheet(){const nw=crewNew();
+  openSheet(`<div class="uh"><h2 id="shT">${T("ใหม่จากช่าง","New from contractors")} (${nw.length})</h2>${xBtn}</div>
+  <p class="note">${T("งานที่ช่างกรอกผ่าน LINE เข้าเว็บแล้ว ป้าย NEW หายเองเมื่อเปิดห้อง","Work contractors entered in LINE is already saved; NEW goes away once you open the unit.")}</p>
+  ${nw.map(([id,v])=>`<button class="crw" data-crk="${esc(v.k)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit;color:inherit;cursor:pointer">${/^https:\/\//.test(v.crew.pic||"")?`<img src="${esc(v.crew.pic)}" alt="" referrerpolicy="no-referrer">`:""}<div><b>${esc(byKey[v.k]?.u||v.u)}</b> ${esc(iName(v.i))} ${v.ev?sPill(v.ev):""}<div class="note" style="margin:0">${esc(v.crew.n)} · ${esc(v.crew.tn||"")} · ${fmt(v.at)}${(v.ph||[]).length?` · 📷 ${(v.ph||[]).length}`:""}</div></div></button>`).join("")}
+  ${nw.length?`<button class="btn" id="crewAll" style="margin-top:10px">${T("อ่านแล้วทั้งหมด","Mark all as seen")}</button>`:""}`);
+  $("sheet").querySelectorAll("[data-crk]").forEach(b=>b.onclick=()=>{closeSheet();pick(b.dataset.crk)});
+  const a=$("crewAll");if(a)a.onclick=()=>{const s=crewSeen(),t=Date.now();for(const[,v]of nw)s[v.k]=t;LS.set("gsCrewSeen",JSON.stringify(s));closeSheet();render()}}
+const crewTeams=()=>Array.isArray(STORE.settings?.crews?.list)?STORE.settings.crews.list:[];
+const crewPend=()=>ADM()?Object.values(STORE.crew||{}).filter(m=>m&&!m.ok).length:0;
+function crewAdmSheet(){const tl=crewTeams(),mem=Object.entries(STORE.crew||{}).filter(([,m])=>m),its=ordItems();
+  const tName=k=>tl.find(t=>t.k===k)?.n||k,av=m=>/^https:\/\//.test(m.pic||"")?`<img src="${esc(m.pic)}" alt="" referrerpolicy="no-referrer">`:`<img alt="">`;
+  openSheet(`<div class="uh"><h2 id="shT">${T("ทีมช่าง LINE","LINE contractor teams")}</h2>${xBtn}</div>
+  <p class="note">${T("ช่างพิมพ์ #ติดตั้ง ในกลุ่ม LINE ที่มีบอท แล้วเปิดแอปช่าง เห็นเฉพาะหัวข้อของทีมตัวเอง (ไม่เห็นข้อมูลลูกค้า) กด \"ติดตั้งแล้ว\" = เสร็จในเว็บทันที","Contractors type #ติดตั้ง in a LINE group with the bot and open the contractor app. They see only their team's items (no customer data); \"Installed\" marks the item done here at once.")}</p>
+  ${tl.map((t,ti)=>`<div class="card" style="margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><b>${esc(t.n)}</b>
+    <div style="margin:6px 0">${(t.items||[]).map(i=>`<span class="cub" style="display:inline-block;margin:0 4px 4px 0">${esc(iName(i))} <button class="lnk" data-crdi="${ti}|${esc(String(i))}" aria-label="${T("เอาออก","Remove")}">✕</button></span>`).join("")||`<span class="note">${T("ยังไม่มีหัวข้อ","No items yet")}</span>`}</div>
+    <select data-crai="${ti}"><option value="">${T("+ เพิ่มหัวข้อให้ทีมนี้","+ Add an item")}</option>${its.filter(i=>!(t.items||[]).map(String).includes(String(i))).map(i=>`<option value="${esc(String(i))}">${esc(iName(i))}</option>`).join("")}</select>
+    ${mem.filter(([,m])=>m.tm===t.k&&m.ok).map(([id,m])=>`<div class="crw">${av(m)}<div>${esc(m.n)}</div><div class="sp"><button class="lnk" data-crdel="${esc(id)}">${T("เอาออก","Remove")}</button></div></div>`).join("")}</div>`).join("")}
+  <button class="btn" id="crAdd">${T("+ เพิ่มทีมช่าง","+ Add a team")}</button>
+  <h3 style="margin-top:16px">${T("รออนุมัติ","Waiting for approval")} (${mem.filter(([,m])=>!m.ok).length})</h3>
+  ${mem.filter(([,m])=>!m.ok).map(([id,m])=>`<div class="crw">${av(m)}<div>${esc(m.n)}<div class="note" style="margin:0">${T("ขอเข้า","Asks to join")} ${esc(tName(m.tm))} · ${fmt(m.at)}</div></div><div class="sp"><button class="btn" data-crok="${esc(id)}">${T("อนุมัติ","Approve")}</button><button class="lnk" data-crdel="${esc(id)}">${T("ปฏิเสธ","Decline")}</button></div></div>`).join("")||`<p class="note">${T("ไม่มีคำขอ","No requests")}</p>`}`);
+  const sh=$("sheet"),saveT=l=>qDoc("settings","crews","PUT",{list:l}).then(crewAdmSheet);
+  sh.querySelectorAll("[data-crai]").forEach(e=>e.onchange=()=>{if(!e.value)return;const l=JSON.parse(JSON.stringify(tl)),t=l[+e.dataset.crai];t.items=[...(t.items||[]),e.value];saveT(l)});
+  sh.querySelectorAll("[data-crdi]").forEach(b=>b.onclick=()=>{const[ti,i]=b.dataset.crdi.split("|"),l=JSON.parse(JSON.stringify(tl));l[+ti].items=(l[+ti].items||[]).filter(x=>String(x)!==i);saveT(l)});
+  sh.querySelectorAll("[data-crok]").forEach(b=>b.onclick=()=>qDoc("crew",b.dataset.crok,"PATCH",{ok:true}).then(crewAdmSheet));
+  sh.querySelectorAll("[data-crdel]").forEach(b=>b.onclick=()=>{if(confirm(T("เอาช่างคนนี้ออกจากแอปช่าง?","Remove this contractor from the app?")))qDoc("crew",b.dataset.crdel,"DELETE").then(crewAdmSheet)});
+  $("crAdd").onclick=()=>{const n=(prompt(T("ชื่อทีมช่าง เช่น ทีม goi","Team name, e.g. Team goi"))||"").trim().slice(0,40);if(!n)return;saveT([...tl,{k:"t"+Date.now().toString(36),n,items:[]}])}}
 // ===== admin: linked items (settings/deps) — when parent is marked "not installed", children cascade automatically
 function depsSheet(){
   const dm=curDeps(),its=ordItems().filter(i=>itemGrp(i)!==FG),gOf=id=>{const g=GRP().find(x=>x[3]===itemGrp(pI(id)));return g?P(g):""};

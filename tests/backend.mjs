@@ -8,6 +8,39 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
   const audit = async (id) => (await A("GET", "/api/audit?after=0")).body.rows.filter((r) => r.id === id);
   const doc = async (col, id) => (await A("GET", "/api/sync?since=0")).body.docs.find((d) => d.col === col && d.id === id);
 
+  await check("contractor app (LINE): join, admin approves, sees only its team's items and no customer data, 'installed' sets done with a crew note", async () => {
+    const L = (tok) => async (m, p, b) => { const x = await fetch(base + p, { method: m, headers: { authorization: "Bearer " + tok, "content-type": "application/json" }, body: b == null ? undefined : JSON.stringify(b) }); return { status: x.status, body: await x.json().catch(() => null) }; };
+    const S = L("test:Ugoi1:Somchai");
+    assert.equal((await L("")("GET", "/api/crew/me")).status, 401, "no LINE token");
+    assert.equal((await L("bogus")("GET", "/api/crew/me")).status, 401, "a token LINE does not know");
+    assert.match(await (await fetch(base + "/liff")).text(), /"test":true/, "the page carries its config");
+    assert.equal((await B("PUT", "/api/doc/settings/crews", { list: [] })).status, 403, "only an admin sets teams");
+    assert.equal((await A("PUT", "/api/doc/items_extra/cab1", { g: "0", th: "ตู้อ่าง", en: "Cabinet", tr: "fu" })).status, 200);
+    assert.equal((await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"] }] })).status, 200);
+    let r = await S("GET", "/api/crew/me");
+    assert.equal(r.body.member, null); assert.deepEqual(r.body.teams, [{ k: "goi", n: "ทีม goi" }]);
+    assert.equal((await S("POST", "/api/crew/join", { tm: "nope" })).status, 400);
+    assert.deepEqual((await S("POST", "/api/crew/join", { tm: "goi" })).body.member, { tm: "goi", ok: false });
+    assert.equal((await S("GET", "/api/crew/data")).status, 403, "not approved yet");
+    assert.equal((await B("PATCH", "/api/doc/crew/Ugoi1", { ok: true })).status, 403, "only an admin approves");
+    assert.equal((await A("PATCH", "/api/doc/crew/Ugoi1", { ok: true })).status, 200);
+    const d = (await S("GET", "/api/crew/data")).body, u = d.units.find((x) => x.u === "501");
+    assert.deepEqual(d.items, [{ i: "cab1", n: "ตู้อ่าง" }]);
+    assert.deepEqual(u, { k: "u501", u: "501", f: 5, ty: "1B-B", st: { cab1: "-" } }, "number, floor, type and the team's status only");
+    assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "7", v: "1" })).status, 400, "an item of another team");
+    assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p" })).status, 400, "a problem needs text or a photo");
+    assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "1", t: "ประกอบครบ" })).status, 200);
+    const r2 = await doc("r2", "u501");
+    assert.equal(r2.data.e.cab1, "1");
+    assert.equal(r2.data.b, "00000011000101110100100000011".replace(/0/g, "w"), "a unit with no doc yet starts from its seed");
+    const note = (await A("GET", "/api/sync?since=0")).body.docs.find((x) => x.col === "issues" && x.data?.crew?.id === "Ugoi1");
+    assert.deepEqual([note.data.k, note.data.i, note.data.st, note.data.ev, note.data.crew.tm, note.data.t], ["u501", "cab1", "note", "1", "goi", "สถานะ: เสร็จ\nประกอบครบ"]);
+    assert.equal((await S("GET", "/api/crew/data")).body.units.find((x) => x.k === "u501").st.cab1, "1");
+    assert.ok((await audit("u501")).some((x) => x.who === "Somchai (LINE ทีม goi)"), "the audit names the contractor");
+    assert.equal((await A("DELETE", "/api/doc/crew/Ugoi1")).status, 200);
+    assert.equal((await S("GET", "/api/crew/data")).status, 403, "a removed member sees nothing");
+  });
+
   await check("PATCH after DELETE is 404 and leaves no edit row after the delete", async () => {
     const id = "pd" + Date.now();
     assert.equal((await A("PUT", `/api/doc/issues/${id}`, { st: "open", t: "x" })).status, 200);

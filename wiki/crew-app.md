@@ -1,0 +1,23 @@
+# Contractor app (LINE LIFF)
+
+> Source of truth for agents. Verify against code before acting (grep the names). Update this page when it changes; add a line to [log](log.md).
+
+Owner decisions (2026-12-16): contractors (first: our own team **goi**, item **ตู้อ่าง**) open a LIFF page from a LINE
+group command, see floors → rooms with unit types → their team's items, and enter work with photos. "ติดตั้งแล้ว" marks
+the item **done in CS at once** (no CS approval). CS only uses the web app: they get a **NEW badge**, never LINE
+messages (LINE pushes cost money). More teams later.
+
+**Pieces**
+- Page: `public/liff.html`, served at `/liff` (no CS login). `__CFG__` is replaced with `{liff: env.LIFF_ID, test: env.CREW_TEST==="1"}`.
+- Server: `functions/api/crew.js`, routes `/api/crew/{me,join,data,set,photo,blob/<id>,plan/<name>.webp}`, mounted in `src/index.js` before the CS login check.
+  - Auth: `Authorization: Bearer <LINE access token>` verified at `api.line.me/oauth2/v2.1/verify`; `client_id` must equal `LINE_LOGIN_CHANNEL` (wrangler.toml var, `2003699901` = office-v2's LINE Login channel; its LIFF ids start with it).
+  - Tests: the harness runs `wrangler dev --var CREW_TEST:1` and sends `test:<userId>:<name>` (ASCII only: it is a header).
+  - `data` sends only unit number, floor, type and the team's item statuses (no customer fields from units.json), plus issues of the team's items.
+  - `set {k,i,v:"1"|"p",t,ph}`: v "1" writes `r2/<k>.e[i]="1"` (x-base loop; a unit with no r2 doc starts from its units.json seed), and both add an `issues` note `{st:"note", t:"สถานะ: เสร็จ\n…", ev:"1", crew:{id,n,pic,tm,tn}}`. Audit who = `<LINE name> (LINE <team name>)`.
+- Data: `settings/crews` = `{list:[{k,n,items:[itemId]}]}`; collection `crew` (id = LINE userId) = `{n,pic,tm,ok,at}`. Both admin-only writes (`adminOnly`).
+- CS app (admins only, `ADM()`): `crewMark` (NEW on map cells + `#crewBar` "ใหม่จากช่าง N" → `crewSheet`), `crewItems` (NEW on item chips), `crewOpen` (opening a unit marks it seen; per browser in localStorage `gsCrewSeen`), `crewTag` in history bubbles, menu `m-crew` → `crewAdmSheet` (teams, items, approve/remove members).
+- Floor-plan groups are copied in `liff.html` (`FPLAN`); keep them in step with `index.html`.
+
+**LINE side (office-v2, repo `l3oytoys/office-v2`)**
+- Bot webhook `functions/api/webhook.ts`; any `flex_templates` row with `trigger_str` (comma list) replies its stored payload (Admin > LINE Flex), so `#ติดตั้ง,#install` is one row with a button to `https://liff.line.me/<LIFF_ID>`. Replies are free; pushes cost.
+- The LIFF app itself must be created by the owner in LINE Developers under channel 2003699901, endpoint `https://cs.aehome.workers.dev/liff`, scope profile. Then set `LIFF_ID` in wrangler.toml and deploy.

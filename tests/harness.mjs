@@ -40,7 +40,7 @@ export async function suite(name, body) {
     // add-user makes each user choose a new password at first sign-in; the test users skip that (tests/frontend.mjs covers it)
     run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command", "DELETE FROM pwreset"]);
     const port = await freePort(), base = `http://localhost:${port}`;
-    dev = spawn("npx", ["wrangler", "dev", "--local", "--port", String(port), "--persist-to", persist], { cwd: root, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    dev = spawn("npx", ["wrangler", "dev", "--local", "--port", String(port), "--persist-to", persist, "--var", "CREW_TEST:1"], { cwd: root, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     let log = "";
     await new Promise((res, rej) => {
       const t = setTimeout(() => rej(new Error("wrangler dev did not start:\n" + log)), 90000);

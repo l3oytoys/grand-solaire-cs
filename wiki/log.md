@@ -26,3 +26,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16 · owner: contractor entries flow into CS with contractor info; contractors see type/floor plans; mockup ⑥–⑧ sent · [open-items](open-items.md)
 - 2026-12-16 · owner answered the contractor-app questions (team goi, ตู้อ่าง first, CS re-check, history); explored office-v2 bot; mockup ⑨–⑬ sent · [open-items](open-items.md)
 - 2026-12-16 · owner: no CS approval step; contractor install = done + NEW badge for CS; responsible = team goi; other teams later; mockup Ⓐ–Ⓓ sent · [open-items](open-items.md)
+- 2026-12-16 · contractor LINE app built: /liff + /api/crew (LINE token auth, team goi), CS NEW badge + ทีมช่าง LINE admin sheet (admins only); no LINE pushes (owner: they cost money, CS uses only the web) · [crew-app](crew-app.md)

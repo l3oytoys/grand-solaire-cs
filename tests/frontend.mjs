@@ -5,7 +5,7 @@ const pwDevice = (({ defaultBrowserType, ...d }) => d)(pw.devices["iPhone 13"]);
 // A 40x30 red PNG, inline so the test needs no image file (the repo ignores *.png).
 const PNG = { name: "red.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAKUlEQVR4nO3NoQ0AAAwCMP5/ensBh2lS31wysVnFYrFYLBaLxWKxWFx5Pp2rjeB5c/4AAAAASUVORK5CYII=", "base64") };
 
-suite("frontend: phone UI", async ({ session, login, persist }) => {
+suite("frontend: phone UI", async ({ session, login, persist, base, browser }) => {
   const A = await session(ALICE);
   const docs = async (col) => (await A("GET", "/api/sync?since=0")).body.docs.filter((d) => d.col === col);
   const fresh = async (page) => { await page.reload(); await page.waitForFunction(() => document.querySelector("#map .fl"), null, { timeout: 30000 }); };
@@ -1205,6 +1205,38 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await b.page.click('#ibvU [data-ibvend="ask"]'); await b.page.click('#ibvU [data-ibvend="keep"]');
     await b.page.waitForSelector("#ibvU", { state: "detached" });
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 2, "Keep leaves the photos in the inbox");
+  });
+
+  await check("contractor app (LINE): join, an admin approves in the menu, 'installed' marks the item done, and only an admin sees NEW until opening the unit", async () => {
+    await A("PUT", "/api/doc/items_extra/cabx", { g: "0", th: "ตู้อ่าง", en: "Cabinet", tr: "fu" });
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cabx"] }] });
+    const ctx = await browser.newContext(pwDevice), lp = await ctx.newPage(), errs = [];
+    lp.on("pageerror", (e) => errs.push(e.message));
+    await lp.goto(base + "/liff?t=test:Ufe1:Somchai");
+    await lp.click("#join"); await lp.waitForSelector("text=ส่งคำขอแล้ว");
+    const { page } = a;
+    await fresh(page);
+    await page.click("#who"); await page.click("#m-crew"); await page.click('#sheet [data-crok="Ufe1"]');
+    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.ok), "approved");
+    await page.click("#shX");
+    await lp.reload(); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
+    await lp.setInputFiles("input[data-file][multiple]", PNG);
+    await lp.fill("#t", "ประกอบครบ"); await lp.click("#save");
+    await lp.waitForSelector("text=บันทึกแล้ว 503");
+    assert.equal((await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx, "1", "done in the CS data");
+    const n = (await docs("issues")).find((x) => x.data.crew?.id === "Ufe1");
+    assert.deepEqual([n.data.k, n.data.ph.length, n.data.ev], ["u503", 1, "1"]);
+    await page.waitForSelector('#map .c.cnw[data-k="u503"]'); await page.waitForSelector("#crewBar");
+    await openUnit(page, "503");
+    await page.waitForSelector('#unit .it.inw[data-i="cabx"]');
+    await openItem(page, "cabx");
+    assert.match(await page.textContent("#sheet .crb"), /ทีม goi/);
+    await page.click("#shX"); await page.click("#back");
+    await page.waitForSelector('#map .c.cnw[data-k="u503"]', { state: "detached" });
+    await fresh(b.page);
+    assert.equal(await b.page.locator("#crewBar").count(), 0, "a non-admin sees no NEW bar");
+    assert.deepEqual(errs, [], "contractor app errors");
+    await ctx.close();
   });
 
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");

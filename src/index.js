@@ -1,5 +1,6 @@
 import html from "../public/index.html";
 import loginHtml from "../public/login.html";
+import liffHtml from "../public/liff.html";
 import units from "../public/units.json";
 import logo from "../public/gs-logo-gold.png";
 import logoDark from "../public/gs-logo.png";
@@ -15,6 +16,7 @@ import { onRequestPost as docno } from "../functions/api/docno.js";
 import { onRequestGet as blob } from "../functions/api/blob/[id].js";
 import * as thumb from "../functions/api/thumb/[id].js";
 import { json, adminOnly } from "../functions/api/_shared.js";
+import { crew } from "../functions/api/crew.js";
 import { authenticate, login, logout, me, changePassword } from "../functions/api/auth.js";
 import * as users from "../functions/api/users.js";
 import { onRequestPost as translate } from "../functions/api/translate.js";
@@ -48,6 +50,9 @@ export default {
       if (p === "/api/ver") return new Response(JSON.stringify({ v: app().v }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
       if (p === "/api/login" && m === "POST") return await login(request, env);
       if (p === "/api/logout" && m === "POST") return await logout(request, env);
+      // The contractor app signs in with LINE, not with a CS account (see functions/api/crew.js).
+      if (p === "/liff") return page(request, liffHtml.replace("__CFG__", JSON.stringify({ liff: env.LIFF_ID || "", test: env.CREW_TEST === "1" })), "text/html; charset=utf-8");
+      if (p.startsWith("/api/crew/")) return await crew(request, env, p, units, () => ctx.waitUntil(hub(env).fetch("https://hub/poke", { method: "POST" }).catch(() => {})));
       const user = await authenticate(request, env);
       if (p === "/" || p === "/index.html") return page(request, user ? app().html : loginHtml, "text/html; charset=utf-8", user ? { "x-gs-page": "app" } : {});
       if (!user) return json({ error: "auth" }, 401);

@@ -4,6 +4,11 @@ compatibility_date = "2026-12-01"
 workers_dev = true
 rules = [{ type = "Text", globs = ["**/*.html", "**/*.txt", "**/units.json"], fallthrough = true }, { type = "Data", globs = ["**/*.jpg", "**/*.png"], fallthrough = true }]
 
+[vars]
+# LINE Login channel of office-v2 (its LIFF apps); the contractor app (/liff) verifies LINE tokens against it.
+LINE_LOGIN_CHANNEL = "2003699901"
+LIFF_ID = ""
+
 [[d1_databases]]
 binding = "DB"
 database_name = "gs-room-ready"
