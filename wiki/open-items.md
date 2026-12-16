@@ -23,3 +23,8 @@
    - ② ยังไม่ติดตั้ง tab: multi-select floors, a bar "เลือก N ชั้น · M ห้อง" + 📤 ส่งช่าง; sent floors show 📤 and "ติดแล้ว x/y".
    - Owner: deadlines will hardly be used early on, so show days since sent (warn after ~7) instead of an overdue filter.
    - ② needs new storage per unit+item for "sent"; ask before building.
+
+## LINE contractor app (LIFF), design sent 2026-12-16, waiting for the owner's answers
+- Owner: contractors type a command in the LINE group (`#ติดตั้ง`, `#install`, or others set by admin) → bot answers with a button → LIFF page: floors → rooms with unit types → room items of their trade → status + photos + note; saved into the CS web app; LINE name/picture from LINE.
+- Must use **office-v2**'s LINE channel (owner: "ไม่ใช่มันต้องเป็น officev2"), not worker `delicate-tooth-03c8`.
+- Open: can bot webhook move to cs (office-v2 webhook already used?); contractor marks "installed" directly or waits for CS check; which LINE group; trades list.
