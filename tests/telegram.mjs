@@ -101,10 +101,7 @@ step("caption carries unit details and appends who uploaded the photo for search
     user: { id: "boy", name: "บอย" },
   });
   assert.equal(res.status, 200);
-  assert.match(gotCap, /ห้อง 433S/);
-  assert.match(gotCap, /หมวด: ห้องน้ำ 1/);
-  assert.match(gotCap, /#ห้อง433S #ชั้น4 #ห้องน้ำ1/);
-  assert.equal(gotCap.split("\n").at(-1), "📷 โดย: บอย (boy)");
+  assert.equal(gotCap, "ห้อง 433S (ชั้น 4 · S-A)\nหมวด: ห้องน้ำ 1\nงานต้องแก้ไข · กระเบื้อง\n#ห้อง433S #ชั้น4 #ห้องน้ำ1\nโดย: บอย (boy)", "plain text, no emoji");
 }
 // A fuller R2 stand-in: get/head/delete and custom metadata.
 function bucket() {

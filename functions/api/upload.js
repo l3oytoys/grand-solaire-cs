@@ -8,7 +8,7 @@ export async function onRequestPost({ request, env, user }) {
   if (!buf.byteLength || buf.byteLength > 8 * 1024 * 1024) return json({ error: "size" }, 413);
   const q = new URL(request.url).searchParams, rawCap = (q.get("cap") || "").trim().slice(0, 600);
   const who = user ? (user.name && user.name !== user.id ? `${user.name} (${user.id})` : (user.name || user.id || "")) : "";
-  const cap = [rawCap, who ? `📷 โดย: ${who}` : ""].filter(Boolean).join("\n").slice(0, 1000);
+  const cap = [rawCap, who ? `โดย: ${who}` : ""].filter(Boolean).join("\n").slice(0, 1000);
   // Inbox photos wait in R2 and go to Telegram once, with the caption of the record they end up in (see promote).
   if (q.get("stage") === "1") {
     const id = "p" + Date.now().toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 10);
@@ -62,7 +62,7 @@ export async function onPromote({ request, env, user }) {
   // No Telegram group: the photo stays in R2 for good, no longer marked staged, so a later clean-up cannot remove it.
   if (!chat) { await env.PHOTOS.put(id, await o.arrayBuffer(), { httpMetadata: o.httpMetadata }); return json({ id }); }
   const who = o.customMetadata?.who || (user ? user.name || user.id : "");
-  const cap = [cap0, who ? `📷 โดย: ${who}` : ""].filter(Boolean).join("\n").slice(0, 1000);
+  const cap = [cap0, who ? `โดย: ${who}` : ""].filter(Boolean).join("\n").slice(0, 1000);
   const r = await toTelegram(env, chat, await o.arrayBuffer(), o.httpMetadata?.contentType || "image/jpeg", cap);
   if (r.error) return json({ error: r.error }, r.status);
   await env.PHOTOS.put("pm/" + id, r.id);
@@ -76,8 +76,11 @@ export async function onUnstage({ env, id }) {
   if (h && h.customMetadata?.stage === "1") await env.PHOTOS.delete([id, "th/" + id]);
   return json({ ok: true });
 }
+// Captions go to Telegram as plain text (owner: no emoji), whatever the page sent.
+export const plainCap = (s) => String(s).replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}\u{20E3}\u{1F1E6}-\u{1F1FF}]/gu, "").split("\n").map((l) => l.replace(/\s{2,}/g, " ").trim()).filter(Boolean).join("\n");
 // Telegram rate-limits bursts (429 with retry_after): wait and resend instead of failing.
 async function sendPhoto(env, chat, buf, type, cap) {
+  cap = plainCap(cap || "");
   let d = {};
   for (let n = 0; n < 6; n++) {
     const fd = new FormData();

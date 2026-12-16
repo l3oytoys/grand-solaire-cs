@@ -50,6 +50,11 @@ h2{font-size:20px;margin:6px 0 8px}
 .seg [data-v="1"],.seg [data-es="1"]{border:2px solid var(--k);color:var(--k);background:#0b8f8814}.seg [data-v="p"],.seg [data-es="p"]{border:2px solid #e8710a99;color:#c45a00;background:#e8710a0d}
 .seg .on1{background:var(--k)!important;border-color:var(--k);color:#fff!important;box-shadow:0 3px 10px #0b8f8855}.seg .onp{background:var(--x)!important;border-color:var(--x);color:#fff!important;box-shadow:0 3px 10px #e8710a55}
 .ct{font-size:11.5px;font-weight:600;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1px 7px;margin-left:6px;white-space:nowrap}
+.msb{width:100%;margin:0 0 10px;padding:10px;border-radius:12px;border:1.5px dashed var(--k);background:none;color:var(--k);font-weight:700}.msb.on{border-style:solid;background:#0b8f8812}
+.cell.sel{outline:3px solid var(--k);outline-offset:1px;box-shadow:0 4px 12px #0b8f8840}.cell.sel:after{content:"✓";position:absolute;top:-8px;left:-8px;width:22px;height:22px;border-radius:11px;background:var(--k);color:#fff;font:700 13px/22px system-ui}
+#msbar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin-top:10px;border-top:1px solid var(--line)}
+#qb{position:fixed;left:10px;right:10px;top:64px;z-index:30;background:#3a3f42;color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 20px #0004}#qb button{margin-left:auto;border:0;border-radius:9px;padding:6px 10px;font-weight:700;background:#fff;color:#222}
+.sum{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 10px}.sum summary{font-weight:700;cursor:pointer}.sum table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13.5px}.sum th{font-weight:600;color:var(--mute);font-size:12px;text-align:right}.sum td{padding:5px 0;border-top:1px solid var(--line);text-align:right}.sum td:first-child,.sum th:first-child{text-align:left}
 .shots{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .shot{width:76px;height:76px;border-radius:12px;overflow:hidden;position:relative;background:var(--card)}
 .shot img{width:100%;height:100%;object-fit:cover;display:block}
@@ -119,11 +124,11 @@ const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,
 // Same floor-plan groups as the CS app (FPLAN in index.html): a floor's plan is named f-<label>.
 const FPLAN=[[1,1,"1"],[2,2,"2"],[3,3,"3"],[4,4,"4"],[5,5,"5"],[6,6,"6"],[7,7,"7"],[8,35,"8-35"],[36,36,"36"],[37,37,"37"],[38,42,"38-42"],[43,43,"43"],[45,45,"45"],[46,48,"46-48"],[49,49,"49"],[50,50,"50"],[51,55,"51-55"],[56,56,"56"],[57,61,"57-61"],[62,62,"62"],[63,63,"63"],[64,64,"64"],[65,65,"65"],[66,66,"66"],[67,67,"67"]];
 const pname=(k,t)=>k+"-"+String(t).replace(/[^\w.-]/g,"_");
-let TOKEN="",TOKOK,ME=null,D=null,V={v:"home"},TYF="",OPEN=false,FORM=null,BUSY=false;
+let TOKEN="",TOKOK,ME=null,D=null,V={v:"home"},TYF="",OPEN=false,FORM=null,BUSY=false,MS=null,MI=null,Q=[];
 const ST={"1":["✓ ติดตั้งแล้ว","p1"],w:["ยังไม่ติดตั้ง","pw"],x:["ต้องแก้","px"],"-":["ยังไม่ลงงาน","p-"]};
 // Requests wait for the LINE token, so the screen can open from the last data before LIFF is ready.
 const TOKP=new Promise(r=>TOKOK=r);
-async function api(m,p,b,raw){await TOKP;const r=await fetch("/api/crew/"+p,{method:m,headers:{authorization:"Bearer "+TOKEN,"x-crew-tm":localStorage.getItem("gsCrewTm")||"",...(b&&!raw?{"content-type":"application/json"}:{})},body:b==null?undefined:raw?b:JSON.stringify(b)});
+async function api(m,p,b,raw,tm){await TOKP;const r=await fetch("/api/crew/"+p,{method:m,headers:{authorization:"Bearer "+TOKEN,"x-crew-tm":tm||localStorage.getItem("gsCrewTm")||"",...(b&&!raw?{"content-type":"application/json"}:{})},body:b==null?undefined:raw?b:JSON.stringify(b)});
   if(!r.ok){const e=new Error(r.status);e.status=r.status;throw e}return r.headers.get("content-type")?.includes("json")?r.json():r}
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
 // Photos and plans need the LINE token, so they are fetched and shown as blob URLs.
@@ -134,7 +139,28 @@ function fillImgs(root=document){for(const el of root.querySelectorAll("img[data
 const thumb=(id,ni)=>`<img data-src="blob/${encodeURIComponent(id)}" data-ph="${esc(id)}"${ni?` data-ni="${esc(ni)}"`:""} alt="">`;
 const loadSdk=()=>new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://static.line-scdn.net/liff/edge/2/sdk.js";s.onload=res;s.onerror=rej;document.head.append(s)});
 
+// Offline: a save that cannot reach the server waits in IndexedDB (with its photos) and is sent when the signal is back.
+// Until then the room shows it as saved and the entry reads "รอส่ง".
+const QDB=()=>QDB.p??=new Promise((res,rej)=>{const r=indexedDB.open("gsCrew",1);r.onupgradeneeded=()=>r.result.createObjectStore("q",{keyPath:"id"});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function qTx(mode,fn){const db=await QDB();return new Promise((res,rej)=>{const tx=db.transaction("q",mode),rq=fn(tx.objectStore("q"));tx.oncomplete=()=>res(rq?.result);tx.onerror=()=>rej(tx.error)})}
+async function qLoad(){try{Q=(await qTx("readonly",s=>s.getAll()))||[]}catch{Q=[]}}
+async function qAdd(x){Q.push(x);try{await qTx("readwrite",s=>s.put(x))}catch{}qApply();keep();qBar()}
+function qApply(){if(!D?.by)return;for(const x of Q){const u=x.tm===D.team.k&&D.by.get(x.k);if(!u||!(x.i in u.st))continue;
+  if(x.v==="1")u.st[x.i]="1";else if(u.st[x.i]==="-")u.st[x.i]="w";
+  if(!D.iss.some(v=>v.id===x.id))D.iss.push({id:x.id,k:x.k,u:u.u,i:x.i,st:"note",t:(x.v==="1"?"สถานะ: เสร็จ":"แจ้งปัญหา")+(x.t?"\n"+x.t:""),ph:[],at:x.at,by:ME.name,me:true,can:false,q:true})}}
+function qBar(){let b=$("qb");if(!Q.length){b?.remove();return}if(!b){b=document.createElement("div");b.id="qb";document.body.append(b)}
+  b.innerHTML=`📴 รอส่ง ${Q.length} รายการ · จะส่งเองเมื่อมีสัญญาณ <button data-qf>ส่งเลย</button>`}
+const offline=e=>!e?.status;
+async function qFlush(){if(qFlush.on||!Q.length||!TOKEN)return;qFlush.on=true;let sent=0;
+  try{for(const x of [...Q]){
+    try{const ph=[];for(const f of x.files||[])ph.push((await api("POST","photo",await shrink(f),true,x.tm)).id);await api("POST","set",{k:x.k,i:x.i,v:x.v,t:x.t,ph},false,x.tm);sent++}
+    catch(e){if(offline(e)||e.status>=500||e.status===401)break;toast(`ส่งรายการค้าง ${x.u} ไม่ได้ (ข้อมูลเปลี่ยนแล้ว)`)}
+    Q=Q.filter(y=>y!==x);try{await qTx("readwrite",s=>s.delete(x.id))}catch{}}}
+  finally{qFlush.on=false}
+  qBar();if(sent){try{await load();show()}catch{}toast(`✓ ส่งรายการที่ค้าง ${sent} รายการแล้ว`)}}
+addEventListener("online",()=>qFlush());setInterval(()=>{if(Q.length&&!document.hidden)qFlush()},30000);
 async function boot(){
+  qLoad().then(()=>{if(D?.by){qApply();show()}qBar()});
   const q=new URLSearchParams(location.search);history.replaceState({V,d:0},"");
   // The last data opens the app at once; fresh data replaces it when it arrives.
   try{const c=JSON.parse(localStorage.getItem("gsCrewD")||"null");if(c?.units){D=c;prep();show()}}catch{}
@@ -144,7 +170,7 @@ async function boot(){
       if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}TOKEN=liff.getAccessToken()}
     TOKOK();
     // An approved member gets everything in one call; anyone else is told what to do next.
-    try{await load();show();live();return}catch(e){if(e.status!==403){if(D)return toast("เน็ตไม่ดี แสดงข้อมูลล่าสุด");throw e}}
+    try{await load();show();live();qFlush();return}catch(e){if(e.status!==403){if(D)return toast("เน็ตไม่ดี แสดงข้อมูลล่าสุด");throw e}}
     D=null;localStorage.removeItem("gsCrewD");
     const r=await api("GET","me");ME=r.me;head();
     if(!r.member)return joinView();if(!r.member.ok)return pending();
@@ -174,7 +200,7 @@ async function load(){const d=await api("GET","data");if(FORM&&$("t"))FORM.t=$("
 function live(){if(live.ws||!window.WebSocket||!TOKEN)return;
   const b64=btoa(unescape(encodeURIComponent(TOKEN))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   const ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/crew/live",["crew","t."+b64]);live.ws=ws;
-  ws.onopen=()=>{live.n=0;clearInterval(live.ping);live.ping=setInterval(()=>{try{ws.send("ping")}catch{}},25000)};
+  ws.onopen=()=>{live.n=0;qFlush();clearInterval(live.ping);live.ping=setInterval(()=>{try{ws.send("ping")}catch{}},25000)};
   ws.onmessage=e=>{if(e.data==="sync")pull()};
   ws.onclose=()=>{clearInterval(live.ping);live.ws=null;setTimeout(live,Math.min(30000,1000*2**(live.n=(live.n||0)+1)))};
 }
@@ -182,10 +208,10 @@ function pull(){clearTimeout(pull.t);pull.t=setTimeout(async()=>{if(BUSY||docume
   const q=$("q")?.value,y=scrollY,f=document.activeElement?.id;try{await load()}catch{return}if($("ed")||$("lv"))return;show();scrollTo(0,y);
   if(f==="hq"&&$("hq")){$("hq").focus();$("hq").setSelectionRange(9e9,9e9)}
   if(q&&$("q")){$("q").value=q;$("q").dispatchEvent(new Event("input",{bubbles:true}))}},1200)}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&D&&TOKEN){pull();live()}});
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&D&&TOKEN){pull();live();qFlush()}});
 // An item a contractor has written about is no longer "not entered yet": it shows as not installed until it is done.
 function seen(){for(const v of D.iss){const u=v.by!=="CS"&&D.by.get(v.k);if(u&&u.st[v.i]==="-")u.st[v.i]="w"}}
-function prep(){ME=D.me;D.by=new Map(D.units.map(u=>[u.k,u]));seen();head()}
+function prep(){ME=D.me;D.by=new Map(D.units.map(u=>[u.k,u]));seen();qApply();head()}
 const keep=()=>{try{localStorage.setItem("gsCrewD",JSON.stringify({...D,by:undefined}))}catch{}};
 
 // Status of a unit for the team: "1" all done, "x" something to fix, "w" partly done, "g" nothing entered yet (grey).
@@ -193,9 +219,12 @@ const keep=()=>{try{localStorage.setItem("gsCrewD",JSON.stringify({...D,by:undef
 const uSt=u=>{const v=Object.values(u.st);return v.includes("x")?"x":v.every(c=>c==="1")?"1":v.includes("1")?"p":v.includes("w")?"w":"g"};
 const done=u=>Object.values(u.st).filter(c=>c==="1").length;
 const fixList=()=>D.units.filter(u=>Object.values(u.st).includes("x"));
+// Problems I reported whose item is still not installed: my latest entry on that item is a problem, newest first.
+function myOpen(){const last=new Map();for(const v of D.iss)if(v.me){const key=v.k+"|"+v.i,o=last.get(key);if(!o||v.at>o.at)last.set(key,v)}
+  return [...last.values()].filter(v=>/^แจ้งปัญหา/.test(v.t)&&D.by.get(v.k)&&D.by.get(v.k).st[v.i]!=="1").sort((a,b)=>b.at-a.at)}
 function show(){
   if(V.v==="room")return roomView();if(V.v==="floor")return floorView();
-  const nf=fixList().length;
+  const nf=fixList().length+myOpen().length;if(V.v!=="floor")MS=null;
   const tabs=`<div class="tabs"><button data-tab="home" class="${V.v==="home"?"on":""}">งาน</button><button data-tab="fix" class="${V.v==="fix"?"on":""}">ต้องแก้${nf?`<em>${nf}</em>`:""}</button><button data-tab="hist" class="${V.v==="hist"?"on":""}">ประวัติ</button></div>`;
   $("app").innerHTML=tabs+(V.v==="fix"?fixView():V.v==="hist"?histView():homeView());fillImgs();
 }
@@ -210,12 +239,27 @@ function floorView(){
   const us=D.units.filter(u=>u.f===V.f),tys=[...new Set(us.map(u=>u.ty).filter(Boolean))].sort(),fp=FPLAN.find(([a,b])=>V.f>=a&&V.f<=b);
   const nd=us.filter(u=>uSt(u)==="1").length,nx=us.filter(u=>uSt(u)==="x").length;
   const cells=us.map(u=>{const s=uSt(u),n=Object.keys(u.st).length,lab=n===1?ST[Object.values(u.st)[0]][0]:`${done(u)}/${n}`;
-    return `<button class="cell ${s==="1"?"k":s} ${TYF&&u.ty!==TYF?"dim":""}" data-k="${esc(u.k)}"><b>${esc(u.u)}</b><small>${esc(u.ty||"-")}</small><i>${esc(lab)}</i>${bdg(u.k)}</button>`}).join("");
+    return `<button class="cell ${s==="1"?"k":s} ${TYF&&u.ty!==TYF||MS&&s==="1"?"dim":""}${MS?.has(u.k)?" sel":""}" data-k="${esc(u.k)}"><b>${esc(u.u)}</b><small>${esc(u.ty||"-")}</small><i>${esc(lab)}</i>${bdg(u.k)}</button>`}).join("");
   $("app").innerHTML=`<div class="bar"><button class="back" data-tab="home">‹ ชั้น</button><b style="font-size:17px">ชั้น ${V.f} · ${us.length} ห้อง</b>${fp?`<button class="pb hideErr" data-plan="f" style="margin-left:auto">🏢 แปลนชั้น</button>`:""}</div>
+    <button class="msb${MS?" on":""}" data-ms>${MS?"✕ เลิกเลือกหลายห้อง":"☑ เลือกหลายห้อง ลงทีเดียว"}</button>
     <div class="tot" id="ftot"><div class="n"><b>${nd}/${us.length}</b><span class="m">ห้องเสร็จในชั้นนี้</span></div><div class="pbar"><i style="width:${nd*100/us.length}%;background:var(--k)"></i><i style="width:${nx*100/us.length}%;background:var(--x)"></i></div></div>
     ${tys.length>1?`<div class="chips"><button data-ty="" class="${TYF?"":"on"}">ทุกไทป์</button>${tys.map(t=>`<button data-ty="${esc(t)}" class="${t===TYF?"on":""}">${esc(t)}</button>`).join("")}</div>`:""}
-    <div class="grid">${cells}</div><div class="lg"><span class="lg-g">ยังไม่ลงงาน</span><span style="--c:var(--w)">ยังไม่ติดตั้ง</span>${D.items.length>1?`<span class="lg-p">บางหัวข้อเสร็จ</span>`:""}<span style="--c:var(--x)">ต้องแก้</span><span style="--c:var(--k)">ติดตั้งแล้ว</span></div>`;
+    <div class="grid">${cells}</div><div class="lg"><span class="lg-g">ยังไม่ลงงาน</span><span style="--c:var(--w)">ยังไม่ติดตั้ง</span>${D.items.length>1?`<span class="lg-p">บางหัวข้อเสร็จ</span>`:""}<span style="--c:var(--x)">ต้องแก้</span><span style="--c:var(--k)">ติดตั้งแล้ว</span></div>${MS?msBar():""}`;
 }
+// Several rooms at once: tap rooms, pick items, tap twice to mark them all installed (CS fixes are left alone).
+function msTodo(){const l=[];for(const k of MS){const u=D.by.get(k);if(u)for(const i of Object.keys(u.st))if(MI.has(bOf(i))&&u.st[i]!=="1"&&u.st[i]!=="x")l.push([u,i])}return l}
+function msBar(){const n=msTodo().length,bi=[...new Map(D.items.map(x=>[x.i,x])).values()];
+  return`<div id="msbar">${bi.length>1?`<div class="chips">${bi.map(x=>`<button data-mi="${esc(x.i)}" class="${MI.has(x.i)?"on":""}">${esc(x.n)}</button>`).join("")}</div>`:""}
+    <button class="go" id="msgo"${n&&!BUSY?"":" disabled"}>${BUSY?"กำลังบันทึก…":`✓ ติดตั้งแล้ว ${MS.size} ห้อง (${n} รายการ)`}</button></div>`}
+async function msSave(btn){const l=msTodo(),n=l.length;if(!n)return;
+  if(!btn.classList.contains("sure")){btn.classList.add("sure");btn.textContent=`แตะอีกครั้งเพื่อยืนยัน ${n} รายการ`;navigator.vibrate?.(10);return}
+  BUSY=true;btn.disabled=true;let ok=0,q=0,bad=0;
+  const run=async()=>{while(l.length){const[u,i]=l.shift();
+    try{const r=await api("POST","set",{k:u.k,i,v:"1",t:"",ph:[]});if(r.st)u.st[i]=r.st;if(r.iss)D.iss.push(r.iss);ok++}
+    catch(e){if(offline(e)){await qAdd({id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:u.k,u:u.u,i,v:"1",t:"",files:[],at:Date.now(),tm:D.team.k});q++}else bad++}
+    btn.textContent=`กำลังบันทึก… ${ok+q+bad}/${n}`}};
+  await Promise.all([run(),run(),run()]);BUSY=false;MS=null;keep();show();navigator.vibrate?.(15);
+  toast(`✓ ติดตั้งแล้ว ${ok} รายการ`+(q?` · รอส่ง ${q}`:"")+(bad?` · ไม่สำเร็จ ${bad}`:""))}
 // An item id is a team item ("cabx") or a repeat of it ("cabx~2" = the second bathroom); each has a category.
 const bOf=i=>String(i).replace(/~\d+$/,""),rOf=i=>+(/~(\d+)$/.exec(i)?.[1]||1),itm=i=>D.items.find(x=>x.i===bOf(i));
 function catOf(i,u){const n=u?Object.keys(u.st).filter(x=>bOf(x)===bOf(i)).length:1;return (itm(i)?.g||"")+(n>1||rOf(i)>1?" "+rOf(i):"")}
@@ -229,7 +273,7 @@ function qtTexts(i){const c=new Map();for(const v of D.iss)if(bOf(v.i)===i)for(c
   return [...c].sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0])}
 const when=t=>new Date(t).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 let FL=null;
-function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${esc(v.by)}</b>${v.ed?`<span class="ed">แก้ไขแล้ว</span>`:""}<small>${esc(when(v.at))}</small>${esc(v.t)}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
+function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${esc(v.by)}</b>${v.ed?`<span class="ed">แก้ไขแล้ว</span>`:""}<small>${esc(when(v.at))}${v.q?" · ⏳ รอส่ง":""}</small>${esc(v.t)}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
 function roomView(){
   const u=D.by.get(V.k);if(!u){V={v:"home"};return show()}
   const ix=i=>D.items.findIndex(x=>x.i===bOf(i)),gi=i=>D.items.findIndex(x=>x.g===itm(i)?.g);
@@ -248,9 +292,10 @@ function roomView(){
     <div class="bar">${u.ty?`<button class="pb hideErr" data-plan="u">📐 แปลนไทป์</button>`:""}${fp?`<button class="pb" data-plan="f">🏢 แปลนชั้น</button>`:""}</div>${cards}`;
   fillImgs();
 }
-function fixView(){const l=fixList();if(!l.length)return `<p class="m" style="text-align:center;margin-top:30px">ไม่มีงานต้องแก้ 👍</p>`;
-  return l.map(u=>{const i=Object.keys(u.st).find(i=>u.st[i]==="x"),cs=D.iss.filter(v=>v.k===u.k&&v.i===i&&!v.me).sort((a,b)=>b.at-a.at)[0];
-    return `<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(u.k)}"><div><b>${esc(u.u)}</b> ${esc(iLab(i,u))}<div class="m" style="font-size:12.5px">${esc(cs?cs.t:"")}</div></div><span class="pill px">ต้องแก้</span></button>`}).join("")}
+function fixView(){const l=fixList(),mo=myOpen();if(!l.length&&!mo.length)return `<p class="m" style="text-align:center;margin-top:30px">ไม่มีงานต้องแก้ 👍</p>`;
+  return (l.length?`<div class="dh"><span>CS แจ้งต้องแก้ (${l.length})</span></div>`:"")+l.map(u=>{const i=Object.keys(u.st).find(i=>u.st[i]==="x"),cs=D.iss.filter(v=>v.k===u.k&&v.i===i&&!v.me).sort((a,b)=>b.at-a.at)[0];
+    return `<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(u.k)}"><div><b>${esc(u.u)}</b> ${esc(iLab(i,u))}<div class="m" style="font-size:12.5px">${esc(cs?cs.t:"")}</div></div><span class="pill px">ต้องแก้</span></button>`}).join("")
+    +(mo.length?`<div class="dh"><span>ที่ฉันแจ้งไว้ ยังไม่เสร็จ (${mo.length})</span></div>`+mo.map(v=>{const u=D.by.get(v.k);return `<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}"><div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12.5px">${esc(when(v.at))} · ${esc(v.t.replace(/^แจ้งปัญหา\n?/,"").slice(0,80))}</div></div><span class="pill pw">ยังไม่เสร็จ</span></button>`}).join(""):"")}
 // Contractors' entries for the team's items (CS notes are left out, so the daily count is the contractors' work). The search box matches room, person,
 // item and text; the date box picks one day; the chips split mine from others. Typing redraws only #hl so focus stays.
 let HF="all",HQ="",HD="";
@@ -266,12 +311,19 @@ function histList(){
   const today=ymd(Date.now()),nT=l.filter(v=>ymd(v.at)===today).length,nM=all.filter(v=>v.me).length,fil=words.length||HD;
   let out=`<div class="chips">${[["all","ทั้งหมด",all.length],["me","ของฉัน",nM],["other","คนอื่น",all.length-nM]].map(([k,n,c])=>`<button data-hf="${k}" class="${HF===k?"on":""}">${n} ${c}</button>`).join("")}${fil?`<button data-hclr>✕ ล้างตัวกรอง</button>`:""}</div>
     <div class="stat"><div><b>${l.length}</b><small>${fil?"ที่พบ":"รายการ"}</small></div><div><b style="color:var(--k)">${nT}</b><small>วันนี้</small></div></div>`,last="";
+  out+=sumCard();
   if(!l.length)return out+`<p class="m" style="text-align:center">${fil?"ไม่พบรายการที่ค้นหา":"ยังไม่มีประวัติ"}</p>`;
   for(const v of l.slice(0,300)){const d=day(v.at);if(d!==last){out+=`<div class="dh"><span>${esc(d)}</span></div>`;last=d}
     const u=D.by.get(v.k),c=u?.st[v.i]||"-",tm=new Date(v.at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"});
-    out+=`<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}>${v.ph[0]?`<span class="shot" style="width:48px;height:48px">${thumb(v.ph[0],v.id)}</span>`:""}<div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12px">${esc(tm)} · ${v.me?"ฉัน":esc(v.by)}${v.ed?" · แก้ไขแล้ว":""}</div>${v.t?`<div class="m" style="font-size:12.5px;color:var(--ink)">${esc(v.t.replace(/^(สถานะ: เสร็จ|แจ้งปัญหา)\n?/,"").slice(0,80))}</div>`:""}</div><span class="pill ${ST[c][1]}">${c==="x"?"CS แจ้งต้องแก้":ST[c][0]}</span></button>`}
+    out+=`<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}>${v.ph[0]?`<span class="shot" style="width:48px;height:48px">${thumb(v.ph[0],v.id)}</span>`:""}<div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12px">${esc(tm)} · ${v.me?"ฉัน":esc(v.by)}${v.ed?" · แก้ไขแล้ว":""}${v.q?" · ⏳ รอส่ง":""}</div>${v.t?`<div class="m" style="font-size:12.5px;color:var(--ink)">${esc(v.t.replace(/^(สถานะ: เสร็จ|แจ้งปัญหา)\n?/,"").slice(0,80))}</div>`:""}</div><span class="pill ${ST[c][1]}">${c==="x"?"CS แจ้งต้องแก้":ST[c][0]}</span></button>`}
   return out+(l.length>300?`<div class="hint">แสดง 300 รายการล่าสุด พิมพ์ค้นหาหรือเลือกวันเพื่อดูเพิ่ม</div>`:"")+(nM||D.adm?`<div class="hint">กดค้างที่รายการ${D.adm?"ช่าง":"ของฉัน"} เพื่อแก้ไขหรือลบ</div>`:"");
 }
+// How much each contractor did: installed and logged on the day picked (today by default), installed in the last 7 days.
+function sumCard(){const day=HD||ymd(Date.now()),wk=Date.now()-7*864e5,P=new Map();
+  for(const v of D.iss){if(v.by==="CS")continue;const p=P.get(v.by)||{d1:0,dp:0,w:0,me:v.me},ok=/^สถานะ: เสร็จ/.test(v.t);
+    if(ymd(v.at)===day)ok?p.d1++:p.dp++;if(ok&&v.at>=wk)p.w++;P.set(v.by,p)}
+  if(!P.size)return"";const rows=[...P].sort((a,b)=>b[1].d1-a[1].d1||b[1].w-a[1].w);
+  return`<details class="sum" open><summary>สรุปรายคน · ${HD?esc(new Date(HD+"T00:00").toLocaleDateString("th-TH",{day:"numeric",month:"short"})):"วันนี้"}</summary><table><tr><th></th><th>✓ ติดตั้ง</th><th>บันทึก</th><th>✓ 7 วัน</th></tr>${rows.map(([n,p])=>`<tr><td>${p.me?"ฉัน":esc(n)}</td><td><b>${p.d1}</b></td><td>${p.dp}</td><td>${p.w}</td></tr>`).join("")}</table></details>`}
 function histRedraw(){$("hl").innerHTML=histList();fillImgs($("hl"))}
 // Every screen is a history entry, so LINE's back swipe steps back inside the app; it closes only from the first screen.
 function go(v,mode){const s=history.state;if(mode==="push")history.pushState({V:v,d:(s?.d||0)+1,p:V},"");else history.replaceState({V:v,d:s?.d||0,p:s?.p},"");V=v;FORM=null;show();scrollTo(0,0)}
@@ -295,7 +347,12 @@ async function save(){
     toast(v==="1"?`✓ บันทึกแล้ว ${u.u}`:`ส่งบันทึก/แจ้งปัญหา ${u.u} แล้ว`);
     if(v==="1"){const us=D.units.filter(x=>x.f===u.f),ix=us.findIndex(x=>x.k===u.k),nx=[...us.slice(ix+1),...us.slice(0,ix)].find(x=>uSt(x)!=="1"&&(!TYF||x.ty===TYF));return nx?openRoom(nx.k,"replace"):go({v:"floor",f:u.f},"replace")}
     show();
-  }catch{BUSY=false;show();toast("บันทึกไม่สำเร็จ ลองใหม่")}
+  }catch(e){BUSY=false;
+    if(!offline(e)){show();return toast("บันทึกไม่สำเร็จ ลองใหม่")}
+    const v=FORM.v;await qAdd({id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:u.k,u:u.u,i:FORM.i,v,t:FORM.t,files:FORM.ph.map(p=>p.f),at:Date.now(),tm:D.team.k});
+    FORM=null;toast(`📴 ไม่มีสัญญาณ · เก็บ ${u.u} ไว้ส่งเองทีหลัง`);
+    if(v==="1"){const us=D.units.filter(x=>x.f===u.f),ix=us.findIndex(x=>x.k===u.k),nx=[...us.slice(ix+1),...us.slice(0,ix)].find(x=>uSt(x)!=="1"&&(!TYF||x.ty===TYF));return nx?openRoom(nx.k,"replace"):go({v:"floor",f:u.f},"replace")}
+    show()}
 }
 async function plan(kind){
   const u=V.k?D.by.get(V.k):null,f=u?u.f:V.f,fp=FPLAN.find(([a,b])=>f>=a&&f<=b),opts=[];
@@ -378,6 +435,11 @@ document.addEventListener("click",e=>{
     const v=D.iss.find(x=>x.id===im.dataset.ni),ids=v?v.ph:[im.dataset.ph];viewer(ids.map(id=>({id})),Math.max(0,ids.indexOf(im.dataset.ph)),v?.u);return}const t=e.target.closest("button,[data-it]");if(!t)return;
   if(t.dataset.tab){V.v==="floor"?up({v:"home"}):go({v:t.dataset.tab});return}
   if(t.dataset.fl){TYF="";go({v:"floor",f:+t.dataset.fl},"push");return}
+  if(t.dataset.ms!=null){MS=MS?null:new Set();MI=new Set(D.items.map(x=>x.i));show();return}
+  if(t.dataset.mi){MI.has(t.dataset.mi)?MI.delete(t.dataset.mi):MI.add(t.dataset.mi);show();return}
+  if(t.id==="msgo"){msSave(t);return}
+  if(t.dataset.qf!=null){qFlush();return}
+  if(t.dataset.k&&MS&&V.v==="floor"&&t.classList.contains("cell")){const u=D.by.get(t.dataset.k);if(uSt(u)==="1")return;MS.has(u.k)?MS.delete(u.k):MS.add(u.k);navigator.vibrate?.(6);show();return}
   if(t.dataset.k){openRoom(t.dataset.k);return}
   if(t.dataset.ty!=null){TYF=t.dataset.ty;show();return}
   if(t.dataset.hf){HF=t.dataset.hf;histRedraw();return}

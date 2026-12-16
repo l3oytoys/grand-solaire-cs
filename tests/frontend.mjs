@@ -1295,6 +1295,21 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.waitForFunction((r) => [...document.querySelectorAll("#hl .card b")].every((b) => b.textContent.trim() === r) && document.querySelector("[data-hclr]"), room);
     await lp.fill("#hq", "ไม่มีคำนี้แน่นอน"); await lp.waitForSelector("text=ไม่พบรายการที่ค้นหา"); assert.equal(await lp.evaluate(() => document.activeElement.id), "hq", "focus stays while typing");
     await lp.click("[data-hclr]"); assert.ok(await lp.locator("#hl .card[data-k]").count() > 0);
+    // The fix tab lists my open problem (504, "รอของ"); history has the per-person summary.
+    await lp.click('[data-tab="fix"]'); await lp.waitForSelector("text=ที่ฉันแจ้งไว้ ยังไม่เสร็จ"); assert.ok(await lp.locator('#app .card[data-k="u504"]').count() >= 1, "my open problem is listed");
+    await lp.click('[data-tab="hist"]'); assert.match(await lp.textContent(".sum"), /ฉัน/, "summary per person");
+    // Several rooms at once: select, confirm with a second tap, all marked installed.
+    await lp.click('[data-tab="home"]'); await lp.click('[data-fl="5"]'); await lp.click("[data-ms]");
+    const pick = await lp.getAttribute(".cell[data-k]:not(.k):not(.x):not(.dim)", "data-k");
+    await lp.click(`.cell[data-k="${pick}"]`); await lp.click("#msgo"); await lp.click("#msgo"); await lp.waitForSelector("#msbar", { state: "detached" });
+    assert.ok(await until(async () => (await docs("r2")).find((x) => x.id === pick)?.data.e.cabx === "1"), "marked installed in bulk");
+    // Offline: the save waits on the phone and goes by itself once the network is back.
+    await lp.route("**/api/crew/set", (r) => r.abort());
+    const off = await lp.getAttribute(".cell[data-k]:not(.k):not(.x)", "data-k"); await lp.click(`.cell[data-k="${off}"]`);
+    const offIt = await lp.getAttribute(".card [data-it]", "data-it"); await lp.click(`.card [data-it="${offIt}"]`); await lp.click('.seg [data-v="1"]'); await lp.click("#save");
+    await lp.waitForSelector("#qb"); assert.notEqual((await docs("r2")).find((x) => x.id === off)?.data.e[offIt], "1", "not sent yet");
+    await lp.unroute("**/api/crew/set"); await lp.click("[data-qf]"); await lp.waitForSelector("#qb", { state: "detached" });
+    assert.ok(await until(async () => (await docs("r2")).find((x) => x.id === off)?.data.e[offIt] === "1"), "sent when back online");
     await lp.click("#hd"); await lp.click('[data-th="dark"]'); assert.equal(await lp.evaluate(() => document.documentElement.dataset.theme), "dark");
     await lp.click("#hd"); await lp.click('[data-tm="tb"]'); await lp.waitForSelector("#hd small >> text=ทีม b");
     assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewTm")), "tb", "the team choice stays on this phone");

@@ -47,3 +47,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16: contractor app: an item with a contractor entry shows 'ยังไม่ติดตั้ง' instead of 'ยังไม่ลงงาน' (display only).
 - 2026-12-16: contractor app: history tab shows contractors only; ✓ ติดตั้งแล้ว moved right, both status buttons coloured.
 - 2026-12-16: contractor app: edit an entry's photos (remove/add/view), category chip on item cards and in the header.
+- 2026-12-16: contractor app: per-person summary, several rooms at once, offline queue, my open problems in the fix tab; Telegram captions plain text without emoji.
