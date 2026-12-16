@@ -97,15 +97,16 @@ async function member(env, u) {
 }
 
 async function data(env, u, unitsText, mb) {
-  const q = mb.items.map(() => "?").join(",");
+  const q = mb.items.map(() => "?").join(","), anyB = mb.items.some((i) => /^\d+$/.test(i)), cust = mb.items.filter((i) => !/^\d+$/.test(i) && /^[\w-]{1,64}$/.test(i));
   const [units, items, r2rows, issRows] = await Promise.all([
     unitList(env, unitsText),
     env.DB.prepare(`SELECT id,data FROM docs WHERE col='items_extra' AND del=0 AND id IN (${q})`).bind(...mb.items).all(),
     // Only each room's statuses (b, e), and only the team's items' notes: the rest of the history never leaves D1.
-    env.DB.prepare("SELECT id,json_extract(data,'$.b') b,json_extract(data,'$.e') e FROM docs WHERE col='r2' AND del=0").all(),
+    env.DB.prepare(`SELECT id,${anyB ? "json_extract(data,'$.b')" : "''"} b,${cust.map(() => "json_extract(data,?)").join(",") || "NULL"} FROM docs WHERE col='r2' AND del=0`).bind(...cust.map((i) => `$.e."${i}"`)).raw(),
     env.DB.prepare(`SELECT id,data FROM docs WHERE col='issues' AND del=0 AND CAST(json_extract(data,'$.i') AS TEXT) IN (${q})`).bind(...mb.items).all()]);
   const its0 = Object.fromEntries(items.results.map((r) => [r.id, JSON.parse(r.data)]));
-  const r2 = Object.fromEntries(r2rows.results.map((r) => [r.id, { b: r.b || "", e: r.e ? JSON.parse(r.e) : {} }]));
+  // Each row is [id, b, status of each custom item]: only the characters the team needs leave D1.
+  const r2 = Object.fromEntries(r2rows.map(([id, b, ...e]) => [id, { b: b || "", e: Object.fromEntries(cust.map((i, j) => [i, e[j]])) }]));
   const tyi = (await get(env, "settings", "typeitems"))?.d || {}, hide = tyi.hide || {}, only = tyi.only || {};
   const its = mb.items.map((i) => ({ i, n: its0[i]?.th || its0[i]?.en || "#" + i })), set = new Set(mb.items);
   const fits = (u, i) => !(hide[u.type] || []).map(String).includes(i) && (!Array.isArray(only[i]) || !only[i].length || only[i].includes(u.type));
