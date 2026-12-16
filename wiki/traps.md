@@ -40,3 +40,5 @@
 - CS walk-photo test (frontend.mjs, "walk photos open on the unit page"): under a loaded full run the tap on "next photo" is now and then not taken (passes alone). The test taps again until it reads 2/3; the root cause is not found yet.
 - Contractor app long-press: a touchend whose target was redrawn (detached) never reaches `document`, so a touchend guard after a redraw catches the *next* touch instead. Swallow the ghost click by matching what was held (room number), not by blocking touchend.
 
+
+- Contractor editor: a status toggle whose label contains 'บันทึก' reads as Save. Send a status change only when the user changed it.

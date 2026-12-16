@@ -11,6 +11,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Sukhumvit Se
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
 header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
 header img,.av{width:34px;height:34px;border-radius:50%;object-fit:cover;background:linear-gradient(135deg,#9ad,#7b9);flex:none}
+#ftot{margin-left:auto;text-align:right;flex:none;min-width:84px}#ftot b{font-size:16px}#ftot small{display:block;font-size:11px;white-space:nowrap}#ftot .pbar{height:5px;margin-top:3px}
 header b{display:block;font-size:15px}header small{color:var(--mute);font-size:12.5px}
 main{padding:12px 14px 90px;max-width:640px;margin:0 auto}
 h2{font-size:20px;margin:6px 0 8px}
@@ -188,7 +189,11 @@ function menu(){if($("mn"))return $("mn").remove();const cur=localStorage.getIte
 // One contractor in several teams works in one at a time; the choice is kept on this phone and sent with every call.
 async function switchTeam(k){localStorage.setItem("gsCrewTm",k);navigator.vibrate?.(8);const n=D.teams.find(t=>t.k===k)?.n||"";
   try{await load()}catch{return toast("เปลี่ยนทีมไม่สำเร็จ")}go({v:"home"});toast("ทีม "+n)}
-function head(){const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(D.team.n+(D.teams?.length>1?" ▾":"")+" · "+[...new Set(D.items.map(x=>x.n+(x.g?` (${x.g})`:"")))].join(", ")):"Grand Solaire · ช่าง"}</small></div>`}
+function head(){const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(D.team.n+(D.teams?.length>1?" ▾":"")+" · "+[...new Set(D.items.map(x=>x.n+(x.g?` (${x.g})`:"")))].join(", ")):"Grand Solaire · ช่าง"}</small></div><div id="ftot"></div>`;prog()}
+// Rooms done, top right: this floor in the floor view, else every floor; follows the job filter.
+function prog(){const el=$("ftot");if(!el)return;if(!D?.units)return el.innerHTML="";const us=D.units.filter(u=>has(u)&&(V.v!=="floor"&&V.v!=="room"||u.f===(V.v==="room"?D.by.get(V.k)?.f:V.f)));
+  const n=us.length||1,nd=us.filter(u=>uSt(u)==="1").length,nx=us.filter(u=>uSt(u)==="x").length;
+  el.innerHTML=`<b>${nd}/${us.length}</b><small>${V.v==="floor"||V.v==="room"?"เสร็จในชั้นนี้":"ห้องเสร็จทั้งหมด"}${ITF?" · "+esc(itm(ITF)?.n||""):""}</small><div class="pbar"><i style="width:${nd*100/n}%;background:var(--k)"></i><i style="width:${nx*100/n}%;background:var(--x)"></i></div>`}
 // A contractor only asks to join; the admin picks the team when approving.
 function joinView(){
   $("app").innerHTML=`<h2>สวัสดี คุณ${esc(ME.name)}</h2><p class="m">บัญชี LINE นี้ยังไม่ได้อยู่ในทีมช่าง กดส่งคำขอ แล้วแอดมินจะเลือกทีมและอนุมัติให้</p>
@@ -219,14 +224,14 @@ const keep=()=>{try{localStorage.setItem("gsCrewD",JSON.stringify({...D,by:undef
 // A room: x a CS fix, 1 all installed, p some installed, w not installed (checked), g nothing entered yet.
 // The job filter (ITF) narrows every room count and color to one item; "" = all jobs.
 const sv=u=>Object.entries(u.st).filter(([i])=>!ITF||bOf(i)===ITF).map(([,c])=>c),has=u=>sv(u).length>0;
-const itChips=()=>D.items.length>1?`<div class="chips"><button data-itf="" class="${ITF?"":"on"}">ทุกงาน</button>${D.items.map(x=>`<button data-itf="${esc(x.i)}" class="${x.i===ITF?"on":""}">${esc(x.n)}</button>`).join("")}</div>`:"";
+const itChips=()=>D.items.length>1?`<div class="chips"><button data-itf="" class="${ITF?"":"on"}">ทุกงาน</button>${D.items.map(x=>`<button data-itf="${esc(x.i)}" class="${x.i===ITF?"on":""}">${esc(x.n)}${x.g?` <small>(${esc(x.g)})</small>`:""}</button>`).join("")}</div>`:"";
 const uSt=u=>{const v=sv(u);return v.includes("x")?"x":v.every(c=>c==="1")?"1":v.includes("1")?"p":v.includes("w")?"w":"g"};
 const done=u=>sv(u).filter(c=>c==="1").length;
 const fixList=()=>D.units.filter(u=>Object.values(u.st).includes("x"));
 // Problems I reported whose item is still not installed: my latest entry on that item is a problem, newest first.
 function myOpen(){const last=new Map();for(const v of D.iss)if(v.me){const key=v.k+"|"+v.i,o=last.get(key);if(!o||v.at>o.at)last.set(key,v)}
   return [...last.values()].filter(v=>/^แจ้งปัญหา/.test(v.t)&&D.by.get(v.k)&&D.by.get(v.k).st[v.i]!=="1").sort((a,b)=>b.at-a.at)}
-function show(){
+function show(){prog();
   if(V.v==="room")return roomView();if(V.v==="floor")return floorView();
   const nf=fixList().length+myOpen().length;if(V.v!=="floor")MS=null;
   const tabs=`<div class="tabs"><button data-tab="home" class="${V.v==="home"?"on":""}">งานติดตั้ง</button><button data-tab="fix" class="${V.v==="fix"?"on":""}">ต้องแก้${nf?`<em>${nf}</em>`:""}</button><button data-tab="hist" class="${V.v==="hist"?"on":""}">ประวัติ</button></div>`;
@@ -241,11 +246,9 @@ function homeView(){
 }
 function floorView(){
   const us=D.units.filter(u=>u.f===V.f&&has(u)),tys=[...new Set(us.map(u=>u.ty).filter(Boolean))].sort(),fp=FPLAN.find(([a,b])=>V.f>=a&&V.f<=b);
-  const nd=us.filter(u=>uSt(u)==="1").length,nx=us.filter(u=>uSt(u)==="x").length;
   const cells=us.map(u=>{const s=uSt(u),n=sv(u).length,lab=n===1?ST[sv(u)[0]][0]:`${done(u)}/${n}`;
     return `<button class="cell ${s==="1"?"k":s} ${TYF&&u.ty!==TYF||MS&&s==="1"?"dim":""}${MS?.has(u.k)?" sel":""}" data-k="${esc(u.k)}"><b>${esc(u.u)}</b><small>${esc(u.ty||"-")}</small><i>${esc(lab)}</i>${bdg(u.k)}</button>`}).join("");
   $("app").innerHTML=`<div class="bar"><button class="back" data-tab="home">‹ ชั้น</button><b style="font-size:17px">ชั้น ${V.f} · ${us.length} ห้อง</b>${fp?`<button class="pb hideErr" data-plan="f" style="margin-left:auto">🏢 แปลนชั้น</button>`:""}</div>
-    <div class="tot" id="ftot"><div class="n"><b>${nd}/${us.length}</b><span class="m">ห้องเสร็จในชั้นนี้</span></div><div class="pbar"><i style="width:${nd*100/us.length}%;background:var(--k)"></i><i style="width:${nx*100/us.length}%;background:var(--x)"></i></div></div>
     ${itChips()}${tys.length>1?`<div class="chips"><button data-ty="" class="${TYF?"":"on"}">ทุกไทป์</button>${tys.map(t=>`<button data-ty="${esc(t)}" class="${t===TYF?"on":""}">${esc(t)}</button>`).join("")}</div>`:""}
     <div class="grid">${cells}</div><div class="lg"><span class="lg-g">ยังไม่ลงงาน</span><span style="--c:var(--w)">ยังไม่ติดตั้ง</span>${D.items.length>1?`<span class="lg-p">บางหัวข้อเสร็จ</span>`:""}<span style="--c:var(--x)">ต้องแก้</span><span style="--c:var(--k)">ติดตั้งแล้ว</span></div>${MS?msBar():`<div class="hint">กดค้างที่เลขห้อง เพื่อเลือกหลายห้องแล้วลงทีเดียว</div>`}`;
 }
@@ -404,7 +407,7 @@ function editNote(id,held){const v=D.iss.find(x=>x.id===id);if(!v||!(v.can??v.me
   const el=document.createElement("div");el.id="ed";
   el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">แก้ไขรายการ ${esc(v.u)} · ${esc(iLab(v.i,u))}</b><div class="m" style="margin:2px 0 10px">${esc(when(v.at))}${done?" · ✓ ติดตั้งแล้ว":/^แจ้งปัญหา/.test(v.t)?" · ลงบันทึก/แจ้งปัญหา":""}</div>
     ${!v.me?`<div class="m" style="margin:-6px 0 8px">ของ ${esc(v.by)} · แก้ในฐานะแอดมิน</div>`:""}
-    ${done||/^แจ้งปัญหา/.test(v.t)?`<div class="seg" id="ess"><button data-es="p" class="${done?"":"onp"}">ยังไม่ติดตั้ง / บันทึก</button><button data-es="1" class="${done?"on1":""}">✓ ติดตั้งแล้ว</button></div>`:""}
+    ${done||/^แจ้งปัญหา/.test(v.t)?`<div class="seg" id="ess"><button data-es="p" class="${done?"":"onp"}">แจ้งปัญหา / ยังไม่ติดตั้ง</button><button data-es="1" class="${done?"on1":""}">✓ ติดตั้งแล้ว</button></div>`:""}
     <div class="shots" id="eph"></div>
     <textarea id="edt" placeholder="ข้อความ">${esc(body)}</textarea><button class="go" id="eds">บันทึกการแก้ไข</button>
     <button class="del" id="edd">🗑 ลบรายการนี้${done?" (ห้องกลับเป็นยังไม่ติดตั้ง)":""}</button><button class="cnl" id="edc">ยกเลิก</button></div>`;
@@ -421,7 +424,7 @@ function editNote(id,held){const v=D.iss.find(x=>x.id===id);if(!v||!(v.can??v.me
     if(t.dataset.ej){const j=+t.dataset.ej;viewer(EP.map(p=>p.id?{id:p.id}:{url:p.url,f:p.f}),j,v.u);return}
     if(t.dataset.es){es=t.dataset.es;el.querySelectorAll("[data-es]").forEach(b=>b.className=b.dataset.es!==es?"":es==="1"?"on1":"onp");navigator.vibrate?.(8);return}
     if(t.id==="eds"){t.disabled=true;t.textContent="กำลังบันทึก…";
-      try{const ph=[];for(const p of EP)ph.push(p.id||await upload(p));const r=await api("POST","fix",{id,t:$("edt").value,ph,...($("ess")?{v:es}:{})});Object.assign(v,r.iss);if(r.st&&u)u.st[v.i]=r.st;keep();FL=id;setTimeout(()=>FL=null,1500);history.back();
+      try{const ph=[];for(const p of EP)ph.push(p.id||await upload(p));const r=await api("POST","fix",{id,t:$("edt").value,ph,...($("ess")&&es!==(done?"1":"p")?{v:es}:{})});Object.assign(v,r.iss);if(r.st&&u)u.st[v.i]=r.st;keep();FL=id;setTimeout(()=>FL=null,1500);history.back();
         toast(r.st==="1"?`✓ ${v.u} ติดตั้งแล้ว`:r.st==="w"?`${v.u} กลับเป็นยังไม่ติดตั้ง`:"✓ แก้ไขแล้ว")}
       catch{t.disabled=false;t.textContent="บันทึกการแก้ไข";toast("แก้ไม่สำเร็จ ลองใหม่")}}
     if(t.id==="edd"){if(!t.classList.contains("sure")){t.classList.add("sure");t.textContent="แตะอีกครั้งเพื่อยืนยันลบ";navigator.vibrate?.(10);return}

@@ -1284,6 +1284,9 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.ok(await until(async () => await cabx() === "w"), "not installed again"); assert.equal(await lp.textContent(".card.on .pill"), "ยังไม่ติดตั้ง");
     await lp.click('.h[data-nid]', { button: "right" }); await lp.click('[data-es="1"]'); await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" });
     assert.ok(await until(async () => await cabx() === "1"), "installed again"); await lp.waitForSelector(".card.on .pill >> text=ติดตั้งแล้ว");
+    // Editing only the text or photos keeps the status: an installed entry stays installed.
+    await lp.click('.h[data-nid]', { button: "right" }); await lp.fill("#edt", "ประกอบครบ แก้คำ"); await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" });
+    await lp.waitForSelector(".h >> text=ประกอบครบ แก้คำ"); assert.equal(await cabx(), "1", "a text edit keeps installed");
     await lp.click('.h[data-nid]', { button: "right" }); await lp.click("#edd"); await lp.click("#edd");
     await lp.waitForSelector("text=ลบแล้ว · 503 กลับเป็นยังไม่ติดตั้ง");
     assert.equal((await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx, "w", "undone in the CS data");
