@@ -1157,6 +1157,9 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const d = await login(ALICE), { page } = d;
     await openUnit(page, "510"); await page.click("#unit [data-rinbox]"); await page.waitForSelector("#ibv .ibvImg");
     await page.setInputFiles("#ibvAddG", [{ ...PNG, name: "d.png" }]); await page.waitForSelector("#ibv .ibvUse");
+    await page.click("#ibv [data-ibvmn]"); await page.waitForSelector("#ibv .ibvMenu");
+    const [mb, mm] = [await page.locator("#ibv [data-ibvmn]").boundingBox(), await page.locator("#ibv .ibvMenu").boundingBox()];
+    assert.ok(mm.y >= mb.y + mb.height - 1, `the photo menu opens below its button: ${JSON.stringify([mb, mm])}`);
     await page.click("#zD [data-zo]"); await page.waitForSelector("#sheet .stbtns");
     const cover = await page.evaluate(() => { const b = document.querySelector("#ibv .ibvUse"); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b.contains(e) || `covered by ${e ? e.tagName + "#" + e.id + "." + e.className + " in #" + e.closest("[id]")?.id : "nothing"} at ${Math.round(r.x)},${Math.round(r.y)} ${innerWidth}x${innerHeight}`; });
     assert.equal(cover, true, "📎 ใช้รูปนี้ is clickable with the popup open: " + cover);

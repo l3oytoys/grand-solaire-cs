@@ -64,3 +64,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16: room check D shipped for admins (zone checklist with 4 inline statuses beside/under the photo, ✗ details inline); v5 auto-next removed. Telegram admin chats get a bot menu (/pending, /team, /help).
 - 2026-12-16: owner on the photo tool row (hint + จบ + ถ่ายรูป/เพิ่มรูป/รูปทั้งห้อง/ลบ): "ยังไม่เข้าใจการใช้งาน ดูแล้วมัน งง". Mockups sent: ก (＋เพิ่มรูป tile first in the strip, "รูปนี้: เก็บเป็นรูปทั้งห้อง / ลบรูปนี้" row under the strip, "✕ ปิดรูป" on the photo instead of จบ) and ข (one "⋯ จัดการรูป" button on the photo opening a labelled menu). Waiting for the pick.
 - 2026-12-16: owner picked ข for the photo tools: one "⋯ จัดการรูป" menu on the photo (admins, room check D); the tool row and hint text are gone there.
+- 2026-12-16: desktop photo menu sits inside the tall photo under its button (it covered the button at first, seen on live); test checks it opens below.
