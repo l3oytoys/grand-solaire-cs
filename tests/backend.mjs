@@ -45,6 +45,18 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     const ed = await S("POST", "/api/crew/fix", { id: note.id, t: "ประกอบครบ ขาดมือจับ" });
     assert.deepEqual([ed.status, ed.body.iss.t, ed.body.iss.ed], [200, "สถานะ: เสร็จ\nประกอบครบ ขาดมือจับ", true]);
     assert.equal((await doc("issues", note.id)).data.t, "สถานะ: เสร็จ\nประกอบครบ ขาดมือจับ");
+    // Switching the status back (without deleting) undoes installed; switching again sets it done.
+    const fp = await S("POST", "/api/crew/fix", { id: note.id, t: "ขาดมือจับ", v: "p" });
+    assert.deepEqual([fp.status, fp.body.st, fp.body.iss.t], [200, "w", "แจ้งปัญหา\nขาดมือจับ"]);
+    assert.deepEqual([(await doc("r2", "u501")).data.e.cab1, (await doc("issues", note.id)).data.ev], ["w", undefined]);
+    assert.equal((await S("POST", "/api/crew/fix", { id: note.id, t: "ประกอบครบ", v: "1" })).body.st, "1");
+    assert.deepEqual([(await doc("r2", "u501")).data.e.cab1, (await doc("issues", note.id)).data.ev], ["1", "1"]);
+    // An app admin (set in the CS app) sees every team and may fix any contractor's entry.
+    await A("PATCH", "/api/doc/crew/Ugoi2", { adm: true });
+    assert.equal((await O("POST", "/api/crew/fix", { id: note.id, t: "ประกอบครบ ขาดมือจับ" })).status, 200, "an admin edits another's entry");
+    assert.ok((await audit(note.id)).some((x) => x.who === "Other (LINE admin)"), "the audit names the admin");
+    const od = (await O("GET", "/api/crew/data")).body;
+    assert.deepEqual([od.adm, od.iss.find((x) => x.id === note.id)?.can, od.iss.find((x) => x.id === note.id)?.me], [true, true, false]);
     const dl = await S("POST", "/api/crew/fix", { id: note.id, del: true });
     assert.deepEqual([dl.status, dl.body.st], [200, "w"]);
     assert.equal((await doc("r2", "u501")).data.e.cab1, "w", "back to not installed");
@@ -56,6 +68,14 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await doc("r2", "u501")).data.e["cab1~2"], "1", "bathroom 2 done in the CS data");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1~3", v: "1" })).status, 400, "no third bathroom");
     await A("DELETE", "/api/doc/settings/typeitems");
+    // One contractor in two teams works in the team the app names (x-crew-tm), and only with that team's items.
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"] }, { k: "tb", n: "ทีม tb", items: ["7"] }] });
+    await A("PATCH", "/api/doc/crew/Ugoi1", { tms: ["goi", "tb"] });
+    const inTb = async (m, p, b) => { const x = await fetch(base + p, { method: m, headers: { authorization: "Bearer test:Ugoi1:Somchai", "x-crew-tm": "tb", "content-type": "application/json" }, body: b == null ? undefined : JSON.stringify(b) }); return { status: x.status, body: await x.json() }; };
+    const tb = (await inTb("GET", "/api/crew/data")).body;
+    assert.deepEqual([tb.team.k, tb.teams.map((t) => t.k), tb.items.map((x) => x.i)], ["tb", ["goi", "tb"], ["7"]]);
+    assert.equal((await inTb("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "1" })).status, 400, "goi's item while working in tb");
+    assert.equal((await S("GET", "/api/crew/data")).body.team.k, "goi", "no header: the first team");
     assert.equal((await A("DELETE", "/api/doc/crew/Ugoi1")).status, 200);
     assert.equal((await S("GET", "/api/crew/data")).status, 403, "a removed member sees nothing");
   });

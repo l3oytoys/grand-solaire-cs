@@ -42,3 +42,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16: contractor app: CS categories and repeats (bathroom 1/2) per unit type; join without team, approve by Telegram buttons (photo group) or CS.
 - 2026-12-16: contractor app: long-press works on real phones, live updates (WebSocket), everyone's history with filters, light/dark menu at the avatar.
 - 2026-12-16: contractor app: history search (room/person/item/text + date), full-screen photo viewer with swipe/save/delete, button renamed ลงบันทึก/แจ้งปัญหา.
+- 2026-12-16: contractor in several teams: CS adds/removes per team card, the app switches team from the avatar menu.
+- 2026-12-16: contractor app: app admins (edit anyone's entries, all teams), status switch back without delete, 💬 counts contractors only, distinct room states (done/partial/not installed/not entered).

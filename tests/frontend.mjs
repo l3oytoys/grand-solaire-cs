@@ -1223,6 +1223,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.tm === "goi"), "moved to team goi");
     await page.click('#sheet [data-crok="Ufe1"]');
     assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.ok), "approved");
+    // One contractor can be in several teams: add him to team b from that team's card.
+    await page.selectOption('#sheet [data-crin="tb"]', "Ufe1");
+    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.tms?.join() === "goi,tb"), "in two teams");
+    await page.waitForSelector('#sheet [data-crout="Ufe1|tb"]');
     await page.click("#shX");
     await lp.reload(); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
     await lp.setInputFiles("input[data-file][multiple]", PNG);
@@ -1269,10 +1273,16 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click('.h[data-nid]', { button: "right" }); await lp.fill("#edt", "ประกอบครบ แก้");
     await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" }); await lp.waitForSelector("text=แก้ไขแล้ว");
     assert.ok(await until(async () => (await docs("issues")).find((x) => x.data.crew?.id === "Ufe1")?.data.t === "สถานะ: เสร็จ\nประกอบครบ แก้"), "edited");
+    // The status switches back to not installed in the editor, without deleting the entry, and back to installed.
+    const cabx = async () => (await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx;
+    await lp.click('.h[data-nid]', { button: "right" }); await lp.click('[data-es="p"]'); await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" });
+    assert.ok(await until(async () => await cabx() === "w"), "not installed again"); assert.equal(await lp.textContent(".card.on .pill"), "ยังไม่ติดตั้ง");
+    await lp.click('.h[data-nid]', { button: "right" }); await lp.click('[data-es="1"]'); await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" });
+    assert.ok(await until(async () => await cabx() === "1"), "installed again"); await lp.waitForSelector(".card.on .pill >> text=ติดตั้งแล้ว");
     await lp.click('.h[data-nid]', { button: "right" }); await lp.click("#edd"); await lp.click("#edd");
-    await lp.waitForSelector("text=กลับเป็นยังไม่ติดตั้ง");
+    await lp.waitForSelector("text=ลบแล้ว · 503 กลับเป็นยังไม่ติดตั้ง");
     assert.equal((await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx, "w", "undone in the CS data");
-    await lp.click("[data-back]"); await lp.waitForSelector('.cell.g[data-k="u503"]');
+    await lp.click("[data-back]"); await lp.waitForSelector('.cell.w[data-k="u503"]');
     // History shows everyone's entries with a mine/others filter; the theme switch sits behind the avatar.
     await lp.click('.back[data-tab="home"]'); await lp.click('[data-tab="hist"]'); await lp.click('[data-hf="me"]'); assert.equal(await lp.locator("#app .card[data-k]").count(), 0, "my entry was deleted");
     await lp.click('[data-hf="all"]'); assert.ok(await lp.locator("#app .card[data-k]").count() > 0, "others' entries show");
@@ -1282,6 +1292,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.fill("#hq", "ไม่มีคำนี้แน่นอน"); await lp.waitForSelector("text=ไม่พบรายการที่ค้นหา"); assert.equal(await lp.evaluate(() => document.activeElement.id), "hq", "focus stays while typing");
     await lp.click("[data-hclr]"); assert.ok(await lp.locator("#hl .card[data-k]").count() > 0);
     await lp.click("#hd"); await lp.click('[data-th="dark"]'); assert.equal(await lp.evaluate(() => document.documentElement.dataset.theme), "dark");
+    await lp.click("#hd"); await lp.click('[data-tm="tb"]'); await lp.waitForSelector("#hd small >> text=ทีม b");
+    assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewTm")), "tb", "the team choice stays on this phone");
     assert.deepEqual(errs, [], "contractor app errors");
     await ctx.close();
   });

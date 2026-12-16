@@ -119,17 +119,24 @@ async function join(request, env, u, wait) {
 // An approved member, their team and its items; null when not approved. Both docs are read at once. For photos and
 // plans (`quick`) an approved member is remembered for 30 s in this isolate, so a screen of photos does not read them
 // once per photo; data and saves always read them, so removing a member takes effect at once.
+// A contractor can be in several teams: `tm` is the first, `tms` all of them (older docs have only `tm`). The app names
+// the team it works in with the x-crew-tm header; a team the member is not in falls back to their first team.
 const MB = new Map();
-async function member(env, u, quick) {
-  const hit = quick && MB.get(u.id); if (hit && hit.exp > Date.now()) return hit.v;
-  const [m, s] = await Promise.all([get(env, "crew", u.id), get(env, "settings", "crews")]);
-  if (!m?.d?.ok) return null;
-  const team = (Array.isArray(s?.d?.list) ? s.d.list : []).find((t) => t && t.k === m.d.tm);
-  if (!team) return null;
-  const v = { m: m.d, team, items: (team.items || []).map(String) };
-  if (MB.size > 500) MB.clear();
-  MB.set(u.id, { v, exp: Date.now() + 30000 });
-  return v;
+const teamsOf = (m) => [...new Set([m.tm, ...(Array.isArray(m.tms) ? m.tms : [])].filter(Boolean).map(String))];
+async function member(env, u, quick, want) {
+  let hit = quick && MB.get(u.id);
+  if (!hit || hit.exp <= Date.now()) {
+    const [m, s] = await Promise.all([get(env, "crew", u.id), get(env, "settings", "crews")]);
+    if (!m?.d?.ok) return null;
+    const list = Array.isArray(s?.d?.list) ? s.d.list : [];
+    // An app admin (adm, set in the CS app) works in every team.
+    const mine = m.d.adm ? list.filter((t) => t && t.k) : teamsOf(m.d).map((k) => list.find((t) => t && t.k === k)).filter(Boolean);
+    hit = { m: m.d, teams: mine, exp: Date.now() + 30000 };
+    if (MB.size > 500) MB.clear();
+    MB.set(u.id, hit);
+  }
+  const team = hit.teams.find((t) => t.k === want) || hit.teams[0];
+  return team ? { m: hit.m, adm: !!hit.m.adm, team, teams: hit.teams, items: (team.items || []).map(String) } : null;
 }
 
 async function data(env, u, unitsText, mb) {
@@ -155,12 +162,13 @@ async function data(env, u, unitsText, mb) {
     if (Object.keys(st).length) list.push({ k: x.k, u: x.u, f: x.f, ty: x.type, st });
   }
   const keys = new Set(list.map((x) => x.k)), set = new Set(mb.items);
-  const iss = issRows.results.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && set.has(baseId(v.i))).map(([id, v]) => issOut(id, v, u));
+  const iss = issRows.results.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && set.has(baseId(v.i))).map(([id, v]) => issOut(id, v, u, mb.adm));
   const plans = plansDoc?.d || {};
-  return json({ me: u, team: { k: mb.team.k, n: mb.team.n }, items: its, units: list, iss, plans });
+  return json({ me: u, adm: mb.adm, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, units: list, iss, plans });
 }
 
-const issOut = (id, v, u) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", me: v.crew?.id === u.id, ed: !!v.edited });
+// can: this user may edit or delete it (their own entry, or any contractor's entry for an app admin).
+const issOut = (id, v, u, adm) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", me: v.crew?.id === u.id, can: v.crew?.id === u.id || (!!adm && !!v.crew), ed: !!v.edited });
 // POST {k, i, v: "1" (installed) | "p" (problem), t, ph}: v "1" sets the item done; both add a status note the CS app shows as NEW.
 async function setItem(request, env, u, unitsText, mb) {
   const b = await request.json().catch(() => ({}));
@@ -187,35 +195,50 @@ async function setItem(request, env, u, unitsText, mb) {
   return json({ ok: true, id, iss: issOut(id, note, u), st: v === "1" ? "1" : null });
 }
 
-// POST {id, t} changes the text of one of my own notes; {id, del: true} deletes it. Deleting an "installed" note puts
-// the item back to not installed, unless another live status note still says it is done.
-async function fixNote(request, env, u, mb) {
+// Puts one item of a room to `to` in r2.e, but only while it still reads `from` (null: any value). Returns true if set.
+async function setR2(env, k, i, from, to, who, now, seed) {
+  for (let n = 0; n < 5; n++) {
+    const r = await get(env, "r2", k);
+    if (!r && !seed) return false;
+    const d = r ? r.d : { b: seed, e: {}, c: false, d: "" }, e = d.e && typeof d.e === "object" ? d.e : {};
+    if (from !== null && e[i] !== from) return false;
+    if (await put(env, "r2", k, { ...d, e: { ...e, [i]: to }, by: who, at: now }, r ? r.at : 0, who)) return true;
+  }
+  return false;
+}
+// After an "installed" note stops saying so (deleted, or switched to a problem), the item goes back to not installed,
+// unless another live status note still says it is done.
+async function undone(env, v, who, now) {
+  const other = await env.DB.prepare("SELECT 1 FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=? AND json_extract(data,'$.ev')='1' LIMIT 1").bind(v.k, String(v.i)).first();
+  return !other && await setR2(env, v.k, v.i, "1", "w", who, now) ? "w" : null;
+}
+
+// POST {id, t, v} changes one note: its text, and with v "1" | "p" its status (installed, or back to a problem/log
+// entry: the room's item turns not installed again without deleting the entry). {id, del: true} deletes it.
+// Only the contractor who wrote it may, or an app admin (adm) for any contractor's note.
+async function fixNote(request, env, u, mb, unitsText) {
   const b = await request.json().catch(() => ({})), id = String(b.id || "");
   if (!/^i[0-9a-z]{4,40}$/.test(id)) return json({ error: "bad" }, 400);
   const cur = await get(env, "issues", id), v = cur?.d;
-  if (!v || v.crew?.id !== u.id) return json({ error: "not yours" }, 403);
-  const who = `${u.name} (LINE ${mb.team.n})`, now = Date.now();
+  if (!v || !v.crew || (v.crew.id !== u.id && !mb.adm)) return json({ error: "not yours" }, 403);
+  const who = `${u.name} (LINE ${mb.adm ? "admin" : mb.team.n})`, now = Date.now();
   if (b.del) {
     const [w] = await env.DB.batch([
       env.DB.prepare("UPDATE docs SET data='{}', del=1, at=MAX(?, at+1) WHERE col='issues' AND id=? AND at=? AND del=0").bind(now, id, cur.at),
       env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT 'issues',?,'delete',?,?,? WHERE changes() > 0").bind(id, JSON.stringify(v), now, who)]);
     if (!w.meta.changes) return json({ error: "busy" }, 409);
-    let st = null;
-    const other = v.ev === "1" && await env.DB.prepare("SELECT 1 FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=? AND json_extract(data,'$.ev')='1' LIMIT 1").bind(v.k, String(v.i)).first();
-    if (v.ev === "1" && !other) {
-      for (let n = 0; n < 5; n++) {
-        const r = await get(env, "r2", v.k);
-        if (!r || r.d?.e?.[v.i] !== "1") break;
-        if (await put(env, "r2", v.k, { ...r.d, e: { ...r.d.e, [v.i]: "w" }, by: who, at: now }, r.at, who)) { st = "w"; break; }
-      }
-    }
-    return json({ ok: true, st });
+    return json({ ok: true, st: v.ev === "1" ? await undone(env, v, who, now) : null });
   }
-  const t = String(b.t || "").trim().slice(0, 500), head = /^(สถานะ: เสร็จ|แจ้งปัญหา)/.exec(String(v.t || ""))?.[1] || "";
-  if (head === "แจ้งปัญหา" && !t && !(v.ph || []).length) return json({ error: "bad" }, 400);
+  const t = String(b.t || "").trim().slice(0, 500), head0 = /^(สถานะ: เสร็จ|แจ้งปัญหา)/.exec(String(v.t || ""))?.[1] || "";
+  const head = b.v === "1" && head0 ? "สถานะ: เสร็จ" : b.v === "p" && head0 ? "แจ้งปัญหา" : head0, flip = head !== head0;
+  if (head === "แจ้งปัญหา" && !flip && !t && !(v.ph || []).length) return json({ error: "bad" }, 400);
   const nv = { ...v, t: head ? head + (t ? "\n" + t : "") : t, edited: now };
+  if (flip) { if (head === "สถานะ: เสร็จ") nv.ev = "1"; else delete nv.ev; }
   if (!await put(env, "issues", id, nv, cur.at, who)) return json({ error: "busy" }, 409);
-  return json({ ok: true, iss: issOut(id, nv, u) });
+  let st = null;
+  if (flip && head === "สถานะ: เสร็จ") { const x = (await unitList(env, unitsText)).get(v.k); if (await setR2(env, v.k, v.i, null, "1", who, now, x?.s0)) st = "1"; }
+  else if (flip) st = await undone(env, v, who, now);
+  return json({ ok: true, iss: issOut(id, nv, u, mb.adm), st });
 }
 
 // /api/crew/*: answers the contractor app. `poke` tells open CS pages to pull.
@@ -225,7 +248,7 @@ export async function crew(request, env, p, unitsText, poke, wait = () => {}, hu
   const m = request.method;
   if (p === "/api/crew/me" && m === "GET") return me(env, u);
   if (p === "/api/crew/join" && m === "POST") { const r = await join(request, env, u, wait); poke(); return r; }
-  const mb = await member(env, u, /^\/api\/crew\/(blob|plan)\//.test(p));
+  const mb = await member(env, u, /^\/api\/crew\/(blob|plan)\//.test(p), request.headers.get("x-crew-tm") || "");
   if (!mb) return json({ error: "not approved" }, 403);
   // Live updates: the same hub as the CS app; every saved change sends "sync" and the app pulls.
   if (p === "/api/crew/live") {
@@ -235,7 +258,7 @@ export async function crew(request, env, p, unitsText, poke, wait = () => {}, hu
   }
   if (p === "/api/crew/data" && m === "GET") return data(env, u, unitsText, mb);
   if (p === "/api/crew/set" && m === "POST") { const r = await setItem(request, env, u, unitsText, mb); if (r.ok) poke(); return r; }
-  if (p === "/api/crew/fix" && m === "POST") { const r = await fixNote(request, env, u, mb); poke(); return r; }
+  if (p === "/api/crew/fix" && m === "POST") { const r = await fixNote(request, env, u, mb, unitsText); poke(); return r; }
   if (p === "/api/crew/photo" && m === "POST") return upload({ request, env, user: { id: "LINE", name: `${u.name} · ${mb.team.n}` } });
   if (p.startsWith("/api/crew/blob/") && m === "GET") return blob({ request, env, params: { id: p.slice(15) } });
   if (p.startsWith("/api/crew/plan/") && m === "GET") {
