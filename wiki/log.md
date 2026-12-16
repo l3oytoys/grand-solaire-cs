@@ -40,3 +40,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16: contractor app: floor progress (x/y + bar), floor summary bar, grey rooms not yet entered (owner picked A).
 - 2026-12-16: contractor app: press-and-hold own entry to edit or delete (delete undoes installed), touch feedback.
 - 2026-12-16: contractor app: CS categories and repeats (bathroom 1/2) per unit type; join without team, approve by Telegram buttons (photo group) or CS.
+- 2026-12-16: contractor app: long-press works on real phones, live updates (WebSocket), everyone's history with filters, light/dark menu at the avatar.
+- 2026-12-16: contractor app: history search (room/person/item/text + date), full-screen photo viewer with swipe/save/delete, button renamed ลงบันทึก/แจ้งปัญหา.

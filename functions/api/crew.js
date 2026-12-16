@@ -15,7 +15,9 @@ const ID = /^[0-9A-Za-z_-]{1,64}$/;
 const SEEN = new Map();
 const tokKey = async (tok) => "https://crew-auth.invalid/" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tok)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 async function lineUser(request, env) {
-  const tok = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  let tok = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  // A browser cannot set headers on a WebSocket, so the live socket sends the token as a subprotocol "t.<base64url>".
+  if (!tok) { const sp = (request.headers.get("sec-websocket-protocol") || "").split(",").map((x) => x.trim()).find((x) => x.startsWith("t.")); if (sp) try { tok = atob(sp.slice(2).replace(/-/g, "+").replace(/_/g, "/")); } catch {} }
   if (!tok || tok.length > 2000) return null;
   if (env.CREW_TEST === "1" && tok.startsWith("test:")) { const [, id, name] = tok.split(":"); return ID.test(id || "") ? { id, name: name || id, pic: "" } : null; }
   const hit = SEEN.get(tok); if (hit && hit.exp > Date.now()) return hit.u;
@@ -217,7 +219,7 @@ async function fixNote(request, env, u, mb) {
 }
 
 // /api/crew/*: answers the contractor app. `poke` tells open CS pages to pull.
-export async function crew(request, env, p, unitsText, poke, wait = () => {}) {
+export async function crew(request, env, p, unitsText, poke, wait = () => {}, hub = null) {
   const u = await lineUser(request, env);
   if (!u) return json({ error: "line" }, 401);
   const m = request.method;
@@ -225,6 +227,12 @@ export async function crew(request, env, p, unitsText, poke, wait = () => {}) {
   if (p === "/api/crew/join" && m === "POST") { const r = await join(request, env, u, wait); poke(); return r; }
   const mb = await member(env, u, /^\/api\/crew\/(blob|plan)\//.test(p));
   if (!mb) return json({ error: "not approved" }, 403);
+  // Live updates: the same hub as the CS app; every saved change sends "sync" and the app pulls.
+  if (p === "/api/crew/live") {
+    if (request.headers.get("upgrade") !== "websocket" || !hub) return json({ error: "websocket only" }, 426);
+    const r = await hub(request);
+    return new Response(null, { status: 101, webSocket: r.webSocket, headers: { "sec-websocket-protocol": "crew" } });
+  }
   if (p === "/api/crew/data" && m === "GET") return data(env, u, unitsText, mb);
   if (p === "/api/crew/set" && m === "POST") { const r = await setItem(request, env, u, unitsText, mb); if (r.ok) poke(); return r; }
   if (p === "/api/crew/fix" && m === "POST") { const r = await fixNote(request, env, u, mb); poke(); return r; }

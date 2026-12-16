@@ -1226,6 +1226,9 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click("#shX");
     await lp.reload(); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
     await lp.setInputFiles("input[data-file][multiple]", PNG);
+    // A photo not sent yet opens full screen; back closes it and the photo stays in the form.
+    await lp.click(".shot img[data-fi]"); await lp.waitForSelector("#lv [data-lv=rm]"); assert.equal(await lp.textContent("#lvn"), "1/1");
+    await lp.goBack(); await lp.waitForSelector("#lv", { state: "detached" }); assert.equal(await lp.locator(".shot img[data-fi]").count(), 1);
     await lp.fill("#t", "ประกอบครบ"); await lp.click("#save");
     await lp.waitForSelector("text=บันทึกแล้ว 503");
     assert.equal((await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx, "1", "done in the CS data");
@@ -1235,6 +1238,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click("[data-back]"); assert.equal(await lp.textContent('.cell[data-k="u503"] .bdg'), "1");
     // The floor shows its progress, and rooms with nothing entered yet are grey.
     assert.match(await lp.textContent("#ftot"), /^1\/\d+/); assert.ok(await lp.locator(".cell.g[data-k]").count() > 0, "grey rooms");
+    // Live: a change saved in CS reaches the open contractor app without a reload.
+    await A("PUT", "/api/doc/r2/u505", { b: "-".repeat(29), e: { cabx: "1" }, c: false, d: "" });
+    await A("PUT", "/api/doc/issues/icsnote1", { k: "u504", u: "504", i: "cabx", st: "note", t: "บานไม่ตรง", team: "", tr: "fu", due: "", ph: [], ph2: [], by: "Alice", at: Date.now() });
+    await lp.waitForSelector('.cell.k[data-k="u505"]', { timeout: 15000 });
     await lp.click('[data-k="u503"]'); assert.match(await lp.textContent(".card .cmt"), /1/); assert.equal(await lp.textContent("#app .dh"), "ห้องน้ำ", "items sit under their category");
     await lp.click('[data-qt="ประกอบครบ"]'); assert.equal(await lp.inputValue("#t"), "ประกอบครบ");
     // LINE's back swipe steps back inside the app: room → floor → floors.
@@ -1253,6 +1260,12 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await b.page.waitForSelector('#map .c.cnw[data-k="u503"]'); await b.page.waitForSelector("#crewBar");
     // Press and hold (right-click here) on one's own entry: change its text, then delete it, which undoes "installed".
     await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
+    // A real finger hold opens the editor, and lifting the finger does not close it again.
+    const hb = await lp.locator(".h[data-nid]").boundingBox(), cdp = await ctx.newCDPSession(lp), tp = [{ x: hb.x + 20, y: hb.y + 10 }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: tp }); await lp.waitForTimeout(700);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await lp.waitForTimeout(400);
+    assert.ok(await lp.isVisible("#ed"), "the editor stays open after the hold"); await lp.waitForTimeout(300); await lp.click("#edc");
+    await lp.waitForSelector("#ed", { state: "detached" });
     await lp.click('.h[data-nid]', { button: "right" }); await lp.fill("#edt", "ประกอบครบ แก้");
     await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" }); await lp.waitForSelector("text=แก้ไขแล้ว");
     assert.ok(await until(async () => (await docs("issues")).find((x) => x.data.crew?.id === "Ufe1")?.data.t === "สถานะ: เสร็จ\nประกอบครบ แก้"), "edited");
@@ -1260,6 +1273,15 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.waitForSelector("text=กลับเป็นยังไม่ติดตั้ง");
     assert.equal((await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx, "w", "undone in the CS data");
     await lp.click("[data-back]"); await lp.waitForSelector('.cell.g[data-k="u503"]');
+    // History shows everyone's entries with a mine/others filter; the theme switch sits behind the avatar.
+    await lp.click('.back[data-tab="home"]'); await lp.click('[data-tab="hist"]'); await lp.click('[data-hf="me"]'); assert.equal(await lp.locator("#app .card[data-k]").count(), 0, "my entry was deleted");
+    await lp.click('[data-hf="all"]'); assert.ok(await lp.locator("#app .card[data-k]").count() > 0, "others' entries show");
+    // Search narrows by room, person, item or text; a word that matches nothing shows the empty note.
+    const room = (await lp.textContent("#hl .card b")).trim(); await lp.fill("#hq", room);
+    await lp.waitForFunction((r) => [...document.querySelectorAll("#hl .card b")].every((b) => b.textContent.trim() === r) && document.querySelector("[data-hclr]"), room);
+    await lp.fill("#hq", "ไม่มีคำนี้แน่นอน"); await lp.waitForSelector("text=ไม่พบรายการที่ค้นหา"); assert.equal(await lp.evaluate(() => document.activeElement.id), "hq", "focus stays while typing");
+    await lp.click("[data-hclr]"); assert.ok(await lp.locator("#hl .card[data-k]").count() > 0);
+    await lp.click("#hd"); await lp.click('[data-th="dark"]'); assert.equal(await lp.evaluate(() => document.documentElement.dataset.theme), "dark");
     assert.deepEqual(errs, [], "contractor app errors");
     await ctx.close();
   });

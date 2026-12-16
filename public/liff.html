@@ -9,7 +9,7 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 "Sukhumvit Set","Noto Sans Thai","IBM Plex Sans Thai",system-ui,sans-serif}
 button,input,textarea{font:inherit;color:inherit}button{cursor:pointer}
-header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 14px;display:flex;align-items:center;gap:10px}
 header img,.av{width:34px;height:34px;border-radius:50%;object-fit:cover;background:linear-gradient(135deg,#9ad,#7b9);flex:none}
 header b{display:block;font-size:15px}header small{color:var(--mute);font-size:12.5px}
 main{padding:12px 14px 90px;max-width:640px;margin:0 auto}
@@ -17,8 +17,9 @@ h2{font-size:20px;margin:6px 0 8px}
 .m{color:var(--mute);font-size:13.5px}
 .tabs{display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px;margin:2px 0 12px}
 .tabs button{flex:1;border:0;background:none;padding:9px 4px;border-radius:9px;font-weight:600;font-size:14px;color:var(--mute)}
-.tabs button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px #0002}
+.tabs button.on{background:var(--bg);color:var(--ink);box-shadow:0 1px 3px #0002}
 .tabs em{font-style:normal;font-size:11.5px;padding:1px 6px;border-radius:8px;margin-left:4px;color:#fff;background:var(--x)}
+.hs{display:flex;gap:6px}.hs .srch{flex:1;min-width:0}#hdt{flex:none;width:132px;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 6px;font-size:14px;background:var(--bg);color:var(--ink)}
 .srch{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:16px;margin-bottom:10px}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .cell{border:1px solid var(--line);border-radius:12px;padding:9px 4px;text-align:center;background:var(--card)}
@@ -32,17 +33,17 @@ h2{font-size:20px;margin:6px 0 8px}
 .cell.w{background:#d9ad4526;border-color:#d9ad4588}.cell.x{background:#e8710a1c;border-color:#e8710a77}.cell.k{background:#0b8f8815;border-color:#0b8f8866}.cell.dim{opacity:.35}
 .lg{display:flex;gap:12px;font-size:12px;color:var(--mute);margin:10px 0;flex-wrap:wrap}.lg span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px;background:var(--c)}
 .bar{display:flex;align-items:center;gap:8px;margin-bottom:10px}
-.back{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 12px;font-weight:600}
-.pb{border:1px solid var(--line);background:#fff;border-radius:10px;padding:6px 10px;font-weight:600;font-size:13.5px}
+.back{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 12px;font-weight:600}
+.pb{border:1px solid var(--line);background:var(--bg);border-radius:10px;padding:6px 10px;font-weight:600;font-size:13.5px}
 .chips{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px;padding-bottom:2px}
-.chips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:20px;padding:6px 12px;font-weight:600;font-size:13px}
-.chips button.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chips button{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:20px;padding:6px 12px;font-weight:600;font-size:13px}
+.chips button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .card{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 .card.on{border-color:var(--pr);box-shadow:0 0 0 2px #8b5cf622}
 .row{display:flex;align-items:center;gap:10px}
 .pill{margin-left:auto;font-size:12px;font-weight:600;padding:3px 9px;border-radius:9px;flex:none;white-space:nowrap}
 .p1{background:#0b8f881c;color:var(--k)}.pw{background:#d9ad4530;color:#8a6a16}.px{background:#e8710a22;color:#c45a00}.p-{background:var(--card);color:var(--mute)}
-.seg{display:flex;gap:8px;margin:12px 0}.seg button{flex:1;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line);background:#fff;font-weight:700}
+.seg{display:flex;gap:8px;margin:12px 0}.seg button{flex:1;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700}
 .seg .on1{background:var(--k);border-color:var(--k);color:#fff}.seg .onp{background:var(--x);border-color:var(--x);color:#fff}
 .shots{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .shot{width:76px;height:76px;border-radius:12px;overflow:hidden;position:relative;background:var(--card)}
@@ -73,11 +74,32 @@ button:active:not(:disabled),.cell:active{transform:scale(.96)}
 .h.flash{animation:fl 1.4s}@keyframes fl{0%{background:#0b8f8838}100%{background:transparent}}
 .hint{font-size:11.5px;color:var(--mute);text-align:center;margin-top:4px}.ed{font-size:11px;color:var(--mute);margin-left:6px;font-weight:400}
 #ed{position:fixed;inset:0;z-index:35;background:#0007;display:flex;align-items:flex-end;animation:fd .18s}
-#ed .bx{background:#fff;width:100%;max-width:640px;margin:0 auto;border-radius:18px 18px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));animation:up .24s cubic-bezier(.2,.8,.2,1)}
+#ed .bx{background:var(--bg);width:100%;max-width:640px;margin:0 auto;border-radius:18px 18px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));animation:up .24s cubic-bezier(.2,.8,.2,1)}
 @keyframes up{from{transform:translateY(100%)}}@keyframes fd{from{background:#0000}}
 #ed .gr{width:40px;height:4px;border-radius:2px;background:#d5dadb;margin:0 auto 10px}
-.del{width:100%;min-height:46px;border-radius:14px;border:1.5px solid #e5484d66;background:#fff;color:#d93d42;font-weight:700;margin-top:8px}.del.sure{background:#e5484d;border-color:#e5484d;color:#fff}
+.del{width:100%;min-height:46px;border-radius:14px;border:1.5px solid #e5484d66;background:var(--bg);color:#d93d42;font-weight:700;margin-top:8px}.del.sure{background:#e5484d;border-color:#e5484d;color:#fff}
 .cnl{width:100%;border:0;background:none;color:var(--mute);font-weight:600;padding:12px;margin-top:2px}
+/* dark mode: chosen in the avatar menu (auto follows the phone) */
+:root[data-theme=dark]{--bg:#121619;--ink:#e6eaeb;--mute:#9aa5a7;--line:#2b3438;--card:#1b2226;color-scheme:dark}
+:root[data-theme=dark] body{background:var(--bg)}
+:root[data-theme=dark] textarea,:root[data-theme=dark] input{background:var(--card);border-color:var(--line)}
+:root[data-theme=dark] .add{background:var(--card);border-color:#4a5559}
+:root[data-theme=dark] .cell.g{background:#1b2226;border-color:#2b3438;color:#7d888a}:root[data-theme=dark] .cell.g b{color:#aab3b5}
+:root[data-theme=dark] .bdg{box-shadow:0 0 0 2px var(--bg)}:root[data-theme=dark] .pbar,:root[data-theme=dark] .mini{background:#ffffff1a}
+:root[data-theme=dark] .p-{background:#ffffff14}:root[data-theme=dark] #toast{background:#e6eaeb;color:#121619}
+#hd{cursor:pointer}#mn{position:fixed;top:58px;left:12px;z-index:36;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 28px #0003;padding:6px;min-width:210px;animation:pop .16s ease-out;transform-origin:top left}
+@keyframes pop{from{opacity:0;transform:scale(.92)}}
+#mn small{display:block;color:var(--mute);font-size:12px;padding:6px 10px 4px}#mn button{display:flex;width:100%;align-items:center;gap:10px;border:0;background:none;padding:10px;border-radius:10px;font-weight:600;text-align:left}
+#mn button.on{background:var(--card)}#mn button.on:after{content:"✓";margin-left:auto;color:var(--k)}
+/* photo viewer: swipe, save, delete a photo not yet sent */
+#lv{position:fixed;inset:0;z-index:45;background:#000;display:flex;flex-direction:column;color:#fff;animation:fd .15s}
+#lv .lt{display:flex;align-items:center;gap:6px;padding:10px;padding-top:max(10px,env(safe-area-inset-top))}#lv .lt span{font-weight:700;margin-right:auto;font-size:14px}
+#lv .lt button{border:0;border-radius:10px;padding:8px 12px;font-weight:600;background:#ffffff22;color:#fff}
+#lv .ls{flex:1;overflow:hidden;touch-action:pan-y}#lv .lr{display:flex;height:100%;transition:transform .25s cubic-bezier(.2,.8,.2,1)}
+#lv .lp{flex:0 0 100%;display:flex;align-items:center;justify-content:center;overflow:auto}#lv .lp img{width:100%;height:100%;object-fit:contain}#lv .lp.z{align-items:flex-start;justify-content:flex-start}#lv .lp.z img{width:220%;height:auto}
+#lv .lth{display:flex;gap:6px;overflow-x:auto;padding:8px 10px calc(10px + env(safe-area-inset-bottom))}#lv .lth button{flex:none;width:52px;height:52px;border-radius:8px;overflow:hidden;border:2px solid transparent;padding:0;background:#222}
+#lv .lth button.on{border-color:#fff}#lv .lth img{width:100%;height:100%;object-fit:cover}
+.ths img,.shot img{cursor:zoom-in}
 [hidden]{display:none!important}
 </style></head><body>
 <header id="hd" hidden></header>
@@ -85,6 +107,9 @@ button:active:not(:disabled),.cell:active{transform:scale(.96)}
 <div id="toast" hidden></div>
 <script>
 const CFG=__CFG__;
+// Theme: "auto" (follows the phone), "light" or "dark", kept on this phone.
+const theme=m=>{const d=m==="dark"||(m!=="light"&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light"};
+theme(localStorage.getItem("gsCrewTheme")||"auto");matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",()=>theme(localStorage.getItem("gsCrewTheme")||"auto"));
 const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // Same floor-plan groups as the CS app (FPLAN in index.html): a floor's plan is named f-<label>.
 const FPLAN=[[1,1,"1"],[2,2,"2"],[3,3,"3"],[4,4,"4"],[5,5,"5"],[6,6,"6"],[7,7,"7"],[8,35,"8-35"],[36,36,"36"],[37,37,"37"],[38,42,"38-42"],[43,43,"43"],[45,45,"45"],[46,48,"46-48"],[49,49,"49"],[50,50,"50"],[51,55,"51-55"],[56,56,"56"],[57,61,"57-61"],[62,62,"62"],[63,63,"63"],[64,64,"64"],[65,65,"65"],[66,66,"66"],[67,67,"67"]];
@@ -100,7 +125,8 @@ function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout
 const IMG=new Map();
 function img(path){if(!IMG.has(path))IMG.set(path,api("GET",path).then(r=>r.blob()).then(b=>URL.createObjectURL(b)).catch(()=>""));return IMG.get(path)}
 function fillImgs(root=document){for(const el of root.querySelectorAll("img[data-src]")){const p=el.dataset.src;el.removeAttribute("data-src");img(p).then(u=>{if(u)el.src=u;else el.closest(".hideErr")?.setAttribute("hidden","")})}}
-const thumb=id=>`<img data-src="blob/${encodeURIComponent(id)}" alt="">`;
+// A saved photo; data-ni names its entry so a tap opens the viewer on all of that entry's photos.
+const thumb=(id,ni)=>`<img data-src="blob/${encodeURIComponent(id)}" data-ph="${esc(id)}"${ni?` data-ni="${esc(ni)}"`:""} alt="">`;
 const loadSdk=()=>new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://static.line-scdn.net/liff/edge/2/sdk.js";s.onload=res;s.onerror=rej;document.head.append(s)});
 
 async function boot(){
@@ -113,15 +139,19 @@ async function boot(){
       if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}TOKEN=liff.getAccessToken()}
     TOKOK();
     // An approved member gets everything in one call; anyone else is told what to do next.
-    try{await load();show();return}catch(e){if(e.status!==403){if(D)return toast("เน็ตไม่ดี แสดงข้อมูลล่าสุด");throw e}}
+    try{await load();show();live();return}catch(e){if(e.status!==403){if(D)return toast("เน็ตไม่ดี แสดงข้อมูลล่าสุด");throw e}}
     D=null;localStorage.removeItem("gsCrewD");
     const r=await api("GET","me");ME=r.me;head();
     if(!r.member)return joinView();if(!r.member.ok)return pending();
-    await load();show();
+    await load();show();live();
   }catch(e){D=null;msg("เปิดแอปไม่สำเร็จ",e.status===401?"เข้าสู่ระบบ LINE ไม่สำเร็จ ลองปิดแล้วเปิดใหม่":"ลองใหม่อีกครั้ง")}
 }
 function msg(t,s){$("app").innerHTML=`<div class="big">🛠️</div><h2 style="text-align:center">${esc(t)}</h2><p class="m" style="text-align:center">${esc(s||"")}</p>`}
-function head(){const h=$("hd");h.hidden=false;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(D.team.n+" · "+[...new Set(D.items.map(x=>x.n))].join(", ")):"Grand Solaire · ช่าง"}</small></div>`}
+function menu(){if($("mn"))return $("mn").remove();const cur=localStorage.getItem("gsCrewTheme")||"auto",m=document.createElement("div");m.id="mn";
+  m.innerHTML=`<small>การแสดงผล</small>${[["auto","📱","ตามมือถือ"],["light","☀️","สว่าง"],["dark","🌙","มืด"]].map(([k,i,n])=>`<button data-th="${k}" class="${k===cur?"on":""}"><span>${i}</span>${n}</button>`).join("")}`;
+  document.body.append(m);m.onclick=e=>{const b=e.target.closest("[data-th]");if(!b)return;localStorage.setItem("gsCrewTheme",b.dataset.th);theme(b.dataset.th);navigator.vibrate?.(8);m.remove()};
+  setTimeout(()=>document.addEventListener("click",function off(e){if(!e.target.closest("#mn,#hd")){$("mn")?.remove();document.removeEventListener("click",off)}}),0)}
+function head(){const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(D.team.n+" · "+[...new Set(D.items.map(x=>x.n))].join(", ")):"Grand Solaire · ช่าง"}</small></div>`}
 // A contractor only asks to join; the admin picks the team when approving.
 function joinView(){
   $("app").innerHTML=`<h2>สวัสดี คุณ${esc(ME.name)}</h2><p class="m">บัญชี LINE นี้ยังไม่ได้อยู่ในทีมช่าง กดส่งคำขอ แล้วแอดมินจะเลือกทีมและอนุมัติให้</p>
@@ -130,6 +160,19 @@ function joinView(){
 }
 function pending(){msg("ส่งคำขอแล้ว","รอแอดมินอนุมัติในเว็บ CS แล้วเปิดแอปนี้ใหม่อีกครั้ง")}
 async function load(){const d=await api("GET","data");if(FORM&&$("t"))FORM.t=$("t").value;D=d;prep();keep()}
+// Live: a saved change anywhere (CS or another contractor) sends "sync"; the app pulls fresh data and redraws in place.
+function live(){if(live.ws||!window.WebSocket||!TOKEN)return;
+  const b64=btoa(unescape(encodeURIComponent(TOKEN))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  const ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/crew/live",["crew","t."+b64]);live.ws=ws;
+  ws.onopen=()=>{live.n=0;clearInterval(live.ping);live.ping=setInterval(()=>{try{ws.send("ping")}catch{}},25000)};
+  ws.onmessage=e=>{if(e.data==="sync")pull()};
+  ws.onclose=()=>{clearInterval(live.ping);live.ws=null;setTimeout(live,Math.min(30000,1000*2**(live.n=(live.n||0)+1)))};
+}
+function pull(){clearTimeout(pull.t);pull.t=setTimeout(async()=>{if(BUSY||document.hidden||!D)return;
+  const q=$("q")?.value,y=scrollY,f=document.activeElement?.id;try{await load()}catch{return}if($("ed")||$("lv"))return;show();scrollTo(0,y);
+  if(f==="hq"&&$("hq")){$("hq").focus();$("hq").setSelectionRange(9e9,9e9)}
+  if(q&&$("q")){$("q").value=q;$("q").dispatchEvent(new Event("input",{bubbles:true}))}},1200)}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&D&&TOKEN){pull();live()}});
 function prep(){ME=D.me;D.by=new Map(D.units.map(u=>[u.k,u]));head()}
 const keep=()=>{try{localStorage.setItem("gsCrewD",JSON.stringify({...D,by:undefined}))}catch{}};
 
@@ -172,7 +215,7 @@ function qtTexts(i){const c=new Map();for(const v of D.iss)if(bOf(v.i)===i)for(c
   return [...c].sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0])}
 const when=t=>new Date(t).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 let FL=null;
-function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${esc(v.by)}</b>${v.ed?`<span class="ed">แก้ไขแล้ว</span>`:""}<small>${esc(when(v.at))}</small>${esc(v.t)}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(thumb).join("")}</div>`:""}</div></div>`}
+function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${esc(v.by)}</b>${v.ed?`<span class="ed">แก้ไขแล้ว</span>`:""}<small>${esc(when(v.at))}</small>${esc(v.t)}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
 function roomView(){
   const u=D.by.get(V.k);if(!u){V={v:"home"};return show()}
   const ix=i=>D.items.findIndex(x=>x.i===bOf(i)),gi=i=>D.items.findIndex(x=>x.g===itm(i)?.g);
@@ -181,11 +224,11 @@ function roomView(){
   let lastCat=null;
   const cards=ids.map(i=>{const it=itm(i),c=u.st[i],on=FORM?.i===i,h=itemHist(u.k,i),cat=catOf(i,u),hd=cat!==lastCat?`<div class="dh">${esc(cat||"อื่นๆ")}</div>`:"";lastCat=cat;
     return hd+`<div class="card${on?" on":""}"><div class="row" data-it="${esc(i)}"><b>${esc(it?.n||i)}</b>${nNotes(u.k,i)?`<span class="cmt">💬 ${nNotes(u.k,i)}</span>`:""}<span class="pill ${ST[c][1]}">${ST[c][0]}</span></div>
-    ${on?`<div class="seg"><button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ติดตั้งแล้ว</button><button data-v="p" class="${FORM.v==="p"?"onp":""}">แจ้งปัญหา</button></div>
-      <div class="shots">${FORM.ph.map((p,j)=>`<div class="shot"><img src="${esc(p.url)}" alt=""><button data-rm="${j}" aria-label="ลบรูป">✕</button></div>`).join("")}
+    ${on?`<div class="seg"><button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ติดตั้งแล้ว</button><button data-v="p" class="${FORM.v==="p"?"onp":""}">ลงบันทึก/แจ้งปัญหา</button></div>
+      <div class="shots">${FORM.ph.map((p,j)=>`<div class="shot"><img src="${esc(p.url)}" data-fi="${j}" alt=""><button data-rm="${j}" aria-label="ลบรูป">✕</button></div>`).join("")}
         <label class="add"><b>📷</b>ถ่ายรูป<input type="file" accept="image/*" capture="environment" data-file></label><label class="add"><b>🖼️</b>คลังภาพ<input type="file" accept="image/*" multiple data-file></label></div>
       <textarea id="t" placeholder="${FORM.v==="p"?"ปัญหาคืออะไร (ต้องใส่)":"หมายเหตุ (ไม่ใส่ก็ได้)"}">${esc(FORM.t)}</textarea>${(q=>q.length?`<div class="qt"><small>แตะเพื่อเติมข้อความ (จากที่เคยกรอก)</small>${q.map(x=>`<button data-qt="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:"")(qtTexts(bOf(i)))}
-      <button class="go" id="save"${FORM.v&&!BUSY?"":" disabled"}>${BUSY?"กำลังบันทึก…":FORM.v==="p"?"ส่งแจ้งปัญหา":"บันทึก → ห้องถัดไป"}</button>`:""}
+      <button class="go" id="save"${FORM.v&&!BUSY?"":" disabled"}>${BUSY?"กำลังบันทึก…":FORM.v==="p"?"ส่งบันทึก/แจ้งปัญหา":"บันทึก → ห้องถัดไป"}</button>`:""}
     ${h.length?`<div class="hist">${h.map(histRow).join("")}${h.some(v=>v.me)?`<div class="hint">กดค้างที่รายการของคุณ เพื่อแก้ไขหรือลบ</div>`:""}</div>`:""}</div>`}).join("");
   $("app").innerHTML=`<div class="bar"><button class="back" data-back="1">‹ ชั้น ${u.f}</button><b style="font-size:18px">${esc(u.u)}</b><span class="m">ไทป์ ${esc(u.ty||"-")}</span></div>
     <div class="bar">${u.ty?`<button class="pb hideErr" data-plan="u">📐 แปลนไทป์</button>`:""}${fp?`<button class="pb" data-plan="f">🏢 แปลนชั้น</button>`:""}</div>${cards}`;
@@ -193,24 +236,36 @@ function roomView(){
 }
 function fixView(){const l=fixList();if(!l.length)return `<p class="m" style="text-align:center;margin-top:30px">ไม่มีงานต้องแก้ 👍</p>`;
   return l.map(u=>{const i=Object.keys(u.st).find(i=>u.st[i]==="x"),cs=D.iss.filter(v=>v.k===u.k&&v.i===i&&!v.me).sort((a,b)=>b.at-a.at)[0];
-    return `<button class="card row" style="width:100%;background:#fff;text-align:left" data-k="${esc(u.k)}"><div><b>${esc(u.u)}</b> ${esc(iLab(i,u))}<div class="m" style="font-size:12.5px">${esc(cs?cs.t:"")}</div></div><span class="pill px">ต้องแก้</span></button>`}).join("")}
+    return `<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(u.k)}"><div><b>${esc(u.u)}</b> ${esc(iLab(i,u))}<div class="m" style="font-size:12.5px">${esc(cs?cs.t:"")}</div></div><span class="pill px">ต้องแก้</span></button>`}).join("")}
+// Everyone's entries for the team's items (other contractors and CS too). The search box matches room, person,
+// item and text; the date box picks one day; the chips split mine from others. Typing redraws only #hl so focus stays.
+let HF="all",HQ="",HD="";
+const ymd=t=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 function histView(){
-  const mine=D.iss.filter(v=>v.me).sort((a,b)=>b.at-a.at),day=t=>new Date(t).toLocaleDateString("th-TH",{weekday:"short",day:"numeric",month:"short"});
-  const today=new Date().toDateString(),nT=mine.filter(v=>new Date(v.at).toDateString()===today).length;
-  let out=`<div class="stat"><div><b>${mine.length}</b><small>ส่งทั้งหมด</small></div><div><b style="color:var(--k)">${nT}</b><small>วันนี้</small></div></div>`,last="";
-  if(!mine.length)return out+`<p class="m" style="text-align:center">ยังไม่มีประวัติ</p>`;
-  for(const v of mine){const d=day(v.at);if(d!==last){out+=`<div class="dh"><span>${esc(d)}</span></div>`;last=d}
-    const u=D.by.get(v.k),c=u?.st[v.i]||"-",it=D.items.find(x=>x.i===v.i);
-    out+=`<button class="card row" style="width:100%;background:#fff;text-align:left" data-k="${esc(v.k)}" data-nid="${esc(v.id)}">${v.ph[0]?`<span class="shot" style="width:48px;height:48px">${thumb(v.ph[0])}</span>`:""}<div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12px">${esc(new Date(v.at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"}))}</div></div><span class="pill ${ST[c][1]}">${c==="x"?"CS แจ้งต้องแก้":ST[c][0]}</span></button>`}
-  return out;
+  return`<div class="hs"><input class="srch" id="hq" type="search" enterkeyhint="search" placeholder="🔍 ห้อง ชื่อ รายการ ข้อความ" autocomplete="off" value="${esc(HQ)}"><input id="hdt" type="date" value="${esc(HD)}" aria-label="วันที่"></div>
+    <div id="hl">${histList()}</div>`}
+function histList(){
+  const words=HQ.toLowerCase().split(/\s+/).filter(Boolean),
+    hit=v=>(!HD||ymd(v.at)===HD)&&(!words.length||(t=>words.every(w=>t.includes(w)))([v.u,v.me?"ฉัน "+v.by:v.by,iLab(v.i,D.by.get(v.k)),v.t].join(" ").toLowerCase())),
+    all=D.iss.filter(hit).sort((a,b)=>b.at-a.at),l=HF==="me"?all.filter(v=>v.me):HF==="other"?all.filter(v=>!v.me):all,
+    day=t=>new Date(t).toLocaleDateString("th-TH",{weekday:"short",day:"numeric",month:"short"});
+  const today=ymd(Date.now()),nT=l.filter(v=>ymd(v.at)===today).length,nM=all.filter(v=>v.me).length,fil=words.length||HD;
+  let out=`<div class="chips">${[["all","ทั้งหมด",all.length],["me","ของฉัน",nM],["other","คนอื่น",all.length-nM]].map(([k,n,c])=>`<button data-hf="${k}" class="${HF===k?"on":""}">${n} ${c}</button>`).join("")}${fil?`<button data-hclr>✕ ล้างตัวกรอง</button>`:""}</div>
+    <div class="stat"><div><b>${l.length}</b><small>${fil?"ที่พบ":"รายการ"}</small></div><div><b style="color:var(--k)">${nT}</b><small>วันนี้</small></div></div>`,last="";
+  if(!l.length)return out+`<p class="m" style="text-align:center">${fil?"ไม่พบรายการที่ค้นหา":"ยังไม่มีประวัติ"}</p>`;
+  for(const v of l.slice(0,300)){const d=day(v.at);if(d!==last){out+=`<div class="dh"><span>${esc(d)}</span></div>`;last=d}
+    const u=D.by.get(v.k),c=u?.st[v.i]||"-",tm=new Date(v.at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"});
+    out+=`<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}"${v.me?` data-nid="${esc(v.id)}"`:""}>${v.ph[0]?`<span class="shot" style="width:48px;height:48px">${thumb(v.ph[0],v.id)}</span>`:""}<div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12px">${esc(tm)} · ${v.me?"ฉัน":esc(v.by)}${v.ed?" · แก้ไขแล้ว":""}</div>${v.t?`<div class="m" style="font-size:12.5px;color:var(--ink)">${esc(v.t.replace(/^(สถานะ: เสร็จ|แจ้งปัญหา)\n?/,"").slice(0,80))}</div>`:""}</div><span class="pill ${ST[c][1]}">${c==="x"?"CS แจ้งต้องแก้":ST[c][0]}</span></button>`}
+  return out+(l.length>300?`<div class="hint">แสดง 300 รายการล่าสุด พิมพ์ค้นหาหรือเลือกวันเพื่อดูเพิ่ม</div>`:"")+(nM?`<div class="hint">กดค้างที่รายการของฉัน เพื่อแก้ไขหรือลบ</div>`:"");
 }
+function histRedraw(){$("hl").innerHTML=histList();fillImgs($("hl"))}
 // Every screen is a history entry, so LINE's back swipe steps back inside the app; it closes only from the first screen.
 function go(v,mode){const s=history.state;if(mode==="push")history.pushState({V:v,d:(s?.d||0)+1,p:V},"");else history.replaceState({V:v,d:s?.d||0,p:s?.p},"");V=v;FORM=null;show();scrollTo(0,0)}
 // A back button uses the real back when the screen it names is the previous entry.
 function up(v){const s=history.state;s?.d>0&&JSON.stringify(s.p)===JSON.stringify(v)?history.back():go(v)}
 function openRoom(k,mode="push"){go({v:"room",k,f:D.by.get(k)?.f},mode)}
-addEventListener("popstate",e=>{if(!D)return;const ov=$("pv")||$("ed");ov?.remove();if(e.state?.pv)return;
-  if(ov&&JSON.stringify(e.state?.V)===JSON.stringify(V)){if(ov.id==="ed"){if(FORM&&$("t"))FORM.t=$("t").value;show()}return}V=e.state?.V||{v:"home"};FORM=null;show()});
+addEventListener("popstate",e=>{if(!D)return;const ov=$("pv")||$("ed")||$("lv");ov?.remove();if(e.state?.pv)return;
+  if(ov&&JSON.stringify(e.state?.V)===JSON.stringify(V)){if(ov.id==="ed"||ov.id==="lv"){if(FORM&&$("t"))FORM.t=$("t").value;show()}return}V=e.state?.V||{v:"home"};FORM=null;show()});
 // A photo starts uploading as soon as it is picked; saving only waits for what is still on the way.
 const upload=p=>p.up??=shrink(p.f).then(b=>api("POST","photo",b,true)).then(r=>r.id).catch(e=>{p.up=null;throw e});
 // A phone photo is shrunk to at most 1600 px before upload.
@@ -223,7 +278,7 @@ async function save(){
     const r=await api("POST","set",{k:u.k,i:FORM.i,v:FORM.v,t:FORM.t,ph}),v=FORM.v;
     // The answer carries the new note and status, so nothing is loaded again.
     if(r.st)u.st[FORM.i]=r.st;if(r.iss)D.iss.push(r.iss);keep();BUSY=false;FORM=null;
-    toast(v==="1"?`✓ บันทึกแล้ว ${u.u}`:`ส่งแจ้งปัญหา ${u.u} แล้ว`);
+    toast(v==="1"?`✓ บันทึกแล้ว ${u.u}`:`ส่งบันทึก/แจ้งปัญหา ${u.u} แล้ว`);
     if(v==="1"){const us=D.units.filter(x=>x.f===u.f),ix=us.findIndex(x=>x.k===u.k),nx=[...us.slice(ix+1),...us.slice(0,ix)].find(x=>uSt(x)!=="1"&&(!TYF||x.ty===TYF));return nx?openRoom(nx.k,"replace"):go({v:"floor",f:u.f},"replace")}
     show();
   }catch{BUSY=false;show();toast("บันทึกไม่สำเร็จ ลองใหม่")}
@@ -237,16 +292,42 @@ async function plan(kind){
   draw(kind);history.pushState({V,d:(history.state?.d||0)+1,p:V,pv:1},"");
   pv.onclick=e=>{const t=e.target;if(t.dataset.px)return history.back();if(t.dataset.pk)return draw(t.dataset.pk);if(t.tagName==="IMG")t.parentNode.classList.toggle("z")};
 }
+// Photo viewer: swipe between photos, tap to zoom, save (share sheet on phones), delete a photo not sent yet.
+function viewer(list,i,unit){$("lv")?.remove();const w=document.createElement("div");w.id="lv";
+  const src=x=>x.url?`src="${esc(x.url)}"`:`data-src="blob/${encodeURIComponent(x.id)}"`;
+  const build=()=>{w.innerHTML=`<div class="lt"><span id="lvn"></span><button data-lv="save">⬇️ บันทึก</button>${list.some(x=>x.rm)?`<button data-lv="rm">🗑 ลบ</button>`:""}<button data-lv="x" aria-label="ปิด">✕</button></div>
+    <div class="ls"><div class="lr">${list.map(x=>`<div class="lp"><img ${src(x)} alt=""></div>`).join("")}</div></div>
+    ${list.length>1?`<div class="lth">${list.map((x,j)=>`<button data-lj="${j}"><img ${src(x)} alt=""></button>`).join("")}</div>`:""}`;fillImgs(w);go(i)};
+  const go=j=>{i=Math.max(0,Math.min(list.length-1,j));w.querySelector(".lr").style.transform=`translateX(${-i*100}%)`;$("lvn").textContent=`${i+1}/${list.length}`;
+    w.querySelectorAll("[data-lj]").forEach(b=>b.classList.toggle("on",+b.dataset.lj===i));w.querySelector(".lth .on")?.scrollIntoView({inline:"center",block:"nearest"});w.querySelectorAll(".lp.z").forEach(p=>p.classList.remove("z"))};
+  document.body.append(w);history.pushState({V,d:(history.state?.d||0)+1,p:V,pv:1},"");build();
+  let x0=null,dx=0;const ls=w.querySelector(".ls"),lr=()=>w.querySelector(".lr");
+  ls.addEventListener("touchstart",e=>{if(e.touches.length!==1||w.querySelector(".lp.z"))return;x0=e.touches[0].clientX;dx=0;lr().style.transition="none"},{passive:true});
+  ls.addEventListener("touchmove",e=>{if(x0==null)return;dx=e.touches[0].clientX-x0;lr().style.transform=`translateX(calc(${-i*100}% + ${dx}px))`},{passive:true});
+  ls.addEventListener("touchend",()=>{if(x0==null)return;x0=null;lr().style.transition="";go(dx<-50?i+1:dx>50?i-1:i)});
+  w.onclick=async e=>{const b=e.target.closest("[data-lv],[data-lj]");
+    if(!b){if(e.target.tagName==="IMG"&&e.target.closest(".lp"))e.target.closest(".lp").classList.toggle("z");return}
+    if(b.dataset.lj)return go(+b.dataset.lj);const k=b.dataset.lv;
+    if(k==="x")return history.back();
+    if(k==="rm"){const x=list[i];if(!x.rm)return;x.rm();list.splice(i,1);navigator.vibrate?.(10);if(!list.length)return history.back();build();return}
+    if(k==="save"){const x=list[i];b.disabled=true;b.textContent="…";
+      try{const blob=x.f||await api("GET","blob/"+encodeURIComponent(x.id)).then(r=>r.blob()),f=new File([blob],`GS_${unit||"photo"}_${i+1}.jpg`,{type:blob.type||"image/jpeg"});
+        if(navigator.canShare?.({files:[f]})&&/iP(hone|ad|od)|Android/.test(navigator.userAgent))await navigator.share({files:[f]}).catch(()=>{});
+        else{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}}
+      catch{toast("บันทึกรูปไม่สำเร็จ")}b.disabled=false;b.textContent="⬇️ บันทึก"}};
+}
 // Press and hold one of my own entries (or right-click) to change or delete it.
 let LP=null,SW=null;
-function editNote(id){const v=D.iss.find(x=>x.id===id);if(!v||!v.me||$("ed"))return;navigator.vibrate?.(15);
+function editNote(id,held){const v=D.iss.find(x=>x.id===id);if(!v||!v.me||$("ed"))return;navigator.vibrate?.(15);
   const u=D.by.get(v.k),it=D.items.find(x=>x.i===v.i),done=/^สถานะ: เสร็จ/.test(v.t),body=v.t.replace(/^(สถานะ: เสร็จ|แจ้งปัญหา)\n?/,"");
   const el=document.createElement("div");el.id="ed";
-  el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">แก้ไขรายการ ${esc(v.u)} · ${esc(iLab(v.i,u))}</b><div class="m" style="margin:2px 0 10px">${esc(when(v.at))}${done?" · ✓ ติดตั้งแล้ว":/^แจ้งปัญหา/.test(v.t)?" · แจ้งปัญหา":""}</div>
+  el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">แก้ไขรายการ ${esc(v.u)} · ${esc(iLab(v.i,u))}</b><div class="m" style="margin:2px 0 10px">${esc(when(v.at))}${done?" · ✓ ติดตั้งแล้ว":/^แจ้งปัญหา/.test(v.t)?" · ลงบันทึก/แจ้งปัญหา":""}</div>
     <textarea id="edt" placeholder="ข้อความ">${esc(body)}</textarea><button class="go" id="eds">บันทึกการแก้ไข</button>
     <button class="del" id="edd">🗑 ลบรายการนี้${done?" (ห้องกลับเป็นยังไม่ติดตั้ง)":""}</button><button class="cnl" id="edc">ยกเลิก</button></div>`;
   document.body.append(el);history.pushState({V,d:(history.state?.d||0)+1,p:V,pv:1},"");
-  el.onclick=async e=>{const t=e.target;if(t===el||t.id==="edc")return history.back();
+  // Lifting the finger after the hold sends a click to whatever is under it now (the backdrop): ignore it.
+  const t0=Date.now();
+  el.onclick=async e=>{const t=e.target;if(held&&Date.now()-t0<500)return;if(t===el||t.id==="edc")return history.back();
     if(t.id==="eds"){t.disabled=true;t.textContent="กำลังบันทึก…";
       try{const r=await api("POST","fix",{id,t:$("edt").value});Object.assign(v,r.iss);keep();FL=id;setTimeout(()=>FL=null,1500);history.back();toast("✓ แก้ไขแล้ว")}
       catch{t.disabled=false;t.textContent="บันทึกการแก้ไข";toast("แก้ไม่สำเร็จ ลองใหม่")}}
@@ -256,17 +337,25 @@ function editNote(id){const v=D.iss.find(x=>x.id===id);if(!v||!v.me||$("ed"))ret
 }
 const lpEnd=()=>{if(LP){clearTimeout(LP.t);LP.el.classList.remove("hold");LP=null}};
 document.addEventListener("pointerdown",e=>{const el=e.target.closest("[data-nid]");lpEnd();if(!el||!D)return;el.classList.add("hold");
-  LP={el,x:e.clientX,y:e.clientY,t:setTimeout(()=>{const id=el.dataset.nid;lpEnd();SW={el,at:Date.now()};editNote(id)},500)}});
+  LP={el,x:e.clientX,y:e.clientY,t:setTimeout(()=>{const id=el.dataset.nid;lpEnd();SW={el,at:Date.now()};editNote(id,true)},500)}});
 document.addEventListener("pointermove",e=>{if(LP&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>10)lpEnd()});
-for(const n of ["pointerup","pointercancel"])document.addEventListener(n,lpEnd);addEventListener("scroll",lpEnd,true);
+for(const n of ["pointerup","pointercancel"])document.addEventListener(n,lpEnd);
+// After a hold that opened the editor, lifting the finger must not also tap what is now under it.
+document.addEventListener("touchend",e=>{if(SW&&Date.now()-SW.at<1500&&$("ed"))e.preventDefault()},{passive:false});addEventListener("scroll",lpEnd,true);
 document.addEventListener("contextmenu",e=>{const el=e.target.closest("[data-nid]");if(!el||!D)return;e.preventDefault();lpEnd();SW={el,at:Date.now()};editNote(el.dataset.nid)});
 document.addEventListener("click",e=>{
   // The click that ends a long press on an entry does not also open it.
-  if(!D)return;if(SW&&Date.now()-SW.at<700&&e.target.closest("[data-nid]")===SW.el)return;const t=e.target.closest("button,[data-it]");if(!t)return;
+  if(!D)return;if(SW&&Date.now()-SW.at<700&&e.target.closest("[data-nid]")===SW.el)return;
+  const im=e.target.closest("img[data-ph],img[data-fi]");
+  if(im&&!im.closest("#lv")){e.preventDefault();e.stopPropagation();
+    if(im.dataset.fi!=null){FORM.t=$("t")?.value||FORM.t;viewer(FORM.ph.map(p=>({url:p.url,f:p.f,rm:()=>{FORM.ph.splice(FORM.ph.indexOf(p),1)}})),+im.dataset.fi,D.by.get(V.k)?.u);return}
+    const v=D.iss.find(x=>x.id===im.dataset.ni),ids=v?v.ph:[im.dataset.ph];viewer(ids.map(id=>({id})),Math.max(0,ids.indexOf(im.dataset.ph)),v?.u);return}const t=e.target.closest("button,[data-it]");if(!t)return;
   if(t.dataset.tab){V.v==="floor"?up({v:"home"}):go({v:t.dataset.tab});return}
   if(t.dataset.fl){TYF="";go({v:"floor",f:+t.dataset.fl},"push");return}
   if(t.dataset.k){openRoom(t.dataset.k);return}
   if(t.dataset.ty!=null){TYF=t.dataset.ty;show();return}
+  if(t.dataset.hf){HF=t.dataset.hf;histRedraw();return}
+  if(t.dataset.hclr!=null){HQ=HD="";$("hq").value=$("hdt").value="";histRedraw();return}
   if(t.dataset.back){up({v:"floor",f:V.f});return}
   if(t.dataset.plan){plan(t.dataset.plan);return}
   if(t.dataset.it){if(FORM?.i!==t.dataset.it)FORM={i:t.dataset.it,v:"",ph:[],t:""};show();return}
@@ -278,7 +367,8 @@ document.addEventListener("click",e=>{
 document.addEventListener("change",e=>{const el=e.target;if(!el.dataset||el.dataset.file==null||!FORM)return;FORM.t=$("t")?.value||FORM.t;
   for(const f of el.files)if(FORM.ph.length<8){const p={f,url:URL.createObjectURL(f)};FORM.ph.push(p);upload(p).catch(()=>{})}if(!FORM.v)FORM.v="1";show()});
 document.addEventListener("keydown",e=>{if(e.target.id==="q"&&e.key==="Enter"){const q=e.target.value.trim().toUpperCase(),u=D.units.find(x=>x.u.toUpperCase()===q);u?openRoom(u.k):toast("ไม่พบห้อง "+q)}});
-document.addEventListener("input",e=>{if(e.target.id!=="q")return;const q=e.target.value.trim().toUpperCase(),l=q?D.units.filter(x=>x.u.toUpperCase().startsWith(q)).slice(0,8):[];
+document.addEventListener("input",e=>{const id=e.target.id;if(id==="hq"||id==="hdt"){if(id==="hq")HQ=e.target.value.trim();else HD=e.target.value;clearTimeout(histRedraw.t);histRedraw.t=setTimeout(histRedraw,id==="hq"?150:0);return}
+  if(id!=="q")return;const q=e.target.value.trim().toUpperCase(),l=q?D.units.filter(x=>x.u.toUpperCase().startsWith(q)).slice(0,8):[];
   $("qr").innerHTML=l.map(u=>`<button class="cell ${uSt(u)==="1"?"k":uSt(u)}" data-k="${esc(u.k)}"><b>${esc(u.u)}</b><small>${esc(u.ty||"-")}</small>${bdg(u.k)}</button>`).join("")});
 boot();
 </script>
