@@ -1090,6 +1090,7 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }, { ...PNG, name: "c.png" }]);
     await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 3);
     const items = await page.$$eval("#unit button.it[data-i]", (es) => es.map((e) => e.dataset.i));
+    await page.evaluate(() => { window.__im = document.querySelector("#ibvU .ibvImg>img"); });
     await openItem(page, items[0]);
     assert.match(await page.textContent("#sheet .ibvProg"), new RegExp(`1/${items.length}`), "progress shows item 1 of all");
     assert.equal(await page.locator("#sheet .ibvAt .on").count(), 0, "no photo is pre-picked");
@@ -1098,12 +1099,15 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.waitForSelector("#sheet .ibvAt.go");
     await page.click('#sheet [data-st="1"]');
     await page.waitForFunction((i) => document.getElementById("sheet").dataset.i === i, items[1]);
+    assert.ok(await page.evaluate(() => window.__im === document.querySelector("#ibvU .ibvImg>img")), "the photo is not rebuilt (no flash) when the next item opens");
     const note = async (i) => (await docs("issues")).find((x) => x.data.k === "u510" && String(x.data.i) === i && x.data.st === "note" && x.data.ph?.length && x.data.ph.every((y) => !y.startsWith("l-")));
     for (let n = 0; n < 80 && !(await note(items[0])); n++) await page.waitForTimeout(250);
     assert.equal((await note(items[0]))?.data.ph.length, 1, "item 1's status note carries the picked photo");
     // Item 2: zoom photo 2 and pick it there, then mark it as needing a fix and save the details
     await page.$eval('#ibvU [data-ibvj="1"]', (e) => e.click());
     await page.waitForFunction(() => /2\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
+    assert.ok(await page.evaluate(() => window.__im === document.querySelector("#ibvU .ibvImg>img")), "the next photo reuses the same picture element");
+    await page.waitForFunction(() => !document.querySelector("#ibvU .ibvImg>img").dataset.want, null, { timeout: 15000 });
     await page.$eval("#ibvU .ibvImg>img", (e) => e.click()); await page.waitForSelector("#lb .ibvUse");
     const ub = await page.locator("#lb .ibvUse").boundingBox(); await page.mouse.click(ub.x + ub.width / 2, ub.y + ub.height / 2);
     await page.waitForSelector("#lb .ibvUse.on");

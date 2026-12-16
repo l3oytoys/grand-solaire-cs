@@ -1142,7 +1142,8 @@ function biMark(fl){const box=$("vItem");if(!box)return;box.querySelectorAll(".l
   const b=CSS.escape(String(BILAST.b)),els=box.querySelectorAll(`[data-bk="${BILAST.k}"][data-bi="${b}"],.bir[data-rk="${BILAST.k}"][data-ri="${b}"]`);
   els.forEach((el,j)=>{el.classList.add("last");if(!fl)return;if(!j)el.scrollIntoView({block:"nearest",behavior:"smooth"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1300)})}
 function chip(s,i){const c=sOf(s,i);return `<button class="it st-${c==="-"?"0":c}${LASTI&&LASTI.k===sel&&String(LASTI.i)===String(i)?" last":""}" data-i="${esc(i)}" aria-label="${esc(iName(i))}: ${P(ST[c])}">${esc(P(nm(baseOf(i))))}${qty(i,s.ty)}<small>${P(ST[c])}</small></button>`}
-function renderUnit(){
+function renderUnit(){ibvKeep(renderUnit0)}
+function renderUnit0(){
   const u=byKey[sel];ibvPaint();
   if(u&&(!phone()||document.body.classList.contains("uopen"))){renderUnitPhone(u);return}
   if(!u){$("unit").innerHTML=`<h2>${T("เลือกห้อง","Pick a unit")}</h2><p class="note">${T("แตะสี่เหลี่ยมบนแผนผัง หรือพิมพ์เลขห้องด้านบน","Tap a square on the map, or type a unit number above.")}</p>`;return}
@@ -2900,7 +2901,7 @@ function ibvAtHTML(i){if(!ibvOn()||!IBV.a.length)return"";if(ADM())return ibvAt5
   return `<div class="ibvAt"><b>${done?`✓ ${T(`แนบแล้ว ${done} รูป`,`${done} attached`)}${n?" · ":""}`:""}${n?T(`จะแนบ ${n} รูป เมื่อเลือกสถานะ`,`${n} photo(s) go with the status you pick`):done?"":T("แตะรูปที่จะแนบ เลือกได้หลายรูป","Tap the photos to attach")}</b><div class="ibvPk">${ord.map(j=>{const h=ibvHas(j,i);return `<button type="button" data-ibpk="${j}" class="${h?"dn":pk.has(j)?"on":""}"${h?" disabled":""} aria-label="${T("รูป","Photo")} ${j+1}"><img src="/api/thumb/${encodeURIComponent(ibvPh(a[j]))}" alt="" loading="lazy"></button>`}).join("")}</div></div>`}
 function ibvPaint(){if(IBV&&IBV.k!==sel)IBV=null;document.body.classList.toggle("ibv5",ibvV5());const on=ibvOn()&&!phone(),el=$("ibv");document.body.classList.toggle("ibvOn",on);if(!el)return;el.hidden=!on;
   el.innerHTML=on?`<div class="ibvH"><b>${esc(byKey[sel].u)} · ${T("รูปจากการเดินถ่าย","Walk photos")}</b><small>← → ${T("เปลี่ยนรูป · คลิกหัวข้อทางขวาแล้วเลือกสถานะ","photos · click an item on the right and pick a status")}</small></div>${ibvBody()}`:""}
-function ibvRefresh(){const u=$("ibvU");if(u)u.innerHTML=phone()?ibvBody()+ibvFoot():ibvFoot();ibvPaint();const at=document.querySelector("#sheet .ibvAt");if(at)at.outerHTML=ibvAtHTML(pI($("sheet").dataset.i))}
+function ibvRefresh(){ibvKeep(()=>{const u=$("ibvU");if(u)u.innerHTML=phone()?ibvBody()+ibvFoot():ibvFoot();ibvPaint()});const at=document.querySelector("#sheet .ibvAt");if(at)at.outerHTML=ibvAtHTML(pI($("sheet").dataset.i))}
 function ibvGo(d){if(!ibvOn())return;const n=Math.max(0,Math.min(IBV.a.length-1,IBV.i+d));if(n===IBV.i)return;IBV.i=n;if(!ADM())IBV.pk=new Set([n]);IBV.end=false;ibvRefresh();document.querySelector(".ibvS .on")?.scrollIntoView({block:"nearest",inline:"center"})}
 async function ibvUse(u,i,c){const out=[];
   for(const j of[...IBV.pk].sort((x,y)=>x-y)){const r=IBV.a[j],id=r[0];if(ibvHas(j,i)||(!INBOX[id]&&/^(p[0-9a-z]+|l-)/.test(r[1])))continue;
@@ -2912,6 +2913,12 @@ async function ibvEnd(m){if(!IBV)return;const left=IBV.a.filter(([id])=>INBOX[id
   if(m==="ask"&&left.length){IBV.end=true;ibvRefresh();return}
   if(m==="del")for(const id of left)try{await ibDiscard(id)}catch{}
   IBV=null;render();if(n||m==="del")toastSaved("✓ "+T(`แนบรูปแล้ว ${n} รูป${m==="del"?` · ลบ ${left.length} รูป`:""}`,`${n} photo(s) attached${m==="del"?` · ${left.length} deleted`:""}`))}
+// A re-render rebuilds the viewer; putting the old <img> back keeps the decoded photo on screen (no black flash).
+// When the photo changed, the old one stays until the new one is decoded.
+function ibvKeep(fn){const old=[...document.querySelectorAll(".ibvImg>img")].map(im=>[im,!!im.closest("#ibv")]);fn();
+  for(const im of document.querySelectorAll(".ibvImg>img")){const d=!!im.closest("#ibv"),ix=old.findIndex(([o,od])=>od===d&&!o.isConnected);if(ix<0)continue;
+    const[[o]]=old.splice(ix,1),u=im.getAttribute("src");im.replaceWith(o);if(o.getAttribute("src")===u){delete o.dataset.want;continue}
+    o.dataset.want=u;const p=new Image();p.src=u;(p.decode?p.decode():Promise.resolve()).catch(()=>{}).then(()=>{if(o.dataset.want===u){o.setAttribute("src",u);delete o.dataset.want}})}}
 function ibvUseHTML(j,lb){if(!ADM()||RO()||!IBV?.a[j])return"";const ci=ibvCur(),has=ci!=null&&ibvHas(j,ci),on=IBV.pk.has(j),n=ci!=null?P(nm(baseOf(ci))):"";
   return `<button type="button" class="ibvUse${has||on?" on":""}${lb?" lb":""}" data-ibvuse${has?" disabled":""}>${has?"✓ "+T("แนบกับหัวข้อนี้แล้ว","On this item"):on?"✓ "+T("เลือกแล้ว","Picked"):"📎 "+(lb&&n?T(`ใช้รูปนี้กับ "${esc(n)}"`,`Use for "${esc(n)}"`):T("ใช้รูปนี้","Use this photo"))}</button>`}
 function ibvAt5(i){const{a,pk}=IBV,pend=[...pk].filter(j=>!ibvHas(j,i)).sort((x,y)=>x-y),done=a.map((_,j)=>j).filter(j=>ibvHas(j,i)),th=(j,c)=>`<button type="button" data-ibpk="${j}" class="${c}"${c==="dn"?" disabled":""} aria-label="${T("รูป","Photo")} ${j+1}"><img src="/api/thumb/${encodeURIComponent(ibvPh(a[j]))}" alt="" loading="lazy"></button>`;
