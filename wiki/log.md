@@ -56,3 +56,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16: contractor app: job filter chips (ทุกงาน / each item) on home and floor maps.
 - 2026-12-16: contractor app: progress in the header (top right); job chips show the category; editor keeps the status unless changed.
 - 2026-12-16: contractor app: header shows the team only; CS notes in the room show 'ผู้ตรวจ <name>'.
+- 2026-12-16: owner decision: the 10 entries flipped to problem by the old editor label are fixed by hand in the app, not by a data repair.
