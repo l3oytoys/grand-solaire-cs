@@ -3,6 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Grand Solaire · ช่าง</title>
 <link rel="icon" href="/favicon.png" type="image/png">
+<link rel="preconnect" href="https://api.line.me"><link rel="preload" href="https://static.line-scdn.net/liff/edge/2/sdk.js" as="script">
 <style>
 :root{--bg:#fff;--ink:#14181a;--mute:#5b6466;--line:#e3e7e8;--card:#f5f7f7;--w:#d9ad45;--x:#e8710a;--k:#0b8f88;--pr:#8b5cf6;--ln:#06c755}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -87,6 +88,8 @@ async function boot(){
     if(CFG.test&&q.get("t"))TOKEN=q.get("t");
     else{if(!CFG.liff)return msg("ยังไม่ได้ตั้งค่า LIFF","ติดต่อแอดมิน");await loadSdk();await liff.init({liffId:CFG.liff});
       if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}TOKEN=liff.getAccessToken()}
+    // An approved member gets everything in one call; anyone else is told what to do next.
+    try{await load();show();return}catch(e){if(e.status!==403)throw e}
     const r=await api("GET","me");ME=r.me;head();
     if(!r.member)return joinView(r.teams);if(!r.member.ok)return pending();
     await load();show();
@@ -105,7 +108,7 @@ function joinView(teams){
     if(e.target.id==="join"&&pick){e.target.disabled=true;try{await api("POST","join",{tm:pick});$("app").onclick=null;pending()}catch{toast("ส่งไม่สำเร็จ ลองใหม่");e.target.disabled=false}}};
 }
 function pending(){msg("ส่งคำขอแล้ว","รอแอดมินอนุมัติในเว็บ CS แล้วเปิดแอปนี้ใหม่อีกครั้ง")}
-async function load(){D=await api("GET","data");D.by=new Map(D.units.map(u=>[u.k,u]));head()}
+async function load(){D=await api("GET","data");ME=D.me;D.by=new Map(D.units.map(u=>[u.k,u]));head()}
 
 // Status of a unit for the team: "1" all done, "x" something to fix, "w" otherwise.
 const uSt=u=>{const v=Object.values(u.st);return v.includes("x")?"x":v.every(c=>c==="1")?"1":"w"};
@@ -165,14 +168,18 @@ function histView(){
   return out;
 }
 function openRoom(k){FORM=null;V={v:"room",k,f:D.by.get(k)?.f};show();scrollTo(0,0)}
+// A photo starts uploading as soon as it is picked; saving only waits for what is still on the way.
+const upload=p=>p.up??=shrink(p.f).then(b=>api("POST","photo",b,true)).then(r=>r.id).catch(e=>{p.up=null;throw e});
 // A phone photo is shrunk to at most 1600 px before upload.
 async function shrink(f){const b=await createImageBitmap(f).catch(()=>null);if(!b)return f;const s=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext("2d").drawImage(b,0,0,c.width,c.height);
   return await new Promise(r=>c.toBlob(x=>r(x||f),"image/jpeg",.82))}
 async function save(){
   const u=D.by.get(V.k);FORM.t=$("t").value.trim();if(FORM.v==="p"&&!FORM.t&&!FORM.ph.length)return toast("ใส่ปัญหาหรือแนบรูปก่อน");
   BUSY=true;show();
-  try{const ph=[];for(const p of FORM.ph){if(!p.id){const r=await api("POST","photo",await shrink(p.f),true);p.id=r.id}ph.push(p.id)}
-    await api("POST","set",{k:u.k,i:FORM.i,v:FORM.v,t:FORM.t,ph});const v=FORM.v;BUSY=false;FORM=null;await load();
+  try{const ph=[];for(const p of FORM.ph)ph.push(await upload(p));
+    const r=await api("POST","set",{k:u.k,i:FORM.i,v:FORM.v,t:FORM.t,ph}),v=FORM.v;
+    // The answer carries the new note and status, so nothing is loaded again.
+    if(r.st)u.st[FORM.i]=r.st;if(r.iss)D.iss.push(r.iss);BUSY=false;FORM=null;
     toast(v==="1"?`✓ บันทึกแล้ว ${u.u}`:`ส่งแจ้งปัญหา ${u.u} แล้ว`);
     if(v==="1"){const us=D.units.filter(x=>x.f===u.f),ix=us.findIndex(x=>x.k===u.k),nx=[...us.slice(ix+1),...us.slice(0,ix)].find(x=>uSt(x)!=="1"&&(!TYF||x.ty===TYF));return nx?openRoom(nx.k):(V={v:"floor",f:u.f},show())}
     show();
@@ -201,7 +208,7 @@ document.addEventListener("click",e=>{
   if(t.id==="save"){save();return}
 });
 document.addEventListener("change",e=>{const el=e.target;if(!el.dataset||el.dataset.file==null||!FORM)return;FORM.t=$("t")?.value||FORM.t;
-  for(const f of el.files)if(FORM.ph.length<8)FORM.ph.push({f,url:URL.createObjectURL(f)});if(!FORM.v)FORM.v="1";show()});
+  for(const f of el.files)if(FORM.ph.length<8){const p={f,url:URL.createObjectURL(f)};FORM.ph.push(p);upload(p).catch(()=>{})}if(!FORM.v)FORM.v="1";show()});
 document.addEventListener("keydown",e=>{if(e.target.id==="q"&&e.key==="Enter"){const q=e.target.value.trim().toUpperCase(),u=D.units.find(x=>x.u.toUpperCase()===q);u?openRoom(u.k):toast("ไม่พบห้อง "+q)}});
 document.addEventListener("input",e=>{if(e.target.id!=="q")return;const q=e.target.value.trim().toUpperCase(),l=q?D.units.filter(x=>x.u.toUpperCase().startsWith(q)).slice(0,8):[];
   $("qr").innerHTML=l.map(u=>`<button class="cell ${uSt(u)==="1"?"k":uSt(u)}" data-k="${esc(u.k)}"><b>${esc(u.u)}</b><small>${esc(u.ty||"-")}</small></button>`).join("")});

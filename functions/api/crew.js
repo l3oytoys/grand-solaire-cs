@@ -10,12 +10,16 @@ const ID = /^[0-9A-Za-z_-]{1,64}$/;
 
 // A LINE access token is verified against the LINE Login channel (the one office-v2's LIFF apps live in), then the
 // profile is read with it. Tests set CREW_TEST=1 and send "test:<userId>:<name>" instead.
+// A verified token is remembered for 10 minutes: in this isolate, and in the data centre's cache (keyed by its hash) for other isolates.
 const SEEN = new Map();
+const tokKey = async (tok) => "https://crew-auth.invalid/" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tok)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 async function lineUser(request, env) {
   const tok = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
   if (!tok || tok.length > 2000) return null;
   if (env.CREW_TEST === "1" && tok.startsWith("test:")) { const [, id, name] = tok.split(":"); return ID.test(id || "") ? { id, name: name || id, pic: "" } : null; }
   const hit = SEEN.get(tok); if (hit && hit.exp > Date.now()) return hit.u;
+  const ck = await tokKey(tok), cached = await caches.default.match(ck).then((r) => r ? r.json() : null).catch(() => null);
+  if (cached?.id) { SEEN.set(tok, { u: cached, exp: Date.now() + 5 * 60000 }); return cached; }
   const v = await fetch("https://api.line.me/oauth2/v2.1/verify?access_token=" + encodeURIComponent(tok)).then((r) => r.ok ? r.json() : null).catch(() => null);
   if (!v || !env.LINE_LOGIN_CHANNEL || String(v.client_id) !== String(env.LINE_LOGIN_CHANNEL) || !(v.expires_in > 0)) return null;
   const p = await fetch("https://api.line.me/v2/profile", { headers: { authorization: "Bearer " + tok } }).then((r) => r.ok ? r.json() : null).catch(() => null);
@@ -23,6 +27,7 @@ async function lineUser(request, env) {
   const u = { id: p.userId, name: String(p.displayName || "").trim().slice(0, 60) || "LINE", pic: /^https:\/\//.test(p.pictureUrl || "") ? String(p.pictureUrl).slice(0, 400) : "" };
   if (SEEN.size > 500) SEEN.clear();
   SEEN.set(tok, { u, exp: Date.now() + 5 * 60000 });
+  await caches.default.put(ck, new Response(JSON.stringify(u), { headers: { "content-type": "application/json", "cache-control": "max-age=600" } })).catch(() => {});
   return u;
 }
 
@@ -39,7 +44,13 @@ async function put(env, col, id, data, base, who) {
 
 const key = (u) => "u" + String(u).replace(/[^0-9A-Za-z_-]/g, "_");
 // The unit list as the CS app builds it (units.json, then units_extra and unit_meta), cut down to number, floor, type and the seed statuses.
+// Rebuilt at most once a minute per isolate: units.json is large and unit changes are rare.
+let UL = null;
 async function unitList(env, unitsText) {
+  if (UL && UL.exp > Date.now()) return UL.v;
+  const v = await unitList0(env, unitsText); UL = { v, exp: Date.now() + 60000 }; return v;
+}
+async function unitList0(env, unitsText) {
   const raw = JSON.parse(unitsText), extra = Object.fromEntries(await all(env, "units_extra")), meta = Object.fromEntries(await all(env, "unit_meta"));
   const out = new Map();
   for (const a of raw) { const k = key(a[0]); out.set(k, { k, u: String(a[0]), f: a[1], type: a[3] || "", team: a[5] || "", s0: typeof a[7] === "string" && a[7].length === N ? a[7].replace(/0/g, "w") : EMPTY }); }
@@ -86,9 +97,17 @@ async function member(env, u) {
 }
 
 async function data(env, u, unitsText, mb) {
-  const units = await unitList(env, unitsText), items = Object.fromEntries(await all(env, "items_extra")), r2 = Object.fromEntries(await all(env, "r2"));
+  const q = mb.items.map(() => "?").join(",");
+  const [units, items, r2rows, issRows] = await Promise.all([
+    unitList(env, unitsText),
+    env.DB.prepare(`SELECT id,data FROM docs WHERE col='items_extra' AND del=0 AND id IN (${q})`).bind(...mb.items).all(),
+    // Only each room's statuses (b, e), and only the team's items' notes: the rest of the history never leaves D1.
+    env.DB.prepare("SELECT id,json_extract(data,'$.b') b,json_extract(data,'$.e') e FROM docs WHERE col='r2' AND del=0").all(),
+    env.DB.prepare(`SELECT id,data FROM docs WHERE col='issues' AND del=0 AND CAST(json_extract(data,'$.i') AS TEXT) IN (${q})`).bind(...mb.items).all()]);
+  const its0 = Object.fromEntries(items.results.map((r) => [r.id, JSON.parse(r.data)]));
+  const r2 = Object.fromEntries(r2rows.results.map((r) => [r.id, { b: r.b || "", e: r.e ? JSON.parse(r.e) : {} }]));
   const tyi = (await get(env, "settings", "typeitems"))?.d || {}, hide = tyi.hide || {}, only = tyi.only || {};
-  const its = mb.items.map((i) => ({ i, n: items[i]?.th || items[i]?.en || "#" + i })), set = new Set(mb.items);
+  const its = mb.items.map((i) => ({ i, n: its0[i]?.th || its0[i]?.en || "#" + i })), set = new Set(mb.items);
   const fits = (u, i) => !(hide[u.type] || []).map(String).includes(i) && (!Array.isArray(only[i]) || !only[i].length || only[i].includes(u.type));
   const list = [];
   for (const x of units.values()) {
@@ -96,12 +115,12 @@ async function data(env, u, unitsText, mb) {
     if (Object.keys(st).length) list.push({ k: x.k, u: x.u, f: x.f, ty: x.type, st });
   }
   const keys = new Set(list.map((x) => x.k));
-  const iss = (await all(env, "issues")).filter(([, v]) => v && keys.has(v.k) && set.has(String(v.i)))
-    .map(([id, v]) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", me: v.crew?.id === u.id }));
+  const iss = issRows.results.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && set.has(String(v.i))).map(([id, v]) => issOut(id, v, u));
   const plans = (await get(env, "settings", "plans"))?.d || {};
-  return json({ team: { k: mb.team.k, n: mb.team.n }, items: its, units: list, iss, plans });
+  return json({ me: u, team: { k: mb.team.k, n: mb.team.n }, items: its, units: list, iss, plans });
 }
 
+const issOut = (id, v, u) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", me: v.crew?.id === u.id });
 // POST {k, i, v: "1" (installed) | "p" (problem), t, ph}: v "1" sets the item done; both add a status note the CS app shows as NEW.
 async function setItem(request, env, u, unitsText, mb) {
   const b = await request.json().catch(() => ({}));
@@ -123,7 +142,8 @@ async function setItem(request, env, u, unitsText, mb) {
   const note = { k: x.k, u: x.u, i, st: "note", t: (v === "1" ? "สถานะ: เสร็จ" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
   if (v === "1") note.ev = "1";
   await put(env, "issues", id, note, 0, who);
-  return json({ ok: true, id });
+  // The app updates itself from this answer instead of loading everything again.
+  return json({ ok: true, id, iss: issOut(id, note, u), st: v === "1" ? "1" : null });
 }
 
 // /api/crew/*: answers the contractor app. `poke` tells open CS pages to pull.
