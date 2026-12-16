@@ -1207,7 +1207,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 2, "Keep leaves the photos in the inbox");
   });
 
-  await check("contractor app (LINE): join, an admin approves in the menu, 'installed' marks the item done, and only an admin sees NEW until opening the unit", async () => {
+  await check("contractor app (LINE): join, an admin approves in the menu, 'installed' marks the item done, and every user sees NEW until they open the unit", async () => {
     await A("PUT", "/api/doc/items_extra/cabx", { g: "0", th: "ตู้อ่าง", en: "Cabinet", tr: "fu" });
     await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cabx"] }] });
     const ctx = await browser.newContext(pwDevice), lp = await ctx.newPage(), errs = [];
@@ -1234,7 +1234,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click("#shX"); await page.click("#back");
     await page.waitForSelector('#map .c.cnw[data-k="u503"]', { state: "detached" });
     await fresh(b.page);
-    assert.equal(await b.page.locator("#crewBar").count(), 0, "a non-admin sees no NEW bar");
+    await b.page.waitForSelector('#map .c.cnw[data-k="u503"]'); await b.page.waitForSelector("#crewBar");
     assert.deepEqual(errs, [], "contractor app errors");
     await ctx.close();
   });

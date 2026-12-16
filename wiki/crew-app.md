@@ -15,7 +15,7 @@ messages (LINE pushes cost money). More teams later.
   - `data` sends only unit number, floor, type and the team's item statuses (no customer fields from units.json), plus issues of the team's items.
   - `set {k,i,v:"1"|"p",t,ph}`: v "1" writes `r2/<k>.e[i]="1"` (x-base loop; a unit with no r2 doc starts from its units.json seed), and both add an `issues` note `{st:"note", t:"สถานะ: เสร็จ\n…", ev:"1", crew:{id,n,pic,tm,tn}}`. Audit who = `<LINE name> (LINE <team name>)`.
 - Data: `settings/crews` = `{list:[{k,n,items:[itemId]}]}`; collection `crew` (id = LINE userId) = `{n,pic,tm,ok,at}`. Both admin-only writes (`adminOnly`).
-- CS app (admins only, `ADM()`): `crewMark` (NEW on map cells + `#crewBar` "ใหม่จากช่าง N" → `crewSheet`), `crewItems` (NEW on item chips), `crewOpen` (opening a unit marks it seen; per browser in localStorage `gsCrewSeen`), `crewTag` in history bubbles, menu `m-crew` → `crewAdmSheet` (teams, items, approve/remove members).
+- CS app: NEW for **every user** (owner 2026-12-16 "ตัว new งานนี้เอาเพิ่มได้เลย" after the first real use); team settings stay admin-only. `crewMark` (NEW on map cells + `#crewBar` "ใหม่จากช่าง N" → `crewSheet`), `crewItems` (NEW on item chips), `crewOpen` (opening a unit marks it seen; per browser in localStorage `gsCrewSeen`), `crewTag` in history bubbles, menu `m-crew` (admins) → `crewAdmSheet` (teams, items, approve/remove members).
 - Floor-plan groups are copied in `liff.html` (`FPLAN`); keep them in step with `index.html`.
 
 **LINE side (office-v2, repo `l3oytoys/office-v2`)**

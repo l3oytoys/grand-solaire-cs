@@ -2697,12 +2697,12 @@ function menuSheet(){
   ${ME?.admin?`<h4 class="mh">${T("มุมมอง","View")}</h4><div class="mgrid"><button class="mi mSw" id="m-viewu" role="switch" aria-checked="${VU()}"><span>${icon("users")}</span><b class="mSwT">${T("ดูแบบผู้ใช้ทั่วไป","View as user")}<small>${T("เห็นเหมือนทีมเห็น: ซ่อนเมนูผู้ดูแลและของใหม่ที่ยังทดลอง","See what the team sees: hides admin tools and features in testing")}</small></b><i class="sw" aria-hidden="true"></i></button></div>`:""}
   <h4 class="mh mlang">${T("ภาษา","Language")}</h4><div class="mgrid mlang"><button class="mi" id="m-lang"><span>${icon("lang")}</span>${T("English","ภาษาไทย")}</button></div><div style="height:8px"></div>`);
 }
-// ===== contractor app (LINE LIFF, /liff; server in functions/api/crew.js) — admins only until it is stable
-// A contractor's note carries `crew`; an admin sees it as NEW on the map, the item and a bar until they open that unit.
+// ===== contractor app (LINE LIFF, /liff; server in functions/api/crew.js); team settings are admin-only
+// A contractor's note carries `crew`; everyone sees it as NEW on the map, the item and a bar until they open that unit.
 function crewSeen(){try{return JSON.parse(LS.get("gsCrewSeen")||"{}")||{}}catch{return{}}}
-function crewNew(){if(!ADM())return[];const s=crewSeen();return Object.entries(ISS).filter(([,v])=>v&&v.crew&&byKey[v.k]&&v.at>(s[v.k]||0)).sort((a,b)=>b[1].at-a[1].at)}
+function crewNew(){const s=crewSeen();return Object.entries(ISS).filter(([,v])=>v&&v.crew&&byKey[v.k]&&v.at>(s[v.k]||0)).sort((a,b)=>b[1].at-a[1].at)}
 let CREWK=null;
-function crewOpen(k){if(!ADM())return;const s=crewSeen();if(CREWK?.k!==k)CREWK={k,since:s[k]||0};s[k]=Date.now();LS.set("gsCrewSeen",JSON.stringify(s))}
+function crewOpen(k){const s=crewSeen();if(CREWK?.k!==k)CREWK={k,since:s[k]||0};s[k]=Date.now();LS.set("gsCrewSeen",JSON.stringify(s))}
 function crewTag(c){return `<span class="crb">${/^https:\/\//.test(c.pic||"")?`<img src="${esc(c.pic)}" alt="" referrerpolicy="no-referrer">`:""}${esc(c.tn||c.tm||"")} · LINE</span>`}
 function crewMark(){const m=$("map");if(!m)return;const nw=crewNew(),ks=new Set(nw.map(([,v])=>v.k));
   m.querySelectorAll(".c.cnw").forEach(c=>{if(!ks.has(c.dataset.k))c.classList.remove("cnw")});
@@ -2710,7 +2710,7 @@ function crewMark(){const m=$("map");if(!m)return;const nw=crewNew(),ks=new Set(
   let b=$("crewBar");if(!nw.length){b?.remove();return}
   if(!b){b=document.createElement("button");b.id="crewBar";b.className="crewBar";b.onclick=crewSheet;m.before(b)}
   b.innerHTML=`🛠️ <b>${T("ใหม่จากช่าง","New from contractors")} ${nw.length}</b><span>${T("ดูทั้งหมด ›","See all ›")}</span>`}
-function crewItems(){if(!ADM()||!CREWK||CREWK.k!==sel)return;
+function crewItems(){if(!CREWK||CREWK.k!==sel)return;
   for(const v of Object.values(ISS))if(v&&v.crew&&v.k===sel&&v.at>CREWK.since)document.querySelector(`#unit .it[data-i="${CSS.escape(String(v.i))}"]`)?.classList.add("inw")}
 function crewSheet(){const nw=crewNew();
   openSheet(`<div class="uh"><h2 id="shT">${T("ใหม่จากช่าง","New from contractors")} (${nw.length})</h2>${xBtn}</div>

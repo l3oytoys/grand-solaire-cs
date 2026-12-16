@@ -28,3 +28,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16 · owner: no CS approval step; contractor install = done + NEW badge for CS; responsible = team goi; other teams later; mockup Ⓐ–Ⓓ sent · [open-items](open-items.md)
 - 2026-12-16 · contractor LINE app built: /liff + /api/crew (LINE token auth, team goi), CS NEW badge + ทีมช่าง LINE admin sheet (admins only); no LINE pushes (owner: they cost money, CS uses only the web) · [crew-app](crew-app.md)
 - 2026-12-16 · LIFF 2003699901-bsMFjuhv set (LIFF_ID); office-v2 flex template fx_crew (#ติดตั้ง, #install, #ช่าง) added · [crew-app](crew-app.md)
+- 2026-12-16 · owner: contractor app works in LINE; NEW badge released to all CS users (team settings stay admin) · [crew-app](crew-app.md)
