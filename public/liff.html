@@ -226,7 +226,7 @@ function myOpen(){const last=new Map();for(const v of D.iss)if(v.me){const key=v
 function show(){
   if(V.v==="room")return roomView();if(V.v==="floor")return floorView();
   const nf=fixList().length+myOpen().length;if(V.v!=="floor")MS=null;
-  const tabs=`<div class="tabs"><button data-tab="home" class="${V.v==="home"?"on":""}">งาน</button><button data-tab="fix" class="${V.v==="fix"?"on":""}">ต้องแก้${nf?`<em>${nf}</em>`:""}</button><button data-tab="hist" class="${V.v==="hist"?"on":""}">ประวัติ</button></div>`;
+  const tabs=`<div class="tabs"><button data-tab="home" class="${V.v==="home"?"on":""}">งานติดตั้ง</button><button data-tab="fix" class="${V.v==="fix"?"on":""}">ต้องแก้${nf?`<em>${nf}</em>`:""}</button><button data-tab="hist" class="${V.v==="hist"?"on":""}">ประวัติ</button></div>`;
   $("app").innerHTML=tabs+(V.v==="fix"?fixView():V.v==="hist"?histView():homeView());fillImgs();
 }
 function homeView(){
