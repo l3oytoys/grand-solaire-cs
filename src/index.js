@@ -1,6 +1,7 @@
 import html from "../public/index.html";
 import loginHtml from "../public/login.html";
 import liffHtml from "../public/liff.html";
+import { tgHook } from "../functions/api/crewtg.js";
 import units from "../public/units.json";
 import logo from "../public/gs-logo-gold.png";
 import logoDark from "../public/gs-logo.png";
@@ -52,7 +53,8 @@ export default {
       if (p === "/api/logout" && m === "POST") return await logout(request, env);
       // The contractor app signs in with LINE, not with a CS account (see functions/api/crew.js).
       if (p === "/liff") return page(request, liffHtml.replace("__CFG__", JSON.stringify({ liff: env.LIFF_ID || "", test: env.CREW_TEST === "1" })), "text/html; charset=utf-8");
-      if (p.startsWith("/api/crew/")) return await crew(request, env, p, units, () => ctx.waitUntil(hub(env).fetch("https://hub/poke", { method: "POST" }).catch(() => {})));
+      if (p.startsWith("/api/crew/")) return await crew(request, env, p, units, () => ctx.waitUntil(hub(env).fetch("https://hub/poke", { method: "POST" }).catch(() => {})), (pr) => ctx.waitUntil(pr));
+      if (p === "/api/tghook" && request.method === "POST") return await tgHook(request, env, () => ctx.waitUntil(hub(env).fetch("https://hub/poke", { method: "POST" }).catch(() => {})));
       const user = await authenticate(request, env);
       if (p === "/" || p === "/index.html") return page(request, user ? app().html : loginHtml, "text/html; charset=utf-8", user ? { "x-gs-page": "app" } : {});
       if (!user) return json({ error: "auth" }, 401);

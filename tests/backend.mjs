@@ -20,12 +20,13 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     let r = await S("GET", "/api/crew/me");
     assert.equal(r.body.member, null); assert.deepEqual(r.body.teams, [{ k: "goi", n: "ทีม goi" }]);
     assert.equal((await S("POST", "/api/crew/join", { tm: "nope" })).status, 400);
+    assert.equal((await fetch(base + "/api/tghook", { method: "POST", body: "{}" })).status, 403, "Telegram's hook needs its secret");
     assert.deepEqual((await S("POST", "/api/crew/join", { tm: "goi" })).body.member, { tm: "goi", ok: false });
     assert.equal((await S("GET", "/api/crew/data")).status, 403, "not approved yet");
     assert.equal((await B("PATCH", "/api/doc/crew/Ugoi1", { ok: true })).status, 403, "only an admin approves");
     assert.equal((await A("PATCH", "/api/doc/crew/Ugoi1", { ok: true })).status, 200);
     const d = (await S("GET", "/api/crew/data")).body, u = d.units.find((x) => x.u === "501");
-    assert.deepEqual(d.items, [{ i: "cab1", n: "ตู้อ่าง" }]);
+    assert.deepEqual(d.items, [{ i: "cab1", n: "ตู้อ่าง", g: "ห้องน้ำ" }], "items carry their category");
     assert.deepEqual(u, { k: "u501", u: "501", f: 5, ty: "1B-B", st: { cab1: "-" } }, "number, floor, type and the team's status only");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "7", v: "1" })).status, 400, "an item of another team");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p" })).status, 400, "a problem needs text or a photo");
@@ -48,6 +49,13 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.deepEqual([dl.status, dl.body.st], [200, "w"]);
     assert.equal((await doc("r2", "u501")).data.e.cab1, "w", "back to not installed");
     assert.ok((await audit(note.id)).some((x) => x.op === "delete" && x.who === "Somchai (LINE ทีม goi)"), "the delete is audited");
+    // A type with two bathrooms gets the item twice (cab1, cab1~2), as in the CS app; a third does not exist.
+    await A("PUT", "/api/doc/settings/typeitems", { cnt: { "1B-B": { 0: 2 } } });
+    assert.deepEqual((await S("GET", "/api/crew/data")).body.units.find((x) => x.k === "u501").st, { cab1: "w", "cab1~2": "-" });
+    assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1~2", v: "1" })).status, 200);
+    assert.equal((await doc("r2", "u501")).data.e["cab1~2"], "1", "bathroom 2 done in the CS data");
+    assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1~3", v: "1" })).status, 400, "no third bathroom");
+    await A("DELETE", "/api/doc/settings/typeitems");
     assert.equal((await A("DELETE", "/api/doc/crew/Ugoi1")).status, 200);
     assert.equal((await S("GET", "/api/crew/data")).status, 403, "a removed member sees nothing");
   });

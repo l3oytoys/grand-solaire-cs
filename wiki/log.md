@@ -39,3 +39,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16: walk-photo check now waits for the 'added 3 photos' toast before stepping (fixes the load flake at ~1057).
 - 2026-12-16: contractor app: floor progress (x/y + bar), floor summary bar, grey rooms not yet entered (owner picked A).
 - 2026-12-16: contractor app: press-and-hold own entry to edit or delete (delete undoes installed), touch feedback.
+- 2026-12-16: contractor app: CS categories and repeats (bathroom 1/2) per unit type; join without team, approve by Telegram buttons (photo group) or CS.

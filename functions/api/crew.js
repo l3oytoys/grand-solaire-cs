@@ -4,6 +4,7 @@
 import { json } from "./_shared.js";
 import { onRequestPost as upload } from "./upload.js";
 import { onRequestGet as blob } from "./blob/[id].js";
+import { tgJoin } from "./crewtg.js";
 
 const N = 29, EMPTY = "-".repeat(N);
 const ID = /^[0-9A-Za-z_-]{1,64}$/;
@@ -55,7 +56,7 @@ async function unitList(env, unitsText) {
 async function unitList0(env, unitsText) {
   const raw = JSON.parse(unitsText), extra = Object.fromEntries(await all(env, "units_extra")), meta = Object.fromEntries(await all(env, "unit_meta"));
   const out = new Map();
-  for (const a of raw) { const k = key(a[0]); out.set(k, { k, u: String(a[0]), f: a[1], type: a[3] || "", team: a[5] || "", s0: typeof a[7] === "string" && a[7].length === N ? a[7].replace(/0/g, "w") : EMPTY }); }
+  for (const a of raw) { const k = key(a[0]); out.set(k, { k, u: String(a[0]), f: a[1], type: a[3] || "", team: a[5] || "", fu: /BR$/.test(a[15] || ""), s0: typeof a[7] === "string" && a[7].length === N ? a[7].replace(/0/g, "w") : EMPTY }); }
   for (const [k, x] of Object.entries(extra)) if (!out.has(k) && x && x.u) out.set(k, { k, u: String(x.u), f: x.f, type: x.type || "", team: x.team || "", s0: EMPTY, added: true });
   for (const u of out.values()) {
     const m = meta[u.k], x = extra[u.k];
@@ -67,6 +68,27 @@ async function unitList0(env, unitsText) {
   }
   return out;
 }
+// Categories as the CS app has them (GROUPS, GALL, itemGrp, countOf, tyOk in index.html; keep in step): each item
+// belongs to a category, and a category such as the bathroom repeats per unit type (item "cabx~2" = Bathroom 2).
+const GROUPS = [["ห้องน้ำ", "Bathroom", [0, 1, 2, 3, 4, 5, 16]], ["ผนังและฝ้า", "Walls and ceiling", [6, 7, 8, 9, 10]], ["ประตูและหน้าต่าง", "Doors and windows", [11, 12, 13, 14, 15, 17]], ["ไฟฟ้าและแอร์", "Electrical and AC", [18, 19, 20]], ["ครัว", "Kitchen", [21, 22, 23, 24, 25, 26, 28]], ["บิลท์อิน", "Built-in", [27]], ["อื่นๆ", "Other", []]];
+const MAXREP = 9;
+function cats(gset, tyi, cust) {
+  const names = gset.names || {}, nm = (k, th, en) => Array.isArray(names[k]) ? names[k] : [th, en], last = String(GROUPS.length - 1);
+  const all = [...GROUPS.slice(0, -1).map((g, i) => [String(i), ...nm(String(i), g[0], g[1])]), ...(Array.isArray(gset.list) ? gset.list : []).map((x) => [x.k, ...nm(x.k, x.th, x.en)]), [last, ...nm(last, GROUPS.at(-1)[0], GROUPS.at(-1)[1])]];
+  const hg = Array.isArray(gset.hideg) ? gset.hideg : [], shown = all.filter((g) => !hg.includes(g[0])), ord = Array.isArray(gset.order) ? gset.order : [];
+  const has = (k) => all.some((g) => g[0] === k), oth = shown.some((g) => g[0] === last) ? last : shown.at(-1)?.[0] ?? last;
+  const grp = (i) => { const m = (gset.move || {})[i]; if (m && has(m)) return m; if (/^\d+$/.test(i)) { const gi = GROUPS.findIndex((g) => g[2].includes(+i)); return String(gi < 0 ? GROUPS.length - 1 : gi); } const g = String(cust[i]?.g ?? ""); return has(g) ? g : oth; };
+  const isRep = (k) => Array.isArray(gset.rep) ? gset.rep.includes(k) : /ห้องนอน|bedroom/i.test((shown.find((g) => g[0] === k) || []).slice(1).join(" "));
+  const bedN = (ty) => { const m = /(\d)\s*B/i.exec(ty || ""); return m ? Math.max(1, Math.min(6, +m[1])) : 1; }, studio = (ty) => /^(S\b|S-|STUDIO)/i.test(ty || "");
+  const count = (gk, ty, fu) => { if (gk === "gfurn") return fu ? 1 : 0; const c = tyi.cnt?.[ty]?.[gk]; if (Number.isInteger(c)) return Math.min(c, MAXREP); return isRep(gk) ? (studio(ty) ? 0 : bedN(ty)) : 1; };
+  const hide = tyi.hide || {}, only = tyi.only || {};
+  const okType = (i, ty) => !(hide[ty] || []).map(String).includes(i) && (!Array.isArray(only[i]) || !only[i].length || only[i].includes(ty));
+  const name = (k) => (all.find((g) => g[0] === k) || [])[1] || "", pos = (k) => { const o = ord.indexOf(k), ix = shown.findIndex((g) => g[0] === k); return o >= 0 ? o : 1000 + (ix < 0 ? 999 : ix); };
+  // The ids of one team item in a unit: "i", "i~2", … as many as its category has in this type.
+  const ids = (i, u) => { if (!okType(i, u.type)) return []; const n = count(grp(i), u.type, u.fu); return Array.from({ length: n }, (_, r) => r ? `${i}~${r + 1}` : i); };
+  return { grp, name, pos, ids };
+}
+const baseId = (i) => String(i).replace(/~\d+$/, "");
 const code = (c) => c === "1" ? "1" : c === "x" || c === "f" ? "x" : c === "w" ? "w" : "-";
 const statusOf = (doc, u, i) => /^\d+$/.test(i) ? code((doc ? String(doc.b || "") : u.s0)[+i]) : code(doc?.e?.[i]);
 
@@ -81,13 +103,15 @@ async function me(env, u) {
   return json({ me: u, member: m ? { tm: m.d.tm, ok: !!m.d.ok } : null, teams: list.map((t) => ({ k: t.k, n: t.n })) });
 }
 
-async function join(request, env, u) {
-  const b = await request.json().catch(() => ({})), { list } = await teamOf(env, null);
-  if (!list.some((t) => t.k === b.tm)) return json({ error: "team" }, 400);
+// A contractor only asks; the admin picks the team when approving (in the CS app, or with a button in Telegram).
+async function join(request, env, u, wait) {
+  const b = await request.json().catch(() => ({})), { list } = await teamOf(env, null), tm = b.tm ? String(b.tm) : "";
+  if (tm && !list.some((t) => t.k === tm)) return json({ error: "team" }, 400);
   const cur = await get(env, "crew", u.id);
   if (cur) return json({ member: { tm: cur.d.tm, ok: !!cur.d.ok } });
-  await put(env, "crew", u.id, { n: u.name, pic: u.pic, tm: b.tm, ok: false, at: Date.now() }, 0, `${u.name} (LINE)`);
-  return json({ member: { tm: b.tm, ok: false } });
+  await put(env, "crew", u.id, { n: u.name, pic: u.pic, tm, ok: false, at: Date.now() }, 0, `${u.name} (LINE)`);
+  wait(tgJoin(env, new URL(request.url).origin, u.id, u, list.map((t) => ({ k: t.k, n: t.n }))).catch(() => {}));
+  return json({ member: { tm, ok: false } });
 }
 
 // An approved member, their team and its items; null when not approved. Both docs are read at once. For photos and
@@ -107,27 +131,29 @@ async function member(env, u, quick) {
 }
 
 async function data(env, u, unitsText, mb) {
-  const q = mb.items.map(() => "?").join(","), anyB = mb.items.some((i) => /^\d+$/.test(i)), cust = mb.items.filter((i) => !/^\d+$/.test(i) && /^[\w-]{1,64}$/.test(i));
-  const [units, items, r2rows, issRows, tyiDoc, plansDoc] = await Promise.all([
+  const q = mb.items.map(() => "?").join(","), anyB = mb.items.some((i) => /^\d+$/.test(i)), safe = mb.items.filter((i) => /^[\w-]{1,64}$/.test(i));
+  // Every id a team item can have: the custom item itself, and the repeats (i~2…) of any item, which live in r2.e.
+  const cust = [...safe.filter((i) => !/^\d+$/.test(i)), ...safe.flatMap((i) => Array.from({ length: MAXREP - 1 }, (_, r) => `${i}~${r + 2}`))], allIds = [...mb.items, ...cust.filter((i) => i.includes("~"))];
+  const [units, items, r2rows, issRows, tyiDoc, plansDoc, gsetDoc] = await Promise.all([
     unitList(env, unitsText),
     env.DB.prepare(`SELECT id,data FROM docs WHERE col='items_extra' AND del=0 AND id IN (${q})`).bind(...mb.items).all(),
     // Only each room's statuses (b, e), and only the team's items' notes: the rest of the history never leaves D1.
     env.DB.prepare(`SELECT id,${anyB ? "json_extract(data,'$.b')" : "''"} b,${cust.map(() => "json_extract(data,?)").join(",") || "NULL"} FROM docs WHERE col='r2' AND del=0`).bind(...cust.map((i) => `$.e."${i}"`)).raw(),
-    env.DB.prepare(`SELECT id,data FROM docs WHERE col='issues' AND del=0 AND CAST(json_extract(data,'$.i') AS TEXT) IN (${q})`).bind(...mb.items).all(),
-    get(env, "settings", "typeitems"), get(env, "settings", "plans")]);
+    env.DB.prepare(`SELECT id,data FROM docs WHERE col='issues' AND del=0 AND CAST(json_extract(data,'$.i') AS TEXT) IN (${allIds.map(() => "?").join(",")})`).bind(...allIds).all(),
+    get(env, "settings", "typeitems"), get(env, "settings", "plans"), get(env, "settings", "groups")]);
   const its0 = Object.fromEntries(items.results.map((r) => [r.id, JSON.parse(r.data)]));
   // Each row is [id, b, status of each custom item]: only the characters the team needs leave D1.
   const r2 = Object.fromEntries(r2rows.map(([id, b, ...e]) => [id, { b: b || "", e: Object.fromEntries(cust.map((i, j) => [i, e[j]])) }]));
-  const tyi = tyiDoc?.d || {}, hide = tyi.hide || {}, only = tyi.only || {};
-  const its = mb.items.map((i) => ({ i, n: its0[i]?.th || its0[i]?.en || "#" + i })), set = new Set(mb.items);
-  const fits = (u, i) => !(hide[u.type] || []).map(String).includes(i) && (!Array.isArray(only[i]) || !only[i].length || only[i].includes(u.type));
+  const C = cats(gsetDoc?.d || {}, tyiDoc?.d || {}, its0);
+  // Items in the unit page's order (category order), each with its category name.
+  const its = mb.items.map((i) => ({ i, n: its0[i]?.th || its0[i]?.en || "#" + i, g: C.name(C.grp(i)), o: C.pos(C.grp(i)) })).sort((a, b) => a.o - b.o).map(({ o, ...x }) => x);
   const list = [];
   for (const x of units.values()) {
-    const st = {}; for (const i of mb.items) if (fits(x, i)) st[i] = statusOf(r2[x.k], x, i);
+    const st = {}; for (const it of its) for (const id of C.ids(it.i, x)) st[id] = statusOf(r2[x.k], x, id);
     if (Object.keys(st).length) list.push({ k: x.k, u: x.u, f: x.f, ty: x.type, st });
   }
-  const keys = new Set(list.map((x) => x.k));
-  const iss = issRows.results.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && set.has(String(v.i))).map(([id, v]) => issOut(id, v, u));
+  const keys = new Set(list.map((x) => x.k)), set = new Set(mb.items);
+  const iss = issRows.results.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && set.has(baseId(v.i))).map(([id, v]) => issOut(id, v, u));
   const plans = plansDoc?.d || {};
   return json({ me: u, team: { k: mb.team.k, n: mb.team.n }, items: its, units: list, iss, plans });
 }
@@ -138,10 +164,11 @@ async function setItem(request, env, u, unitsText, mb) {
   const b = await request.json().catch(() => ({}));
   const i = String(b.i || ""), v = b.v === "1" ? "1" : b.v === "p" ? "p" : "", t = String(b.t || "").trim().slice(0, 500);
   const ph = Array.isArray(b.ph) ? b.ph.filter((x) => typeof x === "string" && /^(t_[A-Za-z0-9_.-]{10,420}|p[0-9a-z]{6,40})$/.test(x)).slice(0, 8) : [];
-  if (!mb.items.includes(i) || !v || (v === "p" && !t && !ph.length)) return json({ error: "bad" }, 400);
+  if (!mb.items.includes(baseId(i)) || !v || (v === "p" && !t && !ph.length)) return json({ error: "bad" }, 400);
   const x = (await unitList(env, unitsText)).get(String(b.k || ""));
   if (!x) return json({ error: "unit" }, 404);
-  const who = `${u.name} (LINE ${mb.team.n})`, now = Date.now(), itemsP = get(env, "items_extra", i);
+  if (i.includes("~")) { const [g, ty] = await Promise.all([get(env, "settings", "groups"), get(env, "settings", "typeitems")]), c = await get(env, "items_extra", baseId(i)); if (!cats(g?.d || {}, ty?.d || {}, { [baseId(i)]: c?.d }).ids(baseId(i), x).includes(i)) return json({ error: "bad" }, 400); }
+  const who = `${u.name} (LINE ${mb.team.n})`, now = Date.now(), itemsP = get(env, "items_extra", baseId(i));
   if (v === "1") {
     let ok = 0;
     for (let n = 0; n < 5 && !ok; n++) {
@@ -190,12 +217,12 @@ async function fixNote(request, env, u, mb) {
 }
 
 // /api/crew/*: answers the contractor app. `poke` tells open CS pages to pull.
-export async function crew(request, env, p, unitsText, poke) {
+export async function crew(request, env, p, unitsText, poke, wait = () => {}) {
   const u = await lineUser(request, env);
   if (!u) return json({ error: "line" }, 401);
   const m = request.method;
   if (p === "/api/crew/me" && m === "GET") return me(env, u);
-  if (p === "/api/crew/join" && m === "POST") return join(request, env, u);
+  if (p === "/api/crew/join" && m === "POST") { const r = await join(request, env, u, wait); poke(); return r; }
   const mb = await member(env, u, /^\/api\/crew\/(blob|plan)\//.test(p));
   if (!mb) return json({ error: "not approved" }, 403);
   if (p === "/api/crew/data" && m === "GET") return data(env, u, unitsText, mb);

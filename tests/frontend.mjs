@@ -1215,10 +1215,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const ctx = await browser.newContext(pwDevice), lp = await ctx.newPage(), errs = [];
     lp.on("pageerror", (e) => errs.push(e.message));
     await lp.goto(base + "/liff?t=test:Ufe1:Somchai");
-    await lp.click('[data-tm="tb"]'); await lp.click("#join"); await lp.waitForSelector("text=ส่งคำขอแล้ว");
+    await lp.click("#join"); await lp.waitForSelector("text=ส่งคำขอแล้ว");
     const { page } = a;
     await fresh(page);
-    // He picked the wrong team: the admin moves him to team goi, then approves.
+    // He only asks; the admin picks team goi, then approves.
     await page.click("#who"); await page.click("#m-crew"); await page.selectOption('#sheet [data-crtm="Ufe1"]', "goi");
     assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.tm === "goi"), "moved to team goi");
     await page.click('#sheet [data-crok="Ufe1"]');
@@ -1235,7 +1235,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click("[data-back]"); assert.equal(await lp.textContent('.cell[data-k="u503"] .bdg'), "1");
     // The floor shows its progress, and rooms with nothing entered yet are grey.
     assert.match(await lp.textContent("#ftot"), /^1\/\d+/); assert.ok(await lp.locator(".cell.g[data-k]").count() > 0, "grey rooms");
-    await lp.click('[data-k="u503"]'); assert.match(await lp.textContent(".card .cmt"), /1/);
+    await lp.click('[data-k="u503"]'); assert.match(await lp.textContent(".card .cmt"), /1/); assert.equal(await lp.textContent("#app .dh"), "ห้องน้ำ", "items sit under their category");
     await lp.click('[data-qt="ประกอบครบ"]'); assert.equal(await lp.inputValue("#t"), "ประกอบครบ");
     // LINE's back swipe steps back inside the app: room → floor → floors.
     await lp.goBack(); await lp.waitForSelector('.cell[data-k="u503"]'); await lp.goBack(); await lp.waitForSelector('[data-fl="5"]');

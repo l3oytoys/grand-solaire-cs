@@ -116,21 +116,17 @@ async function boot(){
     try{await load();show();return}catch(e){if(e.status!==403){if(D)return toast("เน็ตไม่ดี แสดงข้อมูลล่าสุด");throw e}}
     D=null;localStorage.removeItem("gsCrewD");
     const r=await api("GET","me");ME=r.me;head();
-    if(!r.member)return joinView(r.teams);if(!r.member.ok)return pending();
+    if(!r.member)return joinView();if(!r.member.ok)return pending();
     await load();show();
   }catch(e){D=null;msg("เปิดแอปไม่สำเร็จ",e.status===401?"เข้าสู่ระบบ LINE ไม่สำเร็จ ลองปิดแล้วเปิดใหม่":"ลองใหม่อีกครั้ง")}
 }
 function msg(t,s){$("app").innerHTML=`<div class="big">🛠️</div><h2 style="text-align:center">${esc(t)}</h2><p class="m" style="text-align:center">${esc(s||"")}</p>`}
-function head(){const h=$("hd");h.hidden=false;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(D.team.n+" · "+D.items.map(x=>x.n).join(", ")):"Grand Solaire · ช่าง"}</small></div>`}
-function joinView(teams){
-  if(!teams.length)return msg("ยังไม่มีทีมช่าง","ให้แอดมินสร้างทีมในเว็บ CS ก่อน");
-  let pick=teams.length===1?teams[0].k:"";
-  const draw=()=>{$("app").innerHTML=`<h2>สวัสดี คุณ${esc(ME.name)}</h2><p class="m">บัญชี LINE นี้ยังไม่ได้อยู่ในทีมช่าง เลือกทีมของคุณ</p>
-    <div class="chips" style="flex-wrap:wrap">${teams.map(t=>`<button data-tm="${esc(t.k)}" class="${t.k===pick?"on":""}">${esc(t.n)}</button>`).join("")}</div>
-    <button class="go" id="join"${pick?"":" disabled"}>ส่งคำขอเข้าใช้งาน</button><div class="note">⏳ แอดมินจะอนุมัติในเว็บ CS ก่อน จึงจะเห็นงาน</div>`};
-  draw();
-  $("app").onclick=async e=>{const t=e.target.closest("[data-tm]");if(t){pick=t.dataset.tm;draw();return}
-    if(e.target.id==="join"&&pick){e.target.disabled=true;try{await api("POST","join",{tm:pick});$("app").onclick=null;pending()}catch{toast("ส่งไม่สำเร็จ ลองใหม่");e.target.disabled=false}}};
+function head(){const h=$("hd");h.hidden=false;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(D.team.n+" · "+[...new Set(D.items.map(x=>x.n))].join(", ")):"Grand Solaire · ช่าง"}</small></div>`}
+// A contractor only asks to join; the admin picks the team when approving.
+function joinView(){
+  $("app").innerHTML=`<h2>สวัสดี คุณ${esc(ME.name)}</h2><p class="m">บัญชี LINE นี้ยังไม่ได้อยู่ในทีมช่าง กดส่งคำขอ แล้วแอดมินจะเลือกทีมและอนุมัติให้</p>
+    <button class="go" id="join">ส่งคำขอเข้าใช้งาน</button><div class="note">⏳ อนุมัติแล้วเปิดแอปนี้ใหม่ จะเห็นงานของทีม</div>`;
+  $("app").onclick=async e=>{if(e.target.id!=="join")return;e.target.disabled=true;try{await api("POST","join",{});$("app").onclick=null;pending()}catch{toast("ส่งไม่สำเร็จ ลองใหม่");e.target.disabled=false}};
 }
 function pending(){msg("ส่งคำขอแล้ว","รอแอดมินอนุมัติในเว็บ CS แล้วเปิดแอปนี้ใหม่อีกครั้ง")}
 async function load(){const d=await api("GET","data");if(FORM&&$("t"))FORM.t=$("t").value;D=d;prep();keep()}
@@ -164,25 +160,31 @@ function floorView(){
     ${tys.length>1?`<div class="chips"><button data-ty="" class="${TYF?"":"on"}">ทุกไทป์</button>${tys.map(t=>`<button data-ty="${esc(t)}" class="${t===TYF?"on":""}">${esc(t)}</button>`).join("")}</div>`:""}
     <div class="grid">${cells}</div><div class="lg"><span style="--c:#c9d0d1">ยังไม่ลง</span>${D.items.length>1?`<span style="--c:var(--w)">ลงบางหัวข้อ</span>`:""}<span style="--c:var(--x)">ต้องแก้</span><span style="--c:var(--k)">ติดตั้งแล้ว</span></div>`;
 }
+// An item id is a team item ("cabx") or a repeat of it ("cabx~2" = the second bathroom); each has a category.
+const bOf=i=>String(i).replace(/~\d+$/,""),rOf=i=>+(/~(\d+)$/.exec(i)?.[1]||1),itm=i=>D.items.find(x=>x.i===bOf(i));
+function catOf(i,u){const n=u?Object.keys(u.st).filter(x=>bOf(x)===bOf(i)).length:1;return (itm(i)?.g||"")+(n>1||rOf(i)>1?" "+rOf(i):"")}
+function iLab(i,u){const c=catOf(i,u);return (itm(i)?.n||i)+(c?" · "+c:"")}
 function itemHist(k,i){return D.iss.filter(v=>v.k===k&&v.i===i).sort((a,b)=>b.at-a.at).slice(0,4)}
 // Notes entered for a unit (and item): shown as a count so the team sees the work went in.
 const nNotes=(k,i)=>D.iss.reduce((n,v)=>n+(v.k===k&&(!i||v.i===i)),0),bdg=k=>{const n=nNotes(k);return n?`<span class="bdg">${n}</span>`:""};
 // Quick texts for an item: the phrases people typed before, most used first.
-function qtTexts(i){const c=new Map();for(const v of D.iss)if(v.i===i)for(const x of String(v.t).split(/[,\n]/)){const t=x.trim();if(t&&t.length<=40&&!/^(สถานะ|status)\s*:/i.test(t)&&t!=="แจ้งปัญหา")c.set(t,(c.get(t)||0)+1)}
+function qtTexts(i){const c=new Map();for(const v of D.iss)if(bOf(v.i)===i)for(const x of String(v.t).split(/[,\n]/)){const t=x.trim();if(t&&t.length<=40&&!/^(สถานะ|status)\s*:/i.test(t)&&t!=="แจ้งปัญหา")c.set(t,(c.get(t)||0)+1)}
   return [...c].sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0])}
 const when=t=>new Date(t).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 let FL=null;
 function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${esc(v.by)}</b>${v.ed?`<span class="ed">แก้ไขแล้ว</span>`:""}<small>${esc(when(v.at))}</small>${esc(v.t)}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(thumb).join("")}</div>`:""}</div></div>`}
 function roomView(){
   const u=D.by.get(V.k);if(!u){V={v:"home"};return show()}
-  const ids=Object.keys(u.st);if(ids.length===1&&!FORM)FORM={i:ids[0],v:"",ph:[],t:""};
+  const ix=i=>D.items.findIndex(x=>x.i===bOf(i)),gi=i=>D.items.findIndex(x=>x.g===itm(i)?.g);
+  const ids=Object.keys(u.st).sort((a,b)=>gi(a)-gi(b)||rOf(a)-rOf(b)||ix(a)-ix(b));if(ids.length===1&&!FORM)FORM={i:ids[0],v:"",ph:[],t:""};
   const fp=FPLAN.find(([a,b])=>u.f>=a&&u.f<=b);
-  const cards=ids.map(i=>{const it=D.items.find(x=>x.i===i),c=u.st[i],on=FORM?.i===i,h=itemHist(u.k,i);
-    return `<div class="card${on?" on":""}"><div class="row" data-it="${esc(i)}"><b>${esc(it?.n||i)}</b>${nNotes(u.k,i)?`<span class="cmt">💬 ${nNotes(u.k,i)}</span>`:""}<span class="pill ${ST[c][1]}">${ST[c][0]}</span></div>
+  let lastCat=null;
+  const cards=ids.map(i=>{const it=itm(i),c=u.st[i],on=FORM?.i===i,h=itemHist(u.k,i),cat=catOf(i,u),hd=cat!==lastCat?`<div class="dh">${esc(cat||"อื่นๆ")}</div>`:"";lastCat=cat;
+    return hd+`<div class="card${on?" on":""}"><div class="row" data-it="${esc(i)}"><b>${esc(it?.n||i)}</b>${nNotes(u.k,i)?`<span class="cmt">💬 ${nNotes(u.k,i)}</span>`:""}<span class="pill ${ST[c][1]}">${ST[c][0]}</span></div>
     ${on?`<div class="seg"><button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ติดตั้งแล้ว</button><button data-v="p" class="${FORM.v==="p"?"onp":""}">แจ้งปัญหา</button></div>
       <div class="shots">${FORM.ph.map((p,j)=>`<div class="shot"><img src="${esc(p.url)}" alt=""><button data-rm="${j}" aria-label="ลบรูป">✕</button></div>`).join("")}
         <label class="add"><b>📷</b>ถ่ายรูป<input type="file" accept="image/*" capture="environment" data-file></label><label class="add"><b>🖼️</b>คลังภาพ<input type="file" accept="image/*" multiple data-file></label></div>
-      <textarea id="t" placeholder="${FORM.v==="p"?"ปัญหาคืออะไร (ต้องใส่)":"หมายเหตุ (ไม่ใส่ก็ได้)"}">${esc(FORM.t)}</textarea>${(q=>q.length?`<div class="qt"><small>แตะเพื่อเติมข้อความ (จากที่เคยกรอก)</small>${q.map(x=>`<button data-qt="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:"")(qtTexts(i))}
+      <textarea id="t" placeholder="${FORM.v==="p"?"ปัญหาคืออะไร (ต้องใส่)":"หมายเหตุ (ไม่ใส่ก็ได้)"}">${esc(FORM.t)}</textarea>${(q=>q.length?`<div class="qt"><small>แตะเพื่อเติมข้อความ (จากที่เคยกรอก)</small>${q.map(x=>`<button data-qt="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:"")(qtTexts(bOf(i)))}
       <button class="go" id="save"${FORM.v&&!BUSY?"":" disabled"}>${BUSY?"กำลังบันทึก…":FORM.v==="p"?"ส่งแจ้งปัญหา":"บันทึก → ห้องถัดไป"}</button>`:""}
     ${h.length?`<div class="hist">${h.map(histRow).join("")}${h.some(v=>v.me)?`<div class="hint">กดค้างที่รายการของคุณ เพื่อแก้ไขหรือลบ</div>`:""}</div>`:""}</div>`}).join("");
   $("app").innerHTML=`<div class="bar"><button class="back" data-back="1">‹ ชั้น ${u.f}</button><b style="font-size:18px">${esc(u.u)}</b><span class="m">ไทป์ ${esc(u.ty||"-")}</span></div>
@@ -190,8 +192,8 @@ function roomView(){
   fillImgs();
 }
 function fixView(){const l=fixList();if(!l.length)return `<p class="m" style="text-align:center;margin-top:30px">ไม่มีงานต้องแก้ 👍</p>`;
-  return l.map(u=>{const i=Object.keys(u.st).find(i=>u.st[i]==="x"),it=D.items.find(x=>x.i===i),cs=D.iss.filter(v=>v.k===u.k&&v.i===i&&!v.me).sort((a,b)=>b.at-a.at)[0];
-    return `<button class="card row" style="width:100%;background:#fff;text-align:left" data-k="${esc(u.k)}"><div><b>${esc(u.u)}</b> ${esc(it?.n||"")}<div class="m" style="font-size:12.5px">${esc(cs?cs.t:"")}</div></div><span class="pill px">ต้องแก้</span></button>`}).join("")}
+  return l.map(u=>{const i=Object.keys(u.st).find(i=>u.st[i]==="x"),cs=D.iss.filter(v=>v.k===u.k&&v.i===i&&!v.me).sort((a,b)=>b.at-a.at)[0];
+    return `<button class="card row" style="width:100%;background:#fff;text-align:left" data-k="${esc(u.k)}"><div><b>${esc(u.u)}</b> ${esc(iLab(i,u))}<div class="m" style="font-size:12.5px">${esc(cs?cs.t:"")}</div></div><span class="pill px">ต้องแก้</span></button>`}).join("")}
 function histView(){
   const mine=D.iss.filter(v=>v.me).sort((a,b)=>b.at-a.at),day=t=>new Date(t).toLocaleDateString("th-TH",{weekday:"short",day:"numeric",month:"short"});
   const today=new Date().toDateString(),nT=mine.filter(v=>new Date(v.at).toDateString()===today).length;
@@ -199,7 +201,7 @@ function histView(){
   if(!mine.length)return out+`<p class="m" style="text-align:center">ยังไม่มีประวัติ</p>`;
   for(const v of mine){const d=day(v.at);if(d!==last){out+=`<div class="dh"><span>${esc(d)}</span></div>`;last=d}
     const u=D.by.get(v.k),c=u?.st[v.i]||"-",it=D.items.find(x=>x.i===v.i);
-    out+=`<button class="card row" style="width:100%;background:#fff;text-align:left" data-k="${esc(v.k)}" data-nid="${esc(v.id)}">${v.ph[0]?`<span class="shot" style="width:48px;height:48px">${thumb(v.ph[0])}</span>`:""}<div><b>${esc(v.u)}</b> ${esc(it?.n||"")}<div class="m" style="font-size:12px">${esc(new Date(v.at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"}))}</div></div><span class="pill ${ST[c][1]}">${c==="x"?"CS แจ้งต้องแก้":ST[c][0]}</span></button>`}
+    out+=`<button class="card row" style="width:100%;background:#fff;text-align:left" data-k="${esc(v.k)}" data-nid="${esc(v.id)}">${v.ph[0]?`<span class="shot" style="width:48px;height:48px">${thumb(v.ph[0])}</span>`:""}<div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12px">${esc(new Date(v.at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"}))}</div></div><span class="pill ${ST[c][1]}">${c==="x"?"CS แจ้งต้องแก้":ST[c][0]}</span></button>`}
   return out;
 }
 // Every screen is a history entry, so LINE's back swipe steps back inside the app; it closes only from the first screen.
@@ -240,7 +242,7 @@ let LP=null,SW=null;
 function editNote(id){const v=D.iss.find(x=>x.id===id);if(!v||!v.me||$("ed"))return;navigator.vibrate?.(15);
   const u=D.by.get(v.k),it=D.items.find(x=>x.i===v.i),done=/^สถานะ: เสร็จ/.test(v.t),body=v.t.replace(/^(สถานะ: เสร็จ|แจ้งปัญหา)\n?/,"");
   const el=document.createElement("div");el.id="ed";
-  el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">แก้ไขรายการ ${esc(v.u)} · ${esc(it?.n||"")}</b><div class="m" style="margin:2px 0 10px">${esc(when(v.at))}${done?" · ✓ ติดตั้งแล้ว":/^แจ้งปัญหา/.test(v.t)?" · แจ้งปัญหา":""}</div>
+  el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">แก้ไขรายการ ${esc(v.u)} · ${esc(iLab(v.i,u))}</b><div class="m" style="margin:2px 0 10px">${esc(when(v.at))}${done?" · ✓ ติดตั้งแล้ว":/^แจ้งปัญหา/.test(v.t)?" · แจ้งปัญหา":""}</div>
     <textarea id="edt" placeholder="ข้อความ">${esc(body)}</textarea><button class="go" id="eds">บันทึกการแก้ไข</button>
     <button class="del" id="edd">🗑 ลบรายการนี้${done?" (ห้องกลับเป็นยังไม่ติดตั้ง)":""}</button><button class="cnl" id="edc">ยกเลิก</button></div>`;
   document.body.append(el);history.pushState({V,d:(history.state?.d||0)+1,p:V,pv:1},"");
