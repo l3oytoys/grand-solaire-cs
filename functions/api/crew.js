@@ -132,7 +132,7 @@ async function data(env, u, unitsText, mb) {
   return json({ me: u, team: { k: mb.team.k, n: mb.team.n }, items: its, units: list, iss, plans });
 }
 
-const issOut = (id, v, u) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", me: v.crew?.id === u.id });
+const issOut = (id, v, u) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", me: v.crew?.id === u.id, ed: !!v.edited });
 // POST {k, i, v: "1" (installed) | "p" (problem), t, ph}: v "1" sets the item done; both add a status note the CS app shows as NEW.
 async function setItem(request, env, u, unitsText, mb) {
   const b = await request.json().catch(() => ({}));
@@ -158,6 +158,37 @@ async function setItem(request, env, u, unitsText, mb) {
   return json({ ok: true, id, iss: issOut(id, note, u), st: v === "1" ? "1" : null });
 }
 
+// POST {id, t} changes the text of one of my own notes; {id, del: true} deletes it. Deleting an "installed" note puts
+// the item back to not installed, unless another live status note still says it is done.
+async function fixNote(request, env, u, mb) {
+  const b = await request.json().catch(() => ({})), id = String(b.id || "");
+  if (!/^i[0-9a-z]{4,40}$/.test(id)) return json({ error: "bad" }, 400);
+  const cur = await get(env, "issues", id), v = cur?.d;
+  if (!v || v.crew?.id !== u.id) return json({ error: "not yours" }, 403);
+  const who = `${u.name} (LINE ${mb.team.n})`, now = Date.now();
+  if (b.del) {
+    const [w] = await env.DB.batch([
+      env.DB.prepare("UPDATE docs SET data='{}', del=1, at=MAX(?, at+1) WHERE col='issues' AND id=? AND at=? AND del=0").bind(now, id, cur.at),
+      env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT 'issues',?,'delete',?,?,? WHERE changes() > 0").bind(id, JSON.stringify(v), now, who)]);
+    if (!w.meta.changes) return json({ error: "busy" }, 409);
+    let st = null;
+    const other = v.ev === "1" && await env.DB.prepare("SELECT 1 FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=? AND json_extract(data,'$.ev')='1' LIMIT 1").bind(v.k, String(v.i)).first();
+    if (v.ev === "1" && !other) {
+      for (let n = 0; n < 5; n++) {
+        const r = await get(env, "r2", v.k);
+        if (!r || r.d?.e?.[v.i] !== "1") break;
+        if (await put(env, "r2", v.k, { ...r.d, e: { ...r.d.e, [v.i]: "w" }, by: who, at: now }, r.at, who)) { st = "w"; break; }
+      }
+    }
+    return json({ ok: true, st });
+  }
+  const t = String(b.t || "").trim().slice(0, 500), head = /^(สถานะ: เสร็จ|แจ้งปัญหา)/.exec(String(v.t || ""))?.[1] || "";
+  if (head === "แจ้งปัญหา" && !t && !(v.ph || []).length) return json({ error: "bad" }, 400);
+  const nv = { ...v, t: head ? head + (t ? "\n" + t : "") : t, edited: now };
+  if (!await put(env, "issues", id, nv, cur.at, who)) return json({ error: "busy" }, 409);
+  return json({ ok: true, iss: issOut(id, nv, u) });
+}
+
 // /api/crew/*: answers the contractor app. `poke` tells open CS pages to pull.
 export async function crew(request, env, p, unitsText, poke) {
   const u = await lineUser(request, env);
@@ -169,6 +200,7 @@ export async function crew(request, env, p, unitsText, poke) {
   if (!mb) return json({ error: "not approved" }, 403);
   if (p === "/api/crew/data" && m === "GET") return data(env, u, unitsText, mb);
   if (p === "/api/crew/set" && m === "POST") { const r = await setItem(request, env, u, unitsText, mb); if (r.ok) poke(); return r; }
+  if (p === "/api/crew/fix" && m === "POST") { const r = await fixNote(request, env, u, mb); poke(); return r; }
   if (p === "/api/crew/photo" && m === "POST") return upload({ request, env, user: { id: "LINE", name: `${u.name} · ${mb.team.n}` } });
   if (p.startsWith("/api/crew/blob/") && m === "GET") return blob({ request, env, params: { id: p.slice(15) } });
   if (p.startsWith("/api/crew/plan/") && m === "GET") {

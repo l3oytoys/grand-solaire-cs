@@ -37,6 +37,17 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.deepEqual([note.data.k, note.data.i, note.data.st, note.data.ev, note.data.crew.tm, note.data.t], ["u501", "cab1", "note", "1", "goi", "สถานะ: เสร็จ\nประกอบครบ"]);
     assert.equal((await S("GET", "/api/crew/data")).body.units.find((x) => x.k === "u501").st.cab1, "1");
     assert.ok((await audit("u501")).some((x) => x.who === "Somchai (LINE ทีม goi)"), "the audit names the contractor");
+    // A contractor fixes their own entry: another member may not; deleting "installed" puts the item back to not installed.
+    const O = L("test:Ugoi2:Other");
+    await O("POST", "/api/crew/join", { tm: "goi" }); await A("PATCH", "/api/doc/crew/Ugoi2", { ok: true });
+    assert.equal((await O("POST", "/api/crew/fix", { id: note.id, t: "x" })).status, 403, "not their entry");
+    const ed = await S("POST", "/api/crew/fix", { id: note.id, t: "ประกอบครบ ขาดมือจับ" });
+    assert.deepEqual([ed.status, ed.body.iss.t, ed.body.iss.ed], [200, "สถานะ: เสร็จ\nประกอบครบ ขาดมือจับ", true]);
+    assert.equal((await doc("issues", note.id)).data.t, "สถานะ: เสร็จ\nประกอบครบ ขาดมือจับ");
+    const dl = await S("POST", "/api/crew/fix", { id: note.id, del: true });
+    assert.deepEqual([dl.status, dl.body.st], [200, "w"]);
+    assert.equal((await doc("r2", "u501")).data.e.cab1, "w", "back to not installed");
+    assert.ok((await audit(note.id)).some((x) => x.op === "delete" && x.who === "Somchai (LINE ทีม goi)"), "the delete is audited");
     assert.equal((await A("DELETE", "/api/doc/crew/Ugoi1")).status, 200);
     assert.equal((await S("GET", "/api/crew/data")).status, 403, "a removed member sees nothing");
   });

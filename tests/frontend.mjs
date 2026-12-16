@@ -1233,6 +1233,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.deepEqual([n.data.k, n.data.ph.length, n.data.ev], ["u503", 1, "1"]);
     // The team sees how many notes went in, and what was typed before comes back as a tap-to-add text.
     await lp.click("[data-back]"); assert.equal(await lp.textContent('.cell[data-k="u503"] .bdg'), "1");
+    // The floor shows its progress, and rooms with nothing entered yet are grey.
+    assert.match(await lp.textContent("#ftot"), /^1\/\d+/); assert.ok(await lp.locator(".cell.g[data-k]").count() > 0, "grey rooms");
     await lp.click('[data-k="u503"]'); assert.match(await lp.textContent(".card .cmt"), /1/);
     await lp.click('[data-qt="ประกอบครบ"]'); assert.equal(await lp.inputValue("#t"), "ประกอบครบ");
     // LINE's back swipe steps back inside the app: room → floor → floors.
@@ -1249,6 +1251,15 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector('#map .c.cnw[data-k="u503"]', { state: "detached" });
     await fresh(b.page);
     await b.page.waitForSelector('#map .c.cnw[data-k="u503"]'); await b.page.waitForSelector("#crewBar");
+    // Press and hold (right-click here) on one's own entry: change its text, then delete it, which undoes "installed".
+    await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
+    await lp.click('.h[data-nid]', { button: "right" }); await lp.fill("#edt", "ประกอบครบ แก้");
+    await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" }); await lp.waitForSelector("text=แก้ไขแล้ว");
+    assert.ok(await until(async () => (await docs("issues")).find((x) => x.data.crew?.id === "Ufe1")?.data.t === "สถานะ: เสร็จ\nประกอบครบ แก้"), "edited");
+    await lp.click('.h[data-nid]', { button: "right" }); await lp.click("#edd"); await lp.click("#edd");
+    await lp.waitForSelector("text=กลับเป็นยังไม่ติดตั้ง");
+    assert.equal((await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx, "w", "undone in the CS data");
+    await lp.click("[data-back]"); await lp.waitForSelector('.cell.g[data-k="u503"]');
     assert.deepEqual(errs, [], "contractor app errors");
     await ctx.close();
   });
