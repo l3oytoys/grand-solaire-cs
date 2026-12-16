@@ -20,4 +20,4 @@ messages (LINE pushes cost money). More teams later.
 
 **LINE side (office-v2, repo `l3oytoys/office-v2`)**
 - Bot webhook `functions/api/webhook.ts`; any `flex_templates` row with `trigger_str` (comma list) replies its stored payload (Admin > LINE Flex), so `#ติดตั้ง,#install` is one row with a button to `https://liff.line.me/<LIFF_ID>`. Replies are free; pushes cost.
-- The LIFF app itself must be created by the owner in LINE Developers under channel 2003699901, endpoint `https://cs.aehome.workers.dev/liff`, scope profile. Then set `LIFF_ID` in wrangler.toml and deploy.
+- The LIFF app itself must be created by the owner in LINE Developers under channel 2003699901, endpoint `https://cs.aehome.workers.dev/liff`, scope profile. Created by the owner 2026-12-16: LIFF ID `2003699901-bsMFjuhv` (`LIFF_ID` in wrangler.toml).

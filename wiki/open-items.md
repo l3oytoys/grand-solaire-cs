@@ -25,4 +25,4 @@
    - ② needs new storage per unit+item for "sent"; ask before building.
 
 ## LINE contractor app (LIFF)
-- Built 2026-12-16 (deployed 3d08734e; live `settings/crews` = team goi with `cmxg6kud6e2v` ตู้อ่าง), see [crew-app](crew-app.md). Waiting for the owner to create the LIFF app (LINE Developers, channel 2003699901) and send the LIFF ID; then set `LIFF_ID`, deploy, add the `#ติดตั้ง,#install` flex template in office-v2.
+- Built 2026-12-16 (deployed 3d08734e; live `settings/crews` = team goi with `cmxg6kud6e2v` ตู้อ่าง), see [crew-app](crew-app.md). LIFF `2003699901-bsMFjuhv` set; office-v2 `flex_templates` row `fx_crew` (`#ติดตั้ง, #install, #ช่าง`) opens it. Next: the owner tries it with team goi.
