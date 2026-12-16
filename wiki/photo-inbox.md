@@ -63,6 +63,7 @@ rooms → check each room item by item against its photos, attaching a photo onl
 - Gate: `ibvV5()` = `ADM()` and the viewer on. Non-admins keep the v4 behaviour above unchanged (photo on screen
   pre-picked, thumbnail picker in the popup); tests check both ("…(non-admin, the shipped screen)…" runs as bob in a
   fresh context, "v5 room check (admins only)…" as alice).
+- Desktop: 📎 sits bottom-left of the photo (`#ibv .ibvUse`), because the item popup floats over the photo's right side and covered it; tags (`.ibvT`) sit above it.
 - Nothing is pre-picked. 📎 "ใช้รูปนี้" on the photo (`.ibvUse`, `data-ibvuse`) toggles `IBV.pk`; it is also in the
   lightbox (`LB.ibv`, picks `LB.i`). `ibvSync()` repaints the 📎 buttons, strip marks (`.pk`) and the popup row `ibvAt5`.
 - The item popup keeps its usual look (owner 2026-12-16: "เอาหน้าเลือก status แบบเดิม" → "หน้าตา popup แบบเดิม";
@@ -83,3 +84,13 @@ rooms → check each room item by item against its photos, attaching a photo onl
   own UI. Also no: defects-only with "the rest = done".
 - **v4 picked and shipped 2026-12-15** (see the section above); old sheet merged into it the same day.
 - **v5** (owner: "ใช้ยากมาก … คิดแบบอยู่ในห้อง") mocked, picked ("ทำแบบ v5"), shipped to admins only.
+- **2026-12-16 round (owner: "ระบบนี้ ยังใช้งานยากอยู่")**: problems seen: the item popup covers the photo (desktop ~60%,
+  phone all but a strip); 63 items = 63 popups. Mockups A (✓⏳✗ on each chip), B (same popup beside the photo / photo
+  inside the popup), C (photo-led: area chips + 4 status buttons under the photo). Owner: C is good, but it misses that
+  "เรายังดูรูปเลื่อนไปดูเรื่อยๆ … พอลงงานหลักจากรูปแล้ว ก็จะมีการเช็คงานอื่นๆต่อจากรูป ตามเช็คลิสต์ที่แต่ละห้อง";
+  asked to scrap it and brainstorm with several agents. Four agent concepts (one-pass scroll with per-area confirm,
+  walkthrough zone strip, one-item-at-a-time under the photo, desktop keyboard stream) were merged into two mockups:
+  **D** zone checklist beside/under the photo (rows with 4 inline status buttons, zone tabs with counts, ✗ expands
+  inline with text and the photo on screen attached, "เหลือทั้งห้อง N ข้อ") and **E** one item at a time under the
+  photo (4 big buttons, auto-next, photo swipes freely, full list on demand). Waiting for the pick.
+  The "confirm the rest of this area as done" shortcut from the agents was left out (it is close to the rejected v3).

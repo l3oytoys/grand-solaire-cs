@@ -57,3 +57,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16: contractor app: progress in the header (top right); job chips show the category; editor keeps the status unless changed.
 - 2026-12-16: contractor app: header shows the team only; CS notes in the room show 'ผู้ตรวจ <name>'.
 - 2026-12-16: owner decision: the 10 entries flipped to problem by the old editor label are fixed by hand in the app, not by a data repair.
+- 2026-12-16: CS photo check (desktop): 'ใช้รูปนี้' moved to the photo's bottom-left; the item popup covered it.
+- 2026-12-16: room check redesign: mockups A/B/C, owner liked C but needs continuous photo browsing plus the rest of the checklist; agent brainstorm → mockups D and E sent, waiting for the pick.

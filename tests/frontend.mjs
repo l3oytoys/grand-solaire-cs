@@ -1134,6 +1134,17 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector("#ibvU", { state: "detached" });
   });
 
+  await check("desktop room check: the item popup does not cover 📎 ใช้รูปนี้ on the big photo", async () => {
+    const d = await login(ALICE), { page } = d;
+    await openUnit(page, "510"); await page.click("#unit [data-rinbox]"); await page.waitForSelector("#ibvU");
+    await page.setInputFiles("#ibvAddG", [{ ...PNG, name: "d.png" }]); await page.waitForSelector("#ibv .ibvUse");
+    await openItem(page, await page.$eval("#unit button.it[data-i]", (e) => e.dataset.i));
+    const cover = await page.evaluate(() => { const b = document.querySelector("#ibv .ibvUse"); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b.contains(e) || `covered by ${e ? e.tagName + "#" + e.id + "." + e.className + " in #" + e.closest("[id]")?.id : "nothing"} at ${Math.round(r.x)},${Math.round(r.y)} ${innerWidth}x${innerHeight}`; });
+    assert.equal(cover, true, "📎 ใช้รูปนี้ is clickable with the popup open: " + cover);
+    await page.click("#shX").catch(() => {}); await page.click('#ibvU [data-ibvend="ask"]'); await page.click('#ibvU [data-ibvend="del"]'); await page.waitForSelector("#ibvU", { state: "detached" });
+    assert.deepEqual(d.errors, []); await d.ctx.close();
+  });
+
   await check("an admin can switch to 'view as user' in the menu: admin settings hide and the name shows the mode, and switch back", async () => {
     const { page } = a;
     await fresh(page);
