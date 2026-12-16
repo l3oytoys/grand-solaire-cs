@@ -71,9 +71,23 @@ rooms → check each room item by item against its photos, attaching a photo onl
   room photo to tap (none pre-picked) and "🔍 ดูรูปใหญ่" (`data-ibvzm`) opens the lightbox with 📎 inside.
 - Re-renders keep the viewer's `<img>` (`ibvKeep`): no black flash on › or after a status; a new photo swaps in
   once decoded.
-- A status ✓/ยังไม่ติดตั้ง saves and opens the next item (`ibvAuto`, `ibvNext`, also when the same status is tapped
-  again); ✗ stays for details and saving them moves on. In v5 the typed details go on the defect even when it already
-  has the attached photo (the old rule sent them to a note). Header chip "หัวข้อ n/N" (`ibvProg`).
+- (Until D, 2026-12-16) a status ✓/ยังไม่ติดตั้ง saved and opened the next item, with a "หัวข้อ n/N" chip; removed in D.
+  The typed details go on the defect even when it already has the attached photo (the old rule sent them to a note).
+
+## Room check D (admins only, shipped 2026-12-16; owner picked "d" → "เริ่มทำแบบ D")
+Replaces the v5 popup flow for admins (`ibvV5()`); everyone else keeps the chips + popup (v4). Old screen untouched.
+- `zdHTML(u,s)` in `renderUnitPhone` takes the place of `.cnt`, the item chips (`.grp`) and `.legend`: zone tabs
+  (`sections()`; `[data-zz]`, "checked/total", `.dn` when none unchecked), header with "ยังไม่ตรวจ N ข้อ" and
+  "เหลือทั้งห้อง N ข้อ ›" (`[data-zleft]` → first zone with an unchecked item), one row per item with 4 inline
+  statuses (`[data-zs]` + `data-zi`), "รายละเอียด ›" (`[data-zo]`) opens the usual `itemSheet`, sticky "‹ โซนก่อน /
+  โซนถัดไป ›" (`.zF`). State `ZD={k,z}` (starts at the first zone with an unchecked item), `ZX` = row whose ✗ box is open.
+- A status goes through `stPick(i,k)` (shared with the popup's `data-st` click): photos picked with 📎 go with it
+  (`ibvAtt` no longer needs the popup open in D). ✗ opens `form.zx[data-zf]` in the row (text + `qtChips` + Save →
+  `zSave`: text replaces the defect's `t`, newly picked photos are added); a saved ✗ row shows the text and ✏️ แก้.
+- Phone: only the photo + strip stay sticky (`#ibvU`); the tools/จบ row moved to `#ibvF` below it, so the list has room.
+  Rows have `scroll-margin` so focus/scroll keeps them clear of the photo and `.zF`.
+- v5's auto-next (`ibvAuto`, `ibvNext`, `ibvProg`, `ibvItems`) was removed; the popup now just stays on the item.
+- Test: frontend "room check D (admins only)…". `ONLY=<text>` in `tests/harness.mjs` runs one check while working.
 
 ## Redesign history
 - The old sheet: pick photos, pick ONE item + status, save.
@@ -92,5 +106,5 @@ rooms → check each room item by item against its photos, attaching a photo onl
   walkthrough zone strip, one-item-at-a-time under the photo, desktop keyboard stream) were merged into two mockups:
   **D** zone checklist beside/under the photo (rows with 4 inline status buttons, zone tabs with counts, ✗ expands
   inline with text and the photo on screen attached, "เหลือทั้งห้อง N ข้อ") and **E** one item at a time under the
-  photo (4 big buttons, auto-next, photo swipes freely, full list on demand). Waiting for the pick.
+  photo (4 big buttons, auto-next, photo swipes freely, full list on demand). Owner picked D.
   The "confirm the rest of this area as done" shortcut from the agents was left out (it is close to the rejected v3).

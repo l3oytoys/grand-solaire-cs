@@ -374,10 +374,21 @@ details.ps summary{list-style:none}details.ps summary::-webkit-details-marker{di
 .ibvUse{position:absolute;right:10px;bottom:10px;z-index:3;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--pr);color:#fff;font-weight:700;font-size:15px;box-shadow:0 2px 10px #0006;white-space:nowrap}.ibvUse.on{background:var(--s1)}.ibvUse:disabled{opacity:1}
 /* Desktop: the item popup floats over the photo's right side, so 📎 sits bottom-left and the tags move up. */
 #ibv .ibvUse{right:auto;left:10px}#ibv .ibvT{bottom:62px}
+/* Room check D: zone tabs, rows with 4 inline statuses, details inline, prev/next zone. */
+.zD{margin:8px 0 12px}.zT{display:flex;gap:6px;overflow-x:auto;margin:4px 0 8px;padding-bottom:2px;scrollbar-width:none}.zT button{flex:none;min-height:38px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);font-weight:600;font-size:13.5px}.zT button small{color:var(--mute);margin-left:5px;font-weight:500}.zT button.dn small{color:var(--s1)}.zT button.on{border-color:var(--pr);background:color-mix(in srgb,var(--pr) 14%,var(--bg))}
+.zH{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 8px;margin:4px 0 6px;font-size:13px;color:var(--mute)}.zH b{font-size:15px;color:var(--ink)}.zH .lnk,.zH .zok{margin-left:auto;font-weight:700}.zH .lnk{color:var(--pr)}.zH .zok{color:var(--s1)}
+.zr{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:6px;background:var(--card)}.zn{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}.zn b{flex:1;font-size:14.5px}.zn .lnk{font-size:12.5px;color:var(--mute);min-height:0}
+.zb{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.zb button{min-height:38px;border-radius:9px;font-size:12.5px;font-weight:700;padding:0 2px;border:1.5px solid var(--line);background:var(--bg);color:var(--mute);line-height:1.15}
+.zb .w{color:var(--sw);border-color:color-mix(in srgb,var(--sw) 45%,transparent)}.zb .x{color:var(--sx);border-color:color-mix(in srgb,var(--sx) 45%,transparent)}.zb .k{color:var(--s1);border-color:color-mix(in srgb,var(--s1) 45%,transparent)}
+.zb .z0.on{background:var(--line);color:var(--ink)}.zb .w.on{background:var(--sw);color:#fff}.zb .x.on{background:var(--sx);color:#fff}.zb .k.on{background:var(--s1);color:#fff}
+.zx{margin-top:8px}.zx textarea{width:100%;min-height:54px;border-radius:10px;border:1.5px solid var(--sx);padding:8px;font:inherit;background:var(--bg);color:var(--ink)}.zxf{display:flex;align-items:center;gap:8px;margin-top:6px}.zxf small{flex:1;color:var(--s1);font-weight:600}.zxf .pri{min-height:38px;padding:0 16px}
+.zt{margin-top:6px;font-size:13.5px;white-space:pre-wrap}.zt small{color:var(--mute)}
+/* On a phone only the photo and its strip stay on top in D (its tools scroll away), so the list has room; rows scroll clear of the photo and the zone buttons. */
+.ibvF{margin:-4px 0 6px}.zr{scroll-margin-top:calc(30vh + 110px);scroll-margin-bottom:64px}@media(min-width:901px){.zr{scroll-margin-top:12px}}
+.zF{position:sticky;bottom:0;z-index:2;background:var(--bg);padding:8px 0;display:flex;gap:8px}.zF button{flex:1;min-height:42px;border-radius:12px;font-weight:700}
 #lb .ibvUse{position:fixed;left:50%;right:auto;transform:translateX(-50%);bottom:calc(120px + env(safe-area-inset-bottom));z-index:99;min-height:52px;font-size:16px;padding:0 22px;max-width:calc(100vw - 32px);overflow:hidden;text-overflow:ellipsis}
 .ibvS button.pk::before{content:"✓";position:absolute;right:2px;top:2px;z-index:1;width:16px;height:16px;border-radius:50%;background:var(--s1);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center}
 .ibvA5 .ibvAh{display:flex;align-items:center;gap:8px;margin-bottom:8px}.ibvA5 .ibvAh b{flex:1;margin:0;font-size:14px}.ibvZ{min-height:36px;padding:0 12px;font-size:13px;font-weight:600;flex:none}.ibvA5.go{border-color:var(--s1)}.ibvA5 small{display:block;color:var(--mute);font-size:12.5px;margin-top:8px}.ibvA5 .ibvPk button{width:64px;height:64px}.ibvA5 .ibvPk button.on{border-color:var(--s1)}.ibvA5 .ibvPk button.on::after{background:var(--s1)}
-.ibvProg{display:inline-block;margin-left:8px;padding:1px 9px;border-radius:999px;background:var(--s-);font-size:12.5px;font-weight:700;color:var(--ink);vertical-align:middle}
 .mSw .mSwT{flex:1;display:flex;flex-direction:column;line-height:1.3;min-width:0;font-weight:inherit;padding:6px 0}.mSw::after{display:none}.mSw small{font-size:12px;color:var(--mute);font-weight:400}
 .sw{flex:none;width:44px;height:26px;border-radius:999px;background:var(--line);position:relative;transition:background .2s}.sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px #0004;transition:transform .2s}
 .mSw[aria-checked="true"] .sw{background:var(--s1)}.mSw[aria-checked="true"] .sw::after{transform:translateX(18px)}
@@ -1405,7 +1416,7 @@ function itemSheet(i){const ntOpen=NTO===sel+"|"+i,sh=$("sheet"),wasDock=!sh.hid
   const nl=navList(),idx=nl?(nl.k==="u"?nl.a.indexOf(String(i)):nl.k==="bi"?nl.a.findIndex(([k,b])=>k===BI.hk&&String(b)===String(BI.hb)):nl.a.indexOf(FXB.id)):-1;
   const nav=nl&&nl.a.length>1&&idx>=0?`<span class="shnav"><button type="button" id="shPrev" aria-label="${T("รายการก่อนหน้า","Previous item")}" title="${T("รายการก่อนหน้า (←)","Previous item (←)")}"${idx<=0?" disabled":""}><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="m15 18-6-6 6-6"/></svg></button><button type="button" id="shNext" aria-label="${T("รายการถัดไป","Next item")}" title="${T("รายการถัดไป (→)","Next item (→)")}"${idx>=nl.a.length-1?" disabled":""}><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="m9 18 6-6-6-6"/></svg></button></span>`:"";
   const grp=iGrp(i,u),nmI=P(nm(baseOf(i))),subI=iSub(i),wd=c==="w"?[]:wDepsOf(u,i);
-  openSheet(`<div class="uh"><h2 id="shT" class="sht"><span class="shk2"><span class="shu">${esc(u.u)}</span>${grp?`<span class="shsep">›</span><span>${esc(grp)}</span>`:""}</span><span class="shm">${esc(nmI)}${subI?` <small>${esc(subI)}</small>`:""}${ibvProg(i)}</span></h2>${nav}${xBtn}</div>
+  openSheet(`<div class="uh"><h2 id="shT" class="sht"><span class="shk2"><span class="shu">${esc(u.u)}</span>${grp?`<span class="shsep">›</span><span>${esc(grp)}</span>`:""}</span><span class="shm">${esc(nmI)}${subI?` <small>${esc(subI)}</small>`:""}</span></h2>${nav}${xBtn}</div>
   <h3 class="ish">${T("สถานะ","Status")}</h3>
   <div class="stbtns">${ORD.map(k=>`<button class="${k==="-"?"":"st-"+k}" data-st="${k}" aria-pressed="${c===k}" title="${P(STB[k])} (${STK[k]})">${P(STB[k])}</button>`).join("")}</div>${ibvAtHTML(i)}
   ${wd.length?`<p class="wdepH">🔗 ${T(`ถ้ากด "ยังไม่ติดตั้ง" จะพ่วงอีก ${wd.length} รายการ:`, `Marking "Not installed" also marks ${wd.length}:`)} ${esc(wd.map(x=>P(nm(baseOf(x)))).join(", "))}</p>`:""}
@@ -1445,7 +1456,7 @@ async function cmSubmit(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("cmMsg"),t
     else if(c==="x"){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"open",t,team:u.team||"",tr:tr||trOf(i),due:due||"",ph,ph2:[],by:me,at:Date.now(),...cuP};await db.collection(ICOL).doc(id).set(doc);issSet(id,doc)}
     else await cmNote(u,i,t,ph);
     delete STASH.cmP;const sh=$("sheet"),here=!sh.hidden&&$("ntF")===f,sc=sh.scrollTop;render();
-    NTO=null;if(here){if(ibvV5()&&c==="x")ibvNext(i);else{itemSheet(i);sh.scrollTop=sc}}toastSaved()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");idle()}}
+    NTO=null;if(here){itemSheet(i);sh.scrollTop=sc}toastSaved()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");idle()}}
 function toastSaved(msg,undo){let t=$("svT");if(!t){t=document.createElement("div");t.id="svT";t.className="svT";document.body.append(t)}t.innerHTML=`<span>${esc(msg||"✓ "+T("บันทึกแล้ว","Saved"))}</span>${undo?`<button type="button" id="svUndo">${T("เลิกทำ","Undo")}</button>`:""}`;if(undo)$("svUndo").onclick=()=>{t.hidden=true;clearTimeout(t._t);undo()};t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,undo?5500:2500)}
 async function cmNote(u,i,t,ph,ev){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"note",t,team:u.team||"",tr:trOf(i),due:"",ph:ph||[],ph2:[],by:me,at:Date.now(),...(ev?{ev}:{})};await db.collection(ICOL).doc(id).set(doc);issSet(id,doc)}
 /* auto-saving defect editor: text, photos, trade, due */
@@ -1616,6 +1627,11 @@ document.addEventListener("click",async e=>{
   if(t.dataset.ibvwh!=null){await ibvWhole();return}
   if(t.dataset.ibv){ibvOpen(t.dataset.ibv);return}
   if(t.dataset.ibvgo){ibvGo(+t.dataset.ibvgo);return}
+  if(t.dataset.zz!=null&&ZD){zGo(+t.dataset.zz);return}
+  if(t.dataset.zleft!=null&&ZD){const secs=sections(st(byKey[sel]).ty),z=secs.findIndex(x=>x.its.some(i=>sOf(st(byKey[sel]),i)==="-"));if(z>=0)zGo(z,1);return}
+  if(t.dataset.zs&&sel){const i=pI(t.dataset.zi),k=t.dataset.zs;if(sOf(st(byKey[sel]),i)===k&&k!=="x"&&!ibvAtt(i))return;t.closest(".zb").querySelectorAll("button").forEach(b=>b.disabled=true);await stPick(i,k);ZX=k==="x"?String(i):null;renderUnit();if(k==="x")document.querySelector(`#zD [data-zf="${CSS.escape(String(i))}"] textarea`)?.focus();return}
+  if(t.dataset.zed){ZX=t.dataset.zed;renderUnit();document.querySelector(`#zD [data-zf="${CSS.escape(ZX)}"] textarea`)?.focus();return}
+  if(t.dataset.zo){itemSheet(pI(t.dataset.zo));return}
   if(t.dataset.ibpk!=null&&IBV){const j=+t.dataset.ibpk;IBV.pk.has(j)?IBV.pk.delete(j):IBV.pk.add(j);ibvSync();return}
   if(t.dataset.ibvzm!=null&&IBV?.a.length){lbOpen(IBV.a.map(r=>"/api/blob/"+encodeURIComponent(ibvPh(r))),IBV.i);if(LB){LB.ibv=1;ibvSync()}return}
   if(t.dataset.ibvuse!=null&&IBV){const j=LB?.ibv?LB.i:IBV.i;IBV.pk.has(j)?IBV.pk.delete(j):IBV.pk.add(j);ibvSync();return}
@@ -1645,7 +1661,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.no!=null&&sel){const i=pI(t.dataset.no);for(const[id,v]of issOf(sel))if(v.i===i&&v.st==="fixed")await upd(id,{st:"open",cat:0,fat:0});await setItem(byKey[sel],i,"x");itemSheet(i);showForm("note",i);return}
   if(t.id==="back"){if(history.state?.u)history.back();else unpick();return}
   if(t.id==="fBtn"){const o=t.getAttribute("aria-expanded")!=="true";t.setAttribute("aria-expanded",o);$("fMore").classList.toggle("open",o);return}
-  if(t.dataset.st!=null&&sel){const i=pI($("sheet").dataset.i),c0=sOf(st(byKey[sel]),i),at=ibvAtt(i);if(c0===t.dataset.st&&t.dataset.st!=="x"&&!at){if(ibvAuto(t.dataset.st))ibvNext(i);return}if(view==="item"&&BI.hk===sel&&BI.ids?.some(x=>String(x)===String(i)))for(const x of BI.ids)await applyStatus(x,t.dataset.st);else if(c0!==t.dataset.st||t.dataset.st==="x")await applyStatus(i,t.dataset.st);const phs=at?await ibvUse(byKey[sel],i,t.dataset.st):[];if((c0!==t.dataset.st||phs.length)&&t.dataset.st!=="x"&&db&&me)try{await cmNote(byKey[sel],i,`${T("สถานะ","Status")}: ${P(STB[t.dataset.st])}`,phs,t.dataset.st)}catch{}if(t.dataset.st==="x"&&phs.length){const op=issOf(sel).find(([,v])=>v.i===i&&v.st==="open");if(op)await upd(op[0],cur=>({ph:[...(cur.ph||[]),...phs]}))}if(t.dataset.st==="x")NTO=sel+"|"+i;if(ibvAuto(t.dataset.st)){render();ibvNext(i);return}itemSheet(i);render();if(t.dataset.st==="x")setTimeout(()=>$("cmT")?.focus(),30);return}
+  if(t.dataset.st!=null&&sel){const i=pI($("sheet").dataset.i),c0=sOf(st(byKey[sel]),i),at=ibvAtt(i);if(c0===t.dataset.st&&t.dataset.st!=="x"&&!at)return;await stPick(i,t.dataset.st,view==="item"&&BI.hk===sel&&BI.ids?.some(x=>String(x)===String(i))?BI.ids:null);if(t.dataset.st==="x")NTO=sel+"|"+i;itemSheet(i);render();if(t.dataset.st==="x")setTimeout(()=>$("cmT")?.focus(),30);return}
   if(t.dataset.pi!=null){OPEN=OPEN===t.dataset.pi?null:t.dataset.pi;renderUnit();return}
   if(t.dataset.st2!=null&&sel){const i=pI(t.dataset.i);t.closest(".pin")?.querySelectorAll("button").forEach(b=>b.disabled=true);await applyStatus(i,t.dataset.st2);OPEN=null;renderUnit();return}
   if(t.dataset.note!=null&&sel){itemSheet(pI(t.dataset.note));return}
@@ -1678,7 +1694,7 @@ document.addEventListener("click",async e=>{
 });
 document.addEventListener("submit",async e=>{
   if(e.target.id==="csF"){e.preventDefault();await saveCs(e.target);return}
-  if(e.target.id==="ntF"){e.preventDefault();await cmSubmit(e.target);return}if(e.target.id==="unF"){e.preventDefault();await unitSubmit(e.target);return}
+  if(e.target.id==="ntF"){e.preventDefault();await cmSubmit(e.target);return}if(e.target.dataset.zf!=null){e.preventDefault();await zSave(e.target);return}if(e.target.id==="unF"){e.preventDefault();await unitSubmit(e.target);return}
   if(e.target.id==="cmF"){e.preventDefault();await combineRooms();return}
   if(e.target.id==="hdF"){e.preventDefault();const m=$("hdMsg"),us=$("hdU").value.split(/[,\s]+/).filter(Boolean),bad=us.filter(x=>!byKey[key(x)]);if(!us.length||bad.length){m.textContent=T("ไม่พบห้อง: ","Not found: ")+bad.join(", ");return}for(const x of us)await setGone(key(x),"x");roomSheet();return}
   if(e.target.id==="grF"){e.preventDefault();await submitGroups();return}
@@ -2386,6 +2402,13 @@ async function saveDeps(map){if(!db)return false;try{await db.collection("settin
 function wDepsOf(u,i){const s=st(u),r=repOf(i),all=new Set(allItems(s.ty).map(String)),dm=curDeps(),seen=new Set([String(baseOf(i))]),q=[String(baseOf(i))],out=[];
   while(q.length)for(const d of dm[q.shift()]||[]){if(seen.has(d))continue;seen.add(d);q.push(d);const id=r>1&&itemGrp(pI(d))===itemGrp(baseOf(i))?`${d}~${r}`:pI(d);if(all.has(String(id))&&sOf(s,id)==="-")out.push(id)}
   return out}
+// A status picked for an item (popup or zone row): saves it, attaches the photos picked in the viewer and writes the status note.
+// bulk: the items of a by-item cell that change together.
+async function stPick(i,k,bulk){const u=byKey[sel],c0=sOf(st(u),i),at=ibvAtt(i);
+  if(bulk)for(const x of bulk)await applyStatus(x,k);else if(c0!==k||k==="x")await applyStatus(i,k);
+  const phs=at?await ibvUse(byKey[sel],i,k):[];
+  if((c0!==k||phs.length)&&k!=="x"&&db&&me)try{await cmNote(byKey[sel],i,`${T("สถานะ","Status")}: ${P(STB[k])}`,phs,k)}catch{}
+  if(k==="x"&&phs.length){const op=issOf(sel).find(([,v])=>v.i===i&&v.st==="open");if(op)await upd(op[0],cur=>({ph:[...(cur.ph||[]),...phs]}))}}
 async function applyStatus(i,c){const u=byKey[sel];if(!u)return;
   if(c==="1"){await passItem(i);return}
   if(c==="-"||c==="w")for(const[id,v]of issOf(sel))if(v.i===i&&(v.st==="open"||v.st==="fixed")&&!v.t&&!(v.ph||[]).length&&!(v.ph2||[]).length){try{await db.collection(ICOL).doc(id).delete();issDrop(id)}catch{}}
@@ -2559,6 +2582,25 @@ function galDet(){let d=$("lbD");if(!d){d=document.createElement("div");d.id="lb
   <button type="button" class="gvgo" data-gvgo="${esc(id)}">${T("ไปที่รายการ","Open item")} →</button>`}
 function phRefs(list){return list.flatMap(([id,v])=>["ph","ph2"].flatMap(k=>(v[k]||[]).map(f=>[f,`${id}|${k}|${f}`])))}
 const id0=v=>Object.keys(ISS).find(k=>ISS[k]===v);
+// Room check D (admins, viewer open; owner 2026-12-16 "ทำแบบ D"): the checklist one zone at a time under/beside the photo.
+// Each row has the 4 statuses inline; ✗ opens the details right in the row. The photo is never covered.
+let ZD=null,ZX=null;
+function zdHTML(u,s){const secs=sections(s.ty),un=i=>sOf(s,i)==="-",left=secs.reduce((a,x)=>a+x.its.filter(un).length,0);
+  if(ZD?.k!==u.k)ZD={k:u.k,z:Math.max(0,secs.findIndex(x=>x.its.some(un)))};const z=Math.min(ZD.z,secs.length-1),x=secs[z];if(!x)return"";
+  const iss=issOf(u.k),opOf=i=>iss.find(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed")),cls={"-":"z0",w:"w",x:"x","1":"k"};
+  const row=i=>{const c=sOf(s,i),k=String(i),op=opOf(i),edit=c==="x"&&op&&(ZX===k||!op[1].t),n=op?(op[1].ph||[]).length:0;
+    return `<div class="zr" data-zr="${esc(k)}"><div class="zn"><b>${esc(P(nm(baseOf(i))))}${qty(i,s.ty)}</b><button type="button" class="lnk" data-zo="${esc(k)}">${T("รายละเอียด","Details")} ›</button></div>
+    <div class="zb">${ORD.map(q=>`<button type="button" class="${cls[q]}${c===q?" on":""}" data-zs="${q}" data-zi="${esc(k)}" aria-pressed="${c===q}">${q==="x"?T("ต้องแก้","Needs fix"):P(STB[q])}</button>`).join("")}</div>
+    ${edit?`<form class="zx" data-zf="${esc(k)}"><textarea rows="2" maxlength="1000" placeholder="${T("ต้องแก้อะไร เช่น กระเบื้องแตก 2 แผ่น มุมซ้าย","What needs fixing, e.g. 2 cracked tiles, left corner")}">${esc(op[1].t||"")}</textarea>${qtChips(i)}<div class="zxf"><small>📎 ${n?T(`แนบรูปแล้ว ${n} รูป · `,`${n} photo(s) attached · `):""}${T("แตะ 📎 บนรูปเพื่อแนบเพิ่ม","tap 📎 on the photo to attach more")}</small><button class="pri" type="submit">${T("บันทึก","Save")}</button></div></form>`
+      :c==="x"&&op?`<div class="zt">${esc(op[1].t)}${n?` <small>📎 ${n}</small>`:""} <button type="button" class="lnk" data-zed="${esc(k)}">✏️ ${T("แก้","Edit")}</button></div>`:""}</div>`};
+  return `<div class="zD" id="zD"><div class="zT" role="tablist">${secs.map((y,j)=>`<button type="button" role="tab" data-zz="${j}" class="${j===z?"on":""}${y.its.some(un)?"":" dn"}" aria-selected="${j===z}">${esc(y.label)}<small>${y.its.filter(i=>!un(i)).length}/${y.its.length}</small></button>`).join("")}</div>
+  <div class="zH"><b>${esc(x.label)}</b><span>${T(`ยังไม่ตรวจ ${x.its.filter(un).length} ข้อ`,`${x.its.filter(un).length} unchecked`)}</span>${left?`<button type="button" class="lnk" data-zleft>${T(`เหลือทั้งห้อง ${left} ข้อ`,`${left} left in the unit`)} ›</button>`:`<span class="zok">✓ ${T("ตรวจครบทั้งห้อง","Whole unit checked")}</span>`}</div>
+  ${x.its.map(row).join("")}
+  <div class="zF"><button type="button" data-zz="${z-1}"${z?"":" disabled"}>‹ ${T("โซนก่อน","Previous")}</button><button type="button" class="pri" data-zz="${z+1}"${z<secs.length-1?"":" disabled"}>${z<secs.length-1?`${T("โซนถัดไป","Next")}: ${esc(secs[z+1].label)} ›`:T("โซนสุดท้าย","Last zone")}</button></div></div>`}
+// Moves to zone z and brings its top (first: its first unchecked row) into view under the photo.
+function zGo(z,first){ZD.z=z;ZX=null;renderUnit();const el=$("zD");if(!el)return;const r=first&&el.querySelector(".zr:has(.zb .z0.on)")||el;if(phone()){const top=($("ibvU")?.getBoundingClientRect().bottom||0)+8;scrollTo(0,r.getBoundingClientRect().top+scrollY-top)}else r.scrollIntoView({block:"start"})}
+async function zSave(f){const u=byKey[sel],i=pI(f.dataset.zf),t=f.querySelector("textarea").value.trim().slice(0,1000),op=issOf(sel).find(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed")),b=f.querySelector("button.pri");if(!op||!db)return;b.disabled=true;
+  try{const phs=ibvAtt(i)?await ibvUse(u,i,"x"):[];if(!await upd(op[0],x=>({t,ph:[...(x.ph||[]),...phs]})))throw 0;ZX=null;renderUnit();toastSaved()}catch{b.disabled=false}}
 function renderUnitPhone(u){
   const s=st(u),p=pcs(pct(s)),iss=issOf(u.k),all=allItems(s.ty);
   const isBad=i=>["x","f"].includes(sOf(s,i))||iss.some(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed"));
@@ -2570,11 +2612,11 @@ function renderUnitPhone(u){
   const nc=iss.filter(([,v])=>v.i===-1).length,ib=inboxOf(u.k),ibN=ib.length;
   $("unit").innerHTML=`<div class="pu-top">${bkBtn('id="back"')}<span class="un"><b>${esc(u.u)}</b></span>${teamPill(u.team)}<span class="ring" style="--p:${p/100}" title="${p}%"><span>${p}%</span></span>${next?`<button class="pnext" data-k="${next.k}">${esc(next.u)}${icon("right")}</button>`:""}</div>
   <div class="meta umeta"><span class="mch">${T("ชั้น","Floor")} <b>${u.f}</b></span>${u.hn?`<span class="mch">${T("บ้านเลขที่","House no.")} <b>${esc(u.hn)}</b></span>`:""}${u.type?ADM()?`<button class="lnk tylnk mch tya" style="${tyVars(u.type)}" data-tyed2="${esc(u.type)}">${esc(u.type)}</button>`:`<span class="mch tya" style="${tyVars(u.type)}">${esc(u.type)}</span>`:""}${mirOf(u).v===1?` <span class="mirTag">Mirror</span>`:""}${planOf(u.type)?` <button class="lnk icb" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}" aria-label="${T("แปลน","Plan")}">📐</button>`:""}${hasFP(u.f)&&!planOf(u.type)?` <button class="lnk icb" data-fplan="${u.f}" data-fu="${esc(u.k)}" aria-label="${T("แปลนชั้น","Floor plan")}">🏢</button>`:""}${galBtn(u)} <button type="button" class="lnk icb galB" data-rinbox="${esc(u.k)}" aria-label="${T("กล่องรูปรอคัดของห้องนี้","Unit photo inbox")}${ibN?` (${ibN})`:""}" title="${T("กล่องรูปรอคัด / โยนรูปเข้าห้องนี้","Photo inbox / drop photos")}"${ibN?' style="border:1.5px solid var(--sw);border-radius:10px"':""}>📥${ibN?`<span class="bdg" style="background:var(--sw);color:#111">${ibN>99?"99+":ibN}</span>`:""}</button> <button id="addNote" class="lnk icb galB" aria-label="${T("จดเรื่องอื่นของห้องนี้","Note for the whole unit")}${nc?` (${nc})`:""}" title="${T("จดเรื่องอื่นของห้องนี้","Note for the whole unit")}">📝${nc?`<span class="bdg" aria-label="${nc} ${T("บันทึก","notes")}">${nc>99?"99+":nc}</span>`:""}</button> <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}" title="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${icon("pen")}</button></div>
-  ${ibvOn()?phone()?`<div class="ibv" id="ibvU">${ibvBody()}${ibvFoot()}</div>`:`<div class="ibvBar" id="ibvU">${ibvFoot()}</div>`:ibN?`<button type="button" class="ibBar" data-ibv="${esc(u.k)}"><span><b>📥 ${T(`มีรูปรอคัด ${ibN} รูป`,`${ibN} unsorted photo(s)`)}</b><small>${T("ยังไม่เข้าใบงานช่าง · แตะเพื่อคัดลงรายการ","Not on contractor sheets yet · tap to assign")}</small></span><span class="ibGo">${T("คัดลงรายการ →","Triage →")}</span></button>`:""}
-  ${combBar(u)}${infoLine(u)}${csBlock(u)}
-  <div class="cnt"><span class="c-0" title="${T("ยังไม่ตรวจ","Not checked")}"><i></i>${un.length}<small>${T("ยังไม่ตรวจ","Unchecked")}</small></span><span class="c-w" title="${T("ยังไม่ติดตั้ง","Not installed")}"><i></i>${wip.length}<small>${T("ยังไม่ติดตั้ง","Not installed")}</small></span><span class="c-x" title="${T("ต้องแก้","Needs fix")}"><i></i>${bad.length+whole.length}<small>${T("ต้องแก้ไข","Needs fix")}</small></span><span class="c-1" title="${T("เสร็จ","Done")}"><i></i>${done.length}<small>${T("เสร็จ","Done")}</small></span></div>${cpBtn(u)}
-  ${sections(s.ty).map(x=>`<div class="grp"><h3 class="gh" data-gk="${x.g[3]}" data-sk="${esc(x.sk)}">${esc(x.label)}</h3><div class="items">${x.its.map(i=>chip(s,i)).join("")}</div></div>`).join("")}
-  <div class="legend">${ORD.map(k=>`<span><i class="dot" style="background:var(--s${k})"></i>${P(ST[k])}</span>`).join("")}</div>
+  ${ibvOn()?phone()?ibvV5()?`<div class="ibv" id="ibvU">${ibvBody()}</div><div class="ibvF" id="ibvF">${ibvFoot()}</div>`:`<div class="ibv" id="ibvU">${ibvBody()}${ibvFoot()}</div>`:`<div class="ibvBar" id="ibvU">${ibvFoot()}</div>`:ibN?`<button type="button" class="ibBar" data-ibv="${esc(u.k)}"><span><b>📥 ${T(`มีรูปรอคัด ${ibN} รูป`,`${ibN} unsorted photo(s)`)}</b><small>${T("ยังไม่เข้าใบงานช่าง · แตะเพื่อคัดลงรายการ","Not on contractor sheets yet · tap to assign")}</small></span><span class="ibGo">${T("คัดลงรายการ →","Triage →")}</span></button>`:""}
+  ${ibvV5()?zdHTML(u,s):""}${combBar(u)}${infoLine(u)}${csBlock(u)}
+  ${ibvV5()?"":`<div class="cnt"><span class="c-0" title="${T("ยังไม่ตรวจ","Not checked")}"><i></i>${un.length}<small>${T("ยังไม่ตรวจ","Unchecked")}</small></span><span class="c-w" title="${T("ยังไม่ติดตั้ง","Not installed")}"><i></i>${wip.length}<small>${T("ยังไม่ติดตั้ง","Not installed")}</small></span><span class="c-x" title="${T("ต้องแก้","Needs fix")}"><i></i>${bad.length+whole.length}<small>${T("ต้องแก้ไข","Needs fix")}</small></span><span class="c-1" title="${T("เสร็จ","Done")}"><i></i>${done.length}<small>${T("เสร็จ","Done")}</small></span></div>`}${cpBtn(u)}
+  ${ibvV5()?"":sections(s.ty).map(x=>`<div class="grp"><h3 class="gh" data-gk="${x.g[3]}" data-sk="${esc(x.sk)}">${esc(x.label)}</h3><div class="items">${x.its.map(i=>chip(s,i)).join("")}</div></div>`).join("")}
+  ${ibvV5()?"":`<div class="legend">${ORD.map(k=>`<span><i class="dot" style="background:var(--s${k})"></i>${P(ST[k])}</span>`).join("")}</div>`}
 
   ${unitHist(u,iss)}
   <div class="who">${s.at?`${T("อัปเดตล่าสุด","Last update")}: ${esc(nameOf(s.by))} ${fmt(s.at)}`:s.seed?T(`ผลตั้งต้นจากไฟล์ Excel${u.dt?" (CS ตรวจ "+fmtD(u.dt)+")":""}`,`Starting status from the Excel file${u.dt?" (CS checked "+fmtD(u.dt)+")":""}`):""}</div>
@@ -2952,10 +2994,8 @@ const ibvPh=r=>INBOX[r[0]]?.ph||r[1];
 const ibvHas=(j,i)=>(IBV.tg[IBV.a[j][0]]||[]).some(x=>String(x[0])===String(i));
 // v5 (admins only until it is stable, owner 2026-12-15): nothing is pre-picked, 📎 on the photo picks it, a status saves and opens the next item.
 const ibvV5=()=>ADM()&&ibvOn();
-const ibvAuto=c=>ibvV5()&&(c==="1"||c==="w");
 const ibvCur=()=>{const s=$("sheet");return!s.hidden&&s.querySelector(":scope>.stbtns")?pI(s.dataset.i):null};
-const ibvItems=()=>[...document.querySelectorAll("#unit button.it[data-i]")].map(e=>e.dataset.i);
-const ibvAtt=i=>ibvOn()&&!$("sheet").hidden&&[...IBV.pk].some(j=>!ibvHas(j,i));
+const ibvAtt=i=>ibvOn()&&(ibvV5()||!$("sheet").hidden)&&[...IBV.pk].some(j=>!ibvHas(j,i));
 function ibvGoRoom(k){closeSheet();pick(k);ibvOpen(k)}
 function ibvOpen(k){const a=inboxOf(k).map(([id,v])=>[id,v.ph]);sel=k;IBV={k,a,i:0,pk:new Set(a.length&&!ADM()?[0]:[]),tg:{},end:false};render();if(phone())scrollTo(0,0)}
 function ibvBody(){const{a,i,tg}=IBV;if(!a.length)return `<div class="ibvImg ibvE"><p>${T("ยังไม่มีรูปรอตรวจในห้องนี้","No photos to check in this unit")}<small>${T("กด 📷 ถ่ายรูป หรือ 🖼️ เพิ่มรูป ด้านล่าง","Use 📷 or 🖼️ below to add photos")}</small></p></div>`;const[id]=a[i],ph=ibvPh(a[i]),tags=tg[id]||[],ch=d=>`<svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="${d}"/></svg>`;
@@ -2969,7 +3009,7 @@ function ibvAtHTML(i){if(!ibvOn()||!IBV.a.length)return"";if(ADM())return ibvAt5
   return `<div class="ibvAt"><b>${done?`✓ ${T(`แนบแล้ว ${done} รูป`,`${done} attached`)}${n?" · ":""}`:""}${n?T(`จะแนบ ${n} รูป เมื่อเลือกสถานะ`,`${n} photo(s) go with the status you pick`):done?"":T("แตะรูปที่จะแนบ เลือกได้หลายรูป","Tap the photos to attach")}</b><div class="ibvPk">${ord.map(j=>{const h=ibvHas(j,i);return `<button type="button" data-ibpk="${j}" class="${h?"dn":pk.has(j)?"on":""}"${h?" disabled":""} aria-label="${T("รูป","Photo")} ${j+1}"><img src="/api/thumb/${encodeURIComponent(ibvPh(a[j]))}" alt="" loading="lazy"></button>`}).join("")}</div></div>`}
 function ibvPaint(){if(IBV&&IBV.k!==sel)IBV=null;const on=ibvOn()&&!phone(),el=$("ibv");document.body.classList.toggle("ibvOn",on);if(!el)return;el.hidden=!on;
   el.innerHTML=on?`<div class="ibvH"><b>${esc(byKey[sel].u)} · ${T("รูปจากการเดินถ่าย","Walk photos")}</b><small>← → ${T("เปลี่ยนรูป · คลิกหัวข้อทางขวาแล้วเลือกสถานะ","photos · click an item on the right and pick a status")}</small></div>${ibvBody()}`:""}
-function ibvRefresh(){ibvKeep(()=>{const u=$("ibvU");if(u)u.innerHTML=phone()?ibvBody()+ibvFoot():ibvFoot();ibvPaint()});const at=document.querySelector("#sheet .ibvAt");if(at)at.outerHTML=ibvAtHTML(pI($("sheet").dataset.i))}
+function ibvRefresh(){ibvKeep(()=>{const u=$("ibvU"),f=$("ibvF");if(u)u.innerHTML=phone()?ibvBody()+(f?"":ibvFoot()):ibvFoot();if(f)f.innerHTML=ibvFoot();ibvPaint()});const at=document.querySelector("#sheet .ibvAt");if(at)at.outerHTML=ibvAtHTML(pI($("sheet").dataset.i))}
 function ibvGo(d){if(!ibvOn())return;const n=Math.max(0,Math.min(IBV.a.length-1,IBV.i+d));if(n===IBV.i)return;IBV.i=n;if(!ADM())IBV.pk=new Set([n]);IBV.end=false;ibvRefresh();document.querySelector(".ibvS .on")?.scrollIntoView({block:"nearest",inline:"center"})}
 async function ibvUse(u,i,c){const out=[];
   for(const j of[...IBV.pk].sort((x,y)=>x-y)){const r=IBV.a[j],id=r[0];if(ibvHas(j,i)||(!INBOX[id]&&/^(p[0-9a-z]+|l-)/.test(r[1])))continue;
@@ -2991,13 +3031,11 @@ function ibvUseHTML(j,lb){if(!ADM()||RO()||!IBV?.a[j])return"";const ci=ibvCur()
   return `<button type="button" class="ibvUse${has||on?" on":""}${lb?" lb":""}" data-ibvuse${has?" disabled":""}>${has?"✓ "+T("แนบกับหัวข้อนี้แล้ว","On this item"):on?"✓ "+T("เลือกแล้ว","Picked"):"📎 "+(lb&&n?T(`ใช้รูปนี้กับ "${esc(n)}"`,`Use for "${esc(n)}"`):T("ใช้รูปนี้","Use this photo"))}</button>`}
 function ibvAt5(i){const{a,pk}=IBV,ord=[IBV.i,...a.map((_,j)=>j).filter(j=>j!==IBV.i)],n=[...pk].filter(j=>!ibvHas(j,i)).length,done=a.filter((_,j)=>ibvHas(j,i)).length;
   return `<div class="ibvAt ibvA5${n?" go":""}"><div class="ibvAh"><b>${n?"📎 "+T(`แนบ ${n} รูปไปกับสถานะที่เลือก`,`${n} photo(s) go with the status you pick`):done?"✓ "+T(`แนบแล้ว ${done} รูป`,`${done} attached`):T("แตะรูปที่จะแนบ (ไม่แนบก็ได้)","Tap photos to attach (optional)")}</b><button type="button" class="ibvZ" data-ibvzm>🔍 ${T("ดูรูปใหญ่","Zoom")}</button></div><div class="ibvPk">${ord.map(j=>{const h=ibvHas(j,i);return `<button type="button" data-ibpk="${j}" class="${h?"dn":pk.has(j)?"on":""}"${h?" disabled":""} aria-label="${T("รูป","Photo")} ${j+1}"><img src="/api/thumb/${encodeURIComponent(ibvPh(a[j]))}" alt="" loading="lazy"></button>`}).join("")}</div><small>${sOf(st(byKey[sel]),i)==="x"?T("ต้องแก้: แตะคำที่ใช้บ่อยหรือพิมพ์ แล้วกดบันทึก","Needs fixing: pick or type the details, then Save"):T("แตะสถานะ = บันทึก แล้วไปหัวข้อถัดไปเอง","A status saves and opens the next item")}</small></div>`}
-function ibvProg(i){if(!ibvV5())return"";const a=ibvItems(),ix=a.indexOf(String(i));return ix<0?"":`<span class="ibvProg">${T("หัวข้อ","Item")} ${ix+1}/${a.length}</span>`}
 // Repaints what depends on the picks or the open item: the 📎 buttons, the strip marks and the popup's attach row.
 function ibvSync(){if(!IBV)return;document.querySelectorAll(".ibvImg .ibvUse").forEach(b=>b.outerHTML=ibvUseHTML(IBV.i));
   document.querySelectorAll(".ibvS [data-ibvj]").forEach(b=>b.classList.toggle("pk",ADM()&&IBV.pk.has(+b.dataset.ibvj)));
   const at=document.querySelector("#sheet .ibvAt"),x=at?.querySelector(".ibvPk")?.scrollLeft;if(at){at.outerHTML=ibvAtHTML(pI($("sheet").dataset.i));const pk=document.querySelector("#sheet .ibvPk");if(pk&&x)pk.scrollLeft=x}
   if(LB?.ibv){$("lb").querySelector(".ibvUse")?.remove();$("lb").insertAdjacentHTML("beforeend",ibvUseHTML(LB.i,1))}}
-function ibvNext(i){const a=ibvItems(),ix=a.indexOf(String(i));if(ix>=0&&ix<a.length-1){SHST=[];itemSheet(pI(a[ix+1]))}else{closeSheet();toastSaved("✓ "+T("ตรวจครบทุกหัวข้อแล้ว กด จบ เมื่อเสร็จ","Every item checked: tap Done when finished"))}}
 // Photos added from the viewer go into this unit's inbox and join the viewer, the first new one on screen.
 async function ibvAdd(inp){const raw=[...inp.files],u=byKey[IBV?.k];inp.value="";if(!raw.length||!u)return;let ok=0;
   for(let n=0;n<raw.length;n++){const m=$("ibvMsg");if(m)m.innerHTML=`<span class="spn"></span>${T("กำลังรับรูป","Adding photo")} ${n+1}/${raw.length}…`;

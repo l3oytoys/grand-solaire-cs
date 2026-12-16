@@ -1030,9 +1030,9 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector("#ibvU .ibvE");
     await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }]);
     await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 2);
-    await page.click("#ibvU [data-ibvdel]");
+    await page.click("[data-ibvdel]");
     await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 1);
-    await page.click("#ibvU [data-ibvwh]");
+    await page.click("[data-ibvwh]");
     await page.waitForSelector("#ibvU .ibvT span");
     await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
     for (let n = 0; n < 40 && (await notes()).length === w0; n++) await page.waitForTimeout(250);
@@ -1040,7 +1040,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal(w.length, w0 + 1, "one whole-unit photo note saved");
     assert.ok(w.every((x) => x.data.ph.every((id) => !id.startsWith("l-"))), "server blob ids stored");
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "the deleted and the kept photo left the inbox");
-    await page.click('#ibvU [data-ibvend="ask"]');
+    await page.click('[data-ibvend="ask"]');
     await page.waitForSelector("#ibvU", { state: "detached" });
   });
 
@@ -1077,71 +1077,79 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 1, "the used photos left the inbox");
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
     await page.waitForSelector("#ibvU .ibvT span");
-    await page.click('#ibvU [data-ibvend="ask"]');
-    await page.click('#ibvU [data-ibvend="del"]');
+    await page.click('[data-ibvend="ask"]');
+    await page.click('[data-ibvend="del"]');
     await page.waitForSelector("#ibvU", { state: "detached" });
     for (let n = 0; n < 40 && (await docs("inbox")).some((x) => x.data.k === "u508"); n++) await page.waitForTimeout(250);
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "Done deleted the unused photo");
     await d.page.context().close();
   });
 
-  await check("v5 room check (admins only): nothing pre-picked, photos are picked with 📎 or in the popup, a status saves it and opens the next item", async () => {
+  await check("room check D (admins only): one zone at a time with 4 statuses per row, 📎 photos go with a status, ✗ takes details in the row; the photo stays on screen", async () => {
     const { page } = a;
     await fresh(page); await openUnit(page, "510");
     await page.click("#unit [data-rinbox]");
     await page.waitForSelector("#ibvU .ibvE");
     await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }, { ...PNG, name: "c.png" }]);
     await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 3);
-    const items = await page.$$eval("#unit button.it[data-i]", (es) => es.map((e) => e.dataset.i));
-    // Next photo: the same picture element stays (no black flash); 📎 on the photo picks it before an item opens
+    await page.waitForSelector("#zD .zT [data-zz].on");
+    assert.equal(await page.locator("#unit button.it[data-i]").count(), 0, "the zone checklist takes the place of the item chips");
+    const z0 = await page.textContent("#zD .zH b"), items = await page.$$eval("#zD .zr[data-zr]", (es) => es.map((e) => e.dataset.zr));
+    assert.ok(items.length >= 2, "the zone lists its items");
+    // Next photo: the same picture element stays (no black flash); 📎 on the photo picks it
     await page.evaluate(() => { window.__im = document.querySelector("#ibvU .ibvImg>img"); });
     await page.click('#ibvU [data-ibvgo="1"]');
     await page.waitForFunction(() => /2\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
     assert.ok(await page.evaluate(() => window.__im === document.querySelector("#ibvU .ibvImg>img")), "the next photo reuses the same picture element");
     await page.click('#ibvU [data-ibvgo="-1"]');
     await page.waitForFunction(() => /1\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
-    await openItem(page, items[0]);
-    assert.match(await page.textContent("#sheet .ibvProg"), new RegExp(`1/${items.length}`), "progress shows item 1 of all");
-    assert.equal(await page.locator("#sheet .ibvAt .on").count(), 0, "no photo is pre-picked");
-    await page.click('#sheet [data-ibpk="0"]');
-    await page.waitForSelector("#sheet .ibvAt.go");
-    await page.click('#sheet [data-st="1"]');
-    await page.waitForFunction((i) => document.getElementById("sheet").dataset.i === i, items[1]);
-    assert.ok(await page.evaluate(() => window.__im === document.querySelector("#ibvU .ibvImg>img")), "the photo is not rebuilt (no flash) when the next item opens");
+    assert.equal(await page.locator("#ibvU .ibvUse.on").count(), 0, "no photo is pre-picked");
+    await page.click("#ibvU .ibvUse"); await page.waitForSelector("#ibvU .ibvUse.on");
+    // Row 1: Done saves it with the picked photo; the row shows it and the photo is not rebuilt
+    const row = (i) => `#zD .zr[data-zr="${i}"]`;
+    await page.click(`${row(items[0])} [data-zs="1"]`);
+    await page.waitForSelector(`${row(items[0])} [data-zs="1"].on`);
+    assert.ok(await page.evaluate(() => window.__im === document.querySelector("#ibvU .ibvImg>img")), "the photo stays on screen after a status");
+    await page.waitForSelector("#ibvU .ibvT span");
     const note = async (i) => (await docs("issues")).find((x) => x.data.k === "u510" && String(x.data.i) === i && x.data.st === "note" && x.data.ph?.length && x.data.ph.every((y) => !y.startsWith("l-")));
     for (let n = 0; n < 80 && !(await note(items[0])); n++) await page.waitForTimeout(250);
     assert.equal((await note(items[0]))?.data.ph.length, 1, "item 1's status note carries the picked photo");
-    // Item 2: open the big view from the popup and pick the photo there, then mark it as needing a fix and save the details
-    await page.click("#sheet [data-ibvzm]"); await page.waitForSelector("#lb .ibvUse");
-    await page.keyboard.press("ArrowRight"); await page.waitForFunction(() => /2 \/ 3/.test(document.getElementById("lbN")?.textContent));
-    const ub = await page.locator("#lb .ibvUse").boundingBox(); await page.mouse.click(ub.x + ub.width / 2, ub.y + ub.height / 2);
-    await page.waitForSelector("#lb .ibvUse.on");
-    const sb = await page.locator("#lb .lbs").boundingBox(); await page.mouse.click(sb.x + 6, sb.y + 6);
-    await page.waitForSelector("#lb", { state: "detached" });
-    await page.waitForSelector("#sheet .ibvAt.go");
-    await page.click('#sheet [data-st="x"]');
-    await page.waitForSelector("#sheet #cmT");
+    assert.equal(await page.textContent("#zD .zH b"), z0, "the zone stays");
+    // Row 2: photo 2 with 📎, then ✗ opens the details in the row; saving puts them on the defect
+    await page.click('#ibvU [data-ibvgo="1"]'); await page.waitForFunction(() => /2\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
+    await page.click("#ibvU .ibvUse"); await page.waitForSelector("#ibvU .ibvUse.on");
+    await page.click(`${row(items[1])} [data-zs="x"]`);
+    await page.waitForSelector(`${row(items[1])} form.zx textarea`);
+    assert.equal(await page.evaluate(() => document.activeElement?.closest("form.zx") != null), true, "the details box takes the focus");
     const df = async () => (await docs("issues")).find((x) => x.data.k === "u510" && String(x.data.i) === items[1] && x.data.st === "open");
     for (let n = 0; n < 80 && !((await df())?.data.ph?.length); n++) await page.waitForTimeout(250);
-    assert.equal((await df())?.data.ph.length, 1, "the defect carries the photo picked in the zoom view");
-    const txt = "v5 defect " + Date.now();
-    await page.fill("#cmT", txt); await page.click("#ntF button.pri");
-    await page.waitForFunction((i) => document.getElementById("sheet").dataset.i === i, items[2]);
+    assert.equal((await df())?.data.ph.length, 1, "the defect carries the picked photo");
+    const txt = "D defect " + Date.now();
+    await page.fill(`${row(items[1])} form.zx textarea`, txt); await page.click(`${row(items[1])} form.zx button.pri`);
+    await page.waitForSelector(`${row(items[1])} .zt:has-text("${txt}")`);
     for (let n = 0; n < 40 && (await df())?.data.t !== txt; n++) await page.waitForTimeout(250);
     assert.equal((await df())?.data.t, txt, "the details went on the defect");
+    assert.equal(await page.locator("#sheet:not([hidden])").count(), 0, "no popup opened over the photo");
+    // Zones: the next zone, then "left in the unit" jumps to a zone with unchecked items; Details opens the usual popup
+    await page.click(`${row(items[0])} [data-zs="-"]`); await page.waitForSelector(`${row(items[0])} [data-zs="-"].on`);
+    await page.click("#zD .zF .pri"); await page.waitForFunction((z) => document.querySelector("#zD .zH b")?.textContent !== z, z0);
+    await page.click("#zD [data-zleft]"); await page.waitForFunction((z) => document.querySelector("#zD .zH b")?.textContent === z, z0);
+    await page.waitForSelector(`${row(items[0])} [data-zs="-"].on`);
+    await page.click("#zD [data-zo]"); await page.waitForSelector("#sheet .stbtns");
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
-    await page.click('#ibvU [data-ibvend="ask"]'); await page.click('#ibvU [data-ibvend="del"]');
+    await page.click('[data-ibvend="ask"]'); await page.click('[data-ibvend="del"]');
     await page.waitForSelector("#ibvU", { state: "detached" });
+    await page.waitForSelector("#unit button.it[data-i]");
   });
 
   await check("desktop room check: the item popup does not cover 📎 ใช้รูปนี้ on the big photo", async () => {
     const d = await login(ALICE), { page } = d;
     await openUnit(page, "510"); await page.click("#unit [data-rinbox]"); await page.waitForSelector("#ibvU");
     await page.setInputFiles("#ibvAddG", [{ ...PNG, name: "d.png" }]); await page.waitForSelector("#ibv .ibvUse");
-    await openItem(page, await page.$eval("#unit button.it[data-i]", (e) => e.dataset.i));
+    await page.click("#zD [data-zo]"); await page.waitForSelector("#sheet .stbtns");
     const cover = await page.evaluate(() => { const b = document.querySelector("#ibv .ibvUse"); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b.contains(e) || `covered by ${e ? e.tagName + "#" + e.id + "." + e.className + " in #" + e.closest("[id]")?.id : "nothing"} at ${Math.round(r.x)},${Math.round(r.y)} ${innerWidth}x${innerHeight}`; });
     assert.equal(cover, true, "📎 ใช้รูปนี้ is clickable with the popup open: " + cover);
-    await page.click("#shX").catch(() => {}); await page.click('#ibvU [data-ibvend="ask"]'); await page.click('#ibvU [data-ibvend="del"]'); await page.waitForSelector("#ibvU", { state: "detached" });
+    await page.click("#shX").catch(() => {}); await page.click('[data-ibvend="ask"]'); await page.click('[data-ibvend="del"]'); await page.waitForSelector("#ibvU", { state: "detached" });
     assert.deepEqual(d.errors, []); await d.ctx.close();
   });
 
@@ -1216,7 +1224,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await b.page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "__pending__").length, 0, "pending cleared");
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 2, "both photos moved to u508 without re-upload");
-    await b.page.click('#ibvU [data-ibvend="ask"]'); await b.page.click('#ibvU [data-ibvend="keep"]');
+    await b.page.click('[data-ibvend="ask"]'); await b.page.click('[data-ibvend="keep"]');
     await b.page.waitForSelector("#ibvU", { state: "detached" });
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 2, "Keep leaves the photos in the inbox");
   });

@@ -15,6 +15,9 @@ const admins = async (env) => (await cfg(env, "tgadm"))?.chats || [];
 const teamList = async (env) => { const s = await env.DB.prepare("SELECT data FROM docs WHERE col='settings' AND id='crews' AND del=0").first(); const l = s ? JSON.parse(s.data).list : []; return (Array.isArray(l) ? l : []).filter((t) => t && t.k); };
 const teamsOf = (m, list) => [...new Set([m.tm, ...(Array.isArray(m.tms) ? m.tms : [])].filter(Boolean).map(String))].filter((k) => list.some((t) => t.k === k));
 const nameOf = (f) => [f?.first_name, f?.last_name].filter(Boolean).join(" ").slice(0, 60) || "Telegram";
+// The bot's menu (the "Menu" button in Telegram), shown only in the admins' linked chats.
+const MENU = [{ command: "pending", description: "คำขอเข้าแอปช่างที่รออนุมัติ" }, { command: "team", description: "จัดการทีมช่าง: เพิ่ม ย้าย เอาออก" }, { command: "help", description: "วิธีใช้" }];
+const HELP = "เมนู (ปุ่ม Menu ข้างช่องพิมพ์)\n/pending คำขอที่รออนุมัติ\n/team รายชื่อช่าง แตะชื่อเพื่อเพิ่ม ย้าย หรือเอาออกจากทีม\nคำขอใหม่จะส่งมาที่แชทนี้เอง กดปุ่มทีมเพื่ออนุมัติ";
 const HOOK = 2; // bump when allowed_updates changes, so the hook is set again
 
 // The hook is set once per URL. If the bot already sends its updates somewhere else, it is left alone and the message
@@ -71,13 +74,14 @@ export async function tgAdm(request, env, p) {
   if (p.startsWith("/api/tgadm/") && m === "DELETE") {
     const id = decodeURIComponent(p.slice(11));
     await setCfg(env, "tgadm", { chats: (await admins(env)).filter((c) => String(c.id) !== id) });
+    await tg(env, "deleteMyCommands", { scope: { type: "chat", chat_id: id } });
     return json({ ok: true });
   }
   return json({ error: "not found" }, 404);
 }
 
-// Messages to the bot: "/start <code>" from the CS link adds that private chat; "ทีม" in an admin chat lists the
-// contractors. Anything else, and every message from a chat that is not an admin's, is ignored.
+// Messages to the bot: "/start <code>" from the CS link adds that private chat and sets its menu; in an admin chat
+// /team (or "ทีม") lists the contractors, /pending only those waiting, /help explains. Anything else, and every message from a chat that is not an admin's, is ignored.
 async function message(env, msg, origin) {
   const chat = msg.chat, text = String(msg.text || "").trim();
   if (chat?.type !== "private") return;
@@ -88,15 +92,19 @@ async function message(env, msg, origin) {
     const list = (await admins(env)).filter((c) => String(c.id) !== String(chat.id));
     await setCfg(env, "tgadm", { chats: [...list, { id: String(chat.id), n: nameOf(msg.from) }] });
     await setCfg(env, "tglink", {});
-    await send(env, chat.id, { text: "ตั้งแล้ว: คำขอเข้าแอปช่างจะส่งมาที่แชทนี้ กดปุ่มทีมเพื่ออนุมัติ\nพิมพ์ ทีม เพื่อเพิ่ม ย้าย หรือเอาช่างออกจากทีม", kb: [] });
+    await Promise.all([tg(env, "setMyCommands", { commands: MENU, scope: { type: "chat", chat_id: chat.id } }), tg(env, "setChatMenuButton", { chat_id: chat.id, menu_button: { type: "commands" } })]);
+    await send(env, chat.id, { text: "ตั้งแล้ว\n" + HELP, kb: [] });
     return;
   }
   if (!(await admins(env)).some((c) => String(c.id) === String(chat.id))) return;
-  if (/^\/?(ทีม|team|teams)$/i.test(text)) {
-    const r = await env.DB.prepare("SELECT id, data FROM docs WHERE col='crew' AND del=0").all(), rows = (r.results || []).map((x) => [x.id, JSON.parse(x.data)]).filter(([, m]) => m && m.n);
+  const cmd = /^\/?([^\s@]+)(@\w+)?$/.exec(text)?.[1].toLowerCase() || "";
+  if (cmd === "help" || cmd === "start" || cmd === "เมนู") { await send(env, chat.id, { text: HELP, kb: [] }); return; }
+  const pend = cmd === "pending" || cmd === "รออนุมัติ";
+  if (pend || ["ทีม", "team", "teams"].includes(cmd)) {
+    const r = await env.DB.prepare("SELECT id, data FROM docs WHERE col='crew' AND del=0").all(), rows = (r.results || []).map((x) => [x.id, JSON.parse(x.data)]).filter(([, m]) => m && m.n && (!pend || !m.ok));
     const list = await teamList(env), tn = (m) => m.ok ? teamsOf(m, list).map((k) => list.find((t) => t.k === k).n).join(", ") || "ไม่มีทีม" : "รออนุมัติ";
     rows.sort((a, b) => (a[1].ok === b[1].ok ? 0 : a[1].ok ? 1 : -1) || String(a[1].n).localeCompare(String(b[1].n)));
-    await send(env, chat.id, { text: rows.length ? "เลือกช่างเพื่อจัดการทีม" : "ยังไม่มีช่างในแอป", kb: rows.slice(0, 90).map(([id, m]) => [{ text: `${m.n} · ${tn(m)}`.slice(0, 60), callback_data: `cm|${id}` }]) });
+    await send(env, chat.id, { text: rows.length ? (pend ? "คำขอที่รออนุมัติ แตะชื่อเพื่ออนุมัติ" : "เลือกช่างเพื่อจัดการทีม") : pend ? "ไม่มีคำขอรออนุมัติ" : "ยังไม่มีช่างในแอป", kb: rows.slice(0, 90).map(([id, m]) => [{ text: `${m.n} · ${tn(m)}`.slice(0, 60), callback_data: `cm|${id}` }]) });
   }
 }
 

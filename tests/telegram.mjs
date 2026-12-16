@@ -174,12 +174,15 @@ step("join requests go to an admin's own Telegram chat once linked (not the phot
   assert.deepEqual((await adm("/api/tgadm")).chats, [], "a wrong code links nothing");
   await msg(777, "/start " + code);
   assert.deepEqual((await adm("/api/tgadm")).chats, [{ id: "777", n: "Ann" }]);
+  assert.deepEqual([last("setMyCommands").scope, last("setMyCommands").commands.map((c) => c.command)], [{ type: "chat", chat_id: 777 }, ["pending", "team", "help"]], "the admin's chat gets the bot menu");
   await msg(888, "/start " + code);
   assert.equal((await adm("/api/tgadm")).chats.length, 1, "the link works once");
   calls.length = 0;
   await tgJoin(env, o, "U1", { name: "ช่างหนึ่ง" }, teams);
   assert.deepEqual(sent().map((c) => c.b.chat_id), ["777"], "the request goes only to the admin's own chat");
   assert.ok(buttons(sent()[0].b).some((x) => x.callback_data === "cj|U1|a"));
+  await msg(777, "/pending");
+  assert.ok(buttons(last("sendMessage")).some((x) => x.callback_data === "cm|U1"), "/pending lists the waiting request");
   await press(888, "cj|U1|a");
   assert.equal(crew().ok, false, "a stranger's chat cannot approve");
   await press(777, "cj|U1|a");
@@ -190,10 +193,13 @@ step("join requests go to an admin's own Telegram chat once linked (not the phot
   await press(777, "cr|U1|a"); assert.deepEqual([crew().tm, crew().tms], ["b", ["b"]], "leave one of two teams");
   await press(777, "cr|U1|b"); assert.deepEqual(crew().tms, ["b"], "the last team stays");
   await press(777, "cv|U1|a"); assert.deepEqual([crew().tm, crew().tms], ["a", ["a"]], "move");
-  await msg(777, "ทีม");
+  await msg(777, "/pending");
+  assert.match(last("sendMessage").text, /ไม่มีคำขอรออนุมัติ/, "nothing waits once approved");
+  await msg(777, "/team");
   assert.ok(buttons(last("sendMessage")).some((x) => x.callback_data === "cm|U1"), "typing ทีม lists the contractors");
   calls.length = 0; await msg(888, "ทีม"); assert.equal(sent().length, 0, "a stranger gets no list");
   await adm("/api/tgadm/777", "DELETE");
+  assert.deepEqual(last("deleteMyCommands").scope, { type: "chat", chat_id: "777" }, "the menu goes with the chat");
   assert.deepEqual((await adm("/api/tgadm")).chats, []);
 }
 console.log("PASS");

@@ -61,3 +61,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16: room check redesign: mockups A/B/C, owner liked C but needs continuous photo browsing plus the rest of the checklist; agent brainstorm → mockups D and E sent, waiting for the pick.
 - 2026-12-16: crew join requests go to admins' own Telegram chats (linked from CS > ทีมช่าง LINE); Telegram buttons also add, move and take contractors out of teams; "ทีม" lists contractors. Owner: "ให้มันส่งอนุมัติในส่วนตัวได้ไหม ไม่ใช่ส่งในกลุ่มรูป", "ให้เลือกได้ด้วย ปรับ ย้าย เพิ่ม ทีมได้".
 - 2026-12-16: owner replied "d" to "D or E?" for the room check redesign (read as: build D, admins first; confirmed before building).
+- 2026-12-16: room check D shipped for admins (zone checklist with 4 inline statuses beside/under the photo, ✗ details inline); v5 auto-next removed. Telegram admin chats get a bot menu (/pending, /team, /help).
