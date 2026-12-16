@@ -65,8 +65,11 @@ rooms → check each room item by item against its photos, attaching a photo onl
   fresh context, "v5 room check (admins only)…" as alice).
 - Nothing is pre-picked. 📎 "ใช้รูปนี้" on the photo (`.ibvUse`, `data-ibvuse`) toggles `IBV.pk`; it is also in the
   lightbox (`LB.ibv`, picks `LB.i`). `ibvSync()` repaints the 📎 buttons, strip marks (`.pk`) and the popup row `ibvAt5`.
-- Phone: with an item popup open (`body.ibv5:has(#sheet>.stbtns)`), no scrim, the viewer is fixed in the top 50vh and
-  the popup is the bottom 52vh. Desktop: the popup docks over the right panel, the big photo stays on the left.
+- The item popup keeps its usual look (owner 2026-12-16: "เอาหน้าเลือก status แบบเดิม" → "หน้าตา popup แบบเดิม";
+  a half-height popup under the photo and a docked desktop popup were tried for a day). Its row `ibvAt5` lists every
+  room photo to tap (none pre-picked) and "🔍 ดูรูปใหญ่" (`data-ibvzm`) opens the lightbox with 📎 inside.
+- Re-renders keep the viewer's `<img>` (`ibvKeep`): no black flash on › or after a status; a new photo swaps in
+  once decoded.
 - A status ✓/ยังไม่ติดตั้ง saves and opens the next item (`ibvAuto`, `ibvNext`, also when the same status is tapped
   again); ✗ stays for details and saving them moves on. In v5 the typed details go on the defect even when it already
   has the attached photo (the old rule sent them to a note). Header chip "หัวข้อ n/N" (`ibvProg`).

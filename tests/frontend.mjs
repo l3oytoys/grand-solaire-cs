@@ -1082,7 +1082,7 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await d.page.context().close();
   });
 
-  await check("v5 room check (admins only): nothing pre-picked, 📎 on the photo picks it, a status saves it and opens the next item", async () => {
+  await check("v5 room check (admins only): nothing pre-picked, photos are picked with 📎 or in the popup, a status saves it and opens the next item", async () => {
     const { page } = a;
     await fresh(page); await openUnit(page, "510");
     await page.click("#unit [data-rinbox]");
@@ -1090,12 +1090,17 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }, { ...PNG, name: "c.png" }]);
     await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 3);
     const items = await page.$$eval("#unit button.it[data-i]", (es) => es.map((e) => e.dataset.i));
+    // Next photo: the same picture element stays (no black flash); 📎 on the photo picks it before an item opens
     await page.evaluate(() => { window.__im = document.querySelector("#ibvU .ibvImg>img"); });
+    await page.click('#ibvU [data-ibvgo="1"]');
+    await page.waitForFunction(() => /2\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
+    assert.ok(await page.evaluate(() => window.__im === document.querySelector("#ibvU .ibvImg>img")), "the next photo reuses the same picture element");
+    await page.click('#ibvU [data-ibvgo="-1"]');
+    await page.waitForFunction(() => /1\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
     await openItem(page, items[0]);
     assert.match(await page.textContent("#sheet .ibvProg"), new RegExp(`1/${items.length}`), "progress shows item 1 of all");
     assert.equal(await page.locator("#sheet .ibvAt .on").count(), 0, "no photo is pre-picked");
-    assert.ok(await page.evaluate(() => getComputedStyle(document.getElementById("scrim")).display === "none"), "the photo stays visible: no dimmed backdrop");
-    await page.click("#ibvU .ibvUse");
+    await page.click('#sheet [data-ibpk="0"]');
     await page.waitForSelector("#sheet .ibvAt.go");
     await page.click('#sheet [data-st="1"]');
     await page.waitForFunction((i) => document.getElementById("sheet").dataset.i === i, items[1]);
@@ -1103,12 +1108,9 @@ suite("frontend: phone UI", async ({ session, login, persist }) => {
     const note = async (i) => (await docs("issues")).find((x) => x.data.k === "u510" && String(x.data.i) === i && x.data.st === "note" && x.data.ph?.length && x.data.ph.every((y) => !y.startsWith("l-")));
     for (let n = 0; n < 80 && !(await note(items[0])); n++) await page.waitForTimeout(250);
     assert.equal((await note(items[0]))?.data.ph.length, 1, "item 1's status note carries the picked photo");
-    // Item 2: zoom photo 2 and pick it there, then mark it as needing a fix and save the details
-    await page.$eval('#ibvU [data-ibvj="1"]', (e) => e.click());
-    await page.waitForFunction(() => /2\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
-    assert.ok(await page.evaluate(() => window.__im === document.querySelector("#ibvU .ibvImg>img")), "the next photo reuses the same picture element");
-    await page.waitForFunction(() => !document.querySelector("#ibvU .ibvImg>img").dataset.want, null, { timeout: 15000 });
-    await page.$eval("#ibvU .ibvImg>img", (e) => e.click()); await page.waitForSelector("#lb .ibvUse");
+    // Item 2: open the big view from the popup and pick the photo there, then mark it as needing a fix and save the details
+    await page.click("#sheet [data-ibvzm]"); await page.waitForSelector("#lb .ibvUse");
+    await page.keyboard.press("ArrowRight"); await page.waitForFunction(() => /2 \/ 3/.test(document.getElementById("lbN")?.textContent));
     const ub = await page.locator("#lb .ibvUse").boundingBox(); await page.mouse.click(ub.x + ub.width / 2, ub.y + ub.height / 2);
     await page.waitForSelector("#lb .ibvUse.on");
     const sb = await page.locator("#lb .lbs").boundingBox(); await page.mouse.click(sb.x + 6, sb.y + 6);
