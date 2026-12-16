@@ -55,3 +55,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16: contractor app: first tab renamed 'งานติดตั้ง'.
 - 2026-12-16: contractor app: job filter chips (ทุกงาน / each item) on home and floor maps.
 - 2026-12-16: contractor app: progress in the header (top right); job chips show the category; editor keeps the status unless changed.
+- 2026-12-16: contractor app: header shows the team only; CS notes in the room show 'ผู้ตรวจ <name>'.

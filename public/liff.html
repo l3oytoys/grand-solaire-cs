@@ -189,7 +189,7 @@ function menu(){if($("mn"))return $("mn").remove();const cur=localStorage.getIte
 // One contractor in several teams works in one at a time; the choice is kept on this phone and sent with every call.
 async function switchTeam(k){localStorage.setItem("gsCrewTm",k);navigator.vibrate?.(8);const n=D.teams.find(t=>t.k===k)?.n||"";
   try{await load()}catch{return toast("เปลี่ยนทีมไม่สำเร็จ")}go({v:"home"});toast("ทีม "+n)}
-function head(){const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(D.team.n+(D.teams?.length>1?" ▾":"")+" · "+[...new Set(D.items.map(x=>x.n+(x.g?` (${x.g})`:"")))].join(", ")):"Grand Solaire · ช่าง"}</small></div><div id="ftot"></div>`;prog()}
+function head(){const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(D.team.n+(D.teams?.length>1?" ▾":"")):"Grand Solaire · ช่าง"}</small></div><div id="ftot"></div>`;prog()}
 // Rooms done, top right: this floor in the floor view, else every floor; follows the job filter.
 function prog(){const el=$("ftot");if(!el)return;if(!D?.units)return el.innerHTML="";const us=D.units.filter(u=>has(u)&&(V.v!=="floor"&&V.v!=="room"||u.f===(V.v==="room"?D.by.get(V.k)?.f:V.f)));
   const n=us.length||1,nd=us.filter(u=>uSt(u)==="1").length,nx=us.filter(u=>uSt(u)==="x").length;
@@ -283,7 +283,7 @@ function qtTexts(i){const c=new Map();for(const v of D.iss)if(bOf(v.i)===i)for(c
   return [...c].sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0])}
 const when=t=>new Date(t).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 let FL=null;
-function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${esc(v.by)}</b>${v.ed?`<span class="ed">แก้ไขแล้ว</span>`:""}<small>${esc(when(v.at))}${v.q?" · ⏳ รอส่ง":""}</small>${esc(v.t)}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
+function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${v.cs?`ผู้ตรวจ ${esc(v.cs)}`:esc(v.by)}</b>${v.ed?`<span class="ed">แก้ไขแล้ว</span>`:""}<small>${esc(when(v.at))}${v.q?" · ⏳ รอส่ง":""}</small>${esc(v.t)}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
 function roomView(){
   const u=D.by.get(V.k);if(!u){V={v:"home"};return show()}
   const ix=i=>D.items.findIndex(x=>x.i===bOf(i)),gi=i=>D.items.findIndex(x=>x.g===itm(i)?.g);
