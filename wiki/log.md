@@ -51,3 +51,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16: Telegram join-approval message and buttons without emoji.
 - 2026-12-16: contractor app: hold a room number to pick several rooms (no separate button); walk-photo test taps 'next' again under load.
 - 2026-12-16: CS map: NEW from contractors shows as a small 'N' dot.
+- 2026-12-16: contractor app fix tab shows CS details: inspector name, date, text and photos.

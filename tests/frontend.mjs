@@ -1297,7 +1297,12 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.fill("#hq", "ไม่มีคำนี้แน่นอน"); await lp.waitForSelector("text=ไม่พบรายการที่ค้นหา"); assert.equal(await lp.evaluate(() => document.activeElement.id), "hq", "focus stays while typing");
     await lp.click("[data-hclr]"); assert.ok(await lp.locator("#hl .card[data-k]").count() > 0);
     // The fix tab lists my open problem (504, "รอของ"); history has the per-person summary.
-    await lp.click('[data-tab="fix"]'); await lp.waitForSelector("text=ที่ฉันแจ้งไว้ ยังไม่เสร็จ"); assert.ok(await lp.locator('#app .card[data-k="u504"]').count() >= 1, "my open problem is listed");
+    // A CS "x" on an item shows in the fix tab with the inspector's name and text.
+    await A("PUT", "/api/doc/r2/u506", { b: "-".repeat(29), e: { cabx: "x" }, c: false, d: "" });
+    await A("PUT", "/api/doc/issues/icsx1", { k: "u506", u: "506", i: "cabx", st: "open", t: "ขอบซิลิโคนไม่เต็ม", ph: [], ph2: [], by: ALICE.id, at: Date.now() });
+    await lp.evaluate(() => load());
+    await lp.click('[data-tab="fix"]'); await lp.waitForSelector("text=ที่ฉันแจ้งไว้ ยังไม่เสร็จ");
+    await lp.waitForSelector(`.card.fx >> text=ผู้ตรวจ ${ALICE.name}`); assert.match(await lp.textContent(".card.fx"), /ขอบซิลิโคนไม่เต็ม/); assert.ok(await lp.locator('#app .card[data-k="u504"]').count() >= 1, "my open problem is listed");
     await lp.click('[data-tab="hist"]'); assert.match(await lp.textContent(".sum"), /ฉัน/, "summary per person");
     // Several rooms at once: hold a room number (right-click here), confirm with a second tap, all marked installed.
     await lp.click('[data-tab="home"]'); await lp.click('[data-fl="5"]');

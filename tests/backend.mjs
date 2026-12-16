@@ -79,6 +79,10 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.deepEqual([tb.team.k, tb.teams.map((t) => t.k), tb.items.map((x) => x.i)], ["tb", ["goi", "tb"], ["7"]]);
     assert.equal((await inTb("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "1" })).status, 400, "goi's item while working in tb");
     assert.equal((await S("GET", "/api/crew/data")).body.team.k, "goi", "no header: the first team");
+    await A("PUT", "/api/doc/issues/ics1", { k: "u501", u: "501", i: "cab1", st: "open", t: "ขอบไม่เต็ม", ph: [], ph2: [], by: ALICE.id, at: Date.now() });
+    const csn = (await S("GET", "/api/crew/data")).body.iss.find((x) => x.id === "ics1");
+    assert.deepEqual([csn.by, csn.cs, csn.t], ["CS", ALICE.name, "ขอบไม่เต็ม"], "a CS note names its inspector");
+    await A("DELETE", "/api/doc/issues/ics1");
     assert.equal((await A("DELETE", "/api/doc/crew/Ugoi1")).status, 200);
     assert.equal((await S("GET", "/api/crew/data")).status, 403, "a removed member sees nothing");
   });
