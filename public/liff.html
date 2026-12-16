@@ -125,7 +125,7 @@ const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,
 // Same floor-plan groups as the CS app (FPLAN in index.html): a floor's plan is named f-<label>.
 const FPLAN=[[1,1,"1"],[2,2,"2"],[3,3,"3"],[4,4,"4"],[5,5,"5"],[6,6,"6"],[7,7,"7"],[8,35,"8-35"],[36,36,"36"],[37,37,"37"],[38,42,"38-42"],[43,43,"43"],[45,45,"45"],[46,48,"46-48"],[49,49,"49"],[50,50,"50"],[51,55,"51-55"],[56,56,"56"],[57,61,"57-61"],[62,62,"62"],[63,63,"63"],[64,64,"64"],[65,65,"65"],[66,66,"66"],[67,67,"67"]];
 const pname=(k,t)=>k+"-"+String(t).replace(/[^\w.-]/g,"_");
-let TOKEN="",TOKOK,ME=null,D=null,V={v:"home"},TYF="",OPEN=false,FORM=null,BUSY=false,MS=null,MI=null,Q=[];
+let TOKEN="",TOKOK,ME=null,D=null,V={v:"home"},TYF="",ITF=localStorage.getItem("gsCrewIt")||"",OPEN=false,FORM=null,BUSY=false,MS=null,MI=null,Q=[];
 const ST={"1":["✓ ติดตั้งแล้ว","p1"],w:["ยังไม่ติดตั้ง","pw"],x:["ต้องแก้","px"],"-":["ยังไม่ลงงาน","p-"]};
 // Requests wait for the LINE token, so the screen can open from the last data before LIFF is ready.
 const TOKP=new Promise(r=>TOKOK=r);
@@ -212,13 +212,16 @@ function pull(){clearTimeout(pull.t);pull.t=setTimeout(async()=>{if(BUSY||docume
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&D&&TOKEN){pull();live();qFlush()}});
 // An item a contractor has written about is no longer "not entered yet": it shows as not installed until it is done.
 function seen(){for(const v of D.iss){const u=v.by!=="CS"&&D.by.get(v.k);if(u&&u.st[v.i]==="-")u.st[v.i]="w"}}
-function prep(){ME=D.me;D.by=new Map(D.units.map(u=>[u.k,u]));seen();qApply();head()}
+function prep(){ME=D.me;if(!D.items.some(x=>x.i===ITF))ITF="";D.by=new Map(D.units.map(u=>[u.k,u]));seen();qApply();head()}
 const keep=()=>{try{localStorage.setItem("gsCrewD",JSON.stringify({...D,by:undefined}))}catch{}};
 
 // Status of a unit for the team: "1" all done, "x" something to fix, "w" partly done, "g" nothing entered yet (grey).
 // A room: x a CS fix, 1 all installed, p some installed, w not installed (checked), g nothing entered yet.
-const uSt=u=>{const v=Object.values(u.st);return v.includes("x")?"x":v.every(c=>c==="1")?"1":v.includes("1")?"p":v.includes("w")?"w":"g"};
-const done=u=>Object.values(u.st).filter(c=>c==="1").length;
+// The job filter (ITF) narrows every room count and color to one item; "" = all jobs.
+const sv=u=>Object.entries(u.st).filter(([i])=>!ITF||bOf(i)===ITF).map(([,c])=>c),has=u=>sv(u).length>0;
+const itChips=()=>D.items.length>1?`<div class="chips"><button data-itf="" class="${ITF?"":"on"}">ทุกงาน</button>${D.items.map(x=>`<button data-itf="${esc(x.i)}" class="${x.i===ITF?"on":""}">${esc(x.n)}</button>`).join("")}</div>`:"";
+const uSt=u=>{const v=sv(u);return v.includes("x")?"x":v.every(c=>c==="1")?"1":v.includes("1")?"p":v.includes("w")?"w":"g"};
+const done=u=>sv(u).filter(c=>c==="1").length;
 const fixList=()=>D.units.filter(u=>Object.values(u.st).includes("x"));
 // Problems I reported whose item is still not installed: my latest entry on that item is a problem, newest first.
 function myOpen(){const last=new Map();for(const v of D.iss)if(v.me){const key=v.k+"|"+v.i,o=last.get(key);if(!o||v.at>o.at)last.set(key,v)}
@@ -230,20 +233,20 @@ function show(){
   $("app").innerHTML=tabs+(V.v==="fix"?fixView():V.v==="hist"?histView():homeView());fillImgs();
 }
 function homeView(){
-  const fl=new Map();for(const u of D.units){const a=fl.get(u.f)||[];a.push(u);fl.set(u.f,a)}
+  const fl=new Map();for(const u of D.units.filter(has)){const a=fl.get(u.f)||[];a.push(u);fl.set(u.f,a)}
   const cells=[...fl.keys()].sort((a,b)=>a-b).map(f=>{const us=fl.get(f),left=us.filter(u=>uSt(u)!=="1").length,x=us.some(u=>uSt(u)==="x");
     const d=us.length-left,w=us.some(u=>uSt(u)!=="g");return `<button class="cell ${x?"x":!left?"k":d?"p":w?"w":"g"}" data-fl="${f}"><b>${f}</b><small>${d}/${us.length}</small><div class="mini"><i style="width:${d*100/us.length}%"></i></div></button>`}).join("");
-  return `<input class="srch" id="q" inputmode="numeric" placeholder="🔍 พิมพ์เลขห้อง เช่น 508" autocomplete="off"><div class="grid" id="qr" style="margin-bottom:10px"></div><div class="m" style="margin-bottom:6px">เลือกชั้น</div><div class="grid">${cells}</div>
+  return `<input class="srch" id="q" inputmode="numeric" placeholder="🔍 พิมพ์เลขห้อง เช่น 508" autocomplete="off"><div class="grid" id="qr" style="margin-bottom:10px"></div><div class="m" style="margin-bottom:6px">เลือกชั้น</div>${itChips()}<div class="grid">${cells}</div>
     <div class="lg"><span class="lg-g">ยังไม่ลงงาน</span><span style="--c:var(--w)">ยังไม่ติดตั้ง</span><span class="lg-p">บางห้องเสร็จ</span><span style="--c:var(--x)">มีงานต้องแก้</span><span style="--c:var(--k)">เสร็จหมด</span></div>`;
 }
 function floorView(){
-  const us=D.units.filter(u=>u.f===V.f),tys=[...new Set(us.map(u=>u.ty).filter(Boolean))].sort(),fp=FPLAN.find(([a,b])=>V.f>=a&&V.f<=b);
+  const us=D.units.filter(u=>u.f===V.f&&has(u)),tys=[...new Set(us.map(u=>u.ty).filter(Boolean))].sort(),fp=FPLAN.find(([a,b])=>V.f>=a&&V.f<=b);
   const nd=us.filter(u=>uSt(u)==="1").length,nx=us.filter(u=>uSt(u)==="x").length;
-  const cells=us.map(u=>{const s=uSt(u),n=Object.keys(u.st).length,lab=n===1?ST[Object.values(u.st)[0]][0]:`${done(u)}/${n}`;
+  const cells=us.map(u=>{const s=uSt(u),n=sv(u).length,lab=n===1?ST[sv(u)[0]][0]:`${done(u)}/${n}`;
     return `<button class="cell ${s==="1"?"k":s} ${TYF&&u.ty!==TYF||MS&&s==="1"?"dim":""}${MS?.has(u.k)?" sel":""}" data-k="${esc(u.k)}"><b>${esc(u.u)}</b><small>${esc(u.ty||"-")}</small><i>${esc(lab)}</i>${bdg(u.k)}</button>`}).join("");
   $("app").innerHTML=`<div class="bar"><button class="back" data-tab="home">‹ ชั้น</button><b style="font-size:17px">ชั้น ${V.f} · ${us.length} ห้อง</b>${fp?`<button class="pb hideErr" data-plan="f" style="margin-left:auto">🏢 แปลนชั้น</button>`:""}</div>
     <div class="tot" id="ftot"><div class="n"><b>${nd}/${us.length}</b><span class="m">ห้องเสร็จในชั้นนี้</span></div><div class="pbar"><i style="width:${nd*100/us.length}%;background:var(--k)"></i><i style="width:${nx*100/us.length}%;background:var(--x)"></i></div></div>
-    ${tys.length>1?`<div class="chips"><button data-ty="" class="${TYF?"":"on"}">ทุกไทป์</button>${tys.map(t=>`<button data-ty="${esc(t)}" class="${t===TYF?"on":""}">${esc(t)}</button>`).join("")}</div>`:""}
+    ${itChips()}${tys.length>1?`<div class="chips"><button data-ty="" class="${TYF?"":"on"}">ทุกไทป์</button>${tys.map(t=>`<button data-ty="${esc(t)}" class="${t===TYF?"on":""}">${esc(t)}</button>`).join("")}</div>`:""}
     <div class="grid">${cells}</div><div class="lg"><span class="lg-g">ยังไม่ลงงาน</span><span style="--c:var(--w)">ยังไม่ติดตั้ง</span>${D.items.length>1?`<span class="lg-p">บางหัวข้อเสร็จ</span>`:""}<span style="--c:var(--x)">ต้องแก้</span><span style="--c:var(--k)">ติดตั้งแล้ว</span></div>${MS?msBar():`<div class="hint">กดค้างที่เลขห้อง เพื่อเลือกหลายห้องแล้วลงทีเดียว</div>`}`;
 }
 // Several rooms at once: tap rooms, pick items, tap twice to mark them all installed (CS fixes are left alone).
@@ -254,7 +257,7 @@ function msBar(){const n=msTodo().length,bi=[...new Map(D.items.map(x=>[x.i,x]))
     <button class="go" id="msgo"${n&&!BUSY?"":" disabled"}>${BUSY?"กำลังบันทึก…":`✓ ติดตั้งแล้ว ${MS.size} ห้อง (${n} รายการ)`}</button><button class="cnl" data-ms>ยกเลิก</button></div>`}
 // Holding a room number on the floor starts choosing several rooms, with that room picked.
 function msStart(k){const u=D.by.get(k);if(!u)return;if(uSt(u)==="1")return toast(`${u.u} ติดตั้งครบแล้ว`);
-  MS=new Set([k]);MI=new Set(D.items.map(x=>x.i));navigator.vibrate?.(15);show()}
+  MS=new Set([k]);MI=new Set(ITF?[ITF]:D.items.map(x=>x.i));navigator.vibrate?.(15);show()}
 async function msSave(btn){const l=msTodo(),n=l.length;if(!n)return;
   if(!btn.classList.contains("sure")){btn.classList.add("sure");btn.textContent=`แตะอีกครั้งเพื่อยืนยัน ${n} รายการ`;navigator.vibrate?.(10);return}
   BUSY=true;btn.disabled=true;let ok=0,q=0,bad=0;
@@ -452,6 +455,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.k&&MS&&V.v==="floor"&&t.classList.contains("cell")){const u=D.by.get(t.dataset.k);if(uSt(u)==="1")return;MS.has(u.k)?MS.delete(u.k):MS.add(u.k);if(!MS.size)MS=null;navigator.vibrate?.(6);show();return}
   if(t.dataset.k){openRoom(t.dataset.k);return}
   if(t.dataset.ty!=null){TYF=t.dataset.ty;show();return}
+  if(t.dataset.itf!=null){ITF=t.dataset.itf;localStorage.setItem("gsCrewIt",ITF);navigator.vibrate?.(6);show();return}
   if(t.dataset.hf){HF=t.dataset.hf;histRedraw();return}
   if(t.dataset.hclr!=null){HQ=HD="";$("hq").value=$("hdt").value="";histRedraw();return}
   if(t.dataset.back){up({v:"floor",f:V.f});return}

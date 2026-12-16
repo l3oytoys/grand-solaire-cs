@@ -1317,8 +1317,13 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.unroute("**/api/crew/set"); await lp.click("[data-qf]"); await lp.waitForSelector("#qb", { state: "detached" });
     assert.ok(await until(async () => (await docs("r2")).find((x) => x.id === off)?.data.e[offIt] === "1"), "sent when back online");
     await lp.click("#hd"); await lp.click('[data-th="dark"]'); assert.equal(await lp.evaluate(() => document.documentElement.dataset.theme), "dark");
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cabx"] }, { k: "tb", n: "ทีม b", items: ["cabx", "7"] }] });
     await lp.click("#hd"); await lp.click('[data-tm="tb"]'); await lp.waitForSelector("#hd small >> text=ทีม b");
     assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewTm")), "tb", "the team choice stays on this phone");
+    // A team with several jobs gets a job filter: the floor counts follow the picked job, and the pick stays.
+    await lp.click('.chips [data-itf="7"]'); await lp.waitForSelector('.chips [data-itf="7"].on');
+    assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewIt")), "7");
+    await lp.click('[data-fl="5"]'); await lp.waitForSelector('.bar >> text=ชั้น 5'); assert.equal(await lp.locator('.chips [data-itf="7"].on').count(), 1, "the filter shows on the floor too");
     assert.deepEqual(errs, [], "contractor app errors");
     await ctx.close();
   });

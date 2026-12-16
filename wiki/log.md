@@ -53,3 +53,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16: CS map: NEW from contractors shows as a small 'N' dot.
 - 2026-12-16: contractor app fix tab shows CS details: inspector name, date, text and photos.
 - 2026-12-16: contractor app: first tab renamed 'งานติดตั้ง'.
+- 2026-12-16: contractor app: job filter chips (ทุกงาน / each item) on home and floor maps.
