@@ -25,9 +25,9 @@ export async function tgJoin(env, origin, id, u, teams) {
   if (!env.TG_BOT_TOKEN) return;
   const chat = await tgChat(env); if (!chat) return;
   const live = await hook(env, origin).catch(() => false);
-  const kb = live ? [...teams.map((t) => [{ text: "✓ อนุมัติเข้า " + t.n, callback_data: `cj|${id}|${t.k}` }]), [{ text: "✗ ปฏิเสธ", callback_data: `cx|${id}` }]] : [];
+  const kb = live ? [...teams.map((t) => [{ text: "อนุมัติเข้า " + t.n, callback_data: `cj|${id}|${t.k}` }]), [{ text: "ปฏิเสธ", callback_data: `cx|${id}` }]] : [];
   kb.push([{ text: "เปิดในเว็บ CS", url: origin + "/" }]);
-  await tg(env, "sendMessage", { chat_id: chat, text: `🛠️ ช่างขอเข้าแอปช่าง (LINE)\n${u.name}\n${live ? "กดทีมเพื่ออนุมัติ" : "อนุมัติในเว็บ CS: เมนู > ทีมช่าง LINE"}`, reply_markup: { inline_keyboard: kb } });
+  await tg(env, "sendMessage", { chat_id: chat, text: `ช่างขอเข้าแอปช่าง (LINE)\n${u.name}\n${live ? "กดทีมเพื่ออนุมัติ" : "อนุมัติในเว็บ CS: เมนู > ทีมช่าง LINE"}`, reply_markup: { inline_keyboard: kb } });
 }
 
 // Telegram's button presses. Only presses in our own group count, and each is recorded in the audit with the Telegram name.
@@ -50,12 +50,12 @@ export async function tgHook(request, env, poke) {
       env.DB.prepare("UPDATE docs SET data=?, at=MAX(?, at+1) WHERE col='crew' AND id=? AND at=? AND del=0").bind(d, at, id, row.at),
       env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT 'crew',?,'set',?,?,? WHERE changes() > 0").bind(id, d, at, by)]);
     if (!w.meta.changes) { await answer("ลองกดอีกครั้ง"); return json({ ok: true }); }
-    await done(`✓ อนุมัติ ${m.n} เข้า ${team.n}\nโดย ${by}`);
+    await done(`อนุมัติ ${m.n} เข้า ${team.n}\nโดย ${by}`);
   } else if (op === "cx") {
     await env.DB.batch([
       env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT col,id,'delete',data,?,? FROM docs WHERE col='crew' AND id=? AND del=0").bind(at, by, id),
       env.DB.prepare("UPDATE docs SET data='{}', del=1, at=MAX(?, at+1) WHERE col='crew' AND id=? AND del=0").bind(at, id)]);
-    await done(`✗ ปฏิเสธ ${m.n}\nโดย ${by}`);
+    await done(`ปฏิเสธ ${m.n}\nโดย ${by}`);
   }
   poke();
   return json({ ok: true });

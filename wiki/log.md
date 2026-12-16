@@ -48,3 +48,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16: contractor app: history tab shows contractors only; ✓ ติดตั้งแล้ว moved right, both status buttons coloured.
 - 2026-12-16: contractor app: edit an entry's photos (remove/add/view), category chip on item cards and in the header.
 - 2026-12-16: contractor app: per-person summary, several rooms at once, offline queue, my open problems in the fix tab; Telegram captions plain text without emoji.
+- 2026-12-16: Telegram join-approval message and buttons without emoji.
+- 2026-12-16: contractor app: hold a room number to pick several rooms (no separate button); walk-photo test taps 'next' again under load.

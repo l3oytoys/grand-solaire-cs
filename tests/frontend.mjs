@@ -1055,7 +1055,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForFunction(() => /เพิ่ม 3 รูป|Added 3 photo/.test(document.getElementById("svT")?.textContent));
     assert.match(await page.textContent("#ibvU .ibvC"), /1\/3/);
     assert.equal(await page.locator("#ibvU .ibvUse").count(), 0, "the admin-only 📎 button is not shown");
-    await page.$eval('#ibvU [data-ibvgo="1"]', (e) => e.click());
+    // Under a loaded full run a tap here is now and then not taken: tap again until it moves (never past 2/3).
+    for (let n = 0; n < 5 && /1\/3/.test(await page.textContent("#ibvU .ibvC")); n++) { await page.$eval('#ibvU [data-ibvgo="1"]', (e) => e.click()); await page.waitForTimeout(800); }
     await page.waitForFunction(() => /2\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
     // Tapping the photo opens the viewer; a tap beside the photo closes it
     await page.$eval("#ibvU .ibvImg>img", (e) => e.click()); await page.waitForSelector("#lb .lbz img");
@@ -1298,10 +1299,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // The fix tab lists my open problem (504, "รอของ"); history has the per-person summary.
     await lp.click('[data-tab="fix"]'); await lp.waitForSelector("text=ที่ฉันแจ้งไว้ ยังไม่เสร็จ"); assert.ok(await lp.locator('#app .card[data-k="u504"]').count() >= 1, "my open problem is listed");
     await lp.click('[data-tab="hist"]'); assert.match(await lp.textContent(".sum"), /ฉัน/, "summary per person");
-    // Several rooms at once: select, confirm with a second tap, all marked installed.
-    await lp.click('[data-tab="home"]'); await lp.click('[data-fl="5"]'); await lp.click("[data-ms]");
-    const pick = await lp.getAttribute(".cell[data-k]:not(.k):not(.x):not(.dim)", "data-k");
-    await lp.click(`.cell[data-k="${pick}"]`); await lp.click("#msgo"); await lp.click("#msgo"); await lp.waitForSelector("#msbar", { state: "detached" });
+    // Several rooms at once: hold a room number (right-click here), confirm with a second tap, all marked installed.
+    await lp.click('[data-tab="home"]'); await lp.click('[data-fl="5"]');
+    const pick = await lp.getAttribute(".cell[data-k]:not(.k):not(.x)", "data-k");
+    await lp.click(`.cell[data-k="${pick}"]`, { button: "right" }); await lp.waitForSelector(`.cell.sel[data-k="${pick}"]`); await lp.click("#msgo"); await lp.click("#msgo"); await lp.waitForSelector("#msbar", { state: "detached" });
     assert.ok(await until(async () => (await docs("r2")).find((x) => x.id === pick)?.data.e.cabx === "1"), "marked installed in bulk");
     // Offline: the save waits on the phone and goes by itself once the network is back.
     await lp.route("**/api/crew/set", (r) => r.abort());
