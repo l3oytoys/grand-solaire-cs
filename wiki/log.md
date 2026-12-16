@@ -34,3 +34,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16: contractor app: note count badge (💬) on rooms and item card, tap-to-add quick texts from earlier notes (owner picked mockup A).
 - 2026-12-16: contractor app: LINE back swipe steps back room → floor → floors (history entries) instead of closing LIFF.
 - 2026-12-16: CS walk-photo check (frontend.mjs ~1057, '2/3') failed 3 full runs in a row, passed alone and on the 4th full run: load-timing flake, not yet fixed.
+- 2026-12-16: CS admin sheet: move a contractor to another team (dropdown), list members of deleted teams.

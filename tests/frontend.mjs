@@ -1209,14 +1209,17 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
 
   await check("contractor app (LINE): join, an admin approves in the menu, 'installed' marks the item done, and every user sees NEW until they open the unit", async () => {
     await A("PUT", "/api/doc/items_extra/cabx", { g: "0", th: "ตู้อ่าง", en: "Cabinet", tr: "fu" });
-    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cabx"] }] });
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cabx"] }, { k: "tb", n: "ทีม b", items: [] }] });
     const ctx = await browser.newContext(pwDevice), lp = await ctx.newPage(), errs = [];
     lp.on("pageerror", (e) => errs.push(e.message));
     await lp.goto(base + "/liff?t=test:Ufe1:Somchai");
-    await lp.click("#join"); await lp.waitForSelector("text=ส่งคำขอแล้ว");
+    await lp.click('[data-tm="tb"]'); await lp.click("#join"); await lp.waitForSelector("text=ส่งคำขอแล้ว");
     const { page } = a;
     await fresh(page);
-    await page.click("#who"); await page.click("#m-crew"); await page.click('#sheet [data-crok="Ufe1"]');
+    // He picked the wrong team: the admin moves him to team goi, then approves.
+    await page.click("#who"); await page.click("#m-crew"); await page.selectOption('#sheet [data-crtm="Ufe1"]', "goi");
+    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.tm === "goi"), "moved to team goi");
+    await page.click('#sheet [data-crok="Ufe1"]');
     assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.ok), "approved");
     await page.click("#shX");
     await lp.reload(); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
