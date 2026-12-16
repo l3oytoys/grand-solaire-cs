@@ -25,3 +25,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16 · v5 popup revert deployed (aa730486, live-checked); LIFF contractor app mockup (#ติดตั้ง command → floors/rooms/types → fill + photos) sent, waiting for answers · [open-items](open-items.md)
 - 2026-12-16 · owner: contractor entries flow into CS with contractor info; contractors see type/floor plans; mockup ⑥–⑧ sent · [open-items](open-items.md)
 - 2026-12-16 · owner answered the contractor-app questions (team goi, ตู้อ่าง first, CS re-check, history); explored office-v2 bot; mockup ⑨–⑬ sent · [open-items](open-items.md)
+- 2026-12-16 · owner: no CS approval step; contractor install = done + NEW badge for CS; responsible = team goi; other teams later; mockup Ⓐ–Ⓓ sent · [open-items](open-items.md)
