@@ -1226,6 +1226,12 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal((await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx, "1", "done in the CS data");
     const n = (await docs("issues")).find((x) => x.data.crew?.id === "Ufe1");
     assert.deepEqual([n.data.k, n.data.ph.length, n.data.ev], ["u503", 1, "1"]);
+    // The team sees how many notes went in, and what was typed before comes back as a tap-to-add text.
+    await lp.click("[data-back]"); assert.equal(await lp.textContent('.cell[data-k="u503"] .bdg'), "1");
+    await lp.click('[data-k="u503"]'); assert.match(await lp.textContent(".card .cmt"), /1/);
+    await lp.click('[data-qt="ประกอบครบ"]'); assert.equal(await lp.inputValue("#t"), "ประกอบครบ");
+    // LINE's back swipe steps back inside the app: room → floor → floors.
+    await lp.goBack(); await lp.waitForSelector('.cell[data-k="u503"]'); await lp.goBack(); await lp.waitForSelector('[data-fl="5"]');
     await page.waitForSelector('#map .c.cnw[data-k="u503"]'); await page.waitForSelector("#crewBar");
     await openUnit(page, "503");
     await page.waitForSelector('#unit .it.inw[data-i="cabx"]');
