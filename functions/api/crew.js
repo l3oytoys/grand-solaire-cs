@@ -20,9 +20,11 @@ async function lineUser(request, env) {
   const hit = SEEN.get(tok); if (hit && hit.exp > Date.now()) return hit.u;
   const ck = await tokKey(tok), cached = await caches.default.match(ck).then((r) => r ? r.json() : null).catch(() => null);
   if (cached?.id) { SEEN.set(tok, { u: cached, exp: Date.now() + 5 * 60000 }); return cached; }
-  const v = await fetch("https://api.line.me/oauth2/v2.1/verify?access_token=" + encodeURIComponent(tok)).then((r) => r.ok ? r.json() : null).catch(() => null);
+  // Both LINE calls at once; the profile is used only if the token belongs to our channel.
+  const [v, p] = await Promise.all([
+    fetch("https://api.line.me/oauth2/v2.1/verify?access_token=" + encodeURIComponent(tok)).then((r) => r.ok ? r.json() : null).catch(() => null),
+    fetch("https://api.line.me/v2/profile", { headers: { authorization: "Bearer " + tok } }).then((r) => r.ok ? r.json() : null).catch(() => null)]);
   if (!v || !env.LINE_LOGIN_CHANNEL || String(v.client_id) !== String(env.LINE_LOGIN_CHANNEL) || !(v.expires_in > 0)) return null;
-  const p = await fetch("https://api.line.me/v2/profile", { headers: { authorization: "Bearer " + tok } }).then((r) => r.ok ? r.json() : null).catch(() => null);
   if (!p || !ID.test(p.userId || "")) return null;
   const u = { id: p.userId, name: String(p.displayName || "").trim().slice(0, 60) || "LINE", pic: /^https:\/\//.test(p.pictureUrl || "") ? String(p.pictureUrl).slice(0, 400) : "" };
   if (SEEN.size > 500) SEEN.clear();
@@ -88,26 +90,35 @@ async function join(request, env, u) {
   return json({ member: { tm: b.tm, ok: false } });
 }
 
-// An approved member, their team and its items; null when not approved.
-async function member(env, u) {
-  const m = await get(env, "crew", u.id);
+// An approved member, their team and its items; null when not approved. Both docs are read at once. For photos and
+// plans (`quick`) an approved member is remembered for 30 s in this isolate, so a screen of photos does not read them
+// once per photo; data and saves always read them, so removing a member takes effect at once.
+const MB = new Map();
+async function member(env, u, quick) {
+  const hit = quick && MB.get(u.id); if (hit && hit.exp > Date.now()) return hit.v;
+  const [m, s] = await Promise.all([get(env, "crew", u.id), get(env, "settings", "crews")]);
   if (!m?.d?.ok) return null;
-  const { team } = await teamOf(env, m.d);
-  return team ? { m: m.d, team, items: (team.items || []).map(String) } : null;
+  const team = (Array.isArray(s?.d?.list) ? s.d.list : []).find((t) => t && t.k === m.d.tm);
+  if (!team) return null;
+  const v = { m: m.d, team, items: (team.items || []).map(String) };
+  if (MB.size > 500) MB.clear();
+  MB.set(u.id, { v, exp: Date.now() + 30000 });
+  return v;
 }
 
 async function data(env, u, unitsText, mb) {
   const q = mb.items.map(() => "?").join(","), anyB = mb.items.some((i) => /^\d+$/.test(i)), cust = mb.items.filter((i) => !/^\d+$/.test(i) && /^[\w-]{1,64}$/.test(i));
-  const [units, items, r2rows, issRows] = await Promise.all([
+  const [units, items, r2rows, issRows, tyiDoc, plansDoc] = await Promise.all([
     unitList(env, unitsText),
     env.DB.prepare(`SELECT id,data FROM docs WHERE col='items_extra' AND del=0 AND id IN (${q})`).bind(...mb.items).all(),
     // Only each room's statuses (b, e), and only the team's items' notes: the rest of the history never leaves D1.
     env.DB.prepare(`SELECT id,${anyB ? "json_extract(data,'$.b')" : "''"} b,${cust.map(() => "json_extract(data,?)").join(",") || "NULL"} FROM docs WHERE col='r2' AND del=0`).bind(...cust.map((i) => `$.e."${i}"`)).raw(),
-    env.DB.prepare(`SELECT id,data FROM docs WHERE col='issues' AND del=0 AND CAST(json_extract(data,'$.i') AS TEXT) IN (${q})`).bind(...mb.items).all()]);
+    env.DB.prepare(`SELECT id,data FROM docs WHERE col='issues' AND del=0 AND CAST(json_extract(data,'$.i') AS TEXT) IN (${q})`).bind(...mb.items).all(),
+    get(env, "settings", "typeitems"), get(env, "settings", "plans")]);
   const its0 = Object.fromEntries(items.results.map((r) => [r.id, JSON.parse(r.data)]));
   // Each row is [id, b, status of each custom item]: only the characters the team needs leave D1.
   const r2 = Object.fromEntries(r2rows.map(([id, b, ...e]) => [id, { b: b || "", e: Object.fromEntries(cust.map((i, j) => [i, e[j]])) }]));
-  const tyi = (await get(env, "settings", "typeitems"))?.d || {}, hide = tyi.hide || {}, only = tyi.only || {};
+  const tyi = tyiDoc?.d || {}, hide = tyi.hide || {}, only = tyi.only || {};
   const its = mb.items.map((i) => ({ i, n: its0[i]?.th || its0[i]?.en || "#" + i })), set = new Set(mb.items);
   const fits = (u, i) => !(hide[u.type] || []).map(String).includes(i) && (!Array.isArray(only[i]) || !only[i].length || only[i].includes(u.type));
   const list = [];
@@ -117,7 +128,7 @@ async function data(env, u, unitsText, mb) {
   }
   const keys = new Set(list.map((x) => x.k));
   const iss = issRows.results.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && set.has(String(v.i))).map(([id, v]) => issOut(id, v, u));
-  const plans = (await get(env, "settings", "plans"))?.d || {};
+  const plans = plansDoc?.d || {};
   return json({ me: u, team: { k: mb.team.k, n: mb.team.n }, items: its, units: list, iss, plans });
 }
 
@@ -130,7 +141,7 @@ async function setItem(request, env, u, unitsText, mb) {
   if (!mb.items.includes(i) || !v || (v === "p" && !t && !ph.length)) return json({ error: "bad" }, 400);
   const x = (await unitList(env, unitsText)).get(String(b.k || ""));
   if (!x) return json({ error: "unit" }, 404);
-  const who = `${u.name} (LINE ${mb.team.n})`, now = Date.now();
+  const who = `${u.name} (LINE ${mb.team.n})`, now = Date.now(), itemsP = get(env, "items_extra", i);
   if (v === "1") {
     let ok = 0;
     for (let n = 0; n < 5 && !ok; n++) {
@@ -139,7 +150,7 @@ async function setItem(request, env, u, unitsText, mb) {
     }
     if (!ok) return json({ error: "busy" }, 503);
   }
-  const items = await get(env, "items_extra", i), id = "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
+  const items = await itemsP, id = "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
   const note = { k: x.k, u: x.u, i, st: "note", t: (v === "1" ? "สถานะ: เสร็จ" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
   if (v === "1") note.ev = "1";
   await put(env, "issues", id, note, 0, who);
@@ -154,7 +165,7 @@ export async function crew(request, env, p, unitsText, poke) {
   const m = request.method;
   if (p === "/api/crew/me" && m === "GET") return me(env, u);
   if (p === "/api/crew/join" && m === "POST") return join(request, env, u);
-  const mb = await member(env, u);
+  const mb = await member(env, u, /^\/api\/crew\/(blob|plan)\//.test(p));
   if (!mb) return json({ error: "not approved" }, 403);
   if (p === "/api/crew/data" && m === "GET") return data(env, u, unitsText, mb);
   if (p === "/api/crew/set" && m === "POST") { const r = await setItem(request, env, u, unitsText, mb); if (r.ok) poke(); return r; }

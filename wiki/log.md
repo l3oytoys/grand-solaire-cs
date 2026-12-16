@@ -35,3 +35,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-16: contractor app: LINE back swipe steps back room → floor → floors (history entries) instead of closing LIFF.
 - 2026-12-16: CS walk-photo check (frontend.mjs ~1057, '2/3') failed 3 full runs in a row, passed alone and on the 4th full run: load-timing flake, not yet fixed.
 - 2026-12-16: CS admin sheet: move a contractor to another team (dropdown), list members of deleted teams.
+- 2026-12-16: contractor app speed part 3: opens instantly from last data (localStorage), parallel LINE/D1 reads, member cache 30 s.
+- 2026-12-16: walk-photo check now waits for the 'added 3 photos' toast before stepping (fixes the load flake at ~1057).

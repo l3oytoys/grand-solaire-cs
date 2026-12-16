@@ -1051,6 +1051,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector("#ibvU .ibvE");
     await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }, { ...PNG, name: "c.png" }]);
     await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 3);
+    // Wait until all three are added (its toast), not just drawn, before stepping to the next photo.
+    await page.waitForFunction(() => /เพิ่ม 3 รูป|Added 3 photo/.test(document.getElementById("svT")?.textContent));
     assert.match(await page.textContent("#ibvU .ibvC"), /1\/3/);
     assert.equal(await page.locator("#ibvU .ibvUse").count(), 0, "the admin-only 📎 button is not shown");
     await page.$eval('#ibvU [data-ibvgo="1"]', (e) => e.click());
@@ -1235,6 +1237,9 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click('[data-qt="ประกอบครบ"]'); assert.equal(await lp.inputValue("#t"), "ประกอบครบ");
     // LINE's back swipe steps back inside the app: room → floor → floors.
     await lp.goBack(); await lp.waitForSelector('.cell[data-k="u503"]'); await lp.goBack(); await lp.waitForSelector('[data-fl="5"]');
+    // The app opens from the last data at once, and keeps it when the network fails.
+    await lp.route("**/api/crew/data", (r) => r.abort()); await lp.reload();
+    await lp.waitForSelector('[data-fl="5"]'); await lp.waitForSelector("text=แสดงข้อมูลล่าสุด"); await lp.unroute("**/api/crew/data");
     await page.waitForSelector('#map .c.cnw[data-k="u503"]'); await page.waitForSelector("#crewBar");
     await openUnit(page, "503");
     await page.waitForSelector('#unit .it.inw[data-i="cabx"]');

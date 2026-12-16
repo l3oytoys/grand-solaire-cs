@@ -73,9 +73,11 @@ const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,
 // Same floor-plan groups as the CS app (FPLAN in index.html): a floor's plan is named f-<label>.
 const FPLAN=[[1,1,"1"],[2,2,"2"],[3,3,"3"],[4,4,"4"],[5,5,"5"],[6,6,"6"],[7,7,"7"],[8,35,"8-35"],[36,36,"36"],[37,37,"37"],[38,42,"38-42"],[43,43,"43"],[45,45,"45"],[46,48,"46-48"],[49,49,"49"],[50,50,"50"],[51,55,"51-55"],[56,56,"56"],[57,61,"57-61"],[62,62,"62"],[63,63,"63"],[64,64,"64"],[65,65,"65"],[66,66,"66"],[67,67,"67"]];
 const pname=(k,t)=>k+"-"+String(t).replace(/[^\w.-]/g,"_");
-let TOKEN="",ME=null,D=null,V={v:"home"},TYF="",OPEN=false,FORM=null,BUSY=false;
+let TOKEN="",TOKOK,ME=null,D=null,V={v:"home"},TYF="",OPEN=false,FORM=null,BUSY=false;
 const ST={"1":["✓ ติดตั้งแล้ว","p1"],w:["ยังไม่ติดตั้ง","pw"],x:["ต้องแก้","px"],"-":["ยังไม่ลงงาน","p-"]};
-async function api(m,p,b,raw){const r=await fetch("/api/crew/"+p,{method:m,headers:{authorization:"Bearer "+TOKEN,...(b&&!raw?{"content-type":"application/json"}:{})},body:b==null?undefined:raw?b:JSON.stringify(b)});
+// Requests wait for the LINE token, so the screen can open from the last data before LIFF is ready.
+const TOKP=new Promise(r=>TOKOK=r);
+async function api(m,p,b,raw){await TOKP;const r=await fetch("/api/crew/"+p,{method:m,headers:{authorization:"Bearer "+TOKEN,...(b&&!raw?{"content-type":"application/json"}:{})},body:b==null?undefined:raw?b:JSON.stringify(b)});
   if(!r.ok){const e=new Error(r.status);e.status=r.status;throw e}return r.headers.get("content-type")?.includes("json")?r.json():r}
 function toast(t){const e=$("toast");e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
 // Photos and plans need the LINE token, so they are fetched and shown as blob URLs.
@@ -86,17 +88,21 @@ const thumb=id=>`<img data-src="blob/${encodeURIComponent(id)}" alt="">`;
 const loadSdk=()=>new Promise((res,rej)=>{const s=document.createElement("script");s.src="https://static.line-scdn.net/liff/edge/2/sdk.js";s.onload=res;s.onerror=rej;document.head.append(s)});
 
 async function boot(){
-  const q=new URLSearchParams(location.search);
+  const q=new URLSearchParams(location.search);history.replaceState({V,d:0},"");
+  // The last data opens the app at once; fresh data replaces it when it arrives.
+  try{const c=JSON.parse(localStorage.getItem("gsCrewD")||"null");if(c?.units){D=c;prep();show()}}catch{}
   try{
     if(CFG.test&&q.get("t"))TOKEN=q.get("t");
     else{if(!CFG.liff)return msg("ยังไม่ได้ตั้งค่า LIFF","ติดต่อแอดมิน");await loadSdk();await liff.init({liffId:CFG.liff});
       if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}TOKEN=liff.getAccessToken()}
+    TOKOK();
     // An approved member gets everything in one call; anyone else is told what to do next.
-    try{await load();show();return}catch(e){if(e.status!==403)throw e}
+    try{await load();show();return}catch(e){if(e.status!==403){if(D)return toast("เน็ตไม่ดี แสดงข้อมูลล่าสุด");throw e}}
+    D=null;localStorage.removeItem("gsCrewD");
     const r=await api("GET","me");ME=r.me;head();
     if(!r.member)return joinView(r.teams);if(!r.member.ok)return pending();
     await load();show();
-  }catch(e){msg("เปิดแอปไม่สำเร็จ",e.status===401?"เข้าสู่ระบบ LINE ไม่สำเร็จ ลองปิดแล้วเปิดใหม่":"ลองใหม่อีกครั้ง")}
+  }catch(e){D=null;msg("เปิดแอปไม่สำเร็จ",e.status===401?"เข้าสู่ระบบ LINE ไม่สำเร็จ ลองปิดแล้วเปิดใหม่":"ลองใหม่อีกครั้ง")}
 }
 function msg(t,s){$("app").innerHTML=`<div class="big">🛠️</div><h2 style="text-align:center">${esc(t)}</h2><p class="m" style="text-align:center">${esc(s||"")}</p>`}
 function head(){const h=$("hd");h.hidden=false;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(D.team.n+" · "+D.items.map(x=>x.n).join(", ")):"Grand Solaire · ช่าง"}</small></div>`}
@@ -111,7 +117,9 @@ function joinView(teams){
     if(e.target.id==="join"&&pick){e.target.disabled=true;try{await api("POST","join",{tm:pick});$("app").onclick=null;pending()}catch{toast("ส่งไม่สำเร็จ ลองใหม่");e.target.disabled=false}}};
 }
 function pending(){msg("ส่งคำขอแล้ว","รอแอดมินอนุมัติในเว็บ CS แล้วเปิดแอปนี้ใหม่อีกครั้ง")}
-async function load(){D=await api("GET","data");ME=D.me;D.by=new Map(D.units.map(u=>[u.k,u]));head();history.replaceState({V,d:0},"")}
+async function load(){const d=await api("GET","data");if(FORM&&$("t"))FORM.t=$("t").value;D=d;prep();keep()}
+function prep(){ME=D.me;D.by=new Map(D.units.map(u=>[u.k,u]));head()}
+const keep=()=>{try{localStorage.setItem("gsCrewD",JSON.stringify({...D,by:undefined}))}catch{}};
 
 // Status of a unit for the team: "1" all done, "x" something to fix, "w" otherwise.
 const uSt=u=>{const v=Object.values(u.st);return v.includes("x")?"x":v.every(c=>c==="1")?"1":"w"};
@@ -192,7 +200,7 @@ async function save(){
   try{const ph=[];for(const p of FORM.ph)ph.push(await upload(p));
     const r=await api("POST","set",{k:u.k,i:FORM.i,v:FORM.v,t:FORM.t,ph}),v=FORM.v;
     // The answer carries the new note and status, so nothing is loaded again.
-    if(r.st)u.st[FORM.i]=r.st;if(r.iss)D.iss.push(r.iss);BUSY=false;FORM=null;
+    if(r.st)u.st[FORM.i]=r.st;if(r.iss)D.iss.push(r.iss);keep();BUSY=false;FORM=null;
     toast(v==="1"?`✓ บันทึกแล้ว ${u.u}`:`ส่งแจ้งปัญหา ${u.u} แล้ว`);
     if(v==="1"){const us=D.units.filter(x=>x.f===u.f),ix=us.findIndex(x=>x.k===u.k),nx=[...us.slice(ix+1),...us.slice(0,ix)].find(x=>uSt(x)!=="1"&&(!TYF||x.ty===TYF));return nx?openRoom(nx.k,"replace"):go({v:"floor",f:u.f},"replace")}
     show();
