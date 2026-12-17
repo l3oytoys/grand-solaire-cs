@@ -1382,6 +1382,11 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click('.chips [data-itf="7"]'); await lp.waitForSelector('.chips [data-itf="7"].on');
     assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewIt")), "7");
     await lp.click('[data-fl="5"]'); await lp.waitForSelector('.bar >> text=ชั้น 5'); assert.equal(await lp.locator('.chips [data-itf="7"].on').count(), 1, "the filter shows on the floor too");
+    // Choosing several rooms: each job button names its category, so two jobs with one name (grout) can be told apart.
+    const pk2 = await lp.getAttribute(".cell[data-k]:not(.k):not(.x)", "data-k");
+    await lp.click(`.cell[data-k="${pk2}"]`, { button: "right" }); await lp.waitForSelector("#msbar .chips [data-mi]");
+    for (const t of await lp.$$eval("#msbar [data-mi]", (x) => x.map((e) => e.textContent))) assert.match(t, /\(.+\)/, "job button shows its category: " + t);
+    await lp.click("#msbar [data-ms]"); await lp.waitForSelector("#msbar", { state: "detached" });
     assert.deepEqual(errs, [], "contractor app errors");
     await ctx.close();
   });

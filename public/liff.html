@@ -193,7 +193,7 @@ function head(){const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${ME.
 // Rooms done, top right: this floor in the floor view, else every floor; follows the job filter.
 function prog(){const el=$("ftot");if(!el)return;if(!D?.units)return el.innerHTML="";const us=D.units.filter(u=>has(u)&&(V.v!=="floor"&&V.v!=="room"||u.f===(V.v==="room"?D.by.get(V.k)?.f:V.f)));
   const n=us.length||1,nd=us.filter(u=>uSt(u)==="1").length,nx=us.filter(u=>uSt(u)==="x").length;
-  el.innerHTML=`<b>${nd}/${us.length}</b><small>${V.v==="floor"||V.v==="room"?"เสร็จในชั้นนี้":"ห้องเสร็จทั้งหมด"}${ITF?" · "+esc(itm(ITF)?.n||""):""}</small><div class="pbar"><i style="width:${nd*100/n}%;background:var(--k)"></i><i style="width:${nx*100/n}%;background:var(--x)"></i></div>`}
+  el.innerHTML=`<b>${nd}/${us.length}</b><small>${V.v==="floor"||V.v==="room"?"เสร็จในชั้นนี้":"ห้องเสร็จทั้งหมด"}${ITF?" · "+esc((itm(ITF)?.n||"")+(itm(ITF)?.g?" ("+itm(ITF).g+")":"")):""}</small><div class="pbar"><i style="width:${nd*100/n}%;background:var(--k)"></i><i style="width:${nx*100/n}%;background:var(--x)"></i></div>`}
 // A contractor only asks to join; the admin picks the team when approving.
 function joinView(){
   $("app").innerHTML=`<h2>สวัสดี คุณ${esc(ME.name)}</h2><p class="m">บัญชี LINE นี้ยังไม่ได้อยู่ในทีมช่าง กดส่งคำขอ แล้วแอดมินจะเลือกทีมและอนุมัติให้</p>
@@ -255,7 +255,7 @@ function floorView(){
 // Several rooms at once: tap rooms, pick items, tap twice to mark them all installed (CS fixes are left alone).
 function msTodo(){const l=[];for(const k of MS){const u=D.by.get(k);if(u)for(const i of Object.keys(u.st))if(MI.has(bOf(i))&&u.st[i]!=="1"&&u.st[i]!=="x")l.push([u,i])}return l}
 function msBar(){const n=msTodo().length,bi=[...new Map(D.items.map(x=>[x.i,x])).values()];
-  return`<div id="msbar">${bi.length>1?`<div class="chips">${bi.map(x=>`<button data-mi="${esc(x.i)}" class="${MI.has(x.i)?"on":""}">${esc(x.n)}</button>`).join("")}</div>`:""}
+  return`<div id="msbar">${bi.length>1?`<div class="chips">${bi.map(x=>`<button data-mi="${esc(x.i)}" class="${MI.has(x.i)?"on":""}">${esc(x.n)}${x.g?` <small>(${esc(x.g)})</small>`:""}</button>`).join("")}</div>`:""}
     <div class="m" style="margin-bottom:6px">เลือก ${MS.size} ห้อง · แตะห้องเพื่อเลือกเพิ่มหรือเอาออก</div>
     <button class="go" id="msgo"${n&&!BUSY?"":" disabled"}>${BUSY?"กำลังบันทึก…":`✓ ติดตั้งแล้ว ${MS.size} ห้อง (${n} รายการ)`}</button><button class="cnl" data-ms>ยกเลิก</button></div>`}
 // Holding a room number on the floor starts choosing several rooms, with that room picked.
