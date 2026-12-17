@@ -650,6 +650,24 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.keyboard.press("Escape"); await page.waitForSelector("#sheet", { state: "hidden" });
   });
 
+  await check("a plan or photo still loading shows a spinner, gone once it has loaded", async () => {
+    const { page } = a;
+    await fresh(page);
+    await openUnit(page, "802"); await page.click('#unit [data-uplan]');
+    await page.waitForSelector("#sheet .planImg img", { state: "attached" });
+    // The test bucket has no plan pictures and the service worker hides requests from page.route, so a plan that has
+    // not loaded is the image without the class the app's load/error listener adds.
+    const plan = await page.evaluate(() => { const a = document.querySelector("#sheet a.planImg"), i = a.querySelector("img"), c = () => getComputedStyle(a, "::after").content;
+      i.classList.remove("ok"); const r = [c(), i.getBoundingClientRect().height]; i.classList.add("ok"); return [...r, c()]; });
+    assert.notEqual(plan[0], "none", "spinner while the plan loads");
+    assert.ok(plan[1] > 40, "the waiting plan keeps its size, so the spinner shows");
+    assert.equal(plan[2], "none", "no spinner once loaded");
+    await page.keyboard.press("Escape"); await page.waitForSelector("#sheet", { state: "hidden" });
+    const next = await page.evaluate(() => { const d = document.createElement("div"); d.className = "ibvImg"; d.innerHTML = '<img class="ok" data-want="/api/blob/x" alt="">'; document.body.append(d);
+      const a = getComputedStyle(d, "::after").content; d.querySelector("img").removeAttribute("data-want"); const b = getComputedStyle(d, "::after").content; d.remove(); return [a, b]; });
+    assert.notEqual(next[0], "none", "spinner while the next photo loads"); assert.equal(next[1], "none");
+  });
+
   await check("the unit plan has one Mirror toggle that flips the saved setting each tap", async () => {
     const { page } = a;
     await fresh(page);
