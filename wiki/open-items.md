@@ -30,3 +30,7 @@
 - One shared app with a different look per role (owner 2026-12-19 "ต้องทำแอพเดียวแล้วใช้ร่วมกันเลย…หน้าตาของแต่ละคนแตกต่างกัน"; "ใน line liff น่าจะไม่เวิร์ค"): not decided.
 
 - Contractor app restyle in the GPT design (mockup 2026-12-19, scratchpad only): owner said keep the current look for now ("เอาตามเดิมก่อน อันนี้แค่ถาม").
+
+
+## Walk photos in the item popup (2026-12-19)
+Owner: show the walk photos at the top of the popup instead of on the unit page. Mockups A (strip) / B (big + strip) sent. Build after the pick.

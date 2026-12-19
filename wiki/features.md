@@ -82,3 +82,7 @@
 - `uStats(u)` caches per-unit `st`/`pct`/`touched`/`w` count in `STCACHE` keyed on `live[k]` reference + `SVER` (bumped on `rebuild`, `HID`, `TYI`, `GSET`, `CUST`), eliminating 75k-item rescans and 40k object allocations in `TODO()` / `renderTotals()`.
 - `renderMap()` uses pre-grouped `byFl` + per-cell HTML cache `CELLC` + CSS `content-visibility: auto` on `.fl` rows.
 - `renderRecent()` skips when hidden and sorts via precomputed `u._ord` (`UCOLL`) instead of per-compare `localeCompare`; `biView()` uses `byFl` instead of scanning all 2,541 units per floor; `snapDoc` returns stored docs directly without deep cloning.
+
+### Unit page tidy-up (2026-12-19, admins first)
+- Status counts (`.cnt`) are filter buttons for admins (`data-cf`, `UF`); empty categories hide only while a filter is on.
+- CS step under the unit number (`csHead`), step box in a popup (`csPop`/`csPopSync`): owner picked mockup C over A (one slim row) and B (box at the bottom).

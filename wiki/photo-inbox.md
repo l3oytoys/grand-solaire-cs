@@ -131,3 +131,5 @@ Replaces the v5 popup flow for admins (`ibvV5()`); everyone else keeps the chips
   inline with text and the photo on screen attached, "เหลือทั้งห้อง N ข้อ") and **E** one item at a time under the
   photo (4 big buttons, auto-next, photo swipes freely, full list on demand). Owner picked D.
   The "confirm the rest of this area as done" shortcut from the agents was left out (it is close to the rejected v3).
+
+- Form tile only (badge = picks); edit form has it too (`RG.ed`). `rgBack(k,phs)` returns photos of a deleted record / removed photo to the inbox (`back:1`) when no other record of the unit has them (2026-12-19).

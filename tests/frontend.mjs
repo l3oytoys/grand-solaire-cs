@@ -14,6 +14,11 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
   const until = async (f, ms = 15000) => { const end = Date.now() + ms; for (;;) { const v = await f(); if (v || Date.now() > end) return v; await new Promise((r) => setTimeout(r, 250)); } };
   // Admins (room check D) reach the photo tools through the "⋯ จัดการรูป" menu on the photo.
   const ibvMenu = async (page, sel) => { if (!(await page.locator(".ibvMenu").count())) await page.click("[data-ibvmn]"); await page.click(`.ibvMenu ${sel}`); };
+  // Admins see the CS step under the unit number; a tap opens the step box (csBlock) in a popup.
+  const csBox = async (page) => { if (!(await page.locator("#unit #csOpen").count()) || await page.locator("#sheet:not([hidden]) .csb").count()) return;
+    if (await page.isVisible("#shX")) { await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); }
+    await page.click("#csOpen"); await page.waitForSelector("#sheet .csb"); };
+  const csAdd = async (page) => { await csBox(page); await page.click("#csAdd"); };
   const openItem = async (page, i) => { await page.click(`#unit button.it[data-i="${i}"]`); await page.waitForSelector("#sheet #shT"); };
   const a = await login(ALICE, { phone: true }), b = await login(BOB, { phone: true });
 
@@ -161,7 +166,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
 
   await check("a cs_log save whose answer was lost, saved again, makes one entry", async () => {
     const { page } = a;
-    await fresh(page); await openUnit(page, "508"); await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await fresh(page); await openUnit(page, "508"); await csAdd(page); await page.waitForSelector("#csF");
     const text = "buyer signed handover form " + Date.now();
     await page.fill("#csT", text);
     let first = true;
@@ -182,7 +187,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
   await check("saving a locked step asks once, Cancel writes nothing, and a handover warns about open defects and no signed document", async () => {
     const { page } = a, k = "u521", text = "handover " + Date.now();
     await A("PUT", "/api/doc/issues/icf" + Date.now().toString(36), { k, u: "521", i: 3, st: "open", t: "shower leaks", team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
-    await fresh(page); await openUnit(page, "521"); await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await fresh(page); await openUnit(page, "521"); await csAdd(page); await page.waitForSelector("#csF");
     await page.selectOption("#csS", "hand"); await page.fill("#csT", text);
     let asked = "";
     page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
@@ -199,11 +204,12 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
   await check("a just-saved step shows once in the step history, before and after the next sync", async () => {
     const { page } = a, text = "step once " + Date.now();
     await fresh(page); await openUnit(page, "522");
-    await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await csAdd(page); await page.waitForSelector("#csF");
     await page.selectOption("#csS", "note"); await page.fill("#csT", text);
     page.once("dialog", (d) => d.accept());
     await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
-    const shown = () => page.$$eval("#unit .csh .lg", (x, t) => x.filter((e) => e.textContent.includes(t)).length, text);
+    await csBox(page);
+    const shown = () => page.$$eval("#sheet .csh .lg", (x, t) => x.filter((e) => e.textContent.includes(t)).length, text);
     assert.equal(await shown(), 1, "right after saving");
     await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await page.waitForTimeout(1500);
     assert.equal(await shown(), 1, "after the next sync");
@@ -364,7 +370,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
 
   await check("a customer visit records the next appointment date or why there is none", async () => {
     const { page } = a, mine = async () => (await docs("cs_log")).filter((d) => d.data.k === "u527").map((d) => d.data);
-    await fresh(page); await openUnit(page, "527"); await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await fresh(page); await openUnit(page, "527"); await csAdd(page); await page.waitForSelector("#csF");
     await page.selectOption("#csS", "cust");
     await page.click("#csF button.pri");
     await page.waitForFunction(() => /วันนัดตรวจครั้งถัดไป/.test(document.getElementById("csMsg").textContent));
@@ -374,15 +380,15 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.fill("#csWhyT", "buyer abroad until January");
     page.once("dialog", (d) => d.accept());
     await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
-    await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await csAdd(page); await page.waitForSelector("#csF");
     await page.selectOption("#csS", "cust"); await page.fill("#csNx", "2099-01-15");
     page.once("dialog", (d) => d.accept());
     await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
     await until(async () => (await mine()).length === 2);
     const got = (await mine()).sort((x, y) => x.at - y.at).map((d) => [d.r, d.nx || "", d.why || "", d.whyT || ""]);
     assert.deepEqual(got, [[1, "", "other", "buyer abroad until January"], [2, "2099-01-15", "", ""]]);
-    await page.click("#unit .csh summary");
-    const hist = await page.textContent("#unit .csh");
+    await csBox(page); await page.click("#sheet .csh summary");
+    const hist = await page.textContent("#sheet .csh");
     assert.match(hist, /ยังไม่มีนัด: อื่นๆ \(buyer abroad until January\)/); assert.match(hist, /นัดครั้งถัดไป 15 ม\.ค\./);
   });
 
@@ -390,7 +396,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const { page } = a, t = Date.now().toString(36), day = 864e5;
     for (const [n, ago] of [["a", 25], ["b", 40], ["c", 1]]) await A("PUT", `/api/doc/issues/idl${n}${t}`, { k: "u528", u: "528", i: 3, st: "open", t: "cust " + n, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() - ago * day, src: "cu", rnd: 1 });
     await fresh(page); await openUnit(page, "528");
-    assert.match(await page.textContent("#unit .csb .dlw"), /เลยกำหนดแก้ 1 · ใกล้ครบกำหนด 1 รายการ/);
+    await csBox(page); assert.match(await page.textContent("#sheet .csb .dlw"), /เลยกำหนดแก้ 1 · ใกล้ครบกำหนด 1 รายการ/);
+    if (await page.isVisible("#shX")) await page.click("#shX");
     await page.click("#back"); await page.click("#tFix");
     const R = '#fixList section:has(button.fxh[data-k="u528"]) .dlw';
     const tags = async () => page.$$eval(R, (x) => x.map((e) => e.textContent.replace(/ \(.*\)/, "")).sort());
@@ -409,18 +416,18 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
   await check("a wrong locked step is voided by long-press: it stays, struck out with who and when, and no longer sets the stage", async () => {
     const { page } = a, id = "lvf" + Date.now().toString(36);
     await A("PUT", `/api/doc/cs_log/${id}`, { k: "u530", u: "530", s: "hand", d: "2026-12-02", t: "handover by mistake", ph: [], by: "x", at: Date.now() });
-    await fresh(page); await openUnit(page, "530");
-    assert.match(await page.textContent("#unit .csb .stp"), /ส่งมอบ/);
-    await page.click("#unit .csh summary");
-    await page.click(`#unit .lg[data-lg="${id}"]`, { button: "right" }); await page.click('#ctx [data-ca="lvoid"]');
+    await fresh(page); await openUnit(page, "530"); await csBox(page);
+    assert.match(await page.textContent("#sheet .csb .stp"), /ส่งมอบ/);
+    await page.click("#sheet .csh summary");
+    await page.click(`#sheet .lg[data-lg="${id}"]`, { button: "right" }); await page.click('#ctx [data-ca="lvoid"]');
     await page.waitForTimeout(400);
     assert.equal((await docs("cs_log")).some((d) => d.id === "v-" + id), false, "one tap does nothing yet");
     await page.click('#ctx [data-ca="lvoid"]');
-    await page.waitForSelector("#unit .lg.voided .vdb");
-    assert.match(await page.textContent("#unit .lg.voided"), /ยกเลิกแล้ว โดย Alice ทดสอบ[^]*handover by mistake/);
-    assert.doesNotMatch(await page.textContent("#unit .csb .stp"), /ส่งมอบ/);
+    await page.waitForSelector("#sheet .lg.voided .vdb");
+    assert.match(await page.textContent("#sheet .lg.voided"), /ยกเลิกแล้ว โดย Alice ทดสอบ[^]*handover by mistake/);
+    assert.doesNotMatch(await page.textContent("#sheet .csb .stp"), /ส่งมอบ/);
     assert.equal((await docs("cs_log")).find((d) => d.id === id).data.t, "handover by mistake", "the entry itself is unchanged");
-    assert.equal(await page.$(`#unit .lg[data-lg="${id}"]`), null, "a voided entry offers no second void");
+    assert.equal(await page.$(`#sheet .lg[data-lg="${id}"]`), null, "a voided entry offers no second void");
   });
 
   await check("tap targets on the unit screen and fix list are at least 44 px, the defect form says ผู้รับเหมา, and a floor almost done shows 99.x%, not 100%", async () => {
@@ -604,12 +611,13 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await fresh(page); await page.waitForFunction(() => navigator.serviceWorker?.controller);
     await openUnit(page, "516");
     await ctx.setOffline(true);
-    await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await csAdd(page); await page.waitForSelector("#csF");
     await page.selectOption("#csS", "note"); await page.fill("#csT", text);
     page.once("dialog", (d) => d.accept());
     await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
     await page.waitForFunction(() => /รอส่ง|to send/.test(document.getElementById("offB")?.textContent));
-    assert.equal(await page.$$eval("#unit .csh .lg", (x, t) => x.some((e) => e.textContent.includes(t)), text), true, "shown on the phone");
+    await csBox(page);
+    assert.equal(await page.$$eval("#sheet .csh .lg", (x, t) => x.some((e) => e.textContent.includes(t)), text), true, "shown on the phone");
     await ctx.setOffline(false);
     await page.evaluate(() => document.getElementById("offB").click());
     await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
@@ -759,10 +767,19 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
 
   await check("changing the date in Record step and cancelling writes nothing", async () => {
     const { page } = a;
-    await fresh(page); await openUnit(page, "511"); await page.click("#csAdd"); await page.waitForSelector("#csF");
+    await fresh(page); await openUnit(page, "511"); await csAdd(page); await page.waitForSelector("#csF");
     await page.fill("#csDate", "2026-12-01"); await page.dispatchEvent("#csDate", "change");
     await page.waitForTimeout(1000);
     assert.equal((await docs("r2")).find((d) => d.id === "u511"), undefined);
+  });
+
+  await check("admins see the CS step under the unit number (a tap opens the step box); other users keep the step box on the page", async () => {
+    await fresh(a.page); await openUnit(a.page, "512");
+    assert.equal(await a.page.locator("#unit .csb").count(), 0, "no step box on the admin page");
+    assert.ok(await a.page.isVisible(".pu-top #csOpen"), "step under the number");
+    await a.page.click("#csOpen"); await a.page.waitForSelector("#sheet .csb #csAdd"); await a.page.click("#shX");
+    await fresh(b.page); await openUnit(b.page, "512");
+    assert.ok(await b.page.isVisible("#unit .csb #csAdd")); assert.equal(await b.page.locator("#csOpen").count(), 0);
   });
 
   await check("a back-dated step does not become the current stage", async () => {
@@ -770,7 +787,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await A("PUT", "/api/doc/cs_log/lhand" + Date.now(), { k, u: "512", s: "hand", d: "2026-12-08", t: "", ph: [], by: "x", at: Date.now() - 1000 });
     await A("PUT", "/api/doc/cs_log/linsp" + Date.now(), { k, u: "512", s: "insp", d: "2026-11-20", t: "", ph: [], by: "x", at: Date.now() });
     await fresh(page); await openUnit(page, "512");
-    const pill = await page.textContent("#unit .csb .stp");
+    await csBox(page); const pill = await page.textContent("#sheet .csb .stp");
     assert.match(pill, /ส่งมอบ|Handed/);
   });
 
@@ -1128,6 +1145,20 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await d.page.context().close();
   });
 
+  await check("admins tap a status count to see only those items; a second tap shows all", async () => {
+    const { page } = a, cnt = () => page.locator("#unit button.it[data-i]").count(), num = async (c) => +(await page.textContent(`#unit [data-cf="${c}"]`)).match(/\d+/)[0];
+    await fresh(page); await openUnit(page, "1404");
+    const all = await cnt();
+    for (const c of ["1", "w"]) {
+      const n = await num(c); assert.ok(n > 0 && n < all, `a real split for ${c}: ${n}/${all}`);
+      await page.click(`#unit [data-cf="${c}"]`); await page.waitForSelector(`#unit [data-cf="${c}"].on`);
+      assert.equal(await cnt(), n, "only the items counted on " + c);
+      assert.equal(await page.locator("#unit button.it[data-i]:not(.st-" + c + ")").count(), 0);
+    }
+    await page.click('#unit [data-cf="w"]'); await page.waitForSelector("#unit .cnt .on", { state: "detached" });
+    assert.equal(await cnt(), all, "all items again");
+  });
+
   await check("room photo gallery (admins only): checklist chips, the usual popup; Add note / photo opens the unit's photos to pick in order, tagged with the items they are on; delete", async () => {
     const { page } = a;
     await fresh(page); await openUnit(page, "510");
@@ -1141,7 +1172,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // The photo tools stay one labelled menu on the photo; a click elsewhere closes it
     await page.click("[data-ibvmn]"); await page.waitForSelector('.ibvMenu >> text=ลบรูปนี้');
     assert.match(await page.textContent(".ibvMenu"), /ถ่ายรูป \/ เพิ่มรูป[\s\S]*เก็บรูปนี้เป็นรูปทั้งห้อง[\s\S]*ปิดรูป/);
-    await page.click("#unit .cnt"); await page.waitForSelector(".ibvMenu", { state: "detached" });
+    await page.click("#unit .legend"); await page.waitForSelector(".ibvMenu", { state: "detached" });
     // A chip opens the usual popup; "Add note / photo" opens the gallery, which names the item
     const chip = page.locator("#unit .it[data-i]").first(), i = await chip.getAttribute("data-i");
     await chip.click(); await page.waitForSelector("#sheet .stbtns");
@@ -1159,7 +1190,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.goBack(); await page.waitForSelector("#lb", { state: "detached" }); await page.waitForSelector("#rgW .rgC");
     assert.deepEqual(await page.$$eval("#rgW .rgC .rgNo", (es) => es.map((e) => e.textContent)), ["2", "", "1"], "numbers follow the tapping order");
     await page.click("#rgW [data-rgok]"); await page.waitForSelector("#rgW", { state: "detached" });
-    assert.equal(await page.locator("#sheet #rgR span.pht").count(), 2, "the two picks wait in the note form");
+    assert.equal((await page.textContent("#sheet #rgR .rgNo")).trim(), "2", "the tile counts the two picks");
+    assert.equal(await page.locator("#sheet #rgR img").count(), 0, "no thumbnails in the form");
     await page.fill("#cmT", "gallery note"); await page.click("#ntF button.pri");
     const note = async () => (await docs("issues")).find((x) => x.data.k === "u510" && String(x.data.i) === i && x.data.t === "gallery note");
     for (let n = 0; n < 80 && !((await note())?.data.ph?.length === 2 && (await docs("inbox")).filter((x) => x.data.k === "u510").length === 1); n++) await page.waitForTimeout(250);
@@ -1178,7 +1210,17 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // Back closes the gallery only; the popup stays
     await page.goBack(); await page.waitForSelector("#rgW", { state: "detached" });
     assert.equal(await page.locator("#sheet:not([hidden]) .stbtns").count(), 1, "the popup is still open");
-    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    // Editing the note offers the unit photos too; deleting it gives its photos back to the unit
+    const nid = (await note()).id, nph = [...(await note()).data.ph].sort();
+    await page.click(`#sheet [data-iss="${nid}"]`, { button: "right" }); await page.click('#ctx [data-ca="iedit"]'); await page.waitForSelector("#edF #rgR [data-rgo]");
+    await page.click("#edF [data-rgo]"); await page.waitForSelector("#rgW .rgC");
+    assert.equal(await page.locator("#rgW .rgC.dn").count(), 2, "the note's photos show as on this item");
+    await page.goBack(); await page.waitForSelector("#rgW", { state: "detached" });
+    await page.click("#edF ~ .row [data-deliss]"); await page.click("#edF ~ .row [data-deliss]");
+    const back = async () => (await docs("inbox")).filter((x) => x.data.k === "u510" && x.data.back === 1).map((x) => x.data.ph).sort();
+    for (let n = 0; n < 40 && (await back()).length < 2; n++) await page.waitForTimeout(250);
+    assert.deepEqual(await back(), nph, "both photos are back in the unit's photos");
+    if (await page.isVisible("#shX")) { await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); }
     await ibvMenu(page, '[data-ibvend="ask"]');
     await page.waitForSelector("#ibvU", { state: "detached" });
   });
@@ -1322,7 +1364,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // The team sees how many notes went in, and what was typed before comes back as a tap-to-add text.
     await lp.click("[data-back]"); assert.equal(await lp.textContent('.cell[data-k="u503"] .bdg'), "1");
     // The floor shows its progress, and rooms with nothing entered yet are grey.
-    assert.match(await lp.textContent("#ftot"), /^1\/\d+/); assert.ok(await lp.locator(".cell.g[data-k]").count() > 0, "grey rooms");
+    assert.match(await lp.textContent("#ftot"), /^1\/\d+ห้องเสร็จ · ชั้น \d+/); assert.ok(await lp.locator(".cell.g[data-k]").count() > 0, "grey rooms");
     // Live: a change saved in CS reaches the open contractor app without a reload.
     await A("PUT", "/api/doc/r2/u505", { b: "-".repeat(29), e: { cabx: "1" }, c: false, d: "" });
     await A("PUT", "/api/doc/issues/icsnote1", { k: "u504", u: "504", i: "cabx", st: "note", t: "บานไม่ตรง", team: "", tr: "fu", due: "", ph: [], ph2: [], by: "Alice", at: Date.now() });
@@ -1344,7 +1386,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector('#unit .it.inw[data-i="cabx"]');
     await openItem(page, "cabx");
     assert.match(await page.textContent("#sheet .crb"), /ทีม goi/);
-    await page.click("#shX"); await page.click("#back");
+    await page.click("#shX"); assert.equal(await page.locator('#unit .it.inw[data-i="cabx"]').count(), 0, "an opened item drops its NEW");
+    await page.click("#back");
     await page.waitForSelector('#map .c.cnw[data-k="u503"]', { state: "detached" });
     await fresh(b.page);
     await b.page.waitForSelector('#map .c.cnw[data-k="u503"]'); await b.page.waitForSelector("#crewBar");
@@ -1407,7 +1450,12 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewTm")), "tb", "the team choice stays on this phone");
     // A team with several jobs gets a job filter: the floor counts follow the picked job, and the pick stays.
     assert.match(await lp.textContent('.chips [data-itf="7"]'), /^ฉาบปูน/, "a built-in job shows its name, not #7");
-    await lp.click('.chips [data-itf="7"]'); await lp.waitForSelector('.chips [data-itf="7"].on');
+    // A pick redraws the screen but the chip row stays scrolled where it was (owner: "เวลาเลือก มันรีเฟรชหน้า ทำให้ bubble ไหลกลับมาอันแรก").
+    await lp.evaluate(() => { document.getElementById("app").style.width = "160px"; const c = document.querySelector("#app .chips"); c.scrollLeft = c.scrollWidth; });
+    const sx = await lp.evaluate(() => document.querySelector("#app .chips").scrollLeft); assert.ok(sx > 0, "the chip row scrolls");
+    await lp.$eval('.chips [data-itf="7"]', (e) => e.click()); await lp.waitForSelector('.chips [data-itf="7"].on');
+    assert.equal(await lp.evaluate(() => document.querySelector("#app .chips").scrollLeft), sx, "the chip row keeps its scroll after a pick");
+    await lp.evaluate(() => { document.getElementById("app").style.width = ""; });
     assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewIt")), "7");
     await lp.click('[data-fl="5"]'); await lp.waitForSelector('.bar >> text=ชั้น 5'); assert.equal(await lp.locator('.chips [data-itf="7"].on').count(), 1, "the filter shows on the floor too");
     // Choosing several rooms: each job button names its category, so two jobs with one name (grout) can be told apart.

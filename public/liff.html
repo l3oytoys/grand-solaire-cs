@@ -186,7 +186,7 @@ async function boot(){
 function msg(t,s){$("app").innerHTML=`<div class="big">🛠️</div><h2 style="text-align:center">${esc(t)}</h2><p class="m" style="text-align:center">${esc(s||"")}</p>`}
 function menu(){if($("mn"))return $("mn").remove();const cur=localStorage.getItem("gsCrewTheme")||"auto",m=document.createElement("div");m.id="mn";
   const tms=D?.teams||[];
-  m.innerHTML=`${tms.length>1?`<small>${T("ทำงานในทีม","Working in team")}</small>${tms.map(t=>`<button data-tm="${esc(t.k)}" class="${t.k===D.team.k?"on":""}"><span>👷</span>${esc(t.n)}</button>`).join("")}`:""}<small>${T("ภาษา","Language")}</small>${[["th","🇹🇭","ไทย"],["en","🇬🇧","English"]].map(([k,i,n])=>`<button data-lang="${k}" class="${(k==="en")===EN?"on":""}"><span>${i}</span>${n}</button>`).join("")}<small>${T("การแสดงผล","Display")}</small>${[["auto","📱",T("ตามมือถือ","Follow phone")],["light","☀️",T("สว่าง","Light")],["dark","🌙",T("มืด","Dark")]].map(([k,i,n])=>`<button data-th="${k}" class="${k===cur?"on":""}"><span>${i}</span>${n}</button>`).join("")}`;
+  m.innerHTML=`${tms.length>1?`<small>${T("ทำงานในทีม","Working in team")}</small>${tms.map(t=>`<button data-tm="${esc(t.k)}" class="${t.k===D.team.k?"on":""}"><span>👷</span>${esc(tmN(t))}</button>`).join("")}`:""}<small>${T("ภาษา","Language")}</small>${[["th","🇹🇭","ไทย"],["en","🇬🇧","English"]].map(([k,i,n])=>`<button data-lang="${k}" class="${(k==="en")===EN?"on":""}"><span>${i}</span>${n}</button>`).join("")}<small>${T("การแสดงผล","Display")}</small>${[["auto","📱",T("ตามมือถือ","Follow phone")],["light","☀️",T("สว่าง","Light")],["dark","🌙",T("มืด","Dark")]].map(([k,i,n])=>`<button data-th="${k}" class="${k===cur?"on":""}"><span>${i}</span>${n}</button>`).join("")}`;
   document.body.append(m);m.onclick=e=>{const tb=e.target.closest("[data-tm]");if(tb){m.remove();if(tb.dataset.tm!==D.team.k)switchTeam(tb.dataset.tm);return}
     const lb=e.target.closest("[data-lang]");if(lb){m.remove();setLang(lb.dataset.lang==="en");return}
     const b=e.target.closest("[data-th]");if(!b)return;localStorage.setItem("gsCrewTheme",b.dataset.th);theme(b.dataset.th);navigator.vibrate?.(8);m.remove()};
@@ -196,11 +196,13 @@ function setLang(en){EN=en;localStorage.setItem("gsCrewLang",en?"en":"th");docum
 // One contractor in several teams works in one at a time; the choice is kept on this phone and sent with every call.
 async function switchTeam(k){localStorage.setItem("gsCrewTm",k);navigator.vibrate?.(8);const n=D.teams.find(t=>t.k===k)?.n||"";
   try{await load()}catch{return toast(T("เปลี่ยนทีมไม่สำเร็จ","Could not switch team"))}go({v:"home"});toast(T("ทีม ","Team ")+n)}
-function head(){const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(D.team.n+(D.teams?.length>1?" ▾":"")):"Grand Solaire · "+T("ช่าง","Contractor")}</small></div><div id="ftot"></div>`;prog()}
+// The server names the every-team view "ทุกทีม"; English mode says it in English.
+const tmN=t=>t.k==="*"?T("ทุกทีม","All teams"):t.n;
+function head(){const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(tmN(D.team)+(D.teams?.length>1?" ▾":"")):"Grand Solaire · "+T("ช่าง","Contractor")}</small></div><div id="ftot"></div>`;prog()}
 // Rooms done, top right: this floor in the floor view, else every floor; follows the job filter.
 function prog(){const el=$("ftot");if(!el)return;if(!D?.units)return el.innerHTML="";const us=D.units.filter(u=>has(u)&&(V.v!=="floor"&&V.v!=="room"||u.f===(V.v==="room"?D.by.get(V.k)?.f:V.f)));
   const n=us.length||1,nd=us.filter(u=>uSt(u)==="1").length,nx=us.filter(u=>uSt(u)==="x").length;
-  el.innerHTML=`<b>${nd}/${us.length}</b><small>${V.v==="floor"||V.v==="room"?T("เสร็จในชั้นนี้","done on this floor"):T("ห้องเสร็จทั้งหมด","rooms done")}${ITF?" · "+esc(iN(itm(ITF))+(iG(itm(ITF))?" ("+iG(itm(ITF))+")":"")):""}</small><div class="pbar"><i style="width:${nd*100/n}%;background:var(--k)"></i><i style="width:${nx*100/n}%;background:var(--x)"></i></div>`}
+  el.innerHTML=`<b>${nd}/${us.length}</b><small>${T("ห้องเสร็จ","rooms done")}${V.v==="floor"||V.v==="room"?` · ${T("ชั้น","Floor")} ${esc(us[0]?.f??V.f)}`:""}${nx?` · <span style="color:var(--x)">${T("ต้องแก้","to fix")} ${nx}</span>`:""}${ITF?" · "+esc(iN(itm(ITF))+(iG(itm(ITF))?" ("+iG(itm(ITF))+")":"")):""}</small><div class="pbar"><i style="width:${nd*100/n}%;background:var(--k)"></i><i style="width:${nx*100/n}%;background:var(--x)"></i></div>`}
 // A contractor only asks to join; the admin picks the team when approving.
 function joinView(){
   $("app").innerHTML=`<h2>${T("สวัสดี คุณ","Hello ")}${esc(ME.name)}</h2><p class="m">${T("บัญชี LINE นี้ยังไม่ได้อยู่ในทีมช่าง กดส่งคำขอ แล้วแอดมินจะเลือกทีมและอนุมัติให้","This LINE account is not in a contractor team yet. Send a request and an admin will pick your team and approve it.")}</p>
@@ -242,7 +244,10 @@ const fixList=()=>D.units.filter(u=>Object.values(u.st).includes("x"));
 // Problems I reported whose item is still not installed: my latest entry on that item is a problem, newest first.
 function myOpen(){const last=new Map();for(const v of D.iss)if(v.me){const key=v.k+"|"+v.i,o=last.get(key);if(!o||v.at>o.at)last.set(key,v)}
   return [...last.values()].filter(v=>/^แจ้งปัญหา/.test(v.t)&&D.by.get(v.k)&&D.by.get(v.k).st[v.i]!=="1").sort((a,b)=>b.at-a.at)}
-function show(){prog();
+// A redraw keeps each row of chips scrolled where it was (owner 2026-12-19: picking a chip made the row jump back to the first).
+function show(){const key=c=>[...new Set([...c.querySelectorAll("button")].flatMap(b=>Object.keys(b.dataset)))].join(),x=new Map([...document.querySelectorAll("#app .chips")].map(c=>[key(c),c.scrollLeft]));
+  show0();for(const c of document.querySelectorAll("#app .chips")){const v=x.get(key(c));if(v)c.scrollLeft=v}}
+function show0(){prog();
   if(V.v==="room")return roomView();if(V.v==="floor")return floorView();
   const nf=fixList().length+myOpen().length;if(V.v!=="floor")MS=null;
   const tabs=`<div class="tabs"><button data-tab="home" class="${V.v==="home"?"on":""}">${T("งานติดตั้ง","Installation")}</button><button data-tab="fix" class="${V.v==="fix"?"on":""}">${T("ต้องแก้","To fix")}${nf?`<em>${nf}</em>`:""}</button><button data-tab="hist" class="${V.v==="hist"?"on":""}">${T("ประวัติ","History")}</button></div>`;
