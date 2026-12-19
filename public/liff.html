@@ -217,20 +217,24 @@ function joinView(){
   $("app").onclick=async e=>{if(e.target.id!=="join")return;e.target.disabled=true;try{await api("POST","join",{});$("app").onclick=null;pending()}catch{toast(T("ส่งไม่สำเร็จ ลองใหม่","Could not send, try again"));e.target.disabled=false}};
 }
 function pending(){msg(T("ส่งคำขอแล้ว","Request sent"),T("รอแอดมินอนุมัติในเว็บ CS แล้วเปิดแอปนี้ใหม่อีกครั้ง","Wait for an admin to approve it, then open this app again"))}
-async function load(){const d=await api("GET","data");if(FORM&&$("t"))FORM.t=$("t").value;D=d;prep();keep()}
+// Returns false when the data is the same as last time, so a pull can skip the redraw (most saves are other teams' work).
+let LASTJ="";
+async function load(){const d=await api("GET","data"),j=JSON.stringify(d);if(D&&j===LASTJ)return false;LASTJ=j;if(FORM&&$("t"))FORM.t=$("t").value;D=d;prep();keep();return true}
 // Live: a saved change anywhere (CS or another contractor) sends "sync"; the app pulls fresh data and redraws in place.
-function live(){if(live.ws||!window.WebSocket||!TOKEN)return;
+// Battery (owner 2026-12-19 "มีคนบ่นว่าร้อนเวลาใช้งานนานๆ"): at most one pull per 20 s, no redraw when nothing changed,
+// and no socket while the app is hidden.
+function live(){if(live.ws||!window.WebSocket||!TOKEN||document.hidden)return;
   const b64=btoa(unescape(encodeURIComponent(TOKEN))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
   const ws=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/crew/live",["crew","t."+b64]);live.ws=ws;
   ws.onopen=()=>{live.n=0;qFlush();clearInterval(live.ping);live.ping=setInterval(()=>{try{ws.send("ping")}catch{}},25000)};
   ws.onmessage=e=>{if(e.data==="sync")pull()};
   ws.onclose=()=>{clearInterval(live.ping);live.ws=null;setTimeout(live,Math.min(30000,1000*2**(live.n=(live.n||0)+1)))};
 }
-function pull(){clearTimeout(pull.t);pull.t=setTimeout(async()=>{if(BUSY||document.hidden||!D)return;
-  const q=$("q")?.value,y=scrollY,f=document.activeElement?.id;try{await load()}catch{return}if($("ed")||$("lv"))return;show();scrollTo(0,y);
+function pull(now){clearTimeout(pull.t);pull.t=setTimeout(async()=>{if(BUSY||document.hidden||!D)return;pull.at=Date.now();
+  const q=$("q")?.value,y=scrollY,f=document.activeElement?.id;let ch;try{ch=await load()}catch{return}if(!ch||$("ed")||$("lv"))return;show();scrollTo(0,y);
   if(f==="hq"&&$("hq")){$("hq").focus();$("hq").setSelectionRange(9e9,9e9)}
-  if(q&&$("q")){$("q").value=q;$("q").dispatchEvent(new Event("input",{bubbles:true}))}},1200)}
-document.addEventListener("visibilitychange",()=>{if(!document.hidden&&D&&TOKEN){pull();live();qFlush()}});
+  if(q&&$("q")){$("q").value=q;$("q").dispatchEvent(new Event("input",{bubbles:true}))}},now?300:Math.max(1200,(pull.at||0)+20000-Date.now()))}
+document.addEventListener("visibilitychange",()=>{if(document.hidden){live.ws?.close();return}if(D&&TOKEN){pull(true);live();qFlush()}});
 // An item a contractor has written about is no longer "not entered yet": it shows as not installed until it is done.
 function seen(){for(const v of D.iss){const u=v.by!=="CS"&&D.by.get(v.k);if(u&&u.st[v.i]==="-")u.st[v.i]="w"}}
 function prep(){ME=D.me;if(!D.items.some(x=>x.i===ITF))ITF="";D.by=new Map(D.units.map(u=>[u.k,u]));seen();qApply();head()}

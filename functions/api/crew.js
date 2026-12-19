@@ -210,6 +210,7 @@ async function setItem(request, env, u, unitsText, mb) {
     }
     if (!ok) return json({ error: "busy" }, 503);
   }
+  if (v === "p") await toW(env, x, i, who, now);
   const items = await itemsP, id = "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
   const note = { k: x.k, u: x.u, i, st: "note", t: (v === "1" ? "สถานะ: เสร็จ" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
   if (v === "1") note.ev = "1";
@@ -218,6 +219,18 @@ async function setItem(request, env, u, unitsText, mb) {
   return json({ ok: true, id, iss: issOut(id, note, u), st: v === "1" ? "1" : null });
 }
 
+// A problem logged on an item CS has not checked yet ("-") makes it not installed ("w") in CS too
+// (owner 2026-12-19 "เวลาช่างเข้าลงบันทึกถ้ายังไม่ตรวจ ให้ขึ้นไปเลยว่ายังไม่ติดตั้ง"). Any other status stays as it is.
+async function toW(env, x, i, who, now) {
+  const bi = /^\d+$/.test(i) ? +i : -1;
+  for (let n = 0; n < 5; n++) {
+    const r = await get(env, "r2", x.k), d = r ? r.d : { b: x.s0, e: {}, c: false, d: "" }, e = d.e && typeof d.e === "object" ? d.e : {}, b = String(d.b || x.s0);
+    if (bi >= 0 ? b[bi] !== "-" : (e[i] || "-") !== "-") return false;
+    const nd = bi >= 0 ? { ...d, b: b.slice(0, bi) + "w" + b.slice(bi + 1) } : { ...d, e: { ...e, [i]: "w" } };
+    if (await put(env, "r2", x.k, { ...nd, by: who, at: now }, r ? r.at : 0, who)) return true;
+  }
+  return false;
+}
 // Puts one item of a room to `to` in r2.e, but only while it still reads `from` (null: any value). Returns true if set.
 async function setR2(env, k, i, from, to, who, now, seed) {
   for (let n = 0; n < 5; n++) {

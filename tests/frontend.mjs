@@ -1277,7 +1277,11 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // A systems team: ticking a trade stores it on the team (the contractor app then gets that trade's items), unticking removes it.
     await page.check('#sheet [data-crtr="1|el"]');
     assert.ok(await until(async () => (await docs("settings")).find((x) => x.id === "crews")?.data.list[1].trs?.includes("el")), "trade saved on team b");
-    await page.waitForSelector('#sheet [data-crtr="1|el"]:checked'); await page.uncheck('#sheet [data-crtr="1|el"]');
+    await page.waitForSelector('#sheet [data-crtr="1|el"]:checked');
+    // The sheet lists what the trade brings in, by category (owner "งานไฟฟ้ามีอะไรบ้าง ใส่ลงมา ตั้งแต่ทางเข้ายันระเบียง").
+    const trl = await page.textContent('#sheet [data-crtl="el"]');
+    assert.match(trl, /^ไฟฟ้า \d+ หัวข้อ/); assert.match(trl, /ห้องน้ำ เครื่องทำน้ำอุ่น/);
+    await page.uncheck('#sheet [data-crtr="1|el"]');
     assert.ok(await until(async () => !(await docs("settings")).find((x) => x.id === "crews")?.data.list[1].trs?.length), "trade removed");
     await page.waitForSelector("#crTg >> text=ยังไม่ได้ตั้งบอท Telegram");
     await page.selectOption('#sheet [data-crtm="Ufe1"]', "goi");
@@ -1310,7 +1314,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // A CS note leaves a room "not entered"; a contractor's entry turns it "not installed".
     assert.equal(await lp.locator('.cell.g[data-k="u504"]').count(), 1, "a CS note does not count");
     await fetch(base + "/api/crew/set", { method: "POST", headers: { authorization: "Bearer test:Ufe1:Somchai", "content-type": "application/json" }, body: JSON.stringify({ k: "u504", i: "cabx", v: "p", t: "รอของ" }) });
-    await lp.waitForSelector('.cell.w[data-k="u504"]', { timeout: 15000 });
+    // At most one pull per 20 s (battery), so the second live change can take that long.
+    await lp.waitForSelector('.cell.w[data-k="u504"]', { timeout: 25000 });
     await lp.click('[data-k="u503"]'); assert.match(await lp.textContent(".card .cmt"), /1/); assert.equal(await lp.textContent("#app .dh"), "ห้องน้ำ", "items sit under their category");
     await lp.click('[data-qt="ประกอบครบ"]'); assert.equal(await lp.inputValue("#t"), "ประกอบครบ");
     // LINE's back swipe steps back inside the app: room → floor → floors.

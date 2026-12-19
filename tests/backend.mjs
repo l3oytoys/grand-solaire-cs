@@ -46,6 +46,16 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     const sys = (await S("GET", "/api/crew/data")).body.items.map((x) => x.i);
     assert.deepEqual(sys, ["cab1", "0", "1", "2", "3", "26"], "own item, then the plumbing items (basin, toilet, shower, bidet, kitchen tap); the hidden kitchen sink is left out");
     assert.equal((await S("POST", "/api/crew/set", { k: "u502", i: "26", v: "1" })).status, 200, "a trade item can be saved");
+    // A problem on an item CS has not checked yet turns it "not installed" in CS too; a done item stays done.
+    const st0 = async (k) => (await S("GET", "/api/crew/data")).body.units.find((x) => x.k === k).st;
+    await A("PUT", "/api/doc/r2/u504", { b: "-".repeat(29), e: {}, c: false, d: "" });
+    assert.equal((await S("POST", "/api/crew/set", { k: "u504", i: "0", v: "p", t: "รอของ" })).status, 200);
+    assert.equal((await st0("u504"))["0"], "w", "built-in item");
+    assert.equal((await doc("r2", "u504")).data.b, "w" + "-".repeat(28));
+    assert.equal((await S("POST", "/api/crew/set", { k: "u504", i: "cab1", v: "p", t: "รอของ" })).status, 200);
+    assert.equal((await doc("r2", "u504")).data.e.cab1, "w", "custom item");
+    assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p", t: "ขาดมือจับ" })).status, 200);
+    assert.equal((await st0("u501")).cab1, "1", "a done item stays done");
     await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"] }] }); await A("PUT", "/api/doc/settings/hidden", { ids: [] });
     // A contractor fixes their own entry: another member may not; deleting "installed" puts the item back to not installed.
     const O = L("test:Ugoi2:Other");

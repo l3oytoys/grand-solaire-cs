@@ -26,3 +26,5 @@
 
 ## LINE contractor app (LIFF)
 - Built 2026-12-16 (deployed 3d08734e; live `settings/crews` = team goi with `cmxg6kud6e2v` ตู้อ่าง), see [crew-app](crew-app.md). LIFF `2003699901-bsMFjuhv` set; office-v2 `flex_templates` row `fx_crew` (`#ติดตั้ง, #install, #ช่าง`) opens it. Next: the owner tries it with team goi.
+- Two Telegram bots (owner 2026-12-19): the group bot keeps photos (`TG_BOT_TOKEN`, used by upload.js, thumb, tg.js, crewtg.js); the older bot outside the group (the owner named @gs_cs_bot) should send alerts such as join requests. Plan: a second secret (e.g. `TG_ALERT_TOKEN`) that crewtg.js uses for alerts and its own webhook, falling back to `TG_BOT_TOKEN`. The owner adds the token in the Cloudflare dashboard (never in chat).
+- One shared app with a different look per role (owner 2026-12-19 "ต้องทำแอพเดียวแล้วใช้ร่วมกันเลย…หน้าตาของแต่ละคนแตกต่างกัน"; "ใน line liff น่าจะไม่เวิร์ค"): not decided.
