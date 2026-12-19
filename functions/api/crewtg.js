@@ -61,7 +61,10 @@ export async function tgJoin(env, origin, id, u, teams) {
 // The CS app (admins): which Telegram chats get the requests, and a one-time link that adds the admin's own chat.
 export async function tgAdm(request, env, p) {
   const m = request.method;
-  if (p === "/api/tgadm" && m === "GET") return json({ chats: (await admins(env)).map((c) => ({ id: c.id, n: c.n })), bot: !!env.TG_BOT_TOKEN });
+  if (p === "/api/tgadm" && m === "GET") {
+    const name = env.TG_BOT_TOKEN ? (await tg(env, "getMe", {}).catch(() => null))?.result?.username || "" : "";
+    return json({ chats: (await admins(env)).map((c) => ({ id: c.id, n: c.n })), bot: !!env.TG_BOT_TOKEN, name });
+  }
   if (p === "/api/tgadm/link" && m === "POST") {
     if (!env.TG_BOT_TOKEN) return json({ error: "no bot" }, 400);
     const me = await tg(env, "getMe", {}), bot = me?.result?.username;

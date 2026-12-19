@@ -177,6 +177,7 @@ step("join requests go to an admin's own Telegram chat once linked (not the phot
   assert.deepEqual([last("setMyCommands").scope, last("setMyCommands").commands.map((c) => c.command)], [{ type: "chat", chat_id: 777 }, ["pending", "team", "help"]], "the admin's chat gets the bot menu");
   await msg(888, "/start " + code);
   assert.equal((await adm("/api/tgadm")).chats.length, 1, "the link works once");
+  assert.equal((await adm("/api/tgadm")).name, "gsbot", "the CS sheet names the bot");
   calls.length = 0;
   await tgJoin(env, o, "U1", { name: "ช่างหนึ่ง" }, teams);
   assert.deepEqual(sent().map((c) => c.b.chat_id), ["777"], "the request goes only to the admin's own chat");
