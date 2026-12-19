@@ -30,8 +30,3 @@
 - One shared app with a different look per role (owner 2026-12-19 "ต้องทำแอพเดียวแล้วใช้ร่วมกันเลย…หน้าตาของแต่ละคนแตกต่างกัน"; "ใน line liff น่าจะไม่เวิร์ค"): not decided.
 
 - Contractor app restyle in the GPT design (mockup 2026-12-19, scratchpad only): owner said keep the current look for now ("เอาตามเดิมก่อน อันนี้แค่ถาม").
-
-
-
-## Contractor room list density (2026-12-19)
-Mockups A / B / C sent (log). Build after the pick.

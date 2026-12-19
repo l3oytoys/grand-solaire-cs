@@ -71,6 +71,9 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 .h .ths,.fxn .ths{display:flex;gap:6px;margin-top:4px}.h .ths img,.fxn .ths img{width:56px;height:56px;border-radius:8px;object-fit:cover}
 .note{background:#d9ad4522;border:1px solid #d9ad4566;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:12px}
 .dh{font-weight:700;font-size:13px;color:var(--mute);margin:14px 0 6px;display:flex;justify-content:space-between}
+.dhw{display:flex;align-items:center;gap:8px;margin:14px 0 6px}.dhw .dh{margin:0;flex:1}.dhn{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}.dhn span{font-size:11.5px;font-weight:700;padding:1px 7px;border-radius:8px}
+.grpb{border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:10px}.grpb .card{border:0;border-radius:0;margin:0;padding:11px 12px;border-bottom:1px solid var(--line)}.grpb .card:last-child{border-bottom:0}.grpb .card.on{box-shadow:inset 3px 0 0 var(--pr)}
+.rtab{display:flex;gap:6px;margin:4px 0 6px}.rtab button{flex:1;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-weight:700;font-size:14px}.rtab button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .stat{display:flex;gap:8px;margin-bottom:6px}.stat div{flex:1;border:1px solid var(--line);border-radius:12px;text-align:center;padding:8px}.stat b{display:block;font-size:20px}.stat small{color:var(--mute);font-size:12px}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;border-radius:14px;padding:12px 16px;font-size:14px;z-index:30;max-width:90vw}
 #pv{position:fixed;inset:0;background:#111;z-index:40;display:flex;flex-direction:column}
@@ -88,6 +91,8 @@ button:active:not(:disabled),.cell:active{transform:scale(.96)}
 #ed{position:fixed;inset:0;z-index:35;background:#0007;display:flex;align-items:flex-end;animation:fd .18s}
 #ed .bx{background:var(--bg);width:100%;max-width:640px;margin:0 auto;border-radius:18px 18px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));animation:up .24s cubic-bezier(.2,.8,.2,1)}
 @keyframes up{from{transform:translateY(100%)}}@keyframes fd{from{background:#0000}}
+.isel{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 8px;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);font:inherit;font-size:15px;color:var(--ink);text-align:left}.isel b{flex:1;font-weight:600}.isel small{color:var(--mute)}
+#ed.ip .bx{max-height:80vh;overflow:auto}#ed.ip h4{margin:12px 0 6px;font-size:13px;color:var(--mute)}#ed.ip .g{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#ed.ip h4+.g{margin-top:0}#ed.ip .g button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:14px;color:var(--ink)}#ed.ip .g .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 #ed .gr{width:40px;height:4px;border-radius:2px;background:#d5dadb;margin:0 auto 10px}
 .del{width:100%;min-height:46px;border-radius:14px;border:1.5px solid #e5484d66;background:var(--bg);color:#d93d42;font-weight:700;margin-top:8px}.del.sure{background:#e5484d;border-color:#e5484d;color:#fff}
 .cnl{width:100%;border:0;background:none;color:var(--mute);font-weight:600;padding:12px;margin-top:2px}
@@ -237,7 +242,15 @@ const keep=()=>{try{localStorage.setItem("gsCrewD",JSON.stringify({...D,by:undef
 // A room: x a CS fix, 1 all installed, p some installed, w not installed (checked), g nothing entered yet.
 // The job filter (ITF) narrows every room count and color to one item; "" = all jobs.
 const sv=u=>Object.entries(u.st).filter(([i])=>!ITF||bOf(i)===ITF).map(([,c])=>c),has=u=>sv(u).length>0;
-const itChips=()=>D.items.length>1?`<div class="chips"><button data-itf="" class="${ITF?"":"on"}">${T("ทุกงาน","All jobs")}</button>${D.items.map(x=>`<button data-itf="${esc(x.i)}" class="${x.i===ITF?"on":""}">${esc(iN(x))}${iG(x)?` <small>(${esc(iG(x))})</small>`:""}</button>`).join("")}</div>`:"";
+// Job filter: one button names the picked job; it opens a sheet of all jobs grouped by category (owner 2026-12-19: the chip row was too long).
+const itChips=()=>{if(D.items.length<2)return"";const x=D.items.find(y=>y.i===ITF);return `<button class="isel" id="itSel">🔧 <b>${T("งาน","Job")}: ${x?esc(iN(x)):T("ทุกงาน","All jobs")}</b><small>${D.items.length} ${T("งาน","jobs")} ▾</small></button>`};
+function itPick(){if($("ed"))return;const gs=[];for(const x of D.items){const g=iG(x);let G=gs.find(y=>y.g===g);if(!G)gs.push(G={g,a:[]});G.a.push(x)}
+  const b=x=>`<button data-itf="${esc(x.i)}" class="${x.i===ITF?"on":""}">${esc(iN(x))}</button>`;
+  const el=document.createElement("div");el.id="ed";el.className="ip";
+  el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">${T("เลือกงาน","Pick a job")}</b><div class="g"><button data-itf="" class="${ITF?"":"on"}">${T("ทุกงาน","All jobs")}</button></div>${gs.map(G=>`${G.g?`<h4>${esc(G.g)}</h4>`:""}<div class="g">${G.a.map(b).join("")}</div>`).join("")}<button class="cnl" id="edc">${T("ยกเลิก","Cancel")}</button></div>`;
+  document.body.append(el);history.pushState({V,d:(history.state?.d||0)+1,p:V,pv:1},"");
+  el.onclick=e=>{const t=e.target.closest("button")||e.target;if(t===el||t.id==="edc")return history.back();
+    if(t.dataset.itf!=null){ITF=t.dataset.itf;localStorage.setItem("gsCrewIt",ITF);navigator.vibrate?.(6);history.back()}}}
 const uSt=u=>{const v=sv(u);return v.includes("x")?"x":v.every(c=>c==="1")?"1":v.includes("1")?"p":v.includes("w")?"w":"g"};
 const done=u=>sv(u).filter(c=>c==="1").length;
 const fixList=()=>D.units.filter(u=>Object.values(u.st).includes("x"));
@@ -302,20 +315,28 @@ function qtTexts(i){const c=new Map();for(const v of D.iss)if(bOf(v.i)===i)for(c
 const when=t=>new Date(t).toLocaleString(LOC(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 let FL=null;
 function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${v.cs?`${T("ผู้ตรวจ","Inspector")} ${esc(v.cs)}`:esc(v.by)}</b>${v.ed?`<span class="ed">${T("แก้ไขแล้ว","edited")}</span>`:""}<small>${esc(when(v.at))}${v.q?" · ⏳ "+T("รอส่ง","waiting"):""}</small>${esc(noteTx(v.t))}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
+// Which jobs the room shows: "todo" (not done, the default), "done" or "all".
+let RT="todo";
 function roomView(){
   const u=D.by.get(V.k);if(!u){V={v:"home"};return show()}
   const ix=i=>D.items.findIndex(x=>x.i===bOf(i)),gi=i=>D.items.findIndex(x=>x.g===itm(i)?.g);
   const ids=Object.keys(u.st).sort((a,b)=>gi(a)-gi(b)||rOf(a)-rOf(b)||ix(a)-ix(b));if(ids.length===1&&!FORM)FORM={i:ids[0],v:"",ph:[],t:""};
   const fp=FPLAN.find(([a,b])=>u.f>=a&&u.f<=b);
-  let lastCat=null;
-  const cards=ids.map(i=>{const it=itm(i),c=u.st[i],on=FORM?.i===i,h=itemHist(u.k,i),cat=catOf(i,u),hd=cat!==lastCat?`<div class="dh">${esc(cat||T("อื่นๆ","Other"))}</div>`:"";lastCat=cat;
-    return hd+`<div class="card${on?" on":""}"><div class="row" data-it="${esc(i)}"><b>${esc(iN(it)||i)}</b>${cat?`<span class="ct">${esc(cat)}</span>`:""}${nNotes(u.k,i)?`<span class="cmt">💬 ${nNotes(u.k,i)}</span>`:""}<span class="pill ${ST[c][1]}">${stT(c)}</span></div>
+  // Owner picked mockup B (2026-12-19): tabs "not done / done / all", "not done" first; one box per category, short rows, no repeated category tag.
+  const card=i=>{const it=itm(i),c=u.st[i],on=FORM?.i===i,h=itemHist(u.k,i);
+    return `<div class="card${on?" on":""}"><div class="row" data-it="${esc(i)}"><b>${esc(iN(it)||i)}</b>${nNotes(u.k,i)?`<span class="cmt">💬 ${nNotes(u.k,i)}</span>`:""}<span class="pill ${ST[c][1]}">${stT(c)}</span></div>
     ${on?`<div class="seg"><button data-v="p" class="${FORM.v==="p"?"onp":""}">${T("ลงบันทึก/แจ้งปัญหา","Note / problem")}</button><button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>
       <div class="shots">${FORM.ph.map((p,j)=>`<div class="shot"><img src="${esc(p.url)}" data-fi="${j}" alt=""><button data-rm="${j}" aria-label="${T("ลบรูป","Remove photo")}">✕</button></div>`).join("")}
         <label class="add"><b>📷</b>${T("ถ่ายรูป","Camera")}<input type="file" accept="image/*" capture="environment" data-file></label><label class="add"><b>🖼️</b>${T("คลังภาพ","Gallery")}<input type="file" accept="image/*" multiple data-file></label></div>
       <textarea id="t" placeholder="${FORM.v==="p"?T("ปัญหาคืออะไร (ต้องใส่)","What is the problem? (required)"):T("หมายเหตุ (ไม่ใส่ก็ได้)","Note (optional)")}">${esc(FORM.t)}</textarea>${(q=>q.length?`<div class="qt"><small>${T("แตะเพื่อเติมข้อความ (จากที่เคยกรอก)","Tap to add text (typed before)")}</small>${q.map(x=>`<button data-qt="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:"")(qtTexts(bOf(i)))}
       <button class="go" id="save"${FORM.v&&!BUSY?"":" disabled"}>${BUSY?T("กำลังบันทึก…","Saving…"):FORM.v==="p"?T("ส่งบันทึก/แจ้งปัญหา","Send note / problem"):T("บันทึก → ห้องถัดไป","Save → next room")}</button>`:""}
-    ${h.length?`<div class="hist">${h.map(histRow).join("")}${h.some(v=>v.can??v.me)?`<div class="hint">${T(`กดค้างที่รายการ${D.adm?"ช่าง":"ของคุณ"} เพื่อแก้ไขหรือลบ`,`Hold ${D.adm?"a contractor's":"your"} entry to edit or delete it`)}</div>`:""}</div>`:""}</div>`}).join("");
+    ${h.length?`<div class="hist">${h.map(histRow).join("")}${h.some(v=>v.can??v.me)?`<div class="hint">${T(`กดค้างที่รายการ${D.adm?"ช่าง":"ของคุณ"} เพื่อแก้ไขหรือลบ`,`Hold ${D.adm?"a contractor's":"your"} entry to edit or delete it`)}</div>`:""}</div>`:""}</div>`};
+  const nT=ids.filter(i=>u.st[i]!=="1").length,rt=ids.length>1?RT:"all",vis=i=>rt==="all"||FORM?.i===i||(rt==="done")===(u.st[i]==="1"),gs=[];
+  for(const i of ids){const c=catOf(i,u)||"";let g=gs.at(-1);if(!g||g.c!==c)gs.push(g={c,a:[]});g.a.push(i)}
+  const cnt=a=>[["x",T("ต้องแก้","to fix")],["w",T("ยังไม่ติดตั้ง","not installed")],["-",T("ยังไม่ลง","not entered")]].map(([k,l])=>{const n=a.filter(i=>u.st[i]===k).length;return n?`<span class="${ST[k][1]}">${l} ${n}</span>`:""}).join("");
+  const cards=(ids.length>1?`<div class="rtab">${[["todo",T("ยังไม่เสร็จ","Not done"),nT],["done",T("เสร็จแล้ว","Done"),ids.length-nT],["all",T("ทั้งหมด","All"),ids.length]].map(([k,l,n])=>`<button data-rt="${k}" class="${rt===k?"on":""}">${l} ${n}</button>`).join("")}</div>`:"")
+    +(gs.map(g=>{const a=g.a.filter(vis);return a.length?`<div class="dhw"><div class="dh">${esc(g.c||T("อื่นๆ","Other"))}</div><span class="dhn">${cnt(a)}</span></div><div class="grpb">${a.map(card).join("")}</div>`:""}).join("")
+    ||`<p class="m" style="text-align:center;margin:24px 0">${rt==="todo"?`✓ ${T("ครบทุกงานแล้ว","Every job is done")}`:T("ยังไม่มีงานที่เสร็จ","Nothing done yet")}</p>`);
   $("app").innerHTML=`<div class="bar"><button class="back" data-back="1">‹ ${T("ชั้น","Floor")} ${u.f}</button><b style="font-size:18px">${esc(u.u)}</b><span class="m">${T("ไทป์","Type")} ${esc(u.ty||"-")}</span></div>
     <div class="bar">${u.ty?`<button class="pb hideErr" data-plan="u">📐 ${T("แปลนไทป์","Type plan")}</button>`:""}${fp?`<button class="pb" data-plan="f">🏢 ${T("แปลนชั้น","Floor plan")}</button>`:""}</div>${cards}`;
   fillImgs();
@@ -479,11 +500,12 @@ document.addEventListener("click",e=>{
   if(t.dataset.k&&MS&&V.v==="floor"&&t.classList.contains("cell")){const u=D.by.get(t.dataset.k);if(uSt(u)==="1")return;MS.has(u.k)?MS.delete(u.k):MS.add(u.k);if(!MS.size)MS=null;navigator.vibrate?.(6);show();return}
   if(t.dataset.k){openRoom(t.dataset.k);return}
   if(t.dataset.ty!=null){TYF=t.dataset.ty;show();return}
-  if(t.dataset.itf!=null){ITF=t.dataset.itf;localStorage.setItem("gsCrewIt",ITF);navigator.vibrate?.(6);show();return}
+  if(t.id==="itSel"){itPick();return}
   if(t.dataset.hf){HF=t.dataset.hf;histRedraw();return}
   if(t.dataset.hclr!=null){HQ=HD="";$("hq").value=$("hdt").value="";histRedraw();return}
   if(t.dataset.back){up({v:"floor",f:V.f});return}
   if(t.dataset.plan){plan(t.dataset.plan);return}
+  if(t.dataset.rt){RT=t.dataset.rt;FORM=null;show();return}
   if(t.dataset.it){if(FORM?.i!==t.dataset.it)FORM={i:t.dataset.it,v:"",ph:[],t:""};show();return}
   if(t.dataset.v){FORM.t=$("t")?.value||FORM.t;FORM.v=t.dataset.v;show();return}
   if(t.dataset.rm){FORM.t=$("t")?.value||FORM.t;FORM.ph.splice(+t.dataset.rm,1);show();return}

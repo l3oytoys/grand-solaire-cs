@@ -1459,29 +1459,38 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cabx"] }, { k: "tb", n: "ทีม b", items: ["cabx", "7"] }] });
     await lp.click("#hd"); await lp.click('[data-tm="tb"]'); await lp.waitForSelector("#hd small >> text=ทีม b");
     assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewTm")), "tb", "the team choice stays on this phone");
-    // A team with several jobs gets a job filter: the floor counts follow the picked job, and the pick stays.
-    assert.match(await lp.textContent('.chips [data-itf="7"]'), /^ฉาบปูน/, "a built-in job shows its name, not #7");
-    // A pick redraws the screen but the chip row stays scrolled where it was (owner: "เวลาเลือก มันรีเฟรชหน้า ทำให้ bubble ไหลกลับมาอันแรก").
-    await lp.evaluate(() => { document.getElementById("app").style.width = "160px"; const c = document.querySelector("#app .chips"); c.scrollLeft = c.scrollWidth; });
-    const sx = await lp.evaluate(() => document.querySelector("#app .chips").scrollLeft); assert.ok(sx > 0, "the chip row scrolls");
-    await lp.$eval('.chips [data-itf="7"]', (e) => e.click()); await lp.waitForSelector('.chips [data-itf="7"].on');
-    assert.equal(await lp.evaluate(() => document.querySelector("#app .chips").scrollLeft), sx, "the chip row keeps its scroll after a pick");
-    await lp.evaluate(() => { document.getElementById("app").style.width = ""; });
+    // A team with several jobs gets one job button (owner 2026-12-19, mockup A): it opens a sheet of jobs grouped by category; the pick stays.
+    assert.match(await lp.textContent("#itSel"), /ทุกงาน/, "the job button shows all jobs at first");
+    await lp.click("#itSel"); await lp.waitForSelector('#ed.ip [data-itf="7"]');
+    assert.match(await lp.textContent('#ed.ip [data-itf="7"]'), /^ฉาบปูน/, "a built-in job shows its name, not #7");
+    assert.equal(await lp.locator('#ed.ip [data-itf=""].on').count(), 1, "all jobs is picked");
+    await lp.click('#ed.ip [data-itf="7"]'); await lp.waitForSelector("#ed", { state: "detached" });
+    assert.match(await lp.textContent("#itSel"), /ฉาบปูน/, "the button names the picked job");
     assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewIt")), "7");
-    await lp.click('[data-fl="5"]'); await lp.waitForSelector('.bar >> text=ชั้น 5'); assert.equal(await lp.locator('.chips [data-itf="7"].on').count(), 1, "the filter shows on the floor too");
+    await lp.click("#itSel"); await lp.waitForSelector("#ed.ip"); await lp.click("#edc"); await lp.waitForSelector("#ed", { state: "detached" });
+    await lp.click('[data-fl="5"]'); await lp.waitForSelector('.bar >> text=ชั้น 5'); assert.match(await lp.textContent("#itSel"), /ฉาบปูน/, "the filter shows on the floor too");
     // Choosing several rooms: each job button names its category, so two jobs with one name (grout) can be told apart.
     const pk2 = await lp.getAttribute(".cell[data-k]:not(.k):not(.x)", "data-k");
     await lp.click(`.cell[data-k="${pk2}"]`, { button: "right" }); await lp.waitForSelector("#msbar .chips [data-mi]");
     for (const t of await lp.$$eval("#msbar [data-mi]", (x) => x.map((e) => e.textContent))) assert.match(t, /\(.+\)/, "job button shows its category: " + t);
     await lp.click("#msbar [data-ms]"); await lp.waitForSelector("#msbar", { state: "detached" });
-    await lp.click('.chips [data-itf=""]');
+    await lp.click("#itSel"); await lp.click('#ed.ip [data-itf=""]'); await lp.waitForSelector("#ed", { state: "detached" });
     assert.equal(await lp.locator("[data-print]").count(), 0, "no print button in the contractor app (owner 2026-12-19: LINE cannot print)");
     // English: the menu switches the language; screens, job and category names read in English, and the choice stays.
     await lp.click("#hd"); await lp.click('[data-lang="en"]'); await lp.waitForSelector('.bar >> text=Floor 5');
     assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewLang")), "en");
-    assert.match(await lp.textContent('.chips [data-itf="7"]'), /^Plaster/, "built-in job in English");
-    for (const t of await lp.$$eval(".chips [data-itf], .lg span, .hint, .bar", (x) => x.map((e) => e.textContent))) assert.doesNotMatch(t, /[\u0E00-\u0E7F]/, "no Thai left on the floor screen: " + t);
-    await lp.click('.cell[data-k]'); await lp.waitForSelector(".card .row");
+    await lp.click("#itSel"); assert.match(await lp.textContent('#ed.ip [data-itf="7"]'), /^Plaster/, "built-in job in English");
+    for (const t of await lp.$$eval("#ed.ip button, #ed.ip h4", (x) => x.map((e) => e.textContent))) assert.doesNotMatch(t, /[\u0E00-\u0E7F]/, "no Thai in the job sheet: " + t);
+    await lp.click("#edc"); await lp.waitForSelector("#ed", { state: "detached" });
+    for (const t of await lp.$$eval("#itSel, .lg span, .hint, .bar", (x) => x.map((e) => e.textContent))) assert.doesNotMatch(t, /[\u0E00-\u0E7F]/, "no Thai left on the floor screen: " + t);
+    // A room with several jobs opens on "not done" (owner 2026-12-19, mockup B); the tabs read in English too.
+    await lp.click('.cell[data-k]'); await lp.waitForSelector('.rtab [data-rt="todo"].on');
+    assert.match(await lp.textContent(".rtab"), /^Not done \d+Done \d+All \d+$/, "room tabs in English");
+    await lp.click('[data-rt="all"]'); await lp.waitForSelector(".card .row");
+    const nAll = await lp.locator("#app [data-it]").count(); await lp.click('[data-rt="done"]');
+    const nDone = await lp.locator("#app [data-it]").count(); await lp.click('[data-rt="todo"]');
+    assert.equal(nDone + (await lp.locator("#app [data-it]").count()), nAll, "not done + done = all");
+    await lp.click('[data-rt="all"]');
     for (const t of await lp.$$eval(".card .row, .dh, .bar", (x) => x.map((e) => e.textContent))) assert.doesNotMatch(t, /[\u0E00-\u0E7F]/, "no Thai left in the room: " + t);
     await lp.reload(); await lp.waitForSelector('[data-tab="home"] >> text=Installation');
     await lp.click("#hd"); await lp.click('[data-lang="th"]'); await lp.waitForSelector('[data-tab="home"] >> text=งานติดตั้ง');
