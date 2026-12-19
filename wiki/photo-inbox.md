@@ -25,7 +25,8 @@ One photo can show several jobs, and a room needs statuses for many items, not o
 - One queue. Photos picked while a batch is still being taken in join it (`BULK.q`).
 - Progress shows in the hub (`#ibProg`, `bulkHTML()`) and the upload badge; closing a sheet does not stop it.
 - Each photo starts uploading right after it is shrunk (`flush()` per photo; `flush1` re-reads IndexedDB keys
-  before it stops). A photo that cannot be shrunk and is over 1.5 MB fails instead of storing the full file.
+  before it stops). Up to 3 upload at once: staged photos in parallel, Telegram ones one by one; a `flush()` while
+  one runs calls `UPBG.poke` so new photos join (owner 2026-12-19 "อัพรูปช้า"). A photo that cannot be shrunk and is over 1.5 MB fails instead of storing the full file.
 - `beforeunload` warns while a batch is being taken in.
 
 ## AI room cut (`openCloudSort`, `runCloudAIScan`, `functions/api/ai.js`)

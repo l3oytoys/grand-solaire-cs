@@ -1261,9 +1261,14 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await a.page.click("#inboxBtn");
     await a.page.waitForSelector("#ibBulkIn", { state: "attached" });
     // 1-tap drop: streams 1-by-1 straight to D1 __pending__ + background upload (zero RAM staging, no extra button)
+    // Walk photos go up several at a time (owner "อัพรูปช้า"): a slow server shows two uploads in flight together.
+    let fly = 0, most = 0;
+    await a.page.route((u) => u.pathname === "/api/upload" && u.search.includes("stage=1"), async (r) => { fly++; most = Math.max(most, fly); await new Promise((x) => setTimeout(x, 1500)); fly--; await r.continue(); });
     await a.page.setInputFiles("#ibBulkIn", [PNG, { ...PNG, name: "p2.png" }]);
     await a.page.waitForSelector("[data-pg]");
     await a.page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    await a.page.unroute((u) => u.pathname === "/api/upload" && u.search.includes("stage=1"));
+    assert.ok(most >= 2, "uploads in flight together: " + most);
     const pendDocs = (await docs("inbox")).filter((x) => x.data.k === "__pending__");
     assert.equal(pendDocs.length, 2, "2 pending photos stored in D1 immediately");
     assert.ok(pendDocs.every((x) => !x.data.ph.startsWith("l-")), "uploaded to server/Telegram");

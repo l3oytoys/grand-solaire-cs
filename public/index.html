@@ -2100,17 +2100,27 @@ function swapId(a,b){const A=JSON.stringify(a),f=v=>JSON.parse(JSON.stringify(v)
 const sendQ=e=>{if(e.t==="r")return write(COL,e.id,"PUT",cur=>roomOps(cur,e));if(e.m==="DELETE")return delDoc(e.c,e.id);
   let n=0;ATS[e.c+"/"+e.id]=e.base;return write(e.c,e.id,e.m,cur=>n++&&e.fn?e.fn(cur):e.x)};
 let UPBG={run:false,done:0,total:0};
-function flush(){return FL??=flush1().catch(()=>{}).finally(()=>{FL=null;UPBG.run=false;if(UPBG.done&&UPBG.done>=UPBG.total&&!OFF){const n=UPBG.done;UPBG={run:false,done:0,total:0};toastSaved("✓ "+T(`อัปโหลดรูปเบื้องหลังครบ ${n} รูปแล้ว`,`Uploaded ${n} background photo(s)`))}offUI()})}
+function flush(){if(FL)UPBG.poke?.();return FL??=flush1().catch(()=>{}).finally(()=>{FL=null;UPBG.run=false;if(UPBG.done&&UPBG.done>=UPBG.total&&!OFF){const n=UPBG.done;UPBG={run:false,done:0,total:0};toastSaved("✓ "+T(`อัปโหลดรูปเบื้องหลังครบ ${n} รูปแล้ว`,`Uploaded ${n} background photo(s)`))}offUI()})}
 // Photos go first, looked up again before each entry: one kept while this runs must be up before the entry that names it is sent.
 async function flush1(){
   UPBG.run=true;
   for(;;){
   const phKeys=await IDB.keys("ph").catch(()=>[]);
   if(phKeys.length){UPBG.total=Math.max(UPBG.total,UPBG.done+phKeys.length);offUI()}
-  for(const lid of phKeys){const r=await IDB.get("ph",lid);if(!r){await IDB.del("ph",lid).catch(()=>{});continue}let id;
-    offUI();
-    try{id=(await upOnce(r.b,r.cap,30000,r.stage?"&stage=1":"&lid="+lid)).id}catch(e){OFF=isNet(e);UPBG.run=false;if(!OFF)warn(T("รูปบางรูปยังอัปโหลดไม่สำเร็จ แตะ รอส่ง เพื่อลองใหม่","Some photos have not uploaded yet. Tap the to-send badge to retry")+" ("+e.message+")");offUI();return}
-    if(r.th)await assets.thumb(id,r.th);swapId("l-"+lid,id);await qSave();await IDB.del("ph",lid);UPBG.done++;offUI()}
+  // Walk photos (stage: R2 only) go up three at a time; the others post to Telegram, which allows about 20 a minute per group, so they go one by one.
+  let bad=null,tgq=Promise.resolve();
+  const ph1=async lid=>{const r=await IDB.get("ph",lid);if(!r){await IDB.del("ph",lid).catch(()=>{});return}offUI();let id,rel=null;
+    if(!r.stage){const prev=tgq;tgq=new Promise(x=>rel=x);await prev}
+    try{if(bad)return;id=(await upOnce(r.b,r.cap,30000,r.stage?"&stage=1":"&lid="+lid)).id}finally{rel?.()}
+    if(r.th)await assets.thumb(id,r.th);swapId("l-"+lid,id);await qSave();await IDB.del("ph",lid);UPBG.done++;offUI()};
+  // Up to three at once; keys are read again when one ends or flush() is called meanwhile, so photos of a bulk drop still compressing join in.
+  await new Promise(done=>{let act=0,fin=false,keys=phKeys;const taken=new Set();
+    const go=()=>{if(fin)return;for(const k of keys){if(bad||act>=3)break;if(taken.has(k))continue;taken.add(k);act++;
+        ph1(k).catch(e=>{bad??=e}).finally(()=>{act--;re()})}
+      if(!act){fin=true;UPBG.poke=null;done()}};
+    const re=async()=>{keys=await IDB.keys("ph").catch(()=>[]);UPBG.total=Math.max(UPBG.total,UPBG.done+keys.length);offUI();go()};
+    UPBG.poke=re;go()});
+  if(bad){OFF=isNet(bad);UPBG.run=false;if(!OFF)warn(T("รูปบางรูปยังอัปโหลดไม่สำเร็จ แตะ รอส่ง เพื่อลองใหม่","Some photos have not uploaded yet. Tap the to-send badge to retry")+" ("+bad.message+")");offUI();return}
   if(!Q.length){if((await IDB.keys("ph").catch(()=>[])).length)continue;break}{const e=Q[0];e.busy=true;offUI();
     try{await sendQ(e)}catch(err){e.busy=false;if(isNet(err)){OFF=true;UPBG.run=false;offUI();return}if(err.status!==404)warn(T("บันทึกบางรายการไม่สำเร็จ","Some changes were not saved")+(e.t==="r"?": "+(byKey[e.id]?.u||""):""))}
     Q.shift();for(const x of Q)if(x.c===e.c&&x.id===e.id)qApply(x);emit(new Set([e.c]));await qSave();offUI()}}

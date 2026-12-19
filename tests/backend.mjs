@@ -56,6 +56,14 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await doc("r2", "u504")).data.e.cab1, "w", "custom item");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p", t: "ขาดมือจับ" })).status, 200);
     assert.equal((await st0("u501")).cab1, "1", "a done item stays done");
+    // An app admin with several teams also has "ทุกทีม" (k "*"): every team's items together.
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"] }, { k: "tb", n: "ทีม B", items: ["26"] }] });
+    await A("PATCH", "/api/doc/crew/Ugoi1", { adm: true });
+    const AL = async (tm) => (await fetch(base + "/api/crew/data", { headers: { authorization: "Bearer test:Ugoi1:Somchai", "x-crew-tm": tm } })).json();
+    const allT = await AL("*");
+    assert.deepEqual([allT.team, allT.teams.map((t) => t.k), allT.items.map((x) => x.i).sort()], [{ k: "*", n: "ทุกทีม" }, ["*", "goi", "tb"], ["26", "cab1"]]);
+    assert.deepEqual((await AL("tb")).items.map((x) => x.i), ["26"], "one team still works");
+    await A("PATCH", "/api/doc/crew/Ugoi1", { adm: false });
     // A team with every system loads too: its item ids (with repeats) are far over D1's 100 bound values per query.
     await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"], trs: ["el", "pl", "ac"] }] });
     const big = await S("GET", "/api/crew/data");

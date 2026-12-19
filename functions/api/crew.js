@@ -152,11 +152,13 @@ async function member(env, u, quick, want) {
     if (MB.size > 500) MB.clear();
     MB.set(u.id, hit);
   }
-  const team = hit.teams.find((t) => t.k === want) || hit.teams[0];
+  // An app admin with several teams also gets "ทุกทีม": every team's items at once (owner 2026-12-19, admins saw one team at a time).
+  const all = hit.m.adm && hit.teams.length > 1 ? { k: "*", n: "ทุกทีม", items: [...new Set(hit.teams.flatMap((t) => (t.items || []).map(String)))], trs: [...new Set(hit.teams.flatMap((t) => Array.isArray(t.trs) ? t.trs : []))] } : null;
+  const team = (want === "*" && all) || hit.teams.find((t) => t.k === want) || hit.teams[0];
   if (!team) return null;
   const items = (team.items || []).map(String), trs = Array.isArray(team.trs) ? team.trs.map(String) : [];
   if (trs.length && !quick) for (const i of await tradeItems(env, trs)) if (!items.includes(i)) items.push(i);
-  return { m: hit.m, adm: !!hit.m.adm, team, teams: hit.teams, items };
+  return { m: hit.m, adm: !!hit.m.adm, team, teams: all ? [all, ...hit.teams] : hit.teams, items };
 }
 
 async function data(env, u, unitsText, mb) {
