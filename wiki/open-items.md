@@ -32,3 +32,6 @@
 - Contractor app restyle in the GPT design (mockup 2026-12-19, scratchpad only): owner said keep the current look for now ("เอาตามเดิมก่อน อันนี้แค่ถาม").
 
 
+
+## Contractor room list density (2026-12-19)
+Mockups A / B / C sent (log). Build after the pick.
