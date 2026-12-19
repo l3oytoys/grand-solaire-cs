@@ -1379,6 +1379,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click("#hd"); await lp.click('[data-tm="tb"]'); await lp.waitForSelector("#hd small >> text=ทีม b");
     assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewTm")), "tb", "the team choice stays on this phone");
     // A team with several jobs gets a job filter: the floor counts follow the picked job, and the pick stays.
+    assert.match(await lp.textContent('.chips [data-itf="7"]'), /^ฉาบปูน/, "a built-in job shows its name, not #7");
     await lp.click('.chips [data-itf="7"]'); await lp.waitForSelector('.chips [data-itf="7"].on');
     assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewIt")), "7");
     await lp.click('[data-fl="5"]'); await lp.waitForSelector('.bar >> text=ชั้น 5'); assert.equal(await lp.locator('.chips [data-itf="7"].on').count(), 1, "the filter shows on the floor too");
