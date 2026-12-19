@@ -89,6 +89,8 @@ async function tradeItems(env, trs) {
   return [...DEFTR.map((_, i) => String(i)), ...ex.map(([id]) => id)].filter((i) => want.has(trOf(i)) && !hidden.has(i) && C.on(C.grp(i)));
 }
 const MAXREP = 9;
+// D1 takes at most 100 bound values a query, so long id lists go in chunks (a systems team has hundreds of item ids with repeats).
+const inChunks = async (ids, run) => (await Promise.all(Array.from({ length: Math.ceil(ids.length / 90) }, (_, n) => run(ids.slice(n * 90, n * 90 + 90))))).flatMap((r) => r.results || []);
 function cats(gset, tyi, cust) {
   const names = gset.names || {}, nm = (k, th, en) => Array.isArray(names[k]) ? names[k] : [th, en], last = String(GROUPS.length - 1);
   const all = [...GROUPS.slice(0, -1).map((g, i) => [String(i), ...nm(String(i), g[0], g[1])]), ...(Array.isArray(gset.list) ? gset.list : []).map((x) => [x.k, ...nm(x.k, x.th, x.en)]), [last, ...nm(last, GROUPS.at(-1)[0], GROUPS.at(-1)[1])]];
@@ -158,22 +160,22 @@ async function member(env, u, quick, want) {
 }
 
 async function data(env, u, unitsText, mb) {
-  const q = mb.items.map(() => "?").join(","), anyB = mb.items.some((i) => /^\d+$/.test(i)), safe = mb.items.filter((i) => /^[\w-]{1,64}$/.test(i));
+  const anyB = mb.items.some((i) => /^\d+$/.test(i)), safe = mb.items.filter((i) => /^[\w-]{1,64}$/.test(i));
   // Every id a team item can have: the custom item itself, and the repeats (i~2…) of any item, which live in r2.e.
   const cust = [...safe.filter((i) => !/^\d+$/.test(i)), ...safe.flatMap((i) => Array.from({ length: MAXREP - 1 }, (_, r) => `${i}~${r + 2}`))], allIds = [...mb.items, ...cust.filter((i) => i.includes("~"))];
   const [units, items, r2rows, issRows, tyiDoc, plansDoc, gsetDoc, staff] = await Promise.all([
     unitList(env, unitsText),
-    env.DB.prepare(`SELECT id,data FROM docs WHERE col='items_extra' AND del=0 AND id IN (${q})`).bind(...mb.items).all(),
+    inChunks(mb.items, (ids) => env.DB.prepare(`SELECT id,data FROM docs WHERE col='items_extra' AND del=0 AND id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()),
     // Only each room's statuses (b, e), and only the team's items' notes: the rest of the history never leaves D1.
-    env.DB.prepare(`SELECT id,${anyB ? "json_extract(data,'$.b')" : "''"} b,${cust.map(() => "json_extract(data,?)").join(",") || "NULL"} FROM docs WHERE col='r2' AND del=0`).bind(...cust.map((i) => `$.e."${i}"`)).raw(),
-    env.DB.prepare(`SELECT id,data FROM docs WHERE col='issues' AND del=0 AND CAST(json_extract(data,'$.i') AS TEXT) IN (${allIds.map(() => "?").join(",")})`).bind(...allIds).all(),
+    env.DB.prepare(`SELECT id,${anyB ? "json_extract(data,'$.b')" : "''"} b,${cust.length ? "json_extract(data,'$.e')" : "NULL"} e FROM docs WHERE col='r2' AND del=0`).raw(),
+    inChunks(allIds, (ids) => env.DB.prepare(`SELECT id,data FROM docs WHERE col='issues' AND del=0 AND CAST(json_extract(data,'$.i') AS TEXT) IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()),
     get(env, "settings", "typeitems"), get(env, "settings", "plans"), get(env, "settings", "groups"),
     // CS staff display names, so a contractor sees who checked (id and name only).
     env.DB.prepare("SELECT id, name FROM users").all()]);
   const names = Object.fromEntries((staff.results || []).map((x) => [x.id, x.name || x.id]));
-  const its0 = Object.fromEntries(items.results.map((r) => [r.id, JSON.parse(r.data)]));
-  // Each row is [id, b, status of each custom item]: only the characters the team needs leave D1.
-  const r2 = Object.fromEntries(r2rows.map(([id, b, ...e]) => [id, { b: b || "", e: Object.fromEntries(cust.map((i, j) => [i, e[j]])) }]));
+  const its0 = Object.fromEntries(items.map((r) => [r.id, JSON.parse(r.data)]));
+  // Each row is [id, b, e]: only the statuses of the team's items go on to the phone.
+  const ce = new Set(cust), r2 = Object.fromEntries(r2rows.map(([id, b, e]) => { let o = {}; try { o = e ? JSON.parse(e) : {}; } catch {} return [id, { b: b || "", e: Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([i]) => ce.has(i))) }]; }));
   const C = cats(gsetDoc?.d || {}, tyiDoc?.d || {}, its0);
   // Items in the unit page's order (category order), each with its category name.
   const its = mb.items.map((i) => ({ i, n: itemName(String(i), its0, gsetDoc?.d || {}), ne: itemName(String(i), its0, gsetDoc?.d || {}, true), g: C.name(C.grp(i)), ge: C.name(C.grp(i), true), o: C.pos(C.grp(i)) })).sort((a, b) => a.o - b.o).map(({ o, ...x }) => x);
@@ -183,7 +185,7 @@ async function data(env, u, unitsText, mb) {
     if (Object.keys(st).length) list.push({ k: x.k, u: x.u, f: x.f, ty: x.type, st });
   }
   const keys = new Set(list.map((x) => x.k)), set = new Set(mb.items);
-  const iss = issRows.results.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && set.has(baseId(v.i))).map(([id, v]) => ({ ...issOut(id, v, u, mb.adm), ...(v.crew ? {} : { cs: names[v.by] || String(v.by || "CS") }) }));
+  const iss = issRows.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && set.has(baseId(v.i))).map(([id, v]) => ({ ...issOut(id, v, u, mb.adm), ...(v.crew ? {} : { cs: names[v.by] || String(v.by || "CS") }) }));
   const plans = plansDoc?.d || {};
   return json({ me: u, adm: mb.adm, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, units: list, iss, plans });
 }
