@@ -1,0 +1,104 @@
+# Log
+
+Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. Newest at the bottom.
+
+- 2026-12-09 … 12-13 · see [features](features.md) for everything built before the wiki existed
+- 2026-12-15 · category hold-drag now saves the per-type order; menu shows position and neighbour · [ui-devices](ui-devices.md)
+- 2026-12-15 · inbox triage taps keep the sheet's scroll position · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · inbox photos staged in R2, sent to Telegram once on use; upload retry key stops duplicate posts · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · AI reads the unit number only, at pauses between rooms · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · modal sheet blocks scrolling/dragging the page behind · [ui-devices](ui-devices.md)
+- 2026-12-15 · wiki replaces HANDOVER.md (deleted); `wiki-keeper` agent added · [index](index.md)
+- 2026-12-15 · AI reads every photo again (owner: counting seconds is not reliable); 384 px images keep it cheap · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · triage redesign v2 mockups (checklist-first, "ที่เหลือผ่านหมด") shown; waiting for the owner · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · triage v2 rejected ("ต้อง simple กว่านี้"); v3 defects-only clickable prototype published (private artifact) · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · triage v3 rejected (keep our UI; "simple" = simple steps); v4 = check photos inside the existing unit page, mockups shown · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · shipped walk-photo checking inside the unit page (owner picked v4), version 2e4846b6 · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · all entry points (hub room list, 📥 icon, one-room sort) open the walk-photo viewer; old sheet under "จัดการรูป" · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · several walk photos per job (pick thumbnails in the item popup); a tap beside a photo in the lightbox closes it; version 0334fb8b · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · old room-photo sheet merged into the viewer (camera/add/whole-unit/delete there, opens with no photos); new version = tap bar, no auto reload (owner); version dcb91e5a · [photo-inbox](photo-inbox.md), [owner](owner.md)
+- 2026-12-15 · owner: room checking is hard to use. Their real flow: walk the floor, door-number photo splits rooms → upload → sort → check each room item by item against its photos, attach a photo only where wanted; fewest taps, zoomable photos. v5 mockups (photo stays visible, 📎 ใช้รูปนี้ on the photo, status = save + next item) shown; waiting for the owner · [photo-inbox](photo-inbox.md)
+- 2026-12-15 · v5 room check shipped to admins only (📎 on the photo, popup below the photo, status = save + next item); non-admins keep v4; menu switch "ดูแบบผู้ใช้ทั่วไป" for admins · [photo-inbox](photo-inbox.md), [owner](owner.md)
+- 2026-12-15 · flaky once: "a read-only user sees the read-only badge…" timed out on the #warn text; passed on rerun · [traps](traps.md)
+- 2026-12-16 · photo flicker on › fixed: re-renders keep the viewer's <img> (`ibvKeep`), a new photo swaps in once decoded; owner then asked for "หน้าเลือก status แบบเดิม" (asking which part) · [photo-inbox](photo-inbox.md)
+- 2026-12-16 · owner picked "หน้าตา popup แบบเดิม": v5 popup back to its usual look (no fixed half viewer), keeps 📎 + auto-next, adds a row of all room photos + 🔍 ดูรูปใหญ่ (lightbox with 📎); flaky once: non-admin walk test timed out on "2/3" after ›, passed on rerun · [photo-inbox](photo-inbox.md)
+- 2026-12-16 · v5 popup revert deployed (aa730486, live-checked); LIFF contractor app mockup (#ติดตั้ง command → floors/rooms/types → fill + photos) sent, waiting for answers · [open-items](open-items.md)
+- 2026-12-16 · owner: contractor entries flow into CS with contractor info; contractors see type/floor plans; mockup ⑥–⑧ sent · [open-items](open-items.md)
+- 2026-12-16 · owner answered the contractor-app questions (team goi, ตู้อ่าง first, CS re-check, history); explored office-v2 bot; mockup ⑨–⑬ sent · [open-items](open-items.md)
+- 2026-12-16 · owner: no CS approval step; contractor install = done + NEW badge for CS; responsible = team goi; other teams later; mockup Ⓐ–Ⓓ sent · [open-items](open-items.md)
+- 2026-12-16 · contractor LINE app built: /liff + /api/crew (LINE token auth, team goi), CS NEW badge + ทีมช่าง LINE admin sheet (admins only); no LINE pushes (owner: they cost money, CS uses only the web) · [crew-app](crew-app.md)
+- 2026-12-16 · LIFF 2003699901-bsMFjuhv set (LIFF_ID); office-v2 flex template fx_crew (#ติดตั้ง, #install, #ช่าง) added · [crew-app](crew-app.md)
+- 2026-12-16 · owner: contractor app works in LINE; NEW badge released to all CS users (team settings stay admin) · [crew-app](crew-app.md)
+- 2026-12-16 · owner: contractor app slow → /api/crew/data reads only the team's notes + r2 b/e (1.84 MB → ~0.32 MB from D1), unit list cached 60 s, LINE token check cached 10 min (caches.default), app loads data in one call, uploads photos on pick, updates itself after a save · [crew-app](crew-app.md)
+- 2026-12-16: crew data r2 narrowed to the team's items (~13 KB, total ~40 KB).
+- 2026-12-16: contractor app: note count badge (💬) on rooms and item card, tap-to-add quick texts from earlier notes (owner picked mockup A).
+- 2026-12-16: contractor app: LINE back swipe steps back room → floor → floors (history entries) instead of closing LIFF.
+- 2026-12-16: CS walk-photo check (frontend.mjs ~1057, '2/3') failed 3 full runs in a row, passed alone and on the 4th full run: load-timing flake, not yet fixed.
+- 2026-12-16: CS admin sheet: move a contractor to another team (dropdown), list members of deleted teams.
+- 2026-12-16: contractor app speed part 3: opens instantly from last data (localStorage), parallel LINE/D1 reads, member cache 30 s.
+- 2026-12-16: walk-photo check now waits for the 'added 3 photos' toast before stepping (fixes the load flake at ~1057).
+- 2026-12-16: contractor app: floor progress (x/y + bar), floor summary bar, grey rooms not yet entered (owner picked A).
+- 2026-12-16: contractor app: press-and-hold own entry to edit or delete (delete undoes installed), touch feedback.
+- 2026-12-16: contractor app: CS categories and repeats (bathroom 1/2) per unit type; join without team, approve by Telegram buttons (photo group) or CS.
+- 2026-12-16: contractor app: long-press works on real phones, live updates (WebSocket), everyone's history with filters, light/dark menu at the avatar.
+- 2026-12-16: contractor app: history search (room/person/item/text + date), full-screen photo viewer with swipe/save/delete, button renamed ลงบันทึก/แจ้งปัญหา.
+- 2026-12-16: contractor in several teams: CS adds/removes per team card, the app switches team from the avatar menu.
+- 2026-12-16: contractor app: app admins (edit anyone's entries, all teams), status switch back without delete, 💬 counts contractors only, distinct room states (done/partial/not installed/not entered).
+- 2026-12-16: contractor app: an item with a contractor entry shows 'ยังไม่ติดตั้ง' instead of 'ยังไม่ลงงาน' (display only).
+- 2026-12-16: contractor app: history tab shows contractors only; ✓ ติดตั้งแล้ว moved right, both status buttons coloured.
+- 2026-12-16: contractor app: edit an entry's photos (remove/add/view), category chip on item cards and in the header.
+- 2026-12-16: contractor app: per-person summary, several rooms at once, offline queue, my open problems in the fix tab; Telegram captions plain text without emoji.
+- 2026-12-16: Telegram join-approval message and buttons without emoji.
+- 2026-12-16: contractor app: hold a room number to pick several rooms (no separate button); walk-photo test taps 'next' again under load.
+- 2026-12-16: CS map: NEW from contractors shows as a small 'N' dot.
+- 2026-12-16: contractor app fix tab shows CS details: inspector name, date, text and photos.
+- 2026-12-16: contractor app: first tab renamed 'งานติดตั้ง'.
+- 2026-12-16: contractor app: job filter chips (ทุกงาน / each item) on home and floor maps.
+- 2026-12-16: contractor app: progress in the header (top right); job chips show the category; editor keeps the status unless changed.
+- 2026-12-16: contractor app: header shows the team only; CS notes in the room show 'ผู้ตรวจ <name>'.
+- 2026-12-16: owner decision: the 10 entries flipped to problem by the old editor label are fixed by hand in the app, not by a data repair.
+- 2026-12-16: CS photo check (desktop): 'ใช้รูปนี้' moved to the photo's bottom-left; the item popup covered it.
+- 2026-12-16: room check redesign: mockups A/B/C, owner liked C but needs continuous photo browsing plus the rest of the checklist; agent brainstorm → mockups D and E sent, waiting for the pick.
+- 2026-12-16: crew join requests go to admins' own Telegram chats (linked from CS > ทีมช่าง LINE); Telegram buttons also add, move and take contractors out of teams; "ทีม" lists contractors. Owner: "ให้มันส่งอนุมัติในส่วนตัวได้ไหม ไม่ใช่ส่งในกลุ่มรูป", "ให้เลือกได้ด้วย ปรับ ย้าย เพิ่ม ทีมได้".
+- 2026-12-16: owner replied "d" to "D or E?" for the room check redesign (read as: build D, admins first; confirmed before building).
+- 2026-12-16: room check D shipped for admins (zone checklist with 4 inline statuses beside/under the photo, ✗ details inline); v5 auto-next removed. Telegram admin chats get a bot menu (/pending, /team, /help).
+- 2026-12-16: owner on the photo tool row (hint + จบ + ถ่ายรูป/เพิ่มรูป/รูปทั้งห้อง/ลบ): "ยังไม่เข้าใจการใช้งาน ดูแล้วมัน งง". Mockups sent: ก (＋เพิ่มรูป tile first in the strip, "รูปนี้: เก็บเป็นรูปทั้งห้อง / ลบรูปนี้" row under the strip, "✕ ปิดรูป" on the photo instead of จบ) and ข (one "⋯ จัดการรูป" button on the photo opening a labelled menu). Waiting for the pick.
+- 2026-12-16: owner picked ข for the photo tools: one "⋯ จัดการรูป" menu on the photo (admins, room check D); the tool row and hint text are gone there.
+- 2026-12-16: desktop photo menu sits inside the tall photo under its button (it covered the button at first, seen on live); test checks it opens below.
+- 2026-12-17: data fix at the owner's ask ("เมื่อวานเย็นๆเราลง ยาแนวระเบียง ย้ายไปเป็นยาแนวห้องน้ำให้ที กดผิดเพราะมองไม่เห็นหัวข้อ ว่าห้องไหน"). Team แม่บ้าน had saved ยาแนวระเบียง (`cmxjtiixwjgha`, category gbalcony via groups.move) as done in 8 units (301-304, 343-346) at 19:40 on 12-16. Balcony grout set back to its earlier `w`, bathroom grout (`cmxflt51s066`, category 0) set to `1`, the 8 notes repointed to the bathroom item; each write has an audit row "ae (Claude: ย้ายยาแนวระเบียง→ห้องน้ำ)".
+- 2026-12-17: owner: "ใส่ loading ให้ด้วยเวลาต้องรอรูป" → "แปลน, รูปถ่าย". Spinner on plan pictures (`.planImg`) and on the photo in the unit page (`.ibvImg`, first load and while the next photo preloads via `data-want`).
+- 2026-12-17: contractor app: the job buttons when choosing several rooms, and the progress line's job filter, now show the category, e.g. "ยาแนว (ระเบียง)" vs "ยาแนว (ห้องน้ำ)" (cause of the 12-16 wrong pick).
+- 2026-12-19: owner asked why the contractor app shows "#1 #0" for a team with many jobs. Team goi had built-in items 0, 1, 16 (CS app ITEMS), which crew.js named only from items_extra. crew.js now has ITEMS (keep in step with index.html) and honours groups.inames.
+- 2026-12-19: contractor app English mode (menu: ภาษา ไทย/English); UI, job and category names in English. Owner had not yet answered whether join requests should go to private Telegram (works now: link via "+ รับที่ Telegram ของฉัน") or private LINE (costs messages).
+- 2026-12-19: contractor app: printable checklist per floor (🖨️ พิมพ์ on the floor screen).
+- 2026-12-19: owner "แก้ให้เพิ่มช่างเป็นงานระบบ … ระบบน้ำ ไฟ ประปา แอร์" → picked "เลือกตามระบบ": a team can tick ไฟฟ้า / ประปา/สุขภัณฑ์ / แอร์ (`trs` on settings/crews team) and gets every visible item of that trade in every category (crew.js `tradeItems`, DEFTR copy; hidden items and hidden categories left out).
+- 2026-12-19: owner on the "รายการที่ลบไว้ (กดเพื่อคืน)" list at the bottom of every unit ("แก้ไขให้มันเป็นปกติ… ต้องไปแสดงที่หน้าของ cs"): removed from the unit page; restore stays in the unit-types sheet.
+- 2026-12-19: print checklist: per floor and per room ("มีรายห้อง กับ รายชั้น"), paper A4/A3 and portrait/landscape ("แนวตั้งแนวนอน จัดเรียงให้เหมาะสม"): floor rooms split into side-by-side tables when the paper is wide enough.
+- 2026-12-19: owner wants join requests in their private chat with the bot ("ส่งส่วนตัวสิ ไม่ใช่ส่งเข้ากลุ่ม กลุ่มปิดเสียงไว้", "ไม่ทำรูปพังนะ"): no group linking (group messages stay ignored by crewtg, photo flow untouched); the CS crew sheet shows the bot's @name (GET /api/tgadm `name` from getMe).
+- 2026-12-19: owner: two bots ("บอทที่อยู่ในกลุ่มทำหน้าที่เก็บรูป / บอทตัวเดิมที่ไม่ได้อยู่ในกลุ่ม ทำหน้าที่ส่ง alert ต่างๆ เช่น มีคนขอเข้าร่วม"). Code today has one token (TG_BOT_TOKEN = photo bot); a second alert-bot token is needed. Open, see open-items.
+- 2026-12-19: heat ("แก้เรื่องกินพลังงานด้วย มีคนบ่นว่าร้อนเวลาใช้งานนานๆ"): measured live CS idle ≈ 0 CPU, one sync redraw ≈ 300 ms at 4× throttle; peak ~8 saves/min (audit). Contractor LIFF pulled all its data and redrew the whole screen on every save anywhere and kept its socket open while hidden. Now: one pull per 20 s at most, no redraw when the data is unchanged, socket closed while hidden (liff.html `pull`, `load`, `live`).
+- 2026-12-19: owner "ไฟฟ้า ประปา แอร์เราเพิ่มมาทำไม มันไม่ได้แสดงรายการขึ้นมาเลย … งานไฟฟ้ามีอะไรบ้าง ใส่ลงมา ตั้งแต่ทางเข้ายันระเบียง": server already returned them (live: el 14, pl 9, ac 3 items); the CS team sheet now lists, under each ticked system, its items category by category in unit-page order (`trList` in `crewAdmSheet`, `[data-crtl]`).
+- 2026-12-19: owner "เวลาช่างเข้าลงบันทึกถ้ายังไม่ตรวจ ให้ขึ้นไปเลยว่ายังไม่ติดตั้ง": a contractor problem entry (`/api/crew/set` v "p") on an item still "-" saves it as "w" in r2 (crew.js `toW`; built-in in `b`, custom in `e`); other statuses stay.
+- 2026-12-19: HOTFIX f058bb82: contractor app "ไม่แสดงข้อมูล / เปลี่ยนทีมไม่สำเร็จ / เน็ตไม่ดี": systems teams (trs) made /api/crew/data bind 260+ values; D1 allows 100 per query (local tests do not enforce it). crew.js `inChunks` splits id lists by 90; r2 reads `$.e` whole and filters in JS.
+- 2026-12-19: test server enforces D1's 100 bound values (`strictD1` in src/index.js under CREW_TEST); backend test loads a team with el+pl+ac. Owner: "ห้ามมีปัญหาเด็ดขาด ไม่ใช้ over จนเกิดเหตุการณ์แบบนี้".
+- 2026-12-19: CS back button never leaves the app ("กดกลับได้ back ได้โดยไม่ออกแอพ cs"): guard history entry `gBack` (re-set after each back and on first tap); back closes viewer → sheet → unit → map.
+- 2026-12-19: new-version bar ("แตะอัพเดต จะหายไปหากไม่กดใน 5วิ และ ให้กลับมาหน้าเดิมได้ด้วย"): hides after 5 s (again at most every 30 min); tap saves view/unit/item/scroll in sessionStorage `gsBack` (`verGo`) and `verBack` reopens them.
+- 2026-12-19: contractor app admin "ทุกทีม" team (`k:"*"`, every team's items merged) in the team switcher; backend test. Owner: "อย่างของ admin ทำไมไม่เห็นทุกอย่าง".
+- 2026-12-19: owner "แก้เรื่องอัพรูปช้า": `flush1` uploads up to 3 photos at once (staged walk photos in parallel; Telegram uploads still one by one, about 20/min per group); a flush() call during a run re-reads IndexedDB so a bulk drop's later photos join (`UPBG.poke`). Frontend test checks two uploads in flight. Background upload when the app is closed: not done (iOS cannot; Android needs Background Sync).
+- 2026-12-19: contractor app: print checklist removed (owner "เอาเรื่องพิมพ์ของช่างออกไปก่อน"; LINE's browser ignores print()).
+- 2026-12-19: CS room photo gallery for admins replaces room check D: usual chips + popup; "เพิ่มบันทึก / รูป" opens the unit's photos (inbox + already used, tagged by item), numbered multi-pick, delete, door photo kept (`skipDoor:false`). Mockup C sent; owner: "ลองดูก่อน … เห็นแค่แอดมิน".
+- 2026-12-19: owner sent a GPT design for the contractor floor screen (navy hero card with done/total, floor + job selects, status filter tabs, coloured room grid); mockup made on test data. Owner: "เอาตามเดิมก่อน อันนี้แค่ถาม": keep the current contractor app; do not build it unless asked.
+- 2026-12-19: contractor app: a redraw keeps each `.chips` row's horizontal scroll (`show()` wraps `show0()`); owner "กดแล้วมันรีเซ็ตหน้า ทำให้มันเลื่อนไปอันแรก". English mode says "All teams" for the `*` team (`tmN`); English audit found no other app-text leaks (only user data and the native "ไทย" language button). Top-right count reads "ห้องเสร็จ · ชั้น N · ต้องแก้ M" instead of "เสร็จในชั้นนี้" (owner: "ใช้คำแปลก").
+- 2026-12-19: CS unit page: admins tap a status count (`.cnt` buttons `data-cf`, state `UF={k,c}`) to see only that state's chips; second tap shows all. Owner "เพิ่มปุ่มให้เป็น filter". Non-admins still see plain counts.
+- 2026-12-19: owner: the "ขั้นตอน CS" box (`csBlock`) wastes space, could go to the bottom. Mockups A (one slim row), B (stage under the unit number in the sticky header, record + history at the bottom by prev/next), C (stage under the number, tap opens a popup) sent; waiting for the pick (open-items).
+- 2026-12-19: owner picked mockup C ("เอา c บน"): for admins the CS step shows under the unit number in the sticky header (`csHead`, `#csOpen`, ⏰ when a customer item is due); a tap opens `csBlock` in a popup (`csPop`, `sheet.dataset.cspop`; `csPopSync` redraws it on renderUnit). Non-admins keep the step box on the page. Tests reach it through `csBox`/`csAdd` helpers.
+- 2026-12-19: CS: opening an item clears its contractor NEW for the rest of the visit (`crewSeeItem`, `CREWK.seen`); owner "เข้าดูแล้ว ต้องเอา noti ออก".
+- 2026-12-19: CS room gallery: the form shows one "🖼️ รูปของห้อง" tile with the pick count as a badge, no thumbnails (owner "เอารูปที่ขึ้นมาออก ตัวเลขขึ้นบน"). The defect/note edit form has the tile too (`RG.ed`, `rgRow(i,ed)`, `rgTake(...,ed)`; owner "แก้ไขเพิ่มรูปก็หาย"). Deleting a record, or a photo off one, gives the photos back to the unit inbox (`rgBack`, inbox doc `back:1`) unless another record still has them (owner "ลบประวัติ…ต้องคืนรูป"). Admins only.
+- 2026-12-19: owner asked to show the walk photos at the top of the item popup instead of on the unit page; mockups A (thumb strip) / B (big photo + strip) sent, waiting for the pick.
+- 2026-12-19: owner picked B for walk photos ("B รอ deploy พร้อมกัน"): phone admins see only the photo strip + a slim bar (counter, tags, ⋯ menu) on the unit page (`.ibv.cmp`); the item popup draws the full viewer on top (`#sheet .ibv.ibvSh`, `ibvTop` in `itemSheet`; one `#ibvU` at a time, `closeSheet` → `renderUnit` brings the page strip back). PC (owner "ของ pc… ไม่มีป๊อปอัพขึ้นมาบังรูป"): with walk photos open, the docked popup covers the unit panel instead of the photo (`posDock`, class `ovU`, `--dw`).
+- 2026-12-19: shipped 04f7c21 + walk-photo popup commit, Version 3cf849a2.
+- 2026-12-19: "เหมือนห้อง" button had no gap under the 44px admin count pills (owner "ติดกันเกินไป"): `.cnt+.cpB{margin-top:14px}`.
+- 2026-12-19: item popup, phone admins (popups opened from a unit, class `.car`): swipe anywhere to go to the previous/next item (owner "อยากเพิ่มสไลด์ซ้ายขวา ใช้แทนกดเลื่อน…สมูท"). Title centred, previous item faded on the left and next half on the right (`.shGh.l/.r`), ‹ › hidden; content follows the finger (`--sx`, `.swp`), past 25% or a flick slides on, else springs back (`.swa`); the walk photo and ✕ stay still; a swipe never presses the button it starts on. Photo strips, text boxes, chip rows keep their own gestures (`SWX`). The walk photo is now above the title (owner "เอาหัวข้อลงมาล่างรูป ให้รูปอยู่บน").
+- 2026-12-19: owner "ของช่าง หัวข้อมันเยอะเกิน": contractor room list mockups A (compact rows), B ("ยังไม่เสร็จ" tab first, recommended), C (folded categories) sent on test data; waiting for the pick.
+- 2026-12-19: contractor app: room list B (tabs not done / done / all, grouped cards) and job filter A (one button → grouped sheet) built; contractor test covers both.
+- 2026-12-19: shipped 7199f94, Version 56ae4446.

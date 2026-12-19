@@ -1,0 +1,40 @@
+# Ship a change
+
+> Source of truth for agents. Verify against code before acting (grep the names). Update this page when it changes; add a line to [log](log.md).
+
+```bash
+cd grand-solaire-cs
+git checkout claude/festive-gates-l6jzie          # the working branch; PR #2 is open from it
+# ... edit ...
+npm test 2>&1 | tee /tmp/t.log; grep -cE '^PASS' /tmp/t.log   # must print 4 (lint, telegram, smoke, backend+frontend)
+git add -A && git commit -m "…" && git push
+npx wrangler deploy                                # prints "Current Version ID: …"; tell the owner that id
+```
+
+Cloud (Claude) sessions:
+- Cloudflare auth is injected by the proxy. Use these with the commands above:
+  - `CLOUDFLARE_API_TOKEN=dummy-token-replaced-by-proxy`
+  - `CLOUDFLARE_ACCOUNT_ID=9f67c976ec62a2488dc371d23bb80d5f`
+- Lines like `[agent-proxy] … sparrow.cloudflare.com / workers.cloudflare.com 403` are wrangler telemetry. Ignore them.
+
+Repository and PR rules:
+- Repo: `l3oytoys/grand-solaire-cs`. Branch `claude/festive-gates-l6jzie`.
+- PR #2 is open: https://github.com/l3oytoys/grand-solaire-cs/pull/2
+- Do not merge without the owner's ask.
+- Never put a model name in commits or PRs.
+
+Schema changes:
+1. Append to `schema.sql`. Use `CREATE TABLE IF NOT EXISTS` so it can rerun.
+2. Run `npm run db:init` (remote) **before** deploying code that needs the change.
+
+## Start of a session
+
+1. `git pull` on `claude/festive-gates-l6jzie`, then run `npm install`.
+2. Run `npm test` once and check you get 4 PASS before changing anything.
+3. Read [owner](owner.md) and [traps](traps.md) again. Then read the owner's latest message and answer in Thai.
+4. Update the wiki page it belongs to (and [log](log.md)) when you ship something, learn a trap, or the owner decides an open item.
+
+**When `wrangler deploy` fails with code 10013** (seen 2026-12-15 on `/workers/scripts/cs/deployments`): the upload
+works, only switching the live version fails. Run `npx wrangler versions upload`, then retry
+`POST /accounts/<acct>/workers/scripts/cs/deployments` with `{"strategy":"percentage","versions":[{"version_id":"<id>","percentage":100}]}`
+(curl through the proxy) until it says `"success": true`, then check the live page.

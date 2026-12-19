@@ -1,0 +1,1502 @@
+// UI regression checks, driven in Chromium with the iPhone 13 profile. Run by `npm test`.
+import assert from "node:assert/strict";
+import { suite, check, pw, run, ALICE, BOB } from "./harness.mjs";
+const pwDevice = (({ defaultBrowserType, ...d }) => d)(pw.devices["iPhone 13"]);
+// A 40x30 red PNG, inline so the test needs no image file (the repo ignores *.png).
+const PNG = { name: "red.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAKUlEQVR4nO3NoQ0AAAwCMP5/ensBh2lS31wysVnFYrFYLBaLxWKxWFx5Pp2rjeB5c/4AAAAASUVORK5CYII=", "base64") };
+
+suite("frontend: phone UI", async ({ session, login, persist, base, browser }) => {
+  const A = await session(ALICE);
+  const docs = async (col) => (await A("GET", "/api/sync?since=0")).body.docs.filter((d) => d.col === col);
+  const fresh = async (page) => { await page.reload(); await page.waitForFunction(() => document.querySelector("#map .fl"), null, { timeout: 30000 }); };
+  const openUnit = async (page, u) => { if (await page.isVisible("#back")) await page.click("#back"); await page.fill("#fQ", ""); await page.fill("#fQ", u); await page.waitForSelector("#unit .pu-top"); };
+  // Saves leave the phone through its outbox, so the server has them a moment later.
+  const until = async (f, ms = 15000) => { const end = Date.now() + ms; for (;;) { const v = await f(); if (v || Date.now() > end) return v; await new Promise((r) => setTimeout(r, 250)); } };
+  // Admins (room check D) reach the photo tools through the "⋯ จัดการรูป" menu on the photo.
+  const ibvMenu = async (page, sel) => { if (!(await page.locator(".ibvMenu").count())) await page.click("[data-ibvmn]"); await page.click(`.ibvMenu ${sel}`); };
+  // Admins see the CS step under the unit number; a tap opens the step box (csBlock) in a popup.
+  const csBox = async (page) => { if (!(await page.locator("#unit #csOpen").count()) || await page.locator("#sheet:not([hidden]) .csb").count()) return;
+    if (await page.isVisible("#shX")) { await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); }
+    await page.click("#csOpen"); await page.waitForSelector("#sheet .csb"); };
+  const csAdd = async (page) => { await csBox(page); await page.click("#csAdd"); };
+  const openItem = async (page, i) => { await page.click(`#unit button.it[data-i="${i}"]`); await page.waitForSelector("#sheet #shT"); };
+  const a = await login(ALICE, { phone: true }), b = await login(BOB, { phone: true });
+
+  await check("a change saved elsewhere shows on an open page within seconds, not at the next poll", async () => {
+    const { page } = b;
+    await fresh(page); await openUnit(page, "512");
+    await page.waitForTimeout(1500); // let the live socket open and the first poll finish
+    await A("PUT", "/api/doc/r2/u512", { b: "1".repeat(29), e: {}, c: false, d: "", by: "x", at: Date.now() });
+    await page.waitForSelector('#unit button.it[data-i="0"].st-1', { timeout: 5000 });
+  });
+
+  await check("back on a phone closes a sheet, then the unit, then goes to the map, and never leaves the app", async () => {
+    const { page } = a;
+    await fresh(page); const url = page.url();
+    await page.click("#map"); await openUnit(page, "512"); await openItem(page, 0);
+    await page.goBack(); await page.waitForSelector("#sheet", { state: "hidden" }); assert.ok(await page.isVisible("#unit .pu-top"), "the unit stays open");
+    await page.goBack(); await page.waitForFunction(() => !document.body.classList.contains("uopen"));
+    await page.click("#tFix"); await page.goBack(); await page.waitForSelector("#vMap:not([hidden])");
+    await page.goBack(); await page.goBack(); await page.waitForTimeout(300);
+    assert.equal(page.url(), url, "still in the app"); assert.ok(await page.isVisible("#map .fl"));
+  });
+
+  await check("the new-version bar leaves after 5 s, and its tap reopens the same unit and item after the reload", async () => {
+    const { page } = a;
+    await fresh(page); await page.evaluate(() => verBar()); await page.waitForSelector("#verB");
+    await page.waitForSelector("#verB", { state: "detached", timeout: 7000 });
+    await fresh(page); await openUnit(page, "512"); await openItem(page, 0);
+    // A sheet locks the page scroll, so Playwright's click scrolls and retries forever: tap the bar where it is (it is on top).
+    await page.evaluate(() => verBar()); const vb = await page.locator("#verB").boundingBox(); await page.mouse.click(vb.x + vb.width / 2, vb.y + vb.height / 2);
+    await page.waitForFunction(() => document.body.classList.contains("uopen") && !document.querySelector("#sheet").hidden && document.querySelector("#sheet #shT"), null, { timeout: 30000 });
+    assert.match(await page.textContent("#unit .pu-top"), /512/);
+    await page.goBack(); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
+  await check("the room gallery downloads every photo as one ZIP, named by item, status and date", async () => {
+    const page = a.page, at = Date.now(), t = at.toString(36), PX = [PNG.buffer, Buffer.concat([PNG.buffer, Buffer.from([0])])];
+    const ids = [];
+    for (const buf of PX) ids.push((await A("POST", "/api/upload", new Uint8Array(buf), { "content-type": "image/png" })).body.id);
+    await A("PUT", `/api/doc/issues/iz1${t}`, { k: "u514", u: "514", i: 6, st: "open", t: "zip a", team: "", tr: "ot", due: "", ph: [ids[0]], ph2: [], by: ALICE.name, at });
+    await A("PUT", `/api/doc/issues/iz2${t}`, { k: "u514", u: "514", i: -1, st: "note", t: "zip b", team: "", tr: "", due: "", ph: [ids[1]], ph2: [], by: ALICE.name, at: at + 1 });
+    await fresh(page); await openUnit(page, "514");
+    await page.click("[data-gal]"); await page.waitForSelector("[data-galz]");
+    // headless Chromium names a posted download "download", so the name is read from the answer's header
+    const [dl, res] = await Promise.all([page.waitForEvent("download"), page.waitForResponse((r) => r.url().endsWith("/api/zip")), page.click("[data-galz]")]);
+    assert.match(decodeURIComponent(res.headers()["content-disposition"]), /514.*\.zip$/);
+    const z = (await import("node:fs")).readFileSync(await dl.path());
+    // read the ZIP back: end record -> central directory -> each stored file, with its CRC checked
+    const { crc32 } = await import("node:zlib"), e = z.lastIndexOf(Buffer.from([0x50, 0x4b, 5, 6]));
+    let o = z.readUInt32LE(e + 16); const names = [];
+    for (let n = z.readUInt16LE(e + 10); n--; ) {
+      const crc = z.readUInt32LE(o + 16), size = z.readUInt32LE(o + 20), nl = z.readUInt16LE(o + 28), lo = z.readUInt32LE(o + 42);
+      names.push(z.toString("utf8", o + 46, o + 46 + nl));
+      const data = z.subarray(lo + 30 + z.readUInt16LE(lo + 26), lo + 30 + z.readUInt16LE(lo + 26) + size);
+      assert.equal(crc32(data), crc); assert.equal(data.length, size);
+      o += 46 + nl;
+    }
+    assert.equal(names.length, 2);
+    assert.match(names[0], /^001 .+ - .+ \d{4}-\d{2}-\d{2}\.png$/);
+    assert.match(names[1], /^002 (ทั้งห้อง|Whole unit) - /);
+    await page.click("#shX");
+  });
+
+  await check("the photo viewer fits a tall photo inside a computer screen", async () => {
+    const d = await login(BOB);
+    await d.page.evaluate(async () => { const c = Object.assign(document.createElement("canvas"), { width: 1500, height: 2000 }); c.getContext("2d").fillRect(0, 0, 1500, 2000);
+      const u = URL.createObjectURL(await new Promise((r) => c.toBlob(r, "image/jpeg"))); lbOpen([u], 0); });
+    await d.page.waitForFunction(() => document.querySelector("#lbS2 img")?.naturalWidth > 0);
+    const r = await d.page.$eval("#lbS2 img", (im) => { const b = im.getBoundingClientRect(); return [b.top, b.bottom, innerHeight, b.width / b.height]; });
+    assert.ok(r[0] >= 0 && r[1] <= r[2], `inside the screen: ${r}`); assert.ok(Math.abs(r[3] - 0.75) < 0.02, "not stretched");
+    await d.page.context().close();
+  });
+
+  await check("a picked photo, not yet saved, opens in the photo viewer when tapped", async () => {
+    const page = a.page;
+    await fresh(page); await openUnit(page, "515"); await openItem(page, 6);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT");
+    await page.setInputFiles("#cmP", [PNG, { ...PNG, name: "b.png" }]);
+    await page.waitForSelector('#sheet [data-phg="cmP"] .pht:not(.add) img >> nth=1');
+    await page.click('#sheet [data-phg="cmP"] .pht:not(.add) img >> nth=1');
+    await page.waitForSelector("#lb");
+    assert.equal(await page.textContent("#lbN"), "2 / 2");
+    assert.match(await page.getAttribute("#lbS2 img", "src"), /^blob:/);
+    await page.keyboard.press("Escape"); await page.waitForSelector("#lb", { state: "detached" });
+    assert.equal(await page.$$eval('#sheet [data-phg="cmP"] .pht:not(.add)', (x) => x.length), 2, "photos still picked");
+    await page.click("#shX");
+  });
+
+  await check("room gallery gathers every photo with its details", async () => {
+    const page = a.page, at = Date.now(), t = at.toString(36);
+    await A("PUT", `/api/doc/issues/ig1${t}`, { k: "u511", u: "511", i: 6, st: "open", t: "gallery crack", team: "", tr: "ot", due: "", ph: ["g1.png", "g2.png"], ph2: [], by: ALICE.name, at });
+    await A("PUT", `/api/doc/issues/ig2${t}`, { k: "u511", u: "511", i: -1, st: "note", t: "gallery unit note", team: "", tr: "", due: "", ph: ["g3.png"], ph2: [], by: ALICE.name, at: at + 1 });
+    await fresh(page); await openUnit(page, "511");
+    assert.equal((await page.textContent("[data-gal] .bdg")).trim(), "3");
+    await page.click("[data-gal]"); await page.waitForSelector(".gal .gti");
+    assert.equal(await page.$$eval(".gal .gti", (x) => x.length), 3);
+    await page.click('.gal [data-gf="note"]');
+    assert.equal(await page.$$eval(".gal .gti", (x) => x.length), 1);
+    await page.click('.gal [data-gf="all"]'); await page.click('.gal [data-gs="new"]');
+    assert.equal(await page.$$eval(".gal .gti", (x) => x.length), 3);
+    await page.click('.gal a.gti[data-ph$="|g2.png"]'); await page.waitForSelector("#lbD .gvgo");
+    assert.match(await page.textContent("#lbD"), /gallery crack/);
+    assert.match(await page.textContent("#lbD"), /2\/2/);
+    { const r = await (await page.$("#lbD .gvgo")).boundingBox(); await page.mouse.click(r.x + r.width / 2, r.y + r.height / 2); } // page.click/tap never settle on this button inside the viewer await page.waitForSelector("#ntF", { state: "attached" });
+    await page.waitForSelector("#lb", { state: "detached" });
+  });
+  await check("whole-unit notes show a count badge on the note button", async () => {
+    const page = a.page; await fresh(page); await openUnit(page, "510");
+    assert.equal(await page.$("#addNote .bdg"), null, "no badge without notes");
+    const at = Date.now();
+    for (const j of [0, 1]) await A("PUT", `/api/doc/issues/ibd${j}${at.toString(36)}`, { k: "u510", u: "510", i: -1, st: "note", t: "unit note " + j, team: "", tr: "", due: "", ph: [], ph2: [], by: ALICE.name, at: at + j });
+    await A("PUT", `/api/doc/issues/ibdx${at.toString(36)}`, { k: "u510", u: "510", i: 3, st: "note", t: "item note", team: "", tr: "", due: "", ph: [], ph2: [], by: ALICE.name, at });
+    await fresh(page); await openUnit(page, "510");
+    assert.equal((await page.textContent("#addNote .bdg")).trim(), "2");
+    await page.click("#addNote .bdg"); await page.waitForSelector("#unF");
+    assert.equal(await page.$("#unF .qtx"), null, "a whole-unit note offers no suggestions, though notes exist");
+  });
+  await check("editing a defect offers the item's quick texts", async () => {
+    const id = "iqe" + Date.now().toString(36), at = Date.now();
+    await A("PUT", `/api/doc/issues/${id}`, { k: "u508", u: "508", i: 7, st: "open", t: "loose hinge", team: "", tr: "ot", due: "", ph: [], ph2: [], by: ALICE.name, at });
+    await A("PUT", `/api/doc/issues/${id}b`, { k: "u508", u: "508", i: 7, st: "note", t: "paint scratch", team: "", tr: "", due: "", ph: [], ph2: [], by: ALICE.name, at: at + 1 });
+    const page = a.page; await fresh(page);
+    await openUnit(page, "508"); await openItem(page, 7);
+    await page.click(`#sheet [data-iss="${id}"]`, { button: "right" });
+    await page.click('#ctx [data-ca="iedit"]'); await page.waitForSelector("#edF .qtc");
+    await page.click('#edF .qtc[data-qt="paint scratch"]');
+    assert.equal(await page.inputValue("#edT"), "loose hinge, paint scratch");
+  });
+  await check("two users adding photos to the same defect at once keep both photos", async () => {
+    const id = "icc" + Date.now().toString(36);
+    await A("PUT", `/api/doc/issues/${id}`, { k: "u508", u: "508", i: 6, st: "open", t: "crack by window", team: "", tr: "ot", due: "", ph: [], ph2: [], by: ALICE.name, at: Date.now() });
+    for (const { page } of [a, b]) {
+      await fresh(page);
+      await openUnit(page, "508"); await openItem(page, 6);
+      await page.click(`#sheet [data-iss="${id}"]`, { button: "right" });
+      await page.click('#ctx [data-ca="iedit"]'); await page.waitForSelector("#edF");
+      await page.setInputFiles("#edP", PNG);
+    }
+    // both edit forms were opened from the same copy; alice saves first, then bob saves from his older copy
+    for (const { page } of [a, b]) {
+      const saved = page.waitForResponse((r) => r.url().includes(`/api/doc/issues/${id}`) && r.request().method() === "PATCH" && r.status() === 200);
+      await page.click("#edF button.pri"); await saved;
+    }
+    assert.equal((await docs("issues")).find((d) => d.id === id).data.ph.length, 2);
+  });
+
+  await check("a cs_log save whose answer was lost, saved again, makes one entry", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "508"); await csAdd(page); await page.waitForSelector("#csF");
+    const text = "buyer signed handover form " + Date.now();
+    await page.fill("#csT", text);
+    let first = true;
+    await page.route("**/api/doc/cs_log/*", async (route) => {
+      if (!first) return route.continue();
+      first = false; await route.fetch(); await route.abort("connectionreset"); // the server saved it, the phone never heard back
+    });
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri");
+    await page.waitForSelector("#sheet", { state: "hidden" }); // kept on the phone; the outbox sends it again
+    await page.waitForFunction(() => /ออฟไลน์|Offline/.test(document.getElementById("offB")?.textContent)); // the lost answer has come back
+    await page.unroute("**/api/doc/cs_log/*");
+    await page.evaluate(() => document.getElementById("offB").click());
+    await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 1);
+  });
+
+  await check("saving a locked step asks once, Cancel writes nothing, and a handover warns about open defects and no signed document", async () => {
+    const { page } = a, k = "u521", text = "handover " + Date.now();
+    await A("PUT", "/api/doc/issues/icf" + Date.now().toString(36), { k, u: "521", i: 3, st: "open", t: "shower leaks", team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "521"); await csAdd(page); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "hand"); await page.fill("#csT", text);
+    let asked = "";
+    page.once("dialog", (d) => { asked = d.message(); d.dismiss(); });
+    await page.click("#csF button.pri");
+    await page.waitForTimeout(800);
+    assert.match(asked, /ถาวร/); assert.match(asked, /521/); assert.match(asked, /งานต้องแก้ 1 รายการ/); assert.match(asked, /เอกสารที่เซ็น/);
+    assert.equal(await page.isVisible("#csF"), true, "the form stays open");
+    assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 0, "nothing saved");
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    assert.equal(await until(async () => (await docs("cs_log")).filter((d) => d.data.t === text).length), 1);
+  });
+
+  await check("a just-saved step shows once in the step history, before and after the next sync", async () => {
+    const { page } = a, text = "step once " + Date.now();
+    await fresh(page); await openUnit(page, "522");
+    await csAdd(page); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "note"); await page.fill("#csT", text);
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await csBox(page);
+    const shown = () => page.$$eval("#sheet .csh .lg", (x, t) => x.filter((e) => e.textContent.includes(t)).length, text);
+    assert.equal(await shown(), 1, "right after saving");
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange"))); await page.waitForTimeout(1500);
+    assert.equal(await shown(), 1, "after the next sync");
+  });
+
+  await check("a unit has no pass-the-rest button", async () => {
+    const { page } = a; await fresh(page); await openUnit(page, "523");
+    assert.equal(await page.locator("#unit button.passR, #unit [data-pass]").count(), 0);
+  });
+
+  await check("the contractor job sheet can be limited to one floor, and the sheet has no mark-sent button", async () => {
+    const { page } = a, t = Date.now().toString(36);
+    for (const [u, f] of [["1103", 11], ["1203", 12]]) await A("PUT", `/api/doc/issues/ifl${u}${t}`, { k: "u" + u, u, i: 3, st: "open", t: "leak " + u, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-jobs", (x) => x.click()); await page.waitForSelector("#sFl");
+    await page.selectOption("#sTr", "pl"); await page.selectOption("#sFl", "12");
+    const txt = await page.inputValue("#sTxt");
+    assert.match(txt, /1203/); assert.doesNotMatch(txt, /1103/); assert.match(txt, /ชั้น 12/);
+    assert.equal(await page.$("#sMark"), null); assert.equal(await page.$("#sUn"), null);
+  });
+
+  await check("the contractor job text heads each floor with its team, and the printed job sheet names the team of the floor (no team picker)", async () => {
+    const { page } = a, t = Date.now().toString(36);
+    for (const u of ["1105", "1205"]) await A("PUT", `/api/doc/issues/itm${u}${t}`, { k: "u" + u, u, i: 3, st: "open", t: "team leak " + u, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-jobs", (x) => x.click()); await page.waitForSelector("#sTr");
+    assert.equal(await page.$("#sTm"), null, "the job text has no team picker: floors already belong to a team");
+    await page.selectOption("#sTr", "pl");
+    const txt = await page.inputValue("#sTxt");
+    assert.match(txt, /ชั้น 12 · ทีม MOTI ──[^]*team leak 1205[^]*ชั้น 11 · ทีม POY ──[^]*team leak 1105/, "each floor heading names its team");
+    await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#pK");
+    await page.selectOption("#pK", "fix"); await page.selectOption("#pT2", "pl");
+    assert.equal(await page.$("#pTm2"), null, "the print sheet has no team picker");
+    await page.selectOption("#pF2", "11");
+    assert.match(await page.$eval('#pF2 option[value="11"]', (o) => o.textContent), /ชั้น 11 · ทีม POY/, "the floor dropdown names the floor's team");
+    assert.match(await page.$eval('#pF option[value="12"]', (o) => o.textContent), /12 · ทีม MOTI/);
+    const html = await page.evaluate(() => printFix());
+    assert.match(html, /team leak 1105/); assert.doesNotMatch(html, /team leak 1205/); assert.match(html, /ทีม POY/);
+  });
+
+  await check("the job text can switch to not-installed work: per trade, floors name their team, items list their units", async () => {
+    const { page } = a;
+    await A("PUT", "/api/doc/r2/u1107", { b: "111w" + "1".repeat(25), e: {}, c: false, d: "", by: "x", at: Date.now() });
+    await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-jobs", (x) => x.click()); await page.waitForSelector("#sK");
+    await page.click('#sK [data-sk="w"]'); await page.selectOption("#sFl", "11");
+    const txt = await page.inputValue("#sTxt");
+    assert.match(txt, /🧰 งานติดตั้งช่าง/); assert.match(txt, /── ชั้น 11 · ทีม POY ──/); assert.match(txt, /▪ [^\n]+: [^\n]*1107/);
+    assert.doesNotMatch(txt, /ชั้น 12/);
+    await page.click('#sK [data-sk="fix"]'); assert.doesNotMatch(await page.inputValue("#sTxt"), /🧰/);
+  });
+
+  await check("work to do counts defects and not-installed everywhere: totals, tab, map mode, side list, filter, dashboard, print", async () => {
+    const { page } = a;
+    await A("PUT", "/api/doc/r2/u1108", { b: "1111w" + "1".repeat(24), e: {}, c: false, d: "", by: "x", at: Date.now() });
+    await fresh(page);
+    await page.waitForSelector("#tot .w b");
+    assert.ok(Number((await page.textContent("#tot .w b")).replace(/,/g, "")) > 0, "totals count units not fully installed");
+    assert.equal(await page.locator("#fixN .kr.ka").count(), 1, "the tab shows the not-installed count");
+    await page.click("#mW");
+    assert.equal(await page.getAttribute('#map .c[data-k="u1108"]', "style").then((x) => /--tc:var\(--sw\)/.test(x)), true, "a unit with only not-installed items is amber");
+    assert.match(await page.textContent("#tleg"), /ยังไม่ติดตั้งครบ/);
+    await page.click("#mP");
+    assert.match(await page.getAttribute('#map .c[data-k="u1108"]', "class"), /\bwi\b/, "progress mode marks a unit with items not installed (yellow corner)");
+    assert.match(await page.getAttribute('#map .c[data-k="u1108"]', "title"), /ยังไม่ติดตั้ง 1/);
+    assert.deepEqual(await page.$$eval("#recent h3", (h) => h.map((x) => x.textContent.replace(/\s*\(.*$/, ""))), ["อัปเดตล่าสุด"], "side list shows recently updated only (work-to-do list removed)");
+    assert.equal(await page.locator('#fShow option[value="w"]').count(), 1);
+    await page.click("#tDash"); await page.waitForSelector("#dash .kpi.kw");
+    assert.match(await page.evaluate(() => printSum()), /ห้องยังไม่ติดตั้งครบ/);
+    await page.click("#tMap");
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#pK");
+    await page.selectOption("#pK", "inst"); assert.equal(await page.isVisible("#pT2"), true);
+    await page.selectOption("#pF2", "11");
+    const html = await page.evaluate(() => printInst());
+    assert.match(html, /ใบงานติดตั้ง/); assert.match(html, /1108/); assert.match(html, /ทีม POY/);
+  });
+
+  await check("the fix list has no re-check tab: an old 'fixed' defect shows under ต้องแก้ and CS passes it with one tap", async () => {
+    const { page } = a, id = "ifx" + Date.now().toString(36), cur = async () => (await docs("issues")).find((d) => d.id === id).data;
+    await A("PUT", `/api/doc/issues/${id}`, { k: "u524", u: "524", i: 3, st: "fixed", t: "shower drips", fn: "valve", team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await page.click("#tFix");
+    assert.deepEqual(await page.$$eval("#fxSeg button", (b) => b.map((x) => x.dataset.fst)), ["open", "w", "closed"]);
+    await page.waitForSelector(`#fixList [data-fdone="${id}"]`);
+    assert.equal(await page.locator(`#fixList [data-reopen], #fixList [data-fix]`).count(), 0);
+    assert.equal(await page.locator("#fixList").getByText("รอตรวจซ้ำ").count(), 0);
+    await page.click(`#fixList [data-fdone="${id}"]`);
+    await page.waitForFunction(async (id) => (await (await fetch("/api/sync?since=0")).json()).docs.some((x) => x.id === id && x.data.st === "closed"), id, { polling: 300 });
+    assert.equal((await cur()).cb, ALICE.name);
+  });
+
+  await check("project settings are admin-only: a non-admin's long-press offers no checklist changes and the menu has no settings; 'not in type' needs a second tap", async () => {
+    const { page } = b;
+    await fresh(page); await openUnit(page, "525");
+    await page.click("#unit button.it >> nth=0", { button: "right" }); await page.waitForSelector('#ctx [data-ca="byitem"]');
+    assert.deepEqual(await page.$$eval("#ctx [data-ca]", (x) => x.map((e) => e.dataset.ca)), ["byitem"]);
+    await page.keyboard.press("Escape"); await page.waitForSelector("#ctx", { state: "detached" });
+    await page.click("#unit h3.gh >> nth=0", { button: "right" }); await page.waitForTimeout(600);
+    assert.equal(await page.$("#ctx"), null, "no category menu");
+    assert.equal(await page.$("#unit [data-tyed2]"), null, "unit type is not a link to the type editor");
+    await page.$eval("#menu", (x) => x.click()); await page.waitForSelector("#m-pw");
+    assert.equal(await page.$("#m-types,#m-rooms,#m-trade"), null, "no settings in the menu");
+    await page.keyboard.press("Escape");
+    const { page: pa } = a, ty = async () => (await docs("settings")).find((d) => d.id === "typeitems")?.data.hide?.["1B-B"] || [];
+    await fresh(pa); await openUnit(pa, "525");
+    await pa.click("#unit button.it >> nth=0", { button: "right" }); await pa.click('#ctx [data-ca="tyoff"]');
+    await pa.waitForTimeout(500);
+    assert.deepEqual(await ty(), [], "one tap does nothing yet");
+    assert.match(await pa.textContent('#ctx [data-ca="tyoff"]'), /แตะอีกครั้ง/);
+    await pa.click('#ctx [data-ca="tyoff"]');
+    await pa.waitForFunction(async () => ((await (await fetch("/api/sync?since=0")).json()).docs.find((d) => d.id === "typeitems")?.data.hide?.["1B-B"] || []).length === 1, null, { polling: 300 });
+    await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: { "2B-A": { 0: 2 } }, by: "x", at: Date.now() });
+  });
+
+  await check("a customer item added on a later day than the last visit needs a reason, and the inspection sheet prints it with a server doc number, item numbers and page x/y", async () => {
+    const { page } = a, k = "u526", text = "door scratch " + Date.now(), past = new Date(Date.now() - 3 * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
+    await A("PUT", "/api/doc/cs_log/lcu526" + Date.now().toString(36), { k, u: "526", s: "cust", r: 1, res: "fix", d: past, t: "", ph: [], by: "x", at: Date.now() - 3 * 864e5 });
+    await fresh(page); await openUnit(page, "526"); await openItem(page, 13);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmC");
+    await page.check("#cmC"); await page.fill("#cmT", text);
+    page.once("dialog", (d) => d.dismiss());
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => /ต้องมีหมายเหตุ/.test(document.getElementById("cmMsg").textContent));
+    const find = async () => (await docs("issues")).find((x) => x.data.t === text);
+    assert.equal(await find(), undefined, "no reason, nothing saved");
+    page.once("dialog", (d) => { assert.match(d.message(), /เพิ่มหลังลูกค้าตรวจครั้งที่ 1/); d.accept("buyer found it on a walk-through"); });
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    const d = (await until(find)).data;
+    assert.deepEqual([d.src, d.add, d.rk], ["cu", 1, "buyer found it on a walk-through"]);
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#prF");
+    await page.selectOption("#pK", "cust"); await page.click("#prF button.pri");
+    await page.waitForFunction(() => window.__printed);
+    const sheet = await page.evaluate(() => ({ head: document.querySelector("#print .qpage .qhd").textContent, pages: [...document.querySelectorAll("#print .qpn")].map((x) => x.textContent), nos: [...document.querySelectorAll("#print .qpage td.qno")].map((x) => x.textContent).filter(Boolean), body: document.getElementById("print").textContent }));
+    assert.match(sheet.head, /GS-INS-\d{4}-\d{4}/);
+    assert.deepEqual(sheet.pages, ["หน้า 1/1"]);
+    assert.deepEqual(sheet.nos, ["1"], "the one item raised, numbered");
+    assert.match(sheet.body, /เพิ่มหลังการตรวจครั้งที่ 1: buyer found it on a walk-through/);
+    assert.match(sheet.body, /ลงนาม การตรวจครั้งที่ 2/);
+    await page.evaluate(() => dispatchEvent(new Event("afterprint")));
+  });
+
+  await check("the contractor job sheet print: one floor, a server doc number, numbered rows, page x/y and the CS re-check signature", async () => {
+    const { page } = a, t = Date.now().toString(36);
+    for (const [u, f] of [["1104", 11], ["1204", 12]]) await A("PUT", `/api/doc/issues/ijp${u}${t}`, { k: "u" + u, u, i: 19, st: "open", t: "socket loose " + u, team: "", tr: "el", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await page.evaluate(() => { window.print = () => { window.__printed = true; }; });
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#prF");
+    await page.selectOption("#pK", "fix"); await page.selectOption("#pT2", "el"); await page.selectOption("#pF2", "11"); await page.click("#prF button.pri");
+    await page.waitForFunction(() => window.__printed);
+    const p = await page.evaluate(() => ({ head: document.querySelector("#print .qhd").textContent, pages: [...document.querySelectorAll("#print .qpn")].map((x) => x.textContent), rows: [...document.querySelectorAll("#print td.qno")].map((x) => x.textContent), body: document.getElementById("print").textContent }));
+    assert.match(p.head, /GS-JOB-\d{4}-\d{4}/); assert.match(p.head, /ชั้น 11/);
+    assert.deepEqual(p.pages, ["หน้า 1/1"]); assert.deepEqual(p.rows, ["1"]);
+    assert.match(p.body, /socket loose 1104/); assert.doesNotMatch(p.body, /1204/); assert.match(p.body, /ผู้ตรวจซ้ำ/);
+    await page.evaluate(() => dispatchEvent(new Event("afterprint")));
+  });
+
+  await check("a customer visit records the next appointment date or why there is none", async () => {
+    const { page } = a, mine = async () => (await docs("cs_log")).filter((d) => d.data.k === "u527").map((d) => d.data);
+    await fresh(page); await openUnit(page, "527"); await csAdd(page); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "cust");
+    await page.click("#csF button.pri");
+    await page.waitForFunction(() => /วันนัดตรวจครั้งถัดไป/.test(document.getElementById("csMsg").textContent));
+    await page.selectOption("#csWhy", "other"); await page.click("#csF button.pri");
+    await page.waitForFunction(() => /ระบุเหตุผล/.test(document.getElementById("csMsg").textContent));
+    assert.deepEqual(await mine(), [], "nothing saved yet");
+    await page.fill("#csWhyT", "buyer abroad until January");
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await csAdd(page); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "cust"); await page.fill("#csNx", "2099-01-15");
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await until(async () => (await mine()).length === 2);
+    const got = (await mine()).sort((x, y) => x.at - y.at).map((d) => [d.r, d.nx || "", d.why || "", d.whyT || ""]);
+    assert.deepEqual(got, [[1, "", "other", "buyer abroad until January"], [2, "2099-01-15", "", ""]]);
+    await csBox(page); await page.click("#sheet .csh summary");
+    const hist = await page.textContent("#sheet .csh");
+    assert.match(hist, /ยังไม่มีนัด: อื่นๆ \(buyer abroad until January\)/); assert.match(hist, /นัดครั้งถัดไป 15 ม\.ค\./);
+  });
+
+  await check("customer items warn before their fix date (30 days, warned 7 before) in the unit view and fix list, and an admin can change both numbers", async () => {
+    const { page } = a, t = Date.now().toString(36), day = 864e5;
+    for (const [n, ago] of [["a", 25], ["b", 40], ["c", 1]]) await A("PUT", `/api/doc/issues/idl${n}${t}`, { k: "u528", u: "528", i: 3, st: "open", t: "cust " + n, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() - ago * day, src: "cu", rnd: 1 });
+    await fresh(page); await openUnit(page, "528");
+    await csBox(page); assert.match(await page.textContent("#sheet .csb .dlw"), /เลยกำหนดแก้ 1 · ใกล้ครบกำหนด 1 รายการ/);
+    if (await page.isVisible("#shX")) await page.click("#shX");
+    await page.click("#back"); await page.click("#tFix");
+    const R = '#fixList section:has(button.fxh[data-k="u528"]) .dlw';
+    const tags = async () => page.$$eval(R, (x) => x.map((e) => e.textContent.replace(/ \(.*\)/, "")).sort());
+    await page.waitForFunction((R) => document.querySelectorAll(R).length === 2, R);
+    assert.deepEqual(await tags(), ["⏰ อีก 5 วันครบกำหนดแก้", "⏰ เลยกำหนดแก้ 10 วัน"]);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-cfg", (x) => x.click()); await page.waitForSelector("#cf-days");
+    await page.fill("#cf-days", "60"); await page.fill("#cf-warn", "21"); await page.click("#cfF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForFunction((R) => document.querySelectorAll(R).length === 1, R);
+    assert.deepEqual(await tags(), ["⏰ อีก 20 วันครบกำหนดแก้"]);
+    const cfg = (await docs("settings")).find((d) => d.id === "cfg").data;
+    assert.deepEqual([cfg.days, cfg.warn], [60, 21]);
+    await A("PUT", "/api/doc/settings/cfg", { by: "x", at: Date.now() });
+    await page.click("#tMap");
+  });
+
+  await check("a wrong locked step is voided by long-press: it stays, struck out with who and when, and no longer sets the stage", async () => {
+    const { page } = a, id = "lvf" + Date.now().toString(36);
+    await A("PUT", `/api/doc/cs_log/${id}`, { k: "u530", u: "530", s: "hand", d: "2026-12-02", t: "handover by mistake", ph: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "530"); await csBox(page);
+    assert.match(await page.textContent("#sheet .csb .stp"), /ส่งมอบ/);
+    await page.click("#sheet .csh summary");
+    await page.click(`#sheet .lg[data-lg="${id}"]`, { button: "right" }); await page.click('#ctx [data-ca="lvoid"]');
+    await page.waitForTimeout(400);
+    assert.equal((await docs("cs_log")).some((d) => d.id === "v-" + id), false, "one tap does nothing yet");
+    await page.click('#ctx [data-ca="lvoid"]');
+    await page.waitForSelector("#sheet .lg.voided .vdb");
+    assert.match(await page.textContent("#sheet .lg.voided"), /ยกเลิกแล้ว โดย Alice ทดสอบ[^]*handover by mistake/);
+    assert.doesNotMatch(await page.textContent("#sheet .csb .stp"), /ส่งมอบ/);
+    assert.equal((await docs("cs_log")).find((d) => d.id === id).data.t, "handover by mistake", "the entry itself is unchanged");
+    assert.equal(await page.$(`#sheet .lg[data-lg="${id}"]`), null, "a voided entry offers no second void");
+  });
+
+  await check("tap targets on the unit screen and fix list are at least 44 px, the defect form says ผู้รับเหมา, and a floor almost done shows 99.x%, not 100%", async () => {
+    const { page } = a;
+    const small = () => page.evaluate(() => [...document.querySelectorAll("button, select, input:not([type=hidden]):not([type=file])")].filter((e) => { if (e.closest("#map")) return false; const r = e.getBoundingClientRect(); return r.width && r.height && (r.height < 44 || r.width < 44); }).map((e) => (e.id || e.className) + " " + Math.round(e.getBoundingClientRect().width) + "x" + Math.round(e.getBoundingClientRect().height)));
+    await fresh(page); await openUnit(page, "531");
+    assert.deepEqual(await small(), [], "unit screen");
+    await openItem(page, 3); await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmTr");
+    assert.match(await page.textContent("#ntF"), /ผู้รับเหมา/); assert.doesNotMatch(await page.textContent("#ntF"), /ผรม\./);
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.click("#back"); await page.click("#tFix");
+    assert.deepEqual(await small(), [], "fix list");
+    const us = (await A("GET", "/units.json")).body.filter((r) => r[1] === 57).map((r) => r[0]);
+    for (const [n, u] of us.entries()) {
+      await fresh(page); await openUnit(page, u);
+      const ids = await page.$$eval("#unit button.it", (x) => x.map((b) => b.dataset.i)), e = {};
+      for (const i of ids) if (!/^\d+$/.test(i)) e[i] = "1";
+      await A("PUT", `/api/doc/r2/u${u}`, { b: (n ? "1" : "x") + "1".repeat(28), e, c: false, d: "", by: "x", at: Date.now() });
+    }
+    await fresh(page); await page.click("#tDash"); await page.waitForSelector('#dash [data-dfl="57"]');
+    const t = await page.getAttribute('#dash [data-dfl="57"]', "aria-label");
+    assert.match(t, /99\.\d%/); assert.doesNotMatch(t, /100%/);
+    await page.click("#tMap");
+  });
+
+  await check("a contractor name with script in it shows as text", async () => {
+    const { page } = a; await fresh(page);
+    page.once("dialog", (d) => d.accept("<img src=x onerror=__xss=1>"));
+    await openUnit(page, "504"); await page.click("#unit button.it >> nth=0");
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmTr");
+    await page.selectOption("#cmTr", "__new");
+    await page.waitForFunction(() => [...document.querySelectorAll("#cmTr option")].some((o) => o.selected && o.textContent.includes("<img")));
+    const saved = page.waitForResponse((r) => r.url().includes("/api/doc/issues/") && r.request().method() === "PATCH");
+    await page.fill("#cmT", "tile cracked"); await page.click("#ntF button.pri"); await saved;
+    await page.waitForFunction(() => [...document.querySelectorAll("#sheet .cmL .note")].some((e) => e.textContent.includes("<img src=x onerror=__xss=1>")));
+    assert.equal(await page.evaluate(() => window.__xss), undefined);
+    assert.equal(await page.$$eval("#sheet .cmL img[onerror]", (x) => x.length), 0);
+  });
+
+  await check("a category name with script in it shows as text in Contractor per item", async () => {
+    const { page } = a; await fresh(page);
+    await openUnit(page, "505");
+    await page.click("#unit h3.gh >> nth=0", { button: "right" }); await page.click('#ctx [data-ca="gnew"]');
+    await page.fill("#ctx input[name=th]", "<img src=x onerror=__xss2=1>"); await page.click("#ctx form.cin button.pri");
+    await page.waitForFunction(() => [...document.querySelectorAll("#unit h3.gh")].some((h) => h.textContent.includes("<img")));
+    await page.waitForTimeout(700); // a second menu within 600 ms of the last is ignored on purpose (one press can fire both pointer and contextmenu)
+    await page.click("#unit button.it >> nth=0", { button: "right" }); await page.click('#ctx [data-ca="move"]');
+    await page.$$eval("#ctx [data-pick]", (bs) => bs.find((x) => x.textContent.includes("<img")).click());
+    await page.waitForResponse((r) => r.url().includes("/api/doc/settings/groups"));
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-trade", (x) => x.click());
+    await page.waitForFunction(() => [...document.querySelectorAll("#sheet h3")].some((h) => h.textContent.includes("<img src=x onerror=__xss2=1>")));
+    assert.equal(await page.evaluate(() => window.__xss2), undefined);
+  });
+
+  await check("deliveries: a non-admin adds a container, moves its ETA (the old date stays in its history) and receives it with a photo; it shows on the dashboard", async () => {
+    const { page } = b; await fresh(page);
+    const iso = (d) => new Date(Date.now() + d * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-ship", (x) => x.click());
+    await page.click("#shAdd"); await page.fill("#shN", "Room door-11"); await page.fill("#shLd", iso(-2)); await page.fill("#shEta", iso(3));
+    await page.click("#shF button[type=submit]");
+    const mine = async () => (await docs("ship")).find((d) => d.data.name === "Room door-11");
+    assert.ok(await until(mine), "saved on the server");
+    assert.equal(await page.$("#shDel"), null, "no delete button for a non-admin");
+    await page.fill("#shEta", iso(5)); await page.click("#shF button[type=submit]");
+    assert.ok(await until(async () => (await mine())?.data.eta === iso(5)));
+    assert.match(await page.textContent("#sheet"), /เดิม|was/, "history keeps the old date");
+    await page.setInputFiles("#shP", PNG); await page.fill("#shRt", "2 panels broken");
+    await page.click("#shR button.pri");
+    const rc = await until(async () => { const d = await mine(); return d?.data.rc?.ph?.length && !d.data.rc.ph[0].startsWith("l-") ? d.data.rc : null; }, 40000);
+    assert.equal(rc.t, "2 panels broken");
+    await page.waitForSelector("#shUn");
+    await page.click("#shX"); await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-ship", (x) => x.click());
+    await page.click('[data-shtab="rcv"]'); await page.waitForSelector(`#shipL [data-ship="${(await mine()).id}"]`);
+    await A("PUT", "/api/doc/ship/sdash1", { no: 99, name: "Rain shower test", qty: 1, ld: iso(-1), eta: iso(2), rc: null, h: [], by: "x", at: 1 });
+    await page.click("#shX"); await fresh(page); await page.click("#tDash");
+    await page.waitForFunction(() => document.querySelector("#dash .dship")?.textContent.includes("Rain shower test"));
+  });
+
+  await check("an admin types a contractor's contact in contractor settings; it shows under the contractor picker with a call link", async () => {
+    const { page } = a; await fresh(page);
+    await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-trade", (x) => x.click());
+    await page.fill('#trF [data-trct="pl"]', "ช่างเอ 081-234-5678");
+    await Promise.all([page.waitForResponse((r) => r.url().includes("/api/doc/settings/trades") && r.ok()), page.click("#trF button.pri")]);
+    assert.equal((await docs("settings")).find((d) => d.id === "trades").data.ct.pl, "ช่างเอ 081-234-5678");
+    await openUnit(page, "532"); await openItem(page, 3); await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmTr");
+    await page.selectOption("#cmTr", "pl");
+    assert.equal(await page.getAttribute('[data-ctof="cmTr"] a', "href"), "tel:0812345678");
+    await page.selectOption("#cmTr", "el");
+    assert.equal(await page.textContent('[data-ctof="cmTr"]'), "");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
+  await check("unit type and furniture with script in them show as text in the item menu and the room checklist print", async () => {
+    const { page } = a;
+    await A("PUT", "/api/doc/unit_meta/u507", { type: "<img src onerror=__x3=1>", fu: "<img src onerror=__x4=1>", sqm: "<img src onerror=__x5=1>", by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "507");
+    await page.click("#unit button.it >> nth=0", { button: "right" }); await page.waitForSelector("#ctx [data-ca]");
+    await page.keyboard.press("Escape");
+    await page.evaluate(() => { window.print = () => {}; });
+    await page.$eval("#prt", (x) => x.click()); await page.waitForSelector("#prF"); await page.click("#prF button.pri");
+    await page.waitForFunction(() => document.body.textContent.includes("<img src onerror=__x4=1>"));
+    assert.deepEqual(await page.evaluate(() => [window.__x3, window.__x4, window.__x5]), [undefined, undefined, undefined]);
+  });
+
+  const needsFix = async (page, u, i, text) => {
+    await fresh(page); await openUnit(page, u); await openItem(page, i);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT");
+    await page.fill("#cmT", text); await page.setInputFiles("#cmP", PNG);
+  };
+  // A save reaches the server from the phone's outbox a moment after the screen shows it, so wait for it (wait=false: expect none).
+  const defect = async (text, wait = true) => { for (let n = 0; ; n++) { const d = (await docs("issues")).find((d) => d.data.t === text); if (d || !wait || n > 40) return d; await new Promise((r) => setTimeout(r, 250)); } };
+
+  await check("a failed photo upload does not block the save: the reason shows, the photo waits on the phone and goes up on retry", async () => {
+    const { page } = a, text = "crack by window, see photo " + Date.now();
+    await page.route("**/api/upload*", (r) => r.fulfill({ status: 502, contentType: "application/json", body: '{"error":"telegram upload failed: Bad Request: chat not found"}' }));
+    await needsFix(page, "508", 7, text);
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => /chat not found/.test(document.getElementById("warn")?.textContent), null, { timeout: 60000 });
+    assert.equal(await defect(text, false), undefined, "the defect waits for its photo");
+    assert.match(await page.textContent("#offB"), /2/, "the defect and its photo wait to be sent");
+    await page.unroute("**/api/upload*");
+    await page.click("#offB");
+    const d = await defect(text);
+    assert.equal(d?.data.ph.length, 1, "saved with the photo on retry");
+    assert.equal(d.data.ph[0].startsWith("l-"), false);
+  });
+
+  await check("a new photo also uploads a thumbnail, and the defect's photo grid shows the thumbnail and opens the full photo", async () => {
+    const { page } = a, text = "thumb check " + Date.now();
+    await needsFix(page, "520", 7, text);
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    const id = (await defect(text))?.data.ph[0];
+    assert.ok(id, "saved with the photo");
+    assert.equal((await A("PUT", "/api/thumb/" + id, new Uint8Array([255, 216, 255]), { "content-type": "image/jpeg" })).status, 409, "a thumbnail is stored");
+    const enc = encodeURIComponent(id);
+    // the open sheet showed the phone's copy while it uploaded; once up, its links move to the server's id (the phone's copy is gone)
+    await page.waitForSelector(`#sheet a[href="/api/blob/${enc}"] img[src="/api/thumb/${enc}"]`);
+  });
+
+  await check("a save the network drops waits on the phone, shows as waiting to send, and is sent later without uploading the photo again", async () => {
+    const { page } = a, text = "plaster patch " + Date.now();
+    let uploads = 0, failed = false;
+    page.on("request", (r) => { if (r.url().includes("/api/upload")) uploads++; });
+    await needsFix(page, "509", 7, text);
+    await page.route("**/api/doc/issues/*", (r) => { if (!failed && r.request().method() !== "GET") { failed = true; return r.abort("connectionreset"); } return r.continue(); });
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    await page.waitForFunction(() => /รอส่ง|to send/.test(document.getElementById("offB")?.textContent) && !document.getElementById("offB").hidden);
+    await page.unroute("**/api/doc/issues/*");
+    await page.evaluate(() => document.getElementById("offB").click());
+    await page.waitForFunction(() => document.getElementById("offB").hidden);
+    const d = await defect(text);
+    assert.equal(d?.data.ph.length, 1); assert.equal(d.data.ph[0].startsWith("l-"), false, "saved with the server's photo id: " + d.data.ph[0]);
+    // Playwright sometimes misses the one upload request (seen twice, with the defect correctly saved), so this checks "never twice".
+    assert.ok(uploads <= 1, "the photo is not uploaded again: " + uploads);
+  });
+
+  await check("offline: checks and a defect with a photo are kept on the phone, survive a reload, and are sent when the network is back", async () => {
+    const { page } = a, ctx = page.context(), text = "offline crack " + Date.now();
+    await fresh(page); await page.waitForFunction(() => navigator.serviceWorker?.controller);
+    await fresh(page); await page.waitForTimeout(1500); // this load goes through /sw.js, which keeps the page and the unit list
+    await ctx.setOffline(true);
+    await needsFix(page, "513", 7, text);
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value);
+    await page.waitForFunction(() => /ออฟไลน์|Offline/.test(document.getElementById("offB")?.textContent));
+    assert.equal(await defect(text, false), undefined, "not on the server yet");
+    await fresh(page);
+    await page.waitForFunction(() => /รอส่ง|to send/.test(document.getElementById("offB")?.textContent));
+    await ctx.setOffline(false);
+    await page.evaluate(() => document.getElementById("offB").click());
+    await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    const d = await defect(text);
+    assert.equal(d?.data.ph.length, 1, "sent with its photo");
+    assert.ok(!d.data.ph[0].startsWith("l-"), "the photo has the server's id");
+  });
+
+  await check("offline: a CS step is kept on the phone and sent when the network is back", async () => {
+    const { page } = a, ctx = page.context(), text = "offline step " + Date.now();
+    await fresh(page); await page.waitForFunction(() => navigator.serviceWorker?.controller);
+    await openUnit(page, "516");
+    await ctx.setOffline(true);
+    await csAdd(page); await page.waitForSelector("#csF");
+    await page.selectOption("#csS", "note"); await page.fill("#csT", text);
+    page.once("dialog", (d) => d.accept());
+    await page.click("#csF button.pri"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForFunction(() => /รอส่ง|to send/.test(document.getElementById("offB")?.textContent));
+    await csBox(page);
+    assert.equal(await page.$$eval("#sheet .csh .lg", (x, t) => x.some((e) => e.textContent.includes(t)), text), true, "shown on the phone");
+    await ctx.setOffline(false);
+    await page.evaluate(() => document.getElementById("offB").click());
+    await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    assert.equal((await docs("cs_log")).filter((d) => d.data.t === text).length, 1);
+  });
+
+  await check("a photo upload that hangs on a weak signal is given up after 20 s: the defect saves and the photo follows", async () => {
+    const { page } = a, text = "slow photo " + Date.now();
+    let hold = true;
+    await page.route("**/api/upload*", (r) => { if (!hold) return r.continue(); }); // held: never answered
+    await needsFix(page, "517", 7, text);
+    await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value, null, { timeout: 40000 });
+    await page.waitForFunction(() => /รอส่ง|to send/.test(document.getElementById("offB")?.textContent));
+    hold = false; // the outbox's own try may still be held (it waits 30 s), then it sends again
+    await page.evaluate(() => document.getElementById("offB").click());
+    await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 60000 });
+    const d = await defect(text);
+    assert.equal(d?.data.ph.length, 1, "saved with its photo");
+    assert.ok(!d.data.ph[0].startsWith("l-"), "the photo has the server's id");
+    await page.unroute("**/api/upload*");
+  });
+
+  await check("a sheet closed with a photo picked does not show that photo again when reopened", async () => {
+    const { page } = a;
+    page.once("dialog", (d) => d.accept().catch(() => {}));
+    await needsFix(page, "510", 7, "");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await openItem(page, 7);
+    assert.equal(await page.$$eval("#sheet .pht:not(.add)", (x) => x.length), 0);
+  });
+
+  await check("a defect on Bathroom 2 stays on Bathroom 2, and Done closes it", async () => {
+    const { page } = a, text = "basin 2 chipped " + Date.now();
+    await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: { "2B-A": { 0: 2 } }, by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "537"); await openItem(page, "1~2");
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT");
+    await page.fill("#cmT", text); await page.click("#ntF button.pri");
+    await page.waitForFunction((t) => [...document.querySelectorAll("#sheet .cmL .cmt")].some((e) => e.textContent === t), text);
+    assert.equal((await page.textContent("#sheet h3.ish small")).trim(), "(1)", "listed on the Bathroom 2 item");
+    assert.match(await page.textContent("#shT .shk2"), / 2\b/, "the header names Bathroom 2");
+    assert.equal((await defect(text)).data.i, "1~2");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); await openItem(page, 1);
+    assert.equal(await page.$$eval("#sheet .cmL .cmt", (x, t) => x.filter((e) => e.textContent === t).length, text), 0, "Bathroom 1 does not show Bathroom 2 history");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); await openItem(page, "1~2");
+    await page.click('#sheet button[data-st="1"]');
+    await page.waitForFunction(async (t) => (await (await fetch("/api/sync?since=0")).json()).docs.some((d) => d.data?.t === t && d.data.st === "closed"), text, { polling: 500 });
+    const open = (await docs("issues")).filter((d) => d.data.k === "u537" && d.data.i === "1~2" && d.data.st === "open");
+    assert.deepEqual(open, []);
+  });
+
+  await check("closing a sheet with unsaved text asks first, and Cancel keeps the text", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "508"); await openItem(page, 3);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT"); await page.fill("#cmT", "half-written defect");
+    page.once("dialog", (d) => d.dismiss().catch(() => {}));
+    await page.click("#scrim", { position: { x: 5, y: 5 } });
+    assert.equal(await page.isVisible("#sheet"), true);
+    assert.equal(await page.inputValue("#cmT"), "half-written defect");
+    page.once("dialog", (d) => d.accept().catch(() => {}));
+    await page.keyboard.press("Escape"); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
+  await check("a plan or photo still loading shows a spinner, gone once it has loaded", async () => {
+    const { page } = a;
+    await fresh(page);
+    await openUnit(page, "802"); await page.click('#unit [data-uplan]');
+    await page.waitForSelector("#sheet .planImg img", { state: "attached" });
+    // The test bucket has no plan pictures and the service worker hides requests from page.route, so a plan that has
+    // not loaded is the image without the class the app's load/error listener adds.
+    const plan = await page.evaluate(() => { const a = document.querySelector("#sheet a.planImg"), i = a.querySelector("img"), c = () => getComputedStyle(a, "::after").content;
+      i.classList.remove("ok"); const r = [c(), i.getBoundingClientRect().height]; i.classList.add("ok"); return [...r, c()]; });
+    assert.notEqual(plan[0], "none", "spinner while the plan loads");
+    assert.ok(plan[1] > 40, "the waiting plan keeps its size, so the spinner shows");
+    assert.equal(plan[2], "none", "no spinner once loaded");
+    await page.keyboard.press("Escape"); await page.waitForSelector("#sheet", { state: "hidden" });
+    const next = await page.evaluate(() => { const d = document.createElement("div"); d.className = "ibvImg"; d.innerHTML = '<img class="ok" data-want="/api/blob/x" alt="">'; document.body.append(d);
+      const a = getComputedStyle(d, "::after").content; d.querySelector("img").removeAttribute("data-want"); const b = getComputedStyle(d, "::after").content; d.remove(); return [a, b]; });
+    assert.notEqual(next[0], "none", "spinner while the next photo loads"); assert.equal(next[1], "none");
+  });
+
+  await check("the unit plan has one Mirror toggle that flips the saved setting each tap", async () => {
+    const { page } = a;
+    await fresh(page);
+    await openUnit(page, "802"); await page.click('#unit [data-uplan]');
+    await page.waitForSelector(".mirBox");
+    const key = await page.getAttribute(".mirBox", "data-mk");
+    assert.ok(key);
+    assert.equal(await page.locator(".mirBox button").count(), 1, "one button, no separate As plan button");
+    const saved = async () => (await docs("settings")).find((d) => d.id === "mirror")?.data.m?.[key];
+    const before = await page.getAttribute(".mirBox button", "aria-pressed");
+    await page.click(".mirBox button");
+    await page.waitForFunction((b) => document.querySelector(".mirBox button")?.getAttribute("aria-pressed") !== b, before);
+    assert.equal(await saved(), before === "true" ? 0 : 1);
+    await page.click(".mirBox button");
+    await page.waitForFunction((b) => document.querySelector(".mirBox button")?.getAttribute("aria-pressed") === b, before);
+    assert.equal(await saved(), before === "true" ? 1 : 0);
+    const planState = () => page.evaluate(() => { const i = document.querySelector("#sheet .planImg img"); return i.classList.contains("mir") + "|" + i.getAttribute("src"); });
+    const shown = await planState();
+    await page.click(".mirBox button");
+    await page.waitForFunction((b) => document.querySelector(".mirBox button")?.getAttribute("aria-pressed") !== b, before);
+    assert.notEqual(await planState(), shown, "the plan picture follows the toggle");
+    await page.click(".mirBox button");
+    await page.waitForFunction((b) => document.querySelector(".mirBox button")?.getAttribute("aria-pressed") === b, before);
+    assert.equal(await planState(), shown);
+    await page.click("#shX");
+  });
+
+  await check("every unit shows, including ones with no team, and the Rooms sheet has no count block or house-number form", async () => {
+    const { page } = a;
+    await fresh(page);
+    await openUnit(page, "534"); await page.click("#back");
+    await page.click("#menu"); await page.click("#m-rooms"); await page.waitForSelector("#cmF");
+    assert.equal(await page.locator("#sheet .ucount, #sheet #hnF, #sheet #ntT").count(), 0);
+    assert.match(await page.textContent("#cmF h3"), /Combine room/);
+    await page.click("#shX");
+  });
+
+  await check("in the fix list a unit opens in place, Back returns to the list, and search finds item text", async () => {
+    const { page } = a;
+    assert.equal((await A("PUT", "/api/doc/issues/ifxsearch1", { k: "u530", u: "530", i: 2, st: "open", t: "fxsearch crack by the door", ph: [], ph2: [], by: "x", at: Date.now() })).status, 200);
+    await fresh(page);
+    await page.click("#tFix"); await page.waitForSelector('#fixList .fxh[data-k="u530"]');
+    await page.fill("#fQ", "fxsearch");
+    await page.waitForFunction(() => document.querySelectorAll("#fixList .fxh").length === 1 && document.querySelector('#fixList .fxh[data-k="u530"]'));
+    await page.click('#fixList .fxh[data-k="u530"]');
+    await page.waitForSelector("#fxSide #unit .pu-top");
+    assert.equal(await page.getAttribute("#tFix", "aria-selected"), "true", "still on the fix tab");
+    assert.equal(await page.isVisible("#vMap"), false);
+    await page.click("#back");
+    await page.waitForSelector('#fixList .fxh[data-k="u530"]', { state: "visible" });
+    await page.fill("#fQ", "");
+    await page.click("#tMap");
+  });
+
+  await check("closing the contractor job sheet does not ask, because it holds nothing to save", async () => {
+    const { page } = a;
+    await fresh(page);
+    let asked = false; const onDialog = (d) => { asked = true; d.dismiss().catch(() => {}); };
+    page.on("dialog", onDialog);
+    await page.evaluate(() => document.getElementById("copy").click()); await page.waitForSelector("#sTxt");
+    await page.waitForFunction(() => document.querySelector("#sTxt").value.length > 0);
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    page.off("dialog", onDialog);
+    assert.equal(asked, false);
+  });
+
+  await check("changing the date in Record step and cancelling writes nothing", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "511"); await csAdd(page); await page.waitForSelector("#csF");
+    await page.fill("#csDate", "2026-12-01"); await page.dispatchEvent("#csDate", "change");
+    await page.waitForTimeout(1000);
+    assert.equal((await docs("r2")).find((d) => d.id === "u511"), undefined);
+  });
+
+  await check("admins see the CS step under the unit number (a tap opens the step box); other users keep the step box on the page", async () => {
+    await fresh(a.page); await openUnit(a.page, "512");
+    assert.equal(await a.page.locator("#unit .csb").count(), 0, "no step box on the admin page");
+    assert.ok(await a.page.isVisible(".pu-top #csOpen"), "step under the number");
+    await a.page.click("#csOpen"); await a.page.waitForSelector("#sheet .csb #csAdd"); await a.page.click("#shX");
+    await fresh(b.page); await openUnit(b.page, "512");
+    assert.ok(await b.page.isVisible("#unit .csb #csAdd")); assert.equal(await b.page.locator("#csOpen").count(), 0);
+  });
+
+  await check("a back-dated step does not become the current stage", async () => {
+    const { page } = a, k = "u512";
+    await A("PUT", "/api/doc/cs_log/lhand" + Date.now(), { k, u: "512", s: "hand", d: "2026-12-08", t: "", ph: [], by: "x", at: Date.now() - 1000 });
+    await A("PUT", "/api/doc/cs_log/linsp" + Date.now(), { k, u: "512", s: "insp", d: "2026-11-20", t: "", ph: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "512");
+    await csBox(page); const pill = await page.textContent("#sheet .csb .stp");
+    assert.match(pill, /ส่งมอบ|Handed/);
+  });
+
+  await check("a new user must set their own password before using the app, and an admin reset asks again", async () => {
+    const CAROL = { id: "carol", name: "Carol", pw: "temp-pass-1" }, mine = "carol-own-pw";
+    assert.equal((await A("PUT", "/api/users/carol", { name: CAROL.name, pw: CAROL.pw })).status, 200);
+    const signIn = async (pw) => {
+      const ctx = await a.ctx.browser().newContext({ ...pwDevice, timezoneId: "Asia/Bangkok" }), page = await ctx.newPage();
+      await page.goto(new URL("/", a.page.url()).href); await page.fill("#id", CAROL.id); await page.fill("#pw", pw); await page.click("button[type=submit]");
+      return { ctx, page };
+    };
+    const status = (page, p) => page.evaluate(async (p) => (await fetch(p)).status, p);
+    let { ctx, page } = await signIn(CAROL.pw);
+    await page.waitForSelector("#pwF");
+    assert.deepEqual([await status(page, "/api/sync"), await status(page, "/units.json"), await status(page, "/api/me")], [403, 403, 200]);
+    await page.click("#scrim", { position: { x: 5, y: 5 } }).catch(() => {}); await page.keyboard.press("Escape");
+    assert.equal(await page.isVisible("#pwF"), true, "cannot be closed");
+    await page.fill("#pwO", CAROL.pw); await page.fill("#pwN", CAROL.pw); await page.fill("#pwN2", CAROL.pw); await page.click("#pwF button.pri");
+    await page.waitForFunction(() => /ไม่ซ้ำ|differ/.test(document.getElementById("pwMsg").textContent));
+    await page.fill("#pwN", mine); await page.fill("#pwN2", mine); await page.click("#pwF button.pri");
+    await page.waitForFunction(() => document.querySelector("#map .fl"), null, { timeout: 30000 });
+    assert.equal(await status(page, "/api/sync"), 200, "in without signing in again");
+    await ctx.close();
+    assert.equal((await A("PUT", "/api/users/carol", { name: CAROL.name, pw: "temp-pass-2" })).status, 200);
+    ({ ctx, page } = await signIn("temp-pass-2"));
+    await page.waitForSelector("#pwF");
+    assert.equal(await status(page, "/api/sync"), 403);
+    await ctx.close();
+  });
+
+  await check("a floor plan shows the construction plan and the colour brochure plan, and the viewer swipes between them", async () => {
+    const { page } = a;
+    await fresh(page);
+    await page.evaluate(() => planSheet("f", "50"));
+    await page.waitForSelector("#sheet a.planImg.cplan", { state: "attached" });
+    assert.deepEqual(await page.$$eval("#sheet a.planImg", (x) => x.map((e) => e.getAttribute("href").split("?")[0])), ["/plans/f-50.webp", "/plans/c-50.webp"]);
+    await page.evaluate(() => planSheet("f", "46"));
+    assert.deepEqual(await page.$$eval("#sheet a.planImg", (x) => x.map((e) => e.getAttribute("href").split("?")[0])), ["/plans/f-46-48.webp", "/plans/c-45-48.webp"], "floors 46-48 have their own PDF plan but share the brochure plan with 45");
+    await page.$eval("#sheet a.planImg", (x) => x.click()); // the test bucket has no plan pictures, so the link has no size to tap
+    await page.waitForFunction(() => document.getElementById("lbN")?.textContent === "1 / 2");
+    await page.evaluate(() => lbGo(1));
+    await page.waitForFunction(() => document.getElementById("lbN")?.textContent === "2 / 2");
+    await page.evaluate(() => lbClose()); await page.click("#shX");
+  });
+
+  await check("Same as unit copies done and not-installed, never defects, and quick texts fill the defect box", async () => {
+    const { page } = a, shut = async () => { if (await page.isVisible("#shX")) { await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); } };
+    await fresh(page); await openUnit(page, "1305");
+    await openItem(page, 0); await page.click('#sheet button[data-st="1"]'); await shut();
+    await openItem(page, 1); await page.click('#sheet button[data-st="w"]'); await shut();
+    await openItem(page, 2); await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT"); await shut();
+    await openUnit(page, "1306");
+    await page.waitForSelector("#cpB"); assert.match(await page.textContent("#cpB"), /1305/);
+    await page.click("#cpB"); await page.waitForSelector("#cpGo");
+    assert.match(await page.textContent("#sheet .note"), /1 /, "the defect in 1305 is named as not copied");
+    await page.click("#cpGo");
+    await page.waitForSelector('#unit button.it.st-1[data-i="0"]'); await page.waitForSelector('#unit button.it.st-w[data-i="1"]');
+    assert.equal(await page.$eval('#unit button.it[data-i="2"]', (e) => e.className.includes("st-x")), false, "a defect is not copied");
+    assert.equal(await page.$eval('#unit button.it[data-i="6"]', (e) => e.className.includes("st-1")), true, "an item already done stays done");
+    const r = await until(async () => (await docs("r2")).find((d) => d.id === "u1306" && d.data.b?.[0] === "1" && d.data.b?.[1] === "w"));
+    assert.ok(r, "server has the copied statuses");
+    const hist = await until(async () => { const h = (await docs("issues")).filter((d) => d.data.k === "u1306" && d.data.ev); return h.some((d) => d.data.i === 0) && h; });
+    assert.equal(hist.find((d) => d.data.i === 0)?.data.ev, "1", "a copied item has its status line in its history, as if checked here");
+    assert.equal(hist.some((d) => [2, 6].includes(d.data.i)), false, "nothing for items not copied");
+    await openItem(page, 0); await page.waitForSelector("#sheet .cmE"); await shut();
+    const t = "ยาแนวไม่เต็ม " + Date.now(), e = "Need grout " + Date.now();
+    for (const [n, x] of [[1, t], [2, t], [3, e], [4, e]]) await A("PUT", `/api/doc/issues/iqt${n}${Date.now().toString(36)}`, { k: "u508", u: "508", i: 5, st: "open", t: x, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    const eth = "ยาแนวยังไม่ได้ทำ " + Date.now();
+    run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command", `INSERT INTO tr (k,out,at) VALUES ('th' || char(10) || '${e}', '${eth}', 1)`]);
+    await A("PUT", `/api/doc/issues/iqo${Date.now().toString(36)}`, { k: "u508", u: "508", i: 9, st: "open", t: "other item note", team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "1307"); await openItem(page, 5);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT");
+    await page.click(`#sheet .qtx [data-qt="${t}"]`);
+    assert.equal(await page.inputValue("#cmT"), t);
+    await page.waitForFunction((x) => [...document.querySelectorAll("#sheet .qtx .qtc")].some((b) => b.textContent === x), eth);
+    assert.equal(await page.$$eval("#sheet .qtx .qtc", (x) => x.some((b) => b.textContent === "other item note")), false, "only notes of this item are suggested");
+    await page.click(`#sheet .qtx [data-qt="${e}"]`);
+    assert.equal(await page.inputValue("#cmT"), t + ", " + eth, "an English note goes in as its Thai translation");
+    assert.match(await page.textContent("#sheet .qth"), /คำที่ใช้บ่อย/, "the suggestions have a short label");
+    assert.equal(await page.$eval(`#sheet .qtc[data-qt="${e}"]`, (b) => b.classList.contains("trd")), true, "a translated suggestion shows the translate icon");
+    const chip = await page.$(`#sheet .qtc[data-qt="${e}"]`), bx = await chip.boundingBox();
+    await page.mouse.move(bx.x + bx.width / 2, bx.y + bx.height / 2); await page.mouse.down(); await page.waitForTimeout(700); await page.mouse.up();
+    await page.waitForSelector(".qte");
+    assert.equal(await page.inputValue("#cmT"), t + ", " + eth, "holding does not add the text");
+    assert.equal((await page.textContent(".qte .qto")).trim(), e, "the editor shows the original");
+    assert.equal(await page.inputValue(".qte .qtT"), eth, "and the translation");
+    const fixed = "ต้องยาแนวใหม่ " + Date.now();
+    await page.fill(".qte .qtT", fixed); await page.click(".qte .qtSave");
+    await page.waitForFunction(() => /✓/.test(document.querySelector(".qte .qtMsg").textContent));
+    assert.deepEqual((await A("POST", "/api/tr", { to: "th", texts: [e] })).body.out, [fixed], "the fixed translation is saved for everyone");
+    assert.equal((await page.textContent(`#sheet .qtc[data-qt="${e}"] .qtl`)).trim(), fixed);
+    await page.click(".qte .qtIns");
+    assert.equal(await page.inputValue("#cmT"), t + ", " + eth + ", " + fixed);
+    assert.equal(await page.$$eval(".qte", (x) => x.length), 0, "adding closes the editor");
+    await page.click(`#sheet .qtc[data-qt="${e}"]`, { button: "right" }); await page.waitForSelector(".qtpop .qte");
+    assert.equal(await page.inputValue("#cmT"), t + ", " + eth + ", " + fixed, "right-click opens the editor and adds nothing");
+    await page.mouse.click(5, 5); await page.waitForSelector(".qtpop", { state: "detached" });
+    assert.equal(await page.isVisible("#sheet"), true, "tapping outside the popup closes only the popup");
+    await page.fill("#cmT", ""); await shut();
+  });
+
+  await check("in English a Thai note shows its translation with a translate badge, the badge shows the original, and the contractor text is translated", async () => {
+    const { page } = a, th = "กระเบื้องแตก " + Date.now(), en = "Cracked tile " + Date.now();
+    run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command", `INSERT INTO tr (k,out,at) VALUES ('en' || char(10) || '${th}', '${en}', 1)`]);
+    await A("PUT", `/api/doc/issues/itr${Date.now().toString(36)}`, { k: "u508", u: "508", i: 7, st: "open", t: th, team: "", tr: "ot", due: "", ph: [], ph2: [], by: ALICE.name, at: Date.now() });
+    const r = await A("POST", "/api/tr", { to: "en", texts: [th] });
+    assert.deepEqual(r.body.out, [en], "the server answers from its cache");
+    assert.equal((await A("POST", "/api/tr", { to: "fr", texts: [th] })).status, 400);
+    await page.evaluate(() => localStorage.setItem("gsLang", "en"));
+    try {
+      await fresh(page); await openUnit(page, "508"); await openItem(page, 7);
+      await page.waitForFunction((t) => [...document.querySelectorAll("#sheet .cmt")].some((e) => e.textContent.startsWith(t) && e.querySelector(".trb")), en);
+      await page.click("#sheet .cmt .trb");
+      await page.waitForFunction((t) => [...document.querySelectorAll("#sheet .cmt")].some((e) => e.textContent.startsWith(t) && e.querySelector(".trb.on")), th);
+      assert.equal((await docs("issues")).find((d) => d.data.t === th)?.data.t, th, "the stored note is unchanged");
+      await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+      await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-jobs", (x) => x.click()); await page.waitForSelector("#sTr");
+      await page.selectOption("#sTr", "ot");
+      await page.waitForFunction((t) => document.querySelector("#sTxt").value.includes(t), en);
+      assert.doesNotMatch(await page.inputValue("#sTxt"), new RegExp(th), "the job text for contractors carries the translation");
+    } finally { await page.evaluate(() => localStorage.setItem("gsLang", "th")); await fresh(page); }
+  });
+
+  await check("the drawer closes when dragged down from its top, and springs back after a short drag", async () => {
+    const { page } = a, cdp = await page.context().newCDPSession(page);
+    await fresh(page); await openUnit(page, "1307"); await openItem(page, 4);
+    const h = await (await page.$("#sheet #shT")).boundingBox(), x = h.x + 20, y = h.y + h.height / 2;
+    const drag = async (dys) => { await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
+      for (const dy of dys) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + dy, id: 1 }] }); await page.waitForTimeout(40); }
+      await page.waitForTimeout(300); await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await page.waitForTimeout(350); };
+    await drag([20, 40]);
+    assert.equal(await page.isVisible("#sheet"), true, "a short drag keeps the drawer");
+    assert.equal(await page.$eval("#sheet", (e) => e.style.transform), "", "and it springs back");
+    await drag([30, 90, 180, 260]);
+    assert.equal(await page.isVisible("#sheet"), false, "a long drag closes it");
+    await cdp.detach();
+  });
+
+  await check("suggestions put the most used first, and notes that read the same after translation count as one", async () => {
+    const { page } = a, z = Date.now(), A4 = "ปิดฝ้า " + z, B1 = "ปิดรู " + z, C2 = "ทาสีใหม่ " + z, X2 = "close hole " + z;
+    run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command", `INSERT INTO tr (k,out,at) VALUES ('th' || char(10) || '${X2}', '${B1}', 1)`]);
+    let n = 0; for (const [x, c] of [[B1, 1], [C2, 2], [X2, 2], [A4, 4]]) for (let j = 0; j < c; j++) await A("PUT", `/api/doc/issues/iqs${n++}${z.toString(36)}`, { k: "u509", u: "509", i: 12, st: "open", t: x, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "1307"); await openItem(page, 12);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#sheet .qtc");
+    await page.waitForFunction(([b, x]) => { const l = [...document.querySelectorAll("#sheet .qtc:not([hidden]) .qtl")].map((e) => e.textContent); return l.filter((t) => t === b).length === 1 && !l.includes(x); }, [B1, X2]);
+    const shown = await page.$$eval("#sheet .qtc:not([hidden]) .qtl", (x) => x.map((e) => e.textContent));
+    assert.deepEqual(shown.filter((t) => t.endsWith(String(z))), [A4, B1, C2], "4, then 1 + 2 merged, then 2");
+    await page.fill("#cmT", ""); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
+  await check("suggestions show the top 5, and More reveals the rest", async () => {
+    const { page } = a, z = Date.now();
+    for (let j = 0; j < 7; j++) await A("PUT", `/api/doc/issues/iqm${j}${z.toString(36)}`, { k: "u512", u: "512", i: 9, st: "open", t: `fix ${j} ${z}`, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
+    await fresh(page); await openUnit(page, "512"); await openItem(page, 9);
+    await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#sheet .qtc");
+    const vis = () => page.$$eval("#sheet .qtc", (x) => x.filter((e) => getComputedStyle(e).display !== "none").length);
+    assert.equal(await vis(), 5);
+    const all = await page.$$eval("#sheet .qtc.qmore", (x) => x.length) + 5;
+    assert.ok(all >= 7, "the 7 notes are all suggested");
+    assert.equal((await page.textContent("#sheet .qtm b")).trim(), String(all - 5));
+    await page.click("#sheet .qtm"); assert.equal(await vis(), all);
+    await page.click("#sheet .qtm"); assert.equal(await vis(), 5);
+    await page.fill("#cmT", ""); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
+  await check("the by-item view lists items in the unit page's order, as an admin arranged them", async () => {
+    const { page } = a; await fresh(page);
+    const order = () => page.$$eval("#vItem tr.bmg", (gs) => { const g = gs[0], out = []; for (let r = g.nextElementSibling; r && !r.classList.contains("bmg"); r = r.nextElementSibling) out.push(r.querySelector("[data-bii]").dataset.bii); return out; });
+    await page.evaluate(() => setView("item")); await page.waitForSelector("#vItem .bmc");
+    const before = await order(), gk = await page.$eval("#vItem tr.bmg [data-gk]", (x) => x.dataset.gk);
+    assert.ok(before.length > 2);
+    const cur = (await docs("settings")).find((d) => d.id === "groups");
+    await A("PUT", "/api/doc/settings/groups", { list: [], move: {}, names: {}, order: [], inames: {}, hideg: [], ...cur?.data, iord: { ...cur?.data?.iord, [gk]: [...before].reverse() }, by: "x", at: Date.now() }, cur ? { "x-base": String(cur.at) } : {});
+    await fresh(page); await page.evaluate(() => setView("item")); await page.waitForSelector("#vItem .bmc");
+    assert.deepEqual(await order(), [...before].reverse());
+    const now = (await docs("settings")).find((d) => d.id === "groups");
+    await A("PUT", "/api/doc/settings/groups", { ...now.data, iord: { ...now.data.iord, [gk]: [] }, at: Date.now() }, { "x-base": String(now.at) });
+    await page.evaluate(() => setView("map"));
+  });
+
+  await check("the by-item view rings the unit cell last opened", async () => {
+    const { page } = a; await fresh(page);
+    await page.evaluate(() => setView("item")); await page.waitForSelector("#vItem .bmc");
+    const c = await page.$$eval("#vItem .bmc", (x) => [x[3].dataset.bk, x[3].dataset.bi]);
+    await page.click(`#vItem .bmc[data-bk="${c[0]}"][data-bi="${c[1]}"]`); await page.waitForSelector("#sheet:not([hidden])");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForFunction((c) => document.querySelector(`#vItem .bmc[data-bk="${c[0]}"][data-bi="${c[1]}"]`)?.classList.contains("last"), c);
+    assert.equal(await page.$$eval("#vItem .last", (x) => x.length), 1);
+    await page.evaluate(() => setView("map"));
+  });
+
+  await check("the fix page lists not-installed items by item (floors, then units) and by unit (one floor at a time)", async () => {
+    const { page } = a; await fresh(page);
+    await page.evaluate(() => setView("fix")); await page.waitForSelector('#fxSeg [data-fst="w"]');
+    const n = +(await page.textContent('#fxSeg [data-fst="w"] b')).replace(/,/g, "");
+    assert.ok(n > 0, "seed data has not-installed units");
+    await page.click('#fxSeg [data-fst="w"]'); await page.waitForSelector("#fixList .wi");
+    const first = await page.$eval("#fixList .wih", (b) => [b.dataset.wi, +b.querySelector(".n").firstChild.textContent.replace(/,/g, "")]);
+    assert.ok(first[1] > 0 && first[1] <= n);
+    assert.doesNotMatch(await page.textContent("#fixList .wih .nm b"), /ลบแล้ว|deleted/i, "items show their real names");
+    await page.click("#fixList .wih"); await page.waitForSelector("#fixList .wi.on .wfl button[data-wf]");
+    const fl = await page.$$eval("#fixList .wi.on .wfl button[data-wf] b", (x) => x.reduce((a, e) => a + +e.textContent, 0));
+    assert.equal(fl, first[1], "floor counts add up to the item's units");
+    await page.click("#fixList .wi.on .wfl button[data-wf]"); await page.waitForSelector("#fixList .wun button[data-k]");
+    const k = await page.$eval("#fixList .wun button[data-k]", (b) => b.dataset.k);
+    await page.click('[data-wm="unit"]'); await page.waitForSelector("#fixList .wu[data-k]");
+    assert.equal(await page.$$eval("#fixList .wfs button.on", (x) => x.length), 1, "one floor shown");
+    await page.click("#fixList .wu[data-k]"); await page.waitForSelector("#unit button.it");
+    await page.evaluate(() => setView("map"));
+  });
+
+  await check("closing an item sheet marks that item with a ring and a pulse, and the ring moves to the next item opened", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "1307"); await openItem(page, 4);
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    assert.deepEqual(await page.$eval('#unit button.it[data-i="4"]', (e) => [e.classList.contains("last"), e.classList.contains("flash")]), [true, true]);
+    await openItem(page, 5); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    assert.equal(await page.$eval('#unit button.it[data-i="4"]', (e) => e.classList.contains("last")), false);
+    assert.equal(await page.$eval('#unit button.it[data-i="5"]', (e) => e.classList.contains("last")), true);
+  });
+
+  await check("a read-only user sees the read-only badge, and tapping an item changes nothing", async () => {
+    const { page } = b;
+    assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: true })).status, 200);
+    try {
+      await fresh(page);
+      await page.waitForFunction(() => document.body.classList.contains("ro") && /ดูอย่างเดียว|Read only/.test(document.getElementById("who").textContent));
+      const before = (await docs("r2")).find((d) => d.id === "u510")?.data?.s;
+      await openUnit(page, "510"); await openItem(page, 2); await page.click('#sheet button[data-st="1"]');
+      await page.waitForFunction(() => /ดูได้อย่างเดียว|read only/i.test(document.getElementById("warn").textContent));
+      await page.waitForTimeout(1500);
+      assert.equal((await docs("r2")).find((d) => d.id === "u510")?.data?.s, before, "no check saved");
+    } finally {
+      assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: false })).status, 200);
+      await fresh(page);
+    }
+  });
+
+  await check("on desktop, an item opens as an anchored popup beside the unit with pointer arrow, menus open as centered popups, and prev/next works on both desktop and phone", async () => {
+    const d = await login(ALICE);
+    try {
+      const p = d.page;
+      await p.fill("#fQ", "1307"); await p.waitForSelector("#unit button.it");
+      const ids = await p.$$eval("#unit button.it[data-i]", (bs) => bs.slice(0, 3).map((x) => x.dataset.i));
+      await p.click(`#unit button.it[data-i="${ids[0]}"]`);
+      await p.waitForSelector("#sheet.dock #shT");
+      assert.equal(await p.$eval("#scrim", (e) => e.hidden), true, "no blocking scrim when anchored beside #unit");
+      const [sb, ub] = await Promise.all([p.locator("#sheet").boundingBox(), p.locator("#unit").boundingBox()]);
+      assert.ok(sb.x + sb.width <= ub.x + 2, `anchored popup (${sb.x}+${sb.width}) sits to the left of #unit (${ub.x})`);
+      assert.ok(sb.height < 640, `anchored popup is compact auto-height, not full screen height: ${sb.height}`);
+      assert.match(await p.$eval("#sheet", (e) => e.style.getPropertyValue("--at")), /^\d+px$/, "pointer arrow top is positioned");
+      assert.equal(await p.$eval(`#unit button.it[data-i="${ids[0]}"]`, (e) => e.classList.contains("last")), true, "open item highlighted in #unit");
+      await p.click(`#unit button.it[data-i="${ids[1]}"]`);
+      await p.waitForFunction((id) => document.getElementById("sheet").dataset.i === id, ids[1]);
+      assert.equal(await p.$eval(`#unit button.it[data-i="${ids[1]}"]`, (e) => e.classList.contains("last")), true, "highlight moves on direct click");
+      await p.click("#shNext");
+      await p.waitForFunction((id) => document.getElementById("sheet").dataset.i === id, ids[2]);
+      await p.keyboard.press("2");
+      await p.waitForSelector(`#unit button.it[data-i="${ids[2]}"].st-w`);
+      await p.keyboard.press("4");
+      await p.waitForSelector(`#unit button.it[data-i="${ids[2]}"].st-1`);
+      assert.equal(await p.isVisible("#sheet.dock"), true, "popup stayed open while #unit updated live");
+      await p.click("#shX"); await p.waitForSelector("#sheet", { state: "hidden" });
+      await p.click("#menu"); await p.waitForSelector("#sheet:not([hidden])");
+      assert.equal(await p.$eval("#sheet", (e) => e.classList.contains("dock")), false, "menu is centered popup, not anchored");
+      assert.equal(await p.$eval("#scrim", (e) => e.hidden), false, "menu keeps scrim");
+      const mb = await p.locator("#sheet").boundingBox();
+      assert.ok(Math.abs((mb.x + mb.width / 2) - 550) < 30, `centered popup on desktop: ${JSON.stringify(mb)}`);
+      await p.click("#shX");
+      assert.deepEqual(d.errors, [], "no desktop console errors");
+    } finally { await d.ctx.close(); }
+    const { page } = a;
+    await fresh(page); await openUnit(page, "1307");
+    const pids = await page.$$eval("#unit button.it[data-i]", (bs) => bs.slice(0, 2).map((x) => x.dataset.i));
+    await openItem(page, pids[0]);
+    // Phone admins swipe between items: the next item's name waits faded on the right; a short drag springs back, a long one moves on
+    assert.ok(await page.isVisible("#sheet .shGh.r"), "the next item peeks on the right");
+    assert.equal(await page.locator("#sheet .shGh.l").count(), 0, "nothing before the first item");
+    const b0 = async () => JSON.stringify((await docs("r2")).find((d) => d.id === "u1307")?.data ?? null), r0 = await b0();
+    const swipe = async (to) => { const bx = await page.locator("#sheet .stbtns").boundingBox(), y = bx.y + bx.height / 2; await page.mouse.move(bx.x + bx.width * 0.85, y); await page.mouse.down();
+      for (let k = 1; k <= 10; k++) await page.mouse.move(bx.x + bx.width * (0.85 - (0.85 - to) * k / 10), y); await page.mouse.up(); };
+    await swipe(0.75); await page.waitForTimeout(600);
+    assert.equal(await page.$eval("#sheet", (e) => e.dataset.i), pids[0], "a short drag springs back");
+    await swipe(0.1);
+    await page.waitForFunction((id) => document.getElementById("sheet").dataset.i === id, pids[1]);
+    assert.ok(await page.isVisible("#sheet .shGh.l"), "the previous item now waits on the left");
+    await page.waitForTimeout(800); assert.equal(await b0(), r0, "a swipe that starts on a status button never presses it");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
+  await check("photo inbox: quota bar shows; the unit photo viewer adds, deletes and keeps whole-unit photos", async () => {
+    const { page } = a;
+    await fresh(page);
+    await page.click("#inboxBtn");
+    await page.waitForSelector("#ibQBox .qbar");
+    const sb = await page.locator("#sheet").boundingBox();
+    const vw = page.viewportSize().width;
+    assert.ok(sb && Math.abs(sb.x) <= 1 && Math.abs(sb.width - vw) <= 2, `mobile inbox drawer full width: ${JSON.stringify(sb)} vs vw=${vw}`);
+    const qTxt = await page.textContent("#ibQBox");
+    assert.match(qTxt, /10,000/, "daily free neuron quota shown");
+    assert.match(qTxt, /บาท|THB/, "Baht overage cost readout shown");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await openUnit(page, "508");
+    const notes = async () => (await docs("issues")).filter((x) => x.data.k === "u508" && x.data.i === -1 && x.data.st === "note");
+    const w0 = (await notes()).length;
+    // The inbox button opens the photo viewer even with no photos; photos are added, deleted and kept as whole-unit photos there
+    await page.click("#unit [data-rinbox]");
+    await page.waitForSelector("#ibvU .ibvE");
+    await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }]);
+    await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 2);
+    await ibvMenu(page, "[data-ibvdel]");
+    await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 1);
+    await ibvMenu(page, "[data-ibvwh]");
+    await page.waitForSelector("#ibvU .ibvT span");
+    await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    for (let n = 0; n < 40 && (await notes()).length === w0; n++) await page.waitForTimeout(250);
+    const w = await notes();
+    assert.equal(w.length, w0 + 1, "one whole-unit photo note saved");
+    assert.ok(w.every((x) => x.data.ph.every((id) => !id.startsWith("l-"))), "server blob ids stored");
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "the deleted and the kept photo left the inbox");
+    await ibvMenu(page, '[data-ibvend="ask"]');
+    await page.waitForSelector("#ibvU", { state: "detached" });
+  });
+
+  await check("walk photos open on the unit page (non-admin, the shipped screen): picking a status attaches the photo on screen, Done deletes the unused ones", async () => {
+    const d = await login(BOB, { phone: true }), { page } = d;
+    await openUnit(page, "508");
+    await page.click("#unit [data-rinbox]");
+    await page.waitForSelector("#ibvU .ibvE");
+    await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }, { ...PNG, name: "c.png" }]);
+    await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 3);
+    // Wait until all three are added (its toast), not just drawn, before stepping to the next photo.
+    await page.waitForFunction(() => /เพิ่ม 3 รูป|Added 3 photo/.test(document.getElementById("svT")?.textContent));
+    assert.match(await page.textContent("#ibvU .ibvC"), /1\/3/);
+    assert.equal(await page.locator("#ibvU .ibvUse").count(), 0, "the admin-only 📎 button is not shown");
+    // Under a loaded full run a tap here is now and then not taken: tap again until it moves (never past 2/3).
+    for (let n = 0; n < 5 && /1\/3/.test(await page.textContent("#ibvU .ibvC")); n++) { await page.$eval('#ibvU [data-ibvgo="1"]', (e) => e.click()); await page.waitForTimeout(800); }
+    await page.waitForFunction(() => /2\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
+    // Tapping the photo opens the viewer; a tap beside the photo closes it
+    await page.$eval("#ibvU .ibvImg>img", (e) => e.click()); await page.waitForSelector("#lb .lbz img");
+    const sb = await page.locator("#lb .lbs").boundingBox(); await page.mouse.click(sb.x + 6, sb.y + sb.height - 6);
+    await page.waitForSelector("#lb", { state: "detached" });
+    const chip = page.locator("#unit .it[data-i]").first(), i = await chip.getAttribute("data-i");
+    const open = async () => (await docs("issues")).find((x) => x.data.k === "u508" && String(x.data.i) === i && x.data.st === "open");
+    const n0 = (await open())?.data.ph?.length || 0;
+    await chip.click();
+    await page.waitForSelector('#sheet .ibvPk [data-ibpk="1"].on');
+    await page.$eval('#sheet [data-ibpk="0"]', (e) => e.click()); // a second photo for the same job
+    await page.waitForSelector('#sheet .ibvPk [data-ibpk="0"].on');
+    await page.click('#sheet [data-st="x"]');
+    await page.waitForSelector("#sheet .ibvAt b:has-text('✓')");
+    const ok = async () => { const d = await open(); return d?.data.ph?.length === n0 + 2 && d.data.ph.every((x) => !x.startsWith("l-")) ? d : null; };
+    for (let n = 0; n < 80 && !(await ok()); n++) await page.waitForTimeout(250);
+    assert.ok(await ok(), "the open defect carries the two picked photos");
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 1, "the used photos left the inbox");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForSelector("#ibvU .ibvT span");
+    await page.click('[data-ibvend="ask"]');
+    await page.click('[data-ibvend="del"]');
+    await page.waitForSelector("#ibvU", { state: "detached" });
+    for (let n = 0; n < 40 && (await docs("inbox")).some((x) => x.data.k === "u508"); n++) await page.waitForTimeout(250);
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "Done deleted the unused photo");
+    await d.page.context().close();
+  });
+
+  await check("admins tap a status count to see only those items; a second tap shows all", async () => {
+    const { page } = a, cnt = () => page.locator("#unit button.it[data-i]").count(), num = async (c) => +(await page.textContent(`#unit [data-cf="${c}"]`)).match(/\d+/)[0];
+    await fresh(page); await openUnit(page, "1404");
+    const all = await cnt();
+    for (const c of ["1", "w"]) {
+      const n = await num(c); assert.ok(n > 0 && n < all, `a real split for ${c}: ${n}/${all}`);
+      await page.click(`#unit [data-cf="${c}"]`); await page.waitForSelector(`#unit [data-cf="${c}"].on`);
+      assert.equal(await cnt(), n, "only the items counted on " + c);
+      assert.equal(await page.locator("#unit button.it[data-i]:not(.st-" + c + ")").count(), 0);
+    }
+    await page.click('#unit [data-cf="w"]'); await page.waitForSelector("#unit .cnt .on", { state: "detached" });
+    assert.equal(await cnt(), all, "all items again");
+  });
+
+  await check("room photo gallery (admins only): checklist chips, the usual popup; Add note / photo opens the unit's photos to pick in order, tagged with the items they are on; delete", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "510");
+    await page.click("#unit [data-rinbox]");
+    await page.waitForSelector("#ibvU .ibvE");
+    await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }, { ...PNG, name: "c.png" }]);
+    await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 3);
+    await page.waitForFunction(() => /เพิ่ม 3 รูป|Added 3 photo/.test(document.getElementById("svT")?.textContent));
+    assert.ok(await page.locator("#unit button.it[data-i]").count() > 0, "the usual checklist chips");
+    assert.equal(await page.locator("#zD, #ibvU .ibvUse").count(), 0, "no zone rows, no 📎 on the photo");
+    // The photo tools stay one labelled menu on the photo; a click elsewhere closes it
+    await page.click("[data-ibvmn]"); await page.waitForSelector('.ibvMenu >> text=ลบรูปนี้');
+    assert.match(await page.textContent(".ibvMenu"), /ถ่ายรูป \/ เพิ่มรูป[\s\S]*เก็บรูปนี้เป็นรูปทั้งห้อง[\s\S]*ปิดรูป/);
+    await page.click("#unit .legend"); await page.waitForSelector(".ibvMenu", { state: "detached" });
+    // A chip opens the usual popup; "Add note / photo" opens the gallery, which names the item
+    const chip = page.locator("#unit .it[data-i]").first(), i = await chip.getAttribute("data-i");
+    assert.equal(await page.locator("#unit #ibvU.cmp .ibvImg>img:visible").count(), 0, "the unit page keeps only the photo strip");
+    await chip.click(); await page.waitForSelector("#sheet .stbtns");
+    assert.ok(await page.isVisible("#sheet #ibvU .ibvImg>img"), "the big walk photo is on top of the popup");
+    assert.equal(await page.locator("#ibvU").count(), 1, "one viewer");
+    const item = (await page.textContent("#sheet .shm")).trim();
+    await page.click("#ntOpen"); await page.waitForSelector("#rgW .rgC");
+    assert.ok((await page.textContent("#rgW .rgT")).startsWith(item.split(" ")[0]), "the gallery names the item: " + item);
+    assert.equal(await page.locator("#rgW .rgC").count(), 3);
+    const keys = await page.$$eval("#rgW .rgNo", (es) => es.map((e) => e.dataset.rgk));
+    // Tap the circle to pick; tap the photo to see it large and pick it there too
+    await page.click(`#rgW .rgNo[data-rgk="${keys[2]}"]`);
+    await page.click(`#rgW [data-rgv="0"] img`); await page.waitForSelector("#lb .rgLb");
+    const lbb = await page.locator("#lb .rgLb").boundingBox(); await page.mouse.click(lbb.x + lbb.width / 2, lbb.y + lbb.height / 2);
+    await page.waitForSelector("#lb .rgLb.on");
+    assert.match(await page.textContent("#lb .rgLb"), /2/, "the viewer shows the pick number");
+    await page.goBack(); await page.waitForSelector("#lb", { state: "detached" }); await page.waitForSelector("#rgW .rgC");
+    assert.deepEqual(await page.$$eval("#rgW .rgC .rgNo", (es) => es.map((e) => e.textContent)), ["2", "", "1"], "numbers follow the tapping order");
+    await page.click("#rgW [data-rgok]"); await page.waitForSelector("#rgW", { state: "detached" });
+    assert.equal((await page.textContent("#sheet #rgR .rgNo")).trim(), "2", "the tile counts the two picks");
+    assert.equal(await page.locator("#sheet #rgR img").count(), 0, "no thumbnails in the form");
+    await page.fill("#cmT", "gallery note"); await page.click("#ntF button.pri");
+    const note = async () => (await docs("issues")).find((x) => x.data.k === "u510" && String(x.data.i) === i && x.data.t === "gallery note");
+    for (let n = 0; n < 80 && !((await note())?.data.ph?.length === 2 && (await docs("inbox")).filter((x) => x.data.k === "u510").length === 1); n++) await page.waitForTimeout(250);
+    assert.equal((await note())?.data.ph.length, 2, "the note carries both picked photos");
+    assert.ok((await note()).data.ph.every((x) => !x.startsWith("l-")), "server ids");
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u510").length, 1, "the used photos left the inbox");
+    // Opened again: the used photos show "this item" and cannot be picked twice; the unused one can be deleted
+    await page.click("#ntOpen"); await page.waitForSelector("#rgW .rgC");
+    assert.equal(await page.locator("#rgW .rgC").count(), 3, "used photos stay in the gallery");
+    assert.equal(await page.locator("#rgW .rgC.dn .rgTg .me").count(), 2, "tagged as on this item");
+    page.once("dialog", (d) => d.accept());
+    await page.click("#rgW .rgC:not(.dn) [data-rgd]");
+    await page.waitForFunction(() => document.querySelectorAll("#rgW .rgC").length === 2);
+    for (let n = 0; n < 40 && (await docs("inbox")).some((x) => x.data.k === "u510"); n++) await page.waitForTimeout(250);
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u510").length, 0, "the deleted photo left the inbox");
+    // Back closes the gallery only; the popup stays
+    await page.goBack(); await page.waitForSelector("#rgW", { state: "detached" });
+    assert.equal(await page.locator("#sheet:not([hidden]) .stbtns").count(), 1, "the popup is still open");
+    // Editing the note offers the unit photos too; deleting it gives its photos back to the unit
+    const nid = (await note()).id, nph = [...(await note()).data.ph].sort();
+    await page.click(`#sheet [data-iss="${nid}"]`, { button: "right" }); await page.click('#ctx [data-ca="iedit"]'); await page.waitForSelector("#edF #rgR [data-rgo]");
+    await page.click("#edF [data-rgo]"); await page.waitForSelector("#rgW .rgC");
+    assert.equal(await page.locator("#rgW .rgC.dn").count(), 2, "the note's photos show as on this item");
+    await page.goBack(); await page.waitForSelector("#rgW", { state: "detached" });
+    await page.click("#edF ~ .row [data-deliss]"); await page.click("#edF ~ .row [data-deliss]");
+    const back = async () => (await docs("inbox")).filter((x) => x.data.k === "u510" && x.data.back === 1).map((x) => x.data.ph).sort();
+    for (let n = 0; n < 40 && (await back()).length < 2; n++) await page.waitForTimeout(250);
+    assert.deepEqual(await back(), nph, "both photos are back in the unit's photos");
+    if (await page.isVisible("#shX")) { await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); }
+    await ibvMenu(page, '[data-ibvend="ask"]');
+    await page.waitForSelector("#ibvU", { state: "detached" });
+  });
+
+  await check("desktop room gallery: it opens above the docked popup", async () => {
+    const d = await login(ALICE), { page } = d;
+    await openUnit(page, "510"); await page.click("#unit [data-rinbox]"); await page.waitForSelector("#ibv .ibvImg");
+    await page.setInputFiles("#ibvAddG", [{ ...PNG, name: "d.png" }]); await page.waitForSelector("#ibv .ibvS button");
+    await page.click("#unit .it[data-i]"); await page.waitForSelector("#sheet .stbtns");
+    await page.click("#ntOpen"); await page.waitForSelector("#rgW .rgC");
+    assert.equal(await page.evaluate(() => { const r = document.querySelector("#rgW .rgC").getBoundingClientRect(); return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("#rgW"); }), true, "the gallery is on top");
+    await page.click("#rgW [data-rgx]"); await page.waitForSelector("#rgW", { state: "detached" });
+    await page.click("#shX").catch(() => {}); await ibvMenu(page, '[data-ibvend="ask"]'); await page.click('[data-ibvend="del"]').catch(() => {}); await page.waitForSelector("#ibvU, #ibv .ibvImg", { state: "detached" }).catch(() => {});
+    assert.deepEqual(d.errors, []); await d.ctx.close();
+  });
+
+  await check("an admin can switch to 'view as user' in the menu: admin settings hide and the name shows the mode, and switch back", async () => {
+    const { page } = a;
+    await fresh(page);
+    await page.click("#who"); await page.waitForSelector("#m-viewu");
+    assert.ok(await page.isVisible("#m-types"), "admin settings shown");
+    await page.click("#m-viewu");
+    await page.waitForSelector('#m-viewu[aria-checked="true"]');
+    assert.equal(await page.locator("#m-types").count(), 0, "admin settings hidden in user view");
+    assert.match(await page.textContent("#who"), /ผู้ใช้ทั่วไป|User view/);
+    await page.click("#m-viewu");
+    await page.waitForSelector('#m-viewu[aria-checked="false"]');
+    await page.waitForSelector("#m-types");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
+  await check("dragging a category heading in a typed unit saves the order for that type, and the menu says where it moves to", async () => {
+    const { page } = a;
+    await fresh(page); await openUnit(page, "525");
+    const sks = await page.$$eval("#unit h3.gh", (x) => x.map((h) => h.dataset.sk));
+    await page.click("#unit h3.gh >> nth=0", { button: "right" }); await page.waitForSelector("#ctx");
+    assert.match(await page.textContent("#ctx .ctxT"), new RegExp(`1 จาก ${sks.length}[\\s\\S]*1B-B`), "the menu shows the position and the type it applies to");
+    assert.match(await page.textContent('#ctx [data-ca="down"]'), /ไปไว้หลัง/, "move down names the neighbour");
+    await page.keyboard.press("Escape"); await page.waitForSelector("#ctx", { state: "detached" });
+    const h0 = await page.locator("#unit h3.gh").nth(0).boundingBox(), g1 = await page.locator("#unit .grp").nth(1).boundingBox();
+    await page.mouse.move(h0.x + 20, h0.y + h0.height / 2); await page.mouse.down(); await page.waitForTimeout(600);
+    for (let s = 1; s <= 8; s++) await page.mouse.move(h0.x + 20, h0.y + h0.height / 2 + (g1.y + g1.height - 4 - h0.y - h0.height / 2) * s / 8);
+    await page.mouse.up();
+    await page.waitForFunction(async ([a0, a1]) => { const o = (await (await fetch("/api/sync?since=0")).json()).docs.find((d) => d.id === "typeitems")?.data.ord?.["1B-B"] || []; return o.indexOf(a1) >= 0 && o.indexOf(a0) > o.indexOf(a1); }, [sks[0], sks[1]], { polling: 300, timeout: 10000 });
+    await page.waitForFunction((a1) => document.querySelector("#unit h3.gh")?.dataset.sk === a1, sks[1]);
+    await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: { "2B-A": { 0: 2 } }, by: "x", at: Date.now() });
+  });
+
+  await check("with a drawer open, a swipe on the dimmed page or on the drawer never scrolls the page behind", async () => {
+    const { page } = a;
+    await fresh(page);
+    await page.evaluate(() => scrollTo(0, 300)); const y0 = await page.evaluate(() => scrollY);
+    assert.ok(y0 > 0, "the map page scrolls");
+    await page.click("#inboxBtn"); await page.waitForSelector("#sheet:not([hidden])"); await page.waitForTimeout(300);
+    const y1 = await page.evaluate(() => scrollY);
+    const pt = await page.evaluate(() => { for (let y = 5; y < innerHeight; y += 10) if (document.elementFromPoint(20, y)?.id === "scrim") return { x: 20, y }; return null; });
+    const cdp = await page.context().newCDPSession(page);
+    const swipe = (x, y) => cdp.send("Input.synthesizeScrollGesture", { x, y, yDistance: -250, gestureSourceType: "touch", speed: 800 });
+    if (pt) await swipe(pt.x, pt.y + 5);
+    const h = await page.locator("#sheet .uh").boundingBox(); await swipe(h.x + h.width / 2, h.y + h.height / 2);
+    assert.equal(await page.evaluate(() => scrollY), y1, "the page behind stayed put");
+    await page.click("#shX");
+  });
+
+  await check("photo inbox cloud handoff: phone 1-tap drop streams to cloud pending inbox and another user sorts rooms on another device", async () => {
+    await fresh(a.page);
+    await a.page.click("#inboxBtn");
+    await a.page.waitForSelector("#ibBulkIn", { state: "attached" });
+    // 1-tap drop: streams 1-by-1 straight to D1 __pending__ + background upload (zero RAM staging, no extra button)
+    // Walk photos go up several at a time (owner "อัพรูปช้า"): a slow server shows two uploads in flight together.
+    let fly = 0, most = 0;
+    await a.page.route((u) => u.pathname === "/api/upload" && u.search.includes("stage=1"), async (r) => { fly++; most = Math.max(most, fly); await new Promise((x) => setTimeout(x, 1500)); fly--; await r.continue(); });
+    await a.page.setInputFiles("#ibBulkIn", [PNG, { ...PNG, name: "p2.png" }]);
+    await a.page.waitForSelector("[data-pg]");
+    await a.page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    await a.page.unroute((u) => u.pathname === "/api/upload" && u.search.includes("stage=1"));
+    assert.ok(most >= 2, "uploads in flight together: " + most);
+    const pendDocs = (await docs("inbox")).filter((x) => x.data.k === "__pending__");
+    assert.equal(pendDocs.length, 2, "2 pending photos stored in D1 immediately");
+    assert.ok(pendDocs.every((x) => !x.data.ph.startsWith("l-")), "uploaded to server/Telegram");
+    // Another user (bob, e.g. on PC) opens the cloud room sorter directly from D1 and assigns unit 508
+    await fresh(b.page);
+    await b.page.click("#inboxBtn");
+    await b.page.waitForSelector("[data-psort]");
+    await b.page.click("[data-psort]");
+    await b.page.waitForSelector('#bsCommit');
+    assert.equal(await b.page.isChecked("#bsSkipD"), false, "door photos are kept by default (owner: อย่าเอารูปหน้าห้องออก)");
+    await b.page.selectOption('[data-bssel="0"]', "u508");
+    await b.page.click("#bsCommit");
+    await b.page.waitForSelector("#ibvU .ibvImg");
+    await b.page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "__pending__").length, 0, "pending cleared");
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 2, "both photos moved to u508 without re-upload");
+    await b.page.click('[data-ibvend="ask"]'); await b.page.click('[data-ibvend="keep"]');
+    await b.page.waitForSelector("#ibvU", { state: "detached" });
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 2, "Keep leaves the photos in the inbox");
+  });
+
+  await check("contractor app (LINE): join, an admin approves in the menu, 'installed' marks the item done, and every user sees NEW until they open the unit", async () => {
+    await A("PUT", "/api/doc/items_extra/cabx", { g: "0", th: "ตู้อ่าง", en: "Cabinet", tr: "fu" });
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cabx"] }, { k: "tb", n: "ทีม b", items: [] }] });
+    const ctx = await browser.newContext(pwDevice), lp = await ctx.newPage(), errs = [];
+    lp.on("pageerror", (e) => errs.push(e.message));
+    await lp.goto(base + "/liff?t=test:Ufe1:Somchai");
+    await lp.click("#join"); await lp.waitForSelector("text=ส่งคำขอแล้ว");
+    const { page } = a;
+    await fresh(page);
+    // He only asks; the admin picks team goi, then approves.
+    await page.click("#who"); await page.click("#m-crew");
+    // The Telegram part of the sheet loads on its own; with no bot set up it says so.
+    await page.waitForSelector("#crTg >> text=ยังไม่ได้ตั้งบอท Telegram");
+    // A systems team: ticking a trade stores it on the team (the contractor app then gets that trade's items), unticking removes it.
+    await page.check('#sheet [data-crtr="1|el"]');
+    assert.ok(await until(async () => (await docs("settings")).find((x) => x.id === "crews")?.data.list[1].trs?.includes("el")), "trade saved on team b");
+    await page.waitForSelector('#sheet [data-crtr="1|el"]:checked');
+    // The sheet lists what the trade brings in, by category (owner "งานไฟฟ้ามีอะไรบ้าง ใส่ลงมา ตั้งแต่ทางเข้ายันระเบียง").
+    const trl = await page.textContent('#sheet [data-crtl="el"]');
+    assert.match(trl, /^ไฟฟ้า \d+ หัวข้อ/); assert.match(trl, /ห้องน้ำ เครื่องทำน้ำอุ่น/);
+    await page.uncheck('#sheet [data-crtr="1|el"]');
+    assert.ok(await until(async () => !(await docs("settings")).find((x) => x.id === "crews")?.data.list[1].trs?.length), "trade removed");
+    await page.waitForSelector("#crTg >> text=ยังไม่ได้ตั้งบอท Telegram");
+    await page.selectOption('#sheet [data-crtm="Ufe1"]', "goi");
+    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.tm === "goi"), "moved to team goi");
+    await page.click('#sheet [data-crok="Ufe1"]');
+    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.ok), "approved");
+    // One contractor can be in several teams: add him to team b from that team's card.
+    await page.selectOption('#sheet [data-crin="tb"]', "Ufe1");
+    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.tms?.join() === "goi,tb"), "in two teams");
+    await page.waitForSelector('#sheet [data-crout="Ufe1|tb"]');
+    await page.click("#shX");
+    await lp.reload(); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
+    await lp.setInputFiles("input[data-file][multiple]", PNG);
+    // A photo not sent yet opens full screen; back closes it and the photo stays in the form.
+    await lp.click(".shot img[data-fi]"); await lp.waitForSelector("#lv [data-lv=rm]"); assert.equal(await lp.textContent("#lvn"), "1/1");
+    await lp.goBack(); await lp.waitForSelector("#lv", { state: "detached" }); assert.equal(await lp.locator(".shot img[data-fi]").count(), 1);
+    await lp.fill("#t", "ประกอบครบ"); await lp.click("#save");
+    await lp.waitForSelector("text=บันทึกแล้ว 503");
+    assert.equal((await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx, "1", "done in the CS data");
+    const n = (await docs("issues")).find((x) => x.data.crew?.id === "Ufe1");
+    assert.deepEqual([n.data.k, n.data.ph.length, n.data.ev], ["u503", 1, "1"]);
+    // The team sees how many notes went in, and what was typed before comes back as a tap-to-add text.
+    await lp.click("[data-back]"); assert.equal(await lp.textContent('.cell[data-k="u503"] .bdg'), "1");
+    // The floor shows its progress, and rooms with nothing entered yet are grey.
+    assert.match(await lp.textContent("#ftot"), /^1\/\d+ห้องเสร็จ · ชั้น \d+/); assert.ok(await lp.locator(".cell.g[data-k]").count() > 0, "grey rooms");
+    // Live: a change saved in CS reaches the open contractor app without a reload.
+    await A("PUT", "/api/doc/r2/u505", { b: "-".repeat(29), e: { cabx: "1" }, c: false, d: "" });
+    await A("PUT", "/api/doc/issues/icsnote1", { k: "u504", u: "504", i: "cabx", st: "note", t: "บานไม่ตรง", team: "", tr: "fu", due: "", ph: [], ph2: [], by: "Alice", at: Date.now() });
+    await lp.waitForSelector('.cell.k[data-k="u505"]', { timeout: 15000 });
+    // A CS note leaves a room "not entered"; a contractor's entry turns it "not installed".
+    assert.equal(await lp.locator('.cell.g[data-k="u504"]').count(), 1, "a CS note does not count");
+    await fetch(base + "/api/crew/set", { method: "POST", headers: { authorization: "Bearer test:Ufe1:Somchai", "content-type": "application/json" }, body: JSON.stringify({ k: "u504", i: "cabx", v: "p", t: "รอของ" }) });
+    // At most one pull per 20 s (battery), so the second live change can take that long.
+    await lp.waitForSelector('.cell.w[data-k="u504"]', { timeout: 25000 });
+    await lp.click('[data-k="u503"]'); assert.match(await lp.textContent(".card .cmt"), /1/); assert.equal(await lp.textContent("#app .dh"), "ห้องน้ำ", "items sit under their category");
+    await lp.click('[data-qt="ประกอบครบ"]'); assert.equal(await lp.inputValue("#t"), "ประกอบครบ");
+    // LINE's back swipe steps back inside the app: room → floor → floors.
+    await lp.goBack(); await lp.waitForSelector('.cell[data-k="u503"]'); await lp.goBack(); await lp.waitForSelector('[data-fl="5"]');
+    // The app opens from the last data at once, and keeps it when the network fails.
+    await lp.route("**/api/crew/data", (r) => r.abort()); await lp.reload();
+    await lp.waitForSelector('[data-fl="5"]'); await lp.waitForSelector("text=แสดงข้อมูลล่าสุด"); await lp.unroute("**/api/crew/data");
+    await page.waitForSelector('#map .c.cnw[data-k="u503"]'); await page.waitForSelector("#crewBar");
+    await openUnit(page, "503");
+    await page.waitForSelector('#unit .it.inw[data-i="cabx"]');
+    await openItem(page, "cabx");
+    assert.match(await page.textContent("#sheet .crb"), /ทีม goi/);
+    await page.click("#shX"); assert.equal(await page.locator('#unit .it.inw[data-i="cabx"]').count(), 0, "an opened item drops its NEW");
+    await page.click("#back");
+    await page.waitForSelector('#map .c.cnw[data-k="u503"]', { state: "detached" });
+    await fresh(b.page);
+    await b.page.waitForSelector('#map .c.cnw[data-k="u503"]'); await b.page.waitForSelector("#crewBar");
+    // Press and hold (right-click here) on one's own entry: change its text, then delete it, which undoes "installed".
+    await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
+    // A real finger hold opens the editor, and lifting the finger does not close it again.
+    const hb = await lp.locator(".h[data-nid]").boundingBox(), cdp = await ctx.newCDPSession(lp), tp = [{ x: hb.x + 20, y: hb.y + 10 }];
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: tp }); await lp.waitForTimeout(700);
+    await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await lp.waitForTimeout(400);
+    assert.ok(await lp.isVisible("#ed"), "the editor stays open after the hold"); await lp.waitForTimeout(300); await lp.click("#edc");
+    await lp.waitForSelector("#ed", { state: "detached" });
+    await lp.click('.h[data-nid]', { button: "right" }); assert.equal(await lp.locator("#eph .shot").count(), 1, "the entry's photo can be edited"); await lp.fill("#edt", "ประกอบครบ แก้");
+    await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" }); await lp.waitForSelector("text=แก้ไขแล้ว");
+    assert.ok(await until(async () => (await docs("issues")).find((x) => x.data.crew?.id === "Ufe1")?.data.t === "สถานะ: เสร็จ\nประกอบครบ แก้"), "edited");
+    // The status switches back to not installed in the editor, without deleting the entry, and back to installed.
+    const cabx = async () => (await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx;
+    await lp.click('.h[data-nid]', { button: "right" }); await lp.click('[data-es="p"]'); await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" });
+    assert.ok(await until(async () => await cabx() === "w"), "not installed again"); assert.equal(await lp.textContent(".card.on .pill"), "ยังไม่ติดตั้ง");
+    await lp.click('.h[data-nid]', { button: "right" }); await lp.click('[data-es="1"]'); await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" });
+    assert.ok(await until(async () => await cabx() === "1"), "installed again"); await lp.waitForSelector(".card.on .pill >> text=ติดตั้งแล้ว");
+    // Editing only the text or photos keeps the status: an installed entry stays installed.
+    await lp.click('.h[data-nid]', { button: "right" }); await lp.fill("#edt", "ประกอบครบ แก้คำ"); await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" });
+    await lp.waitForSelector(".h >> text=ประกอบครบ แก้คำ"); assert.equal(await cabx(), "1", "a text edit keeps installed");
+    await lp.click('.h[data-nid]', { button: "right" }); await lp.click("#edd"); await lp.click("#edd");
+    await lp.waitForSelector("text=ลบแล้ว · 503 กลับเป็นยังไม่ติดตั้ง");
+    assert.equal((await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx, "w", "undone in the CS data");
+    await lp.click("[data-back]"); await lp.waitForSelector('.cell.w[data-k="u503"]');
+    // History shows everyone's entries with a mine/others filter; the theme switch sits behind the avatar.
+    await lp.click('.back[data-tab="home"]'); await lp.click('[data-tab="hist"]'); await lp.click('[data-hf="me"]'); assert.equal(await lp.locator('#app .card[data-k="u503"]').count(), 0, "my entry was deleted");
+    await lp.click('[data-hf="all"]'); assert.equal(await lp.locator('#app .card[data-k="u504"]').count(), 1, "contractors' entries only: the CS note on 504 is not listed");
+    // Search narrows by room, person, item or text; a word that matches nothing shows the empty note.
+    const room = (await lp.textContent("#hl .card b")).trim(); await lp.fill("#hq", room);
+    await lp.waitForFunction((r) => [...document.querySelectorAll("#hl .card b")].every((b) => b.textContent.trim() === r) && document.querySelector("[data-hclr]"), room);
+    await lp.fill("#hq", "ไม่มีคำนี้แน่นอน"); await lp.waitForSelector("text=ไม่พบรายการที่ค้นหา"); assert.equal(await lp.evaluate(() => document.activeElement.id), "hq", "focus stays while typing");
+    await lp.click("[data-hclr]"); assert.ok(await lp.locator("#hl .card[data-k]").count() > 0);
+    // The fix tab lists my open problem (504, "รอของ"); history has the per-person summary.
+    // A CS "x" on an item shows in the fix tab with the inspector's name and text.
+    await A("PUT", "/api/doc/r2/u506", { b: "-".repeat(29), e: { cabx: "x" }, c: false, d: "" });
+    await A("PUT", "/api/doc/issues/icsx1", { k: "u506", u: "506", i: "cabx", st: "open", t: "ขอบซิลิโคนไม่เต็ม", ph: [], ph2: [], by: ALICE.id, at: Date.now() });
+    await lp.evaluate(() => load());
+    await lp.click('[data-tab="fix"]'); await lp.waitForSelector("text=ที่ฉันแจ้งไว้ ยังไม่เสร็จ");
+    await lp.waitForSelector(`.card.fx >> text=ผู้ตรวจ ${ALICE.name}`); assert.match(await lp.textContent(".card.fx"), /ขอบซิลิโคนไม่เต็ม/);
+    await lp.click('.card.fx [data-k="u506"]'); await lp.waitForSelector(`.h >> text=ผู้ตรวจ ${ALICE.name}`); await lp.evaluate(() => history.back()); await lp.waitForSelector('[data-tab="hist"]'); assert.ok(await lp.locator('#app .card[data-k="u504"]').count() >= 1, "my open problem is listed");
+    await lp.click('[data-tab="hist"]'); assert.match(await lp.textContent(".sum"), /ฉัน/, "summary per person");
+    // Several rooms at once: hold a room number (right-click here), confirm with a second tap, all marked installed.
+    await lp.click('[data-tab="home"]'); await lp.click('[data-fl="5"]');
+    const pick = await lp.getAttribute(".cell[data-k]:not(.k):not(.x)", "data-k");
+    await lp.click(`.cell[data-k="${pick}"]`, { button: "right" }); await lp.waitForSelector(`.cell.sel[data-k="${pick}"]`); await lp.click("#msgo"); await lp.click("#msgo"); await lp.waitForSelector("#msbar", { state: "detached" });
+    assert.ok(await until(async () => (await docs("r2")).find((x) => x.id === pick)?.data.e.cabx === "1"), "marked installed in bulk");
+    // Offline: the save waits on the phone and goes by itself once the network is back.
+    await lp.route("**/api/crew/set", (r) => r.abort());
+    const off = await lp.getAttribute(".cell[data-k]:not(.k):not(.x)", "data-k"); await lp.click(`.cell[data-k="${off}"]`);
+    const offIt = await lp.getAttribute(".card [data-it]", "data-it"); await lp.click(`.card [data-it="${offIt}"]`); await lp.click('.seg [data-v="1"]'); await lp.click("#save");
+    await lp.waitForSelector("#qb"); assert.notEqual((await docs("r2")).find((x) => x.id === off)?.data.e[offIt], "1", "not sent yet");
+    await lp.unroute("**/api/crew/set"); await lp.click("[data-qf]"); await lp.waitForSelector("#qb", { state: "detached" });
+    assert.ok(await until(async () => (await docs("r2")).find((x) => x.id === off)?.data.e[offIt] === "1"), "sent when back online");
+    await lp.click("#hd"); await lp.click('[data-th="dark"]'); assert.equal(await lp.evaluate(() => document.documentElement.dataset.theme), "dark");
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cabx"] }, { k: "tb", n: "ทีม b", items: ["cabx", "7"] }] });
+    await lp.click("#hd"); await lp.click('[data-tm="tb"]'); await lp.waitForSelector("#hd small >> text=ทีม b");
+    assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewTm")), "tb", "the team choice stays on this phone");
+    // A team with several jobs gets one job button (owner 2026-12-19, mockup A): it opens a sheet of jobs grouped by category; the pick stays.
+    assert.match(await lp.textContent("#itSel"), /ทุกงาน/, "the job button shows all jobs at first");
+    await lp.click("#itSel"); await lp.waitForSelector('#ed.ip [data-itf="7"]');
+    assert.match(await lp.textContent('#ed.ip [data-itf="7"]'), /^ฉาบปูน/, "a built-in job shows its name, not #7");
+    assert.equal(await lp.locator('#ed.ip [data-itf=""].on').count(), 1, "all jobs is picked");
+    await lp.click('#ed.ip [data-itf="7"]'); await lp.waitForSelector("#ed", { state: "detached" });
+    assert.match(await lp.textContent("#itSel"), /ฉาบปูน/, "the button names the picked job");
+    assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewIt")), "7");
+    await lp.click("#itSel"); await lp.waitForSelector("#ed.ip"); await lp.click("#edc"); await lp.waitForSelector("#ed", { state: "detached" });
+    await lp.click('[data-fl="5"]'); await lp.waitForSelector('.bar >> text=ชั้น 5'); assert.match(await lp.textContent("#itSel"), /ฉาบปูน/, "the filter shows on the floor too");
+    // Choosing several rooms: each job button names its category, so two jobs with one name (grout) can be told apart.
+    const pk2 = await lp.getAttribute(".cell[data-k]:not(.k):not(.x)", "data-k");
+    await lp.click(`.cell[data-k="${pk2}"]`, { button: "right" }); await lp.waitForSelector("#msbar .chips [data-mi]");
+    for (const t of await lp.$$eval("#msbar [data-mi]", (x) => x.map((e) => e.textContent))) assert.match(t, /\(.+\)/, "job button shows its category: " + t);
+    await lp.click("#msbar [data-ms]"); await lp.waitForSelector("#msbar", { state: "detached" });
+    await lp.click("#itSel"); await lp.click('#ed.ip [data-itf=""]'); await lp.waitForSelector("#ed", { state: "detached" });
+    assert.equal(await lp.locator("[data-print]").count(), 0, "no print button in the contractor app (owner 2026-12-19: LINE cannot print)");
+    // English: the menu switches the language; screens, job and category names read in English, and the choice stays.
+    await lp.click("#hd"); await lp.click('[data-lang="en"]'); await lp.waitForSelector('.bar >> text=Floor 5');
+    assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewLang")), "en");
+    await lp.click("#itSel"); assert.match(await lp.textContent('#ed.ip [data-itf="7"]'), /^Plaster/, "built-in job in English");
+    for (const t of await lp.$$eval("#ed.ip button, #ed.ip h4", (x) => x.map((e) => e.textContent))) assert.doesNotMatch(t, /[\u0E00-\u0E7F]/, "no Thai in the job sheet: " + t);
+    await lp.click("#edc"); await lp.waitForSelector("#ed", { state: "detached" });
+    for (const t of await lp.$$eval("#itSel, .lg span, .hint, .bar", (x) => x.map((e) => e.textContent))) assert.doesNotMatch(t, /[\u0E00-\u0E7F]/, "no Thai left on the floor screen: " + t);
+    // A room with several jobs opens on "not done" (owner 2026-12-19, mockup B); the tabs read in English too.
+    await lp.click('.cell[data-k]'); await lp.waitForSelector('.rtab [data-rt="todo"].on');
+    assert.match(await lp.textContent(".rtab"), /^Not done \d+Done \d+All \d+$/, "room tabs in English");
+    await lp.click('[data-rt="all"]'); await lp.waitForSelector(".card .row");
+    const nAll = await lp.locator("#app [data-it]").count(); await lp.click('[data-rt="done"]');
+    const nDone = await lp.locator("#app [data-it]").count(); await lp.click('[data-rt="todo"]');
+    assert.equal(nDone + (await lp.locator("#app [data-it]").count()), nAll, "not done + done = all");
+    await lp.click('[data-rt="all"]');
+    for (const t of await lp.$$eval(".card .row, .dh, .bar", (x) => x.map((e) => e.textContent))) assert.doesNotMatch(t, /[\u0E00-\u0E7F]/, "no Thai left in the room: " + t);
+    await lp.reload(); await lp.waitForSelector('[data-tab="home"] >> text=Installation');
+    await lp.click("#hd"); await lp.click('[data-lang="th"]'); await lp.waitForSelector('[data-tab="home"] >> text=งานติดตั้ง');
+    assert.deepEqual(errs, [], "contractor app errors");
+    await ctx.close();
+  });
+
+  for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
+});

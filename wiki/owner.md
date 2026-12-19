@@ -1,0 +1,51 @@
+# Working with the owner
+
+> Source of truth for agents. Verify against code before acting (grep the names). Update this page when it changes; add a line to [log](log.md).
+
+**Language and style**
+- **Always reply in Thai**, even when the owner writes English.
+- Keep replies short and concrete: say what went live, the version id, and what was verified.
+
+**Owner and users**
+- The owner is the site's CS lead. They test on an iPhone right away, often mid-task, and send short Thai messages.
+- Live users are CS inspectors on site, around 50 items per room and 2,541 rooms. Every tap counts, and phone UX matters most.
+
+**Deploying**
+- Deploying tested changes is **pre-approved**: owner said "yes always" on 2026-12-10.
+  - After `npm test` gives **exactly 4 `PASS`**, commit, push, deploy, then check the live site.
+  - Do not ask first. Do tell them what went live.
+- **Ask first** for:
+  - merging a PR;
+  - anything that changes a lot of live data;
+  - product decisions that are still open (see [open-items](open-items.md)).
+
+**Design requests**
+- When the owner says "ออกแบบให้ดูก่อน" (show a design first):
+  1. Make screenshots from the live app with CSS/HTML injected in the browser only, writing nothing.
+  2. Show Light **and** Dark versions side by side.
+  3. Wait for their pick before building.
+- Their choices so far:
+  - **Soft blue glow** ("ฟุ้ง") marks the last-opened item.
+  - **Red count badges** go on buttons.
+  - Keep things minimal. Don't put a background box around button groups, because it swallows the buttons.
+
+**Never write these anywhere** (not in files, commits, or memory):
+- the owner's password for the live admin account `ae`;
+- any customer personal data.
+
+If the owner gives you a password for a run, use it only through an env var: `P='…' python3 …`.
+
+**Choices made 2026-12-13 … 12-15** (do not undo)
+- Copying statuses from another room records them as if checked here: no "copied from" note or label.
+- Whole-unit note: no quick-text suggestions.
+- Room ZIP download: a small icon tucked beside the gallery's close button.
+- Floor dropdowns show the floor's team (`flTm`).
+- No daily Telegram summary. No moving all photos to R2; R2 only stages inbox photos until they are used.
+- AI: read the unit number only; nothing extra per photo (save Cloudflare AI tokens).
+- A new app version never reloads the page on its own: the yellow bar "มีเวอร์ชันใหม่ แตะเพื่ออัปเดต" (`verBar`) waits
+  for a tap, "เผื่อคนกำลังทำอะไรอยู่" (2026-12-15).
+- One screen per job: no old and new screens side by side (room photos: the viewer replaced the old triage sheet, 2026-12-15).
+- New features go to admins first; the old screen must keep working for everyone else until the owner says to release.
+  Admins can switch "ดูแบบผู้ใช้ทั่วไป" (menu → มุมมอง; `VU()`, localStorage `gsViewU`) to see what the team sees;
+  it only hides UI (`ADM()` false), the server still treats them as admin.
+- The owner uses Antigravity (another agent) on this same branch too: pull before work, expect their commits.

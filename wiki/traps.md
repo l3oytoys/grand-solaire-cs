@@ -1,0 +1,47 @@
+# Traps already hit (do not repeat)
+
+> Source of truth for agents. Verify against code before acting (grep the names). Update this page when it changes; add a line to [log](log.md).
+
+0. **Production is deployed from branch `claude/festive-gates-l6jzie`, never from `main`.** `main` is ~150 commits behind (last merge: PR #1, 2026-12-09). On 2026-12-13 another agent ("Antigravity") committed to `main` and ran `wrangler deploy` from it (version 43e5b34f), which replaced the live app with the 2026-12-09 version for a few minutes; it was redeployed from this branch (748f27aa). Before any deploy: `git log -1` must be on this branch and `npm test` must give 4 PASS. Work from other agents goes onto this branch, not onto `main`.
+
+**App code**
+1. **Never put a `//` comment inside a one-line function in `index.html`.** Many functions are one line, and the comment kills the rest of it. The app then fails to load: every test times out at login.
+2. **Duplicate HTML attributes.** `class="a" … class="b"`: the browser keeps the first. Build one `class` attribute.
+3. **`[hidden]{display:none!important}` exists globally.** CSS cannot un-hide a `[hidden]` element; toggle the attribute in JS instead.
+4. **`let`/`const` app variables are invisible to `page.evaluate`**, only `function` declarations are, e.g. `setView`, `openSheet`, `itemSheet`, `lbOpen`.
+   - In tests, drive the UI, or call function declarations.
+   - Live mockups that need item names should read them from the DOM.
+
+**Tests**
+5. **`assert.equal(await page.$(…), null)` OOM-kills the test run when it fails.** Node prints the whole Playwright handle and memory explodes to 12 GB+, so the run ends with "Killed".
+   - Use `page.waitForSelector(sel, {state: 'detached'})`.
+   - Or assert on booleans or strings, never on handles.
+6. **`page.click` / `page.tap` on a button inside the photo viewer `#lb` can hang**: `touch-action:none`, fixed overlay. Use `page.mouse.click(x, y)` from `boundingBox()`.
+7. **If a test run is killed, kill the leftover dev server** before the next run: `pkill -f workerd; pkill -f 'wrangler/'`.
+8. **Flaky test:** "the contractor job text … limited to one team" sometimes times out on `#sTm`. Rerun before chasing it.
+   Also seen once (2026-12-13): "a save the network drops…" counted 0 uploads with the defect saved. The test now also checks that the saved id is not `l-…`; if it fails on that, it is a real bug. Seen a second time the same day with the id check passing, so the upload count is now `<= 1`.
+   - A real failure repeats.
+   - Never skip or weaken tests to get green.
+
+**Live data**
+9. **Unit status seed.** Untouched units have no `r2` doc. Their seed is units.json col 7 with `0` → `w`, not `-`.
+   - Bulk tools must treat `w` like "not decided by a person" only if the owner says so.
+   - "เฉพาะที่ยังไม่ตรวจ" means status `-` only.
+10. **Bulk writes hit 409** while inspectors work. Retry only the failed ids after a fresh `sync()`.
+11. **iOS:**
+    - Drag must `preventDefault` on `touchmove` (`{passive:false}`) or the page scrolls.
+    - The scrim needs `cursor:pointer` for taps to register.
+
+12. **The whole app script sits in a `{ … }` block** (Antigravity, 2026-12-14): only `function` declarations are
+    reachable from `page.evaluate`; `ISS`, `byKey`, `sections` and other `let`/`const` are not. Live mockups read
+    data from `/api/sync?since=0` and the DOM.
+13. **Telegram 429 + phone timeout = duplicate posts.** The server waits on 429 for up to minutes while the phone
+    gives up at 30 s and resends. Uploads now carry `lid` (see [photo-inbox](photo-inbox.md)); keep it.
+- CS walk-photo test (frontend.mjs, "walk photos open on the unit page"): under a loaded full run the tap on "next photo" is now and then not taken (passes alone). The test taps again until it reads 2/3; the root cause is not found yet.
+- Contractor app long-press: a touchend whose target was redrawn (detached) never reaches `document`, so a touchend guard after a redraw catches the *next* touch instead. Swallow the ghost click by matching what was held (room number), not by blocking touchend.
+
+
+- Contractor editor: a status toggle whose label contains 'บันทึก' reads as Save. Send a status change only when the user changed it.
+14. **D1 allows at most 100 bound values per query; the local dev D1 does not enforce it.** A long `IN (?,?,…)` or one
+    `json_extract(data,?)` per id passed every test and failed live once systems teams had ~30 items (×9 repeats)
+    (2026-12-19). Chunk id lists (`inChunks` in crew.js) or read the JSON whole and filter in JS.

@@ -1,0 +1,311 @@
+// The contractor app (LINE LIFF, /liff): a contractor signs in with LINE, an admin approves them into a team, and they
+// see only their team's checklist items: unit number, floor, type and status, never customer data.
+// "Installed" sets the item to done (r2) and adds a status note (issues) carrying `crew`, which the CS app shows as NEW.
+import { json } from "./_shared.js";
+import { onRequestPost as upload } from "./upload.js";
+import { onRequestGet as blob } from "./blob/[id].js";
+import { tgJoin } from "./crewtg.js";
+
+const N = 29, EMPTY = "-".repeat(N);
+const ID = /^[0-9A-Za-z_-]{1,64}$/;
+
+// A LINE access token is verified against the LINE Login channel (the one office-v2's LIFF apps live in), then the
+// profile is read with it. Tests set CREW_TEST=1 and send "test:<userId>:<name>" instead.
+// A verified token is remembered for 10 minutes: in this isolate, and in the data centre's cache (keyed by its hash) for other isolates.
+const SEEN = new Map();
+const tokKey = async (tok) => "https://crew-auth.invalid/" + [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(tok)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+async function lineUser(request, env) {
+  let tok = (request.headers.get("authorization") || "").replace(/^Bearer\s+/i, "").trim();
+  // A browser cannot set headers on a WebSocket, so the live socket sends the token as a subprotocol "t.<base64url>".
+  if (!tok) { const sp = (request.headers.get("sec-websocket-protocol") || "").split(",").map((x) => x.trim()).find((x) => x.startsWith("t.")); if (sp) try { tok = atob(sp.slice(2).replace(/-/g, "+").replace(/_/g, "/")); } catch {} }
+  if (!tok || tok.length > 2000) return null;
+  if (env.CREW_TEST === "1" && tok.startsWith("test:")) { const [, id, name] = tok.split(":"); return ID.test(id || "") ? { id, name: name || id, pic: "" } : null; }
+  const hit = SEEN.get(tok); if (hit && hit.exp > Date.now()) return hit.u;
+  const ck = await tokKey(tok), cached = await caches.default.match(ck).then((r) => r ? r.json() : null).catch(() => null);
+  if (cached?.id) { SEEN.set(tok, { u: cached, exp: Date.now() + 5 * 60000 }); return cached; }
+  // Both LINE calls at once; the profile is used only if the token belongs to our channel.
+  const [v, p] = await Promise.all([
+    fetch("https://api.line.me/oauth2/v2.1/verify?access_token=" + encodeURIComponent(tok)).then((r) => r.ok ? r.json() : null).catch(() => null),
+    fetch("https://api.line.me/v2/profile", { headers: { authorization: "Bearer " + tok } }).then((r) => r.ok ? r.json() : null).catch(() => null)]);
+  if (!v || !env.LINE_LOGIN_CHANNEL || String(v.client_id) !== String(env.LINE_LOGIN_CHANNEL) || !(v.expires_in > 0)) return null;
+  if (!p || !ID.test(p.userId || "")) return null;
+  const u = { id: p.userId, name: String(p.displayName || "").trim().slice(0, 60) || "LINE", pic: /^https:\/\//.test(p.pictureUrl || "") ? String(p.pictureUrl).slice(0, 400) : "" };
+  if (SEEN.size > 500) SEEN.clear();
+  SEEN.set(tok, { u, exp: Date.now() + 5 * 60000 });
+  await caches.default.put(ck, new Response(JSON.stringify(u), { headers: { "content-type": "application/json", "cache-control": "max-age=600" } })).catch(() => {});
+  return u;
+}
+
+const get = async (env, col, id) => { const r = await env.DB.prepare("SELECT data,at,del FROM docs WHERE col=? AND id=?").bind(col, id).first(); return r && !r.del ? { d: JSON.parse(r.data), at: r.at } : null; };
+const all = async (env, col) => (await env.DB.prepare("SELECT id,data FROM docs WHERE col=? AND del=0").bind(col).all()).results.map((r) => [r.id, JSON.parse(r.data)]);
+// Writes only if the doc is still at `base` (0 = no live doc), with its audit row, like PUT /api/doc with x-base. Returns the new at, or 0.
+async function put(env, col, id, data, base, who) {
+  const s = JSON.stringify(data), at = Date.now();
+  const [w] = await env.DB.batch([
+    env.DB.prepare("INSERT INTO docs (col,id,data,at,del) VALUES (?,?,?,?,0) ON CONFLICT(col,id) DO UPDATE SET data=excluded.data, at=MAX(excluded.at, docs.at+1), del=0 WHERE docs.at=? OR (?=0 AND docs.del=1) RETURNING at").bind(col, id, s, at, base, base),
+    env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT ?,?,?,?,?,? WHERE changes() > 0").bind(col, id, "set", s, at, who)]);
+  return w.meta.changes ? w.results[0].at : 0;
+}
+
+const key = (u) => "u" + String(u).replace(/[^0-9A-Za-z_-]/g, "_");
+// The unit list as the CS app builds it (units.json, then units_extra and unit_meta), cut down to number, floor, type and the seed statuses.
+// Rebuilt at most once a minute per isolate: units.json is large and unit changes are rare.
+let UL = null;
+async function unitList(env, unitsText) {
+  if (UL && UL.exp > Date.now()) return UL.v;
+  const v = await unitList0(env, unitsText); UL = { v, exp: Date.now() + 60000 }; return v;
+}
+async function unitList0(env, unitsText) {
+  const raw = JSON.parse(unitsText), extra = Object.fromEntries(await all(env, "units_extra")), meta = Object.fromEntries(await all(env, "unit_meta"));
+  const out = new Map();
+  for (const a of raw) { const k = key(a[0]); out.set(k, { k, u: String(a[0]), f: a[1], type: a[3] || "", team: a[5] || "", fu: /BR$/.test(a[15] || ""), s0: typeof a[7] === "string" && a[7].length === N ? a[7].replace(/0/g, "w") : EMPTY }); }
+  for (const [k, x] of Object.entries(extra)) if (!out.has(k) && x && x.u) out.set(k, { k, u: String(x.u), f: x.f, type: x.type || "", team: x.team || "", s0: EMPTY, added: true });
+  for (const u of out.values()) {
+    const m = meta[u.k], x = extra[u.k];
+    if (m && typeof m.type === "string") u.type = m.type;
+    if (m && typeof m.team === "string") u.team = m.team;
+    if (u.added && x && typeof x.type === "string" && x.type) u.type = x.type;
+    if (/^\d+-S$/.test(u.u)) u.u = u.u.replace("-S", "S");
+    if (m && m.gone) out.delete(u.k);
+  }
+  return out;
+}
+// Categories as the CS app has them (GROUPS, GALL, itemGrp, countOf, tyOk in index.html; keep in step): each item
+// belongs to a category, and a category such as the bathroom repeats per unit type (item "cabx~2" = Bathroom 2).
+const GROUPS = [["ห้องน้ำ", "Bathroom", [0, 1, 2, 3, 4, 5, 16]], ["ผนังและฝ้า", "Walls and ceiling", [6, 7, 8, 9, 10]], ["ประตูและหน้าต่าง", "Doors and windows", [11, 12, 13, 14, 15, 17]], ["ไฟฟ้าและแอร์", "Electrical and AC", [18, 19, 20]], ["ครัว", "Kitchen", [21, 22, 23, 24, 25, 26, 28]], ["บิลท์อิน", "Built-in", [27]], ["อื่นๆ", "Other", []]];
+// Built-in item names (ITEMS in index.html; keep in step). The CS app can rename one in settings/groups.inames.
+const ITEMS_EN = ["Basin", "Toilet seat", "Shower", "Bidet sprayer", "Water heater", "Mirror", "Tiles", "Plaster", "Skim", "Paint", "Ceiling", "Doors external", "Doors internal", "Slide door", "Windows", "Glass balcony", "Glass shower", "Balcony door", "AC", "Socket / switch", "Electric", "Base cabinet", "Wall cabinet", "Hob", "Hood", "Kitchen sink", "Kitchen tap", "Wardrobe / cabinet", "Kitchen marble"];
+const ITEMS = ["อ่างล้างหน้า", "โถสุขภัณฑ์", "ฝักบัว", "สายฉีดชำระ", "เครื่องทำน้ำอุ่น", "กระจกเงา", "กระเบื้อง", "ฉาบปูน", "สกิม", "ทาสี", "ฝ้าเพดาน", "ประตูหน้าห้อง", "ประตูภายใน", "ประตูบานเลื่อน", "หน้าต่าง", "ราวกระจกระเบียง", "ฉากกั้นอาบน้ำ", "ประตูระเบียง", "แอร์", "ปลั๊ก / สวิตช์", "ระบบไฟฟ้า", "ตู้ครัว", "ตู้แขวน", "เตา", "เครื่องดูดควัน", "ซิงค์ล้างจาน", "ก๊อกครัว", "ตู้เสื้อผ้า / ตู้", "หินท็อปครัว"];
+// en: the English name (falls back to the Thai one), for the contractor app's English mode.
+const itemName = (i, cust, gset, en) => { if (/^\d+$/.test(i)) { const o = (gset.inames || {})[i]; return (Array.isArray(o) && o[en ? 1 : 0]) || (en ? ITEMS_EN : ITEMS)[+i] || "#" + i; } return (en ? cust[i]?.en || cust[i]?.th : cust[i]?.th || cust[i]?.en) || "#" + i; };
+// Default trade of each built-in item (DEFTR in index.html; keep in step); settings/trades.map overrides, a custom item has tr.
+const DEFTR = ["pl", "pl", "pl", "pl", "el", "al", "ti", "ti", "ti", "pa", "ce", "do", "do", "al", "al", "al", "al", "al", "ac", "el", "el", "fu", "fu", "el", "el", "pl", "pl", "fu", "st"];
+// A systems team (electrical, plumbing, AC…) names trades (team.trs) and gets every visible item of those trades, in
+// every category, besides the items picked one by one; an item added later in the CS app joins by its trade.
+async function tradeItems(env, trs) {
+  const [tr, hid, gs, ty, ex] = await Promise.all([get(env, "settings", "trades"), get(env, "settings", "hidden"), get(env, "settings", "groups"), get(env, "settings", "typeitems"), all(env, "items_extra")]);
+  const map = tr?.d?.map || {}, hidden = new Set((hid?.d?.ids || []).map(String)), cust = Object.fromEntries(ex), C = cats(gs?.d || {}, ty?.d || {}, cust);
+  const want = new Set(trs), trOf = (i) => map[i] || (/^\d+$/.test(i) ? DEFTR[+i] : cust[i]?.tr) || "ot";
+  return [...DEFTR.map((_, i) => String(i)), ...ex.map(([id]) => id)].filter((i) => want.has(trOf(i)) && !hidden.has(i) && C.on(C.grp(i)));
+}
+const MAXREP = 9;
+// D1 takes at most 100 bound values a query, so long id lists go in chunks (a systems team has hundreds of item ids with repeats).
+const inChunks = async (ids, run) => (await Promise.all(Array.from({ length: Math.ceil(ids.length / 90) }, (_, n) => run(ids.slice(n * 90, n * 90 + 90))))).flatMap((r) => r.results || []);
+function cats(gset, tyi, cust) {
+  const names = gset.names || {}, nm = (k, th, en) => Array.isArray(names[k]) ? names[k] : [th, en], last = String(GROUPS.length - 1);
+  const all = [...GROUPS.slice(0, -1).map((g, i) => [String(i), ...nm(String(i), g[0], g[1])]), ...(Array.isArray(gset.list) ? gset.list : []).map((x) => [x.k, ...nm(x.k, x.th, x.en)]), [last, ...nm(last, GROUPS.at(-1)[0], GROUPS.at(-1)[1])]];
+  const hg = Array.isArray(gset.hideg) ? gset.hideg : [], shown = all.filter((g) => !hg.includes(g[0])), ord = Array.isArray(gset.order) ? gset.order : [];
+  const has = (k) => all.some((g) => g[0] === k), oth = shown.some((g) => g[0] === last) ? last : shown.at(-1)?.[0] ?? last;
+  const grp = (i) => { const m = (gset.move || {})[i]; if (m && has(m)) return m; if (/^\d+$/.test(i)) { const gi = GROUPS.findIndex((g) => g[2].includes(+i)); return String(gi < 0 ? GROUPS.length - 1 : gi); } const g = String(cust[i]?.g ?? ""); return has(g) ? g : oth; };
+  const isRep = (k) => Array.isArray(gset.rep) ? gset.rep.includes(k) : /ห้องนอน|bedroom/i.test((shown.find((g) => g[0] === k) || []).slice(1).join(" "));
+  const bedN = (ty) => { const m = /(\d)\s*B/i.exec(ty || ""); return m ? Math.max(1, Math.min(6, +m[1])) : 1; }, studio = (ty) => /^(S\b|S-|STUDIO)/i.test(ty || "");
+  const count = (gk, ty, fu) => { if (gk === "gfurn") return fu ? 1 : 0; const c = tyi.cnt?.[ty]?.[gk]; if (Number.isInteger(c)) return Math.min(c, MAXREP); return isRep(gk) ? (studio(ty) ? 0 : bedN(ty)) : 1; };
+  const hide = tyi.hide || {}, only = tyi.only || {};
+  const okType = (i, ty) => !(hide[ty] || []).map(String).includes(i) && (!Array.isArray(only[i]) || !only[i].length || only[i].includes(ty));
+  const name = (k, en) => (all.find((g) => g[0] === k) || [])[en ? 2 : 1] || "", pos = (k) => { const o = ord.indexOf(k), ix = shown.findIndex((g) => g[0] === k); return o >= 0 ? o : 1000 + (ix < 0 ? 999 : ix); };
+  // The ids of one team item in a unit: "i", "i~2", … as many as its category has in this type.
+  const ids = (i, u) => { if (!okType(i, u.type)) return []; const n = count(grp(i), u.type, u.fu); return Array.from({ length: n }, (_, r) => r ? `${i}~${r + 1}` : i); };
+  return { grp, name, pos, ids, on: (k) => shown.some((g) => g[0] === k) };
+}
+const baseId = (i) => String(i).replace(/~\d+$/, "");
+const code = (c) => c === "1" ? "1" : c === "x" || c === "f" ? "x" : c === "w" ? "w" : "-";
+const statusOf = (doc, u, i) => /^\d+$/.test(i) ? code((doc ? String(doc.b || "") : u.s0)[+i]) : code(doc?.e?.[i]);
+
+async function teamOf(env, member) {
+  const s = await get(env, "settings", "crews"), list = Array.isArray(s?.d?.list) ? s.d.list : [];
+  return { list, team: member ? list.find((t) => t && t.k === member.tm) || null : null };
+}
+
+// Everything the app needs on open: who I am, my membership, the teams I may ask to join.
+async function me(env, u) {
+  const m = await get(env, "crew", u.id), { list } = await teamOf(env, m?.d);
+  return json({ me: u, member: m ? { tm: m.d.tm, ok: !!m.d.ok } : null, teams: list.map((t) => ({ k: t.k, n: t.n })) });
+}
+
+// A contractor only asks; the admin picks the team when approving (in the CS app, or with a button in Telegram).
+async function join(request, env, u, wait) {
+  const b = await request.json().catch(() => ({})), { list } = await teamOf(env, null), tm = b.tm ? String(b.tm) : "";
+  if (tm && !list.some((t) => t.k === tm)) return json({ error: "team" }, 400);
+  const cur = await get(env, "crew", u.id);
+  if (cur) return json({ member: { tm: cur.d.tm, ok: !!cur.d.ok } });
+  await put(env, "crew", u.id, { n: u.name, pic: u.pic, tm, ok: false, at: Date.now() }, 0, `${u.name} (LINE)`);
+  wait(tgJoin(env, new URL(request.url).origin, u.id, u, list.map((t) => ({ k: t.k, n: t.n }))).catch(() => {}));
+  return json({ member: { tm, ok: false } });
+}
+
+// An approved member, their team and its items; null when not approved. Both docs are read at once. For photos and
+// plans (`quick`) an approved member is remembered for 30 s in this isolate, so a screen of photos does not read them
+// once per photo; data and saves always read them, so removing a member takes effect at once.
+// A contractor can be in several teams: `tm` is the first, `tms` all of them (older docs have only `tm`). The app names
+// the team it works in with the x-crew-tm header; a team the member is not in falls back to their first team.
+const MB = new Map();
+const teamsOf = (m) => [...new Set([m.tm, ...(Array.isArray(m.tms) ? m.tms : [])].filter(Boolean).map(String))];
+async function member(env, u, quick, want) {
+  let hit = quick && MB.get(u.id);
+  if (!hit || hit.exp <= Date.now()) {
+    const [m, s] = await Promise.all([get(env, "crew", u.id), get(env, "settings", "crews")]);
+    if (!m?.d?.ok) return null;
+    const list = Array.isArray(s?.d?.list) ? s.d.list : [];
+    // An app admin (adm, set in the CS app) works in every team.
+    const mine = m.d.adm ? list.filter((t) => t && t.k) : teamsOf(m.d).map((k) => list.find((t) => t && t.k === k)).filter(Boolean);
+    hit = { m: m.d, teams: mine, exp: Date.now() + 30000 };
+    if (MB.size > 500) MB.clear();
+    MB.set(u.id, hit);
+  }
+  // An app admin with several teams also gets "ทุกทีม": every team's items at once (owner 2026-12-19, admins saw one team at a time).
+  const all = hit.m.adm && hit.teams.length > 1 ? { k: "*", n: "ทุกทีม", items: [...new Set(hit.teams.flatMap((t) => (t.items || []).map(String)))], trs: [...new Set(hit.teams.flatMap((t) => Array.isArray(t.trs) ? t.trs : []))] } : null;
+  const team = (want === "*" && all) || hit.teams.find((t) => t.k === want) || hit.teams[0];
+  if (!team) return null;
+  const items = (team.items || []).map(String), trs = Array.isArray(team.trs) ? team.trs.map(String) : [];
+  if (trs.length && !quick) for (const i of await tradeItems(env, trs)) if (!items.includes(i)) items.push(i);
+  return { m: hit.m, adm: !!hit.m.adm, team, teams: all ? [all, ...hit.teams] : hit.teams, items };
+}
+
+async function data(env, u, unitsText, mb) {
+  const anyB = mb.items.some((i) => /^\d+$/.test(i)), safe = mb.items.filter((i) => /^[\w-]{1,64}$/.test(i));
+  // Every id a team item can have: the custom item itself, and the repeats (i~2…) of any item, which live in r2.e.
+  const cust = [...safe.filter((i) => !/^\d+$/.test(i)), ...safe.flatMap((i) => Array.from({ length: MAXREP - 1 }, (_, r) => `${i}~${r + 2}`))], allIds = [...mb.items, ...cust.filter((i) => i.includes("~"))];
+  const [units, items, r2rows, issRows, tyiDoc, plansDoc, gsetDoc, staff] = await Promise.all([
+    unitList(env, unitsText),
+    inChunks(mb.items, (ids) => env.DB.prepare(`SELECT id,data FROM docs WHERE col='items_extra' AND del=0 AND id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()),
+    // Only each room's statuses (b, e), and only the team's items' notes: the rest of the history never leaves D1.
+    env.DB.prepare(`SELECT id,${anyB ? "json_extract(data,'$.b')" : "''"} b,${cust.length ? "json_extract(data,'$.e')" : "NULL"} e FROM docs WHERE col='r2' AND del=0`).raw(),
+    inChunks(allIds, (ids) => env.DB.prepare(`SELECT id,data FROM docs WHERE col='issues' AND del=0 AND CAST(json_extract(data,'$.i') AS TEXT) IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()),
+    get(env, "settings", "typeitems"), get(env, "settings", "plans"), get(env, "settings", "groups"),
+    // CS staff display names, so a contractor sees who checked (id and name only).
+    env.DB.prepare("SELECT id, name FROM users").all()]);
+  const names = Object.fromEntries((staff.results || []).map((x) => [x.id, x.name || x.id]));
+  const its0 = Object.fromEntries(items.map((r) => [r.id, JSON.parse(r.data)]));
+  // Each row is [id, b, e]: only the statuses of the team's items go on to the phone.
+  const ce = new Set(cust), r2 = Object.fromEntries(r2rows.map(([id, b, e]) => { let o = {}; try { o = e ? JSON.parse(e) : {}; } catch {} return [id, { b: b || "", e: Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([i]) => ce.has(i))) }]; }));
+  const C = cats(gsetDoc?.d || {}, tyiDoc?.d || {}, its0);
+  // Items in the unit page's order (category order), each with its category name.
+  const its = mb.items.map((i) => ({ i, n: itemName(String(i), its0, gsetDoc?.d || {}), ne: itemName(String(i), its0, gsetDoc?.d || {}, true), g: C.name(C.grp(i)), ge: C.name(C.grp(i), true), o: C.pos(C.grp(i)) })).sort((a, b) => a.o - b.o).map(({ o, ...x }) => x);
+  const list = [];
+  for (const x of units.values()) {
+    const st = {}; for (const it of its) for (const id of C.ids(it.i, x)) st[id] = statusOf(r2[x.k], x, id);
+    if (Object.keys(st).length) list.push({ k: x.k, u: x.u, f: x.f, ty: x.type, st });
+  }
+  const keys = new Set(list.map((x) => x.k)), set = new Set(mb.items);
+  const iss = issRows.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && set.has(baseId(v.i))).map(([id, v]) => ({ ...issOut(id, v, u, mb.adm), ...(v.crew ? {} : { cs: names[v.by] || String(v.by || "CS") }) }));
+  const plans = plansDoc?.d || {};
+  return json({ me: u, adm: mb.adm, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, units: list, iss, plans });
+}
+
+// can: this user may edit or delete it (their own entry, or any contractor's entry for an app admin).
+const issOut = (id, v, u, adm) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", me: v.crew?.id === u.id, can: v.crew?.id === u.id || (!!adm && !!v.crew), ed: !!v.edited });
+// Photo ids a contractor may attach: freshly uploaded ones, or ones the note already has. At most 8.
+const photoIds = (l, keep) => Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === "string" && (keep.includes(x) || /^(t_[A-Za-z0-9_.-]{10,420}|p[0-9a-z]{6,40})$/.test(x))))].slice(0, 8) : [];
+// POST {k, i, v: "1" (installed) | "p" (problem), t, ph}: v "1" sets the item done; both add a status note the CS app shows as NEW.
+async function setItem(request, env, u, unitsText, mb) {
+  const b = await request.json().catch(() => ({}));
+  const i = String(b.i || ""), v = b.v === "1" ? "1" : b.v === "p" ? "p" : "", t = String(b.t || "").trim().slice(0, 500);
+  const ph = photoIds(b.ph, []);
+  if (!mb.items.includes(baseId(i)) || !v || (v === "p" && !t && !ph.length)) return json({ error: "bad" }, 400);
+  const x = (await unitList(env, unitsText)).get(String(b.k || ""));
+  if (!x) return json({ error: "unit" }, 404);
+  if (i.includes("~")) { const [g, ty] = await Promise.all([get(env, "settings", "groups"), get(env, "settings", "typeitems")]), c = await get(env, "items_extra", baseId(i)); if (!cats(g?.d || {}, ty?.d || {}, { [baseId(i)]: c?.d }).ids(baseId(i), x).includes(i)) return json({ error: "bad" }, 400); }
+  const who = `${u.name} (LINE ${mb.team.n})`, now = Date.now(), itemsP = get(env, "items_extra", baseId(i));
+  if (v === "1") {
+    let ok = 0;
+    for (let n = 0; n < 5 && !ok; n++) {
+      const cur = await get(env, "r2", x.k), d = cur ? cur.d : { b: x.s0, e: {}, c: false, d: "" };
+      ok = await put(env, "r2", x.k, { ...d, e: { ...(d.e && typeof d.e === "object" ? d.e : {}), [i]: "1" }, by: who, at: now }, cur ? cur.at : 0, who);
+    }
+    if (!ok) return json({ error: "busy" }, 503);
+  }
+  if (v === "p") await toW(env, x, i, who, now);
+  const items = await itemsP, id = "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
+  const note = { k: x.k, u: x.u, i, st: "note", t: (v === "1" ? "สถานะ: เสร็จ" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
+  if (v === "1") note.ev = "1";
+  await put(env, "issues", id, note, 0, who);
+  // The app updates itself from this answer instead of loading everything again.
+  return json({ ok: true, id, iss: issOut(id, note, u), st: v === "1" ? "1" : null });
+}
+
+// A problem logged on an item CS has not checked yet ("-") makes it not installed ("w") in CS too
+// (owner 2026-12-19 "เวลาช่างเข้าลงบันทึกถ้ายังไม่ตรวจ ให้ขึ้นไปเลยว่ายังไม่ติดตั้ง"). Any other status stays as it is.
+async function toW(env, x, i, who, now) {
+  const bi = /^\d+$/.test(i) ? +i : -1;
+  for (let n = 0; n < 5; n++) {
+    const r = await get(env, "r2", x.k), d = r ? r.d : { b: x.s0, e: {}, c: false, d: "" }, e = d.e && typeof d.e === "object" ? d.e : {}, b = String(d.b || x.s0);
+    if (bi >= 0 ? b[bi] !== "-" : (e[i] || "-") !== "-") return false;
+    const nd = bi >= 0 ? { ...d, b: b.slice(0, bi) + "w" + b.slice(bi + 1) } : { ...d, e: { ...e, [i]: "w" } };
+    if (await put(env, "r2", x.k, { ...nd, by: who, at: now }, r ? r.at : 0, who)) return true;
+  }
+  return false;
+}
+// Puts one item of a room to `to` in r2.e, but only while it still reads `from` (null: any value). Returns true if set.
+async function setR2(env, k, i, from, to, who, now, seed) {
+  for (let n = 0; n < 5; n++) {
+    const r = await get(env, "r2", k);
+    if (!r && !seed) return false;
+    const d = r ? r.d : { b: seed, e: {}, c: false, d: "" }, e = d.e && typeof d.e === "object" ? d.e : {};
+    if (from !== null && e[i] !== from) return false;
+    if (await put(env, "r2", k, { ...d, e: { ...e, [i]: to }, by: who, at: now }, r ? r.at : 0, who)) return true;
+  }
+  return false;
+}
+// After an "installed" note stops saying so (deleted, or switched to a problem), the item goes back to not installed,
+// unless another live status note still says it is done.
+async function undone(env, v, who, now) {
+  const other = await env.DB.prepare("SELECT 1 FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=? AND json_extract(data,'$.ev')='1' LIMIT 1").bind(v.k, String(v.i)).first();
+  return !other && await setR2(env, v.k, v.i, "1", "w", who, now) ? "w" : null;
+}
+
+// POST {id, t, v, ph} changes one note: its text, its photos (ph: the full new list), and with v "1" | "p" its status (installed, or back to a problem/log
+// entry: the room's item turns not installed again without deleting the entry). {id, del: true} deletes it.
+// Only the contractor who wrote it may, or an app admin (adm) for any contractor's note.
+async function fixNote(request, env, u, mb, unitsText) {
+  const b = await request.json().catch(() => ({})), id = String(b.id || "");
+  if (!/^i[0-9a-z]{4,40}$/.test(id)) return json({ error: "bad" }, 400);
+  const cur = await get(env, "issues", id), v = cur?.d;
+  if (!v || !v.crew || (v.crew.id !== u.id && !mb.adm)) return json({ error: "not yours" }, 403);
+  const who = `${u.name} (LINE ${mb.adm ? "admin" : mb.team.n})`, now = Date.now();
+  if (b.del) {
+    const [w] = await env.DB.batch([
+      env.DB.prepare("UPDATE docs SET data='{}', del=1, at=MAX(?, at+1) WHERE col='issues' AND id=? AND at=? AND del=0").bind(now, id, cur.at),
+      env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT 'issues',?,'delete',?,?,? WHERE changes() > 0").bind(id, JSON.stringify(v), now, who)]);
+    if (!w.meta.changes) return json({ error: "busy" }, 409);
+    return json({ ok: true, st: v.ev === "1" ? await undone(env, v, who, now) : null });
+  }
+  const t = String(b.t || "").trim().slice(0, 500), head0 = /^(สถานะ: เสร็จ|แจ้งปัญหา)/.exec(String(v.t || ""))?.[1] || "";
+  const head = b.v === "1" && head0 ? "สถานะ: เสร็จ" : b.v === "p" && head0 ? "แจ้งปัญหา" : head0, flip = head !== head0;
+  const ph = Array.isArray(b.ph) ? photoIds(b.ph, [...(v.ph || []), ...(v.ph2 || [])]).filter((x) => !(v.ph2 || []).includes(x)) : v.ph || [];
+  if (head === "แจ้งปัญหา" && !flip && !t && !ph.length && !(v.ph2 || []).length) return json({ error: "bad" }, 400);
+  const nv = { ...v, t: head ? head + (t ? "\n" + t : "") : t, ph, edited: now };
+  if (flip) { if (head === "สถานะ: เสร็จ") nv.ev = "1"; else delete nv.ev; }
+  if (!await put(env, "issues", id, nv, cur.at, who)) return json({ error: "busy" }, 409);
+  let st = null;
+  if (flip && head === "สถานะ: เสร็จ") { const x = (await unitList(env, unitsText)).get(v.k); if (await setR2(env, v.k, v.i, null, "1", who, now, x?.s0)) st = "1"; }
+  else if (flip) st = await undone(env, v, who, now);
+  return json({ ok: true, iss: issOut(id, nv, u, mb.adm), st });
+}
+
+// /api/crew/*: answers the contractor app. `poke` tells open CS pages to pull.
+export async function crew(request, env, p, unitsText, poke, wait = () => {}, hub = null) {
+  const u = await lineUser(request, env);
+  if (!u) return json({ error: "line" }, 401);
+  const m = request.method;
+  if (p === "/api/crew/me" && m === "GET") return me(env, u);
+  if (p === "/api/crew/join" && m === "POST") { const r = await join(request, env, u, wait); poke(); return r; }
+  const mb = await member(env, u, /^\/api\/crew\/(blob|plan)\//.test(p), request.headers.get("x-crew-tm") || "");
+  if (!mb) return json({ error: "not approved" }, 403);
+  // Live updates: the same hub as the CS app; every saved change sends "sync" and the app pulls.
+  if (p === "/api/crew/live") {
+    if (request.headers.get("upgrade") !== "websocket" || !hub) return json({ error: "websocket only" }, 426);
+    const r = await hub(request);
+    return new Response(null, { status: 101, webSocket: r.webSocket, headers: { "sec-websocket-protocol": "crew" } });
+  }
+  if (p === "/api/crew/data" && m === "GET") return data(env, u, unitsText, mb);
+  if (p === "/api/crew/set" && m === "POST") { const r = await setItem(request, env, u, unitsText, mb); if (r.ok) poke(); return r; }
+  if (p === "/api/crew/fix" && m === "POST") { const r = await fixNote(request, env, u, mb, unitsText); poke(); return r; }
+  if (p === "/api/crew/photo" && m === "POST") return upload({ request, env, user: { id: "LINE", name: `${u.name} · ${mb.team.n}` } });
+  if (p.startsWith("/api/crew/blob/") && m === "GET") return blob({ request, env, params: { id: p.slice(15) } });
+  if (p.startsWith("/api/crew/plan/") && m === "GET") {
+    const k = p.slice(15); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 });
+    const o = await env.PHOTOS.get("plans/" + k);
+    return o ? new Response(o.body, { headers: { "content-type": o.httpMetadata?.contentType || "image/webp", "cache-control": "private, max-age=86400" } }) : new Response("Not found", { status: 404 });
+  }
+  return new Response("Not found", { status: 404 });
+}

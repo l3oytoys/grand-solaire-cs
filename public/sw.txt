@@ -1,0 +1,41 @@
+// Offline support, served as /sw.js. The app page and the unit list are fetched fresh when the network answers and kept for
+// when it does not; logos, plan pictures and photo thumbnails never change under one URL, so a kept copy is used first.
+// A photo taken offline has an id "l-<local id>" until it is uploaded: its picture is read from the phone (IndexedDB "gs-off").
+const C = "gs-1";
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
+self.addEventListener("fetch", (e) => {
+  const r = e.request, u = new URL(r.url), p = u.pathname;
+  if (r.method !== "GET" || u.origin !== location.origin) return;
+  if (/^\/api\/(blob|thumb)\/l-/.test(p)) return e.respondWith(local(p));
+  if (p === "/" || p === "/index.html") return e.respondWith(fresh(r, "/", (x) => x.headers.get("x-gs-page") === "app"));
+  if (p === "/units.json") return e.respondWith(fresh(r, p, () => true));
+  if (/^\/(gs-logo|gs-logo-gold|favicon|apple-touch-icon)\.png$/.test(p) || p.startsWith("/plans/") || p.startsWith("/api/thumb/")) return e.respondWith(kept(r));
+});
+// The network first, but a page kept from before is shown after 4 s without an answer (a weak signal on site).
+async function fresh(r, key, keep) {
+  const c = await caches.open(C), old = await c.match(key);
+  const net = fetch(r).then((x) => { if (x.ok && keep(x)) c.put(key, x.clone()); return x; });
+  if (!old) return net;
+  return Promise.race([net.catch(() => old), new Promise((ok) => setTimeout(() => ok(old), 4000))]);
+}
+async function kept(r) {
+  const c = await caches.open(C), old = await c.match(r);
+  if (old) return old;
+  const x = await fetch(r);
+  if (x.ok) c.put(r, x.clone());
+  return x;
+}
+function local(p) {
+  const [, kind, id] = /^\/api\/(blob|thumb)\/l-(.+)$/.exec(p);
+  return new Promise((ok) => {
+    const o = indexedDB.open("gs-off", 1);
+    o.onupgradeneeded = () => { for (const s of ["q", "ph", "kv"]) o.result.createObjectStore(s); };
+    o.onerror = () => ok(new Response("", { status: 404 }));
+    o.onsuccess = () => {
+      const g = o.result.transaction("ph").objectStore("ph").get(decodeURIComponent(id));
+      g.onsuccess = () => { const v = g.result, b = v && (kind === "thumb" ? v.th || v.b : v.b); ok(b ? new Response(b, { headers: { "content-type": b.type || "image/jpeg" } }) : new Response("", { status: 404 })); };
+      g.onerror = () => ok(new Response("", { status: 404 }));
+    };
+  });
+}

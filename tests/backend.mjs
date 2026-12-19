@@ -1,0 +1,352 @@
+// API-level regression checks for the doc write rules, login lockout, caching and the user script. Run by `npm test`.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { suite, check, run, root, ALICE, BOB, who } from "./harness.mjs";
+
+suite("backend: doc writes, audit, login, caching, scripts", async ({ base, persist, session }) => {
+  const A = await session(ALICE), B = await session(BOB);
+  const audit = async (id) => (await A("GET", "/api/audit?after=0")).body.rows.filter((r) => r.id === id);
+  const doc = async (col, id) => (await A("GET", "/api/sync?since=0")).body.docs.find((d) => d.col === col && d.id === id);
+
+  await check("contractor app (LINE): join, admin approves, sees only its team's items and no customer data, 'installed' sets done with a crew note", async () => {
+    const L = (tok) => async (m, p, b) => { const x = await fetch(base + p, { method: m, headers: { authorization: "Bearer " + tok, "content-type": "application/json" }, body: b == null ? undefined : JSON.stringify(b) }); return { status: x.status, body: await x.json().catch(() => null) }; };
+    const S = L("test:Ugoi1:Somchai");
+    assert.equal((await L("")("GET", "/api/crew/me")).status, 401, "no LINE token");
+    assert.equal((await L("bogus")("GET", "/api/crew/me")).status, 401, "a token LINE does not know");
+    assert.match(await (await fetch(base + "/liff")).text(), /"test":true/, "the page carries its config");
+    assert.equal((await B("PUT", "/api/doc/settings/crews", { list: [] })).status, 403, "only an admin sets teams");
+    assert.equal((await A("PUT", "/api/doc/items_extra/cab1", { g: "0", th: "ตู้อ่าง", en: "Cabinet", tr: "fu" })).status, 200);
+    assert.equal((await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"] }] })).status, 200);
+    let r = await S("GET", "/api/crew/me");
+    assert.equal(r.body.member, null); assert.deepEqual(r.body.teams, [{ k: "goi", n: "ทีม goi" }]);
+    assert.equal((await S("POST", "/api/crew/join", { tm: "nope" })).status, 400);
+    assert.equal((await fetch(base + "/api/tghook", { method: "POST", body: "{}" })).status, 403, "Telegram's hook needs its secret");
+    assert.equal((await B("POST", "/api/tgadm/link")).status, 403, "only an admin links a Telegram chat for join requests");
+    assert.equal((await A("GET", "/api/tgadm")).body.bot, false);
+    assert.deepEqual((await S("POST", "/api/crew/join", { tm: "goi" })).body.member, { tm: "goi", ok: false });
+    assert.equal((await S("GET", "/api/crew/data")).status, 403, "not approved yet");
+    assert.equal((await B("PATCH", "/api/doc/crew/Ugoi1", { ok: true })).status, 403, "only an admin approves");
+    assert.equal((await A("PATCH", "/api/doc/crew/Ugoi1", { ok: true })).status, 200);
+    const d = (await S("GET", "/api/crew/data")).body, u = d.units.find((x) => x.u === "501");
+    assert.deepEqual(d.items, [{ i: "cab1", n: "ตู้อ่าง", ne: "Cabinet", g: "ห้องน้ำ", ge: "Bathroom" }], "items carry their category, in Thai and English");
+    assert.deepEqual(u, { k: "u501", u: "501", f: 5, ty: "1B-B", st: { cab1: "-" } }, "number, floor, type and the team's status only");
+    assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "7", v: "1" })).status, 400, "an item of another team");
+    assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p" })).status, 400, "a problem needs text or a photo");
+    assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "1", t: "ประกอบครบ" })).status, 200);
+    const r2 = await doc("r2", "u501");
+    assert.equal(r2.data.e.cab1, "1");
+    assert.equal(r2.data.b, "00000011000101110100100000011".replace(/0/g, "w"), "a unit with no doc yet starts from its seed");
+    const note = (await A("GET", "/api/sync?since=0")).body.docs.find((x) => x.col === "issues" && x.data?.crew?.id === "Ugoi1");
+    assert.deepEqual([note.data.k, note.data.i, note.data.st, note.data.ev, note.data.crew.tm, note.data.t], ["u501", "cab1", "note", "1", "goi", "สถานะ: เสร็จ\nประกอบครบ"]);
+    assert.equal((await S("GET", "/api/crew/data")).body.units.find((x) => x.k === "u501").st.cab1, "1");
+    assert.ok((await audit("u501")).some((x) => x.who === "Somchai (LINE ทีม goi)"), "the audit names the contractor");
+    // A systems team (trs: plumbing) gets every plumbing item besides its own, and may save them; a hidden item stays out.
+    await A("PUT", "/api/doc/settings/hidden", { ids: ["25"] });
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"], trs: ["pl"] }] });
+    const sys = (await S("GET", "/api/crew/data")).body.items.map((x) => x.i);
+    assert.deepEqual(sys, ["cab1", "0", "1", "2", "3", "26"], "own item, then the plumbing items (basin, toilet, shower, bidet, kitchen tap); the hidden kitchen sink is left out");
+    assert.equal((await S("POST", "/api/crew/set", { k: "u502", i: "26", v: "1" })).status, 200, "a trade item can be saved");
+    // A problem on an item CS has not checked yet turns it "not installed" in CS too; a done item stays done.
+    const st0 = async (k) => (await S("GET", "/api/crew/data")).body.units.find((x) => x.k === k).st;
+    await A("PUT", "/api/doc/r2/u504", { b: "-".repeat(29), e: {}, c: false, d: "" });
+    assert.equal((await S("POST", "/api/crew/set", { k: "u504", i: "0", v: "p", t: "รอของ" })).status, 200);
+    assert.equal((await st0("u504"))["0"], "w", "built-in item");
+    assert.equal((await doc("r2", "u504")).data.b, "w" + "-".repeat(28));
+    assert.equal((await S("POST", "/api/crew/set", { k: "u504", i: "cab1", v: "p", t: "รอของ" })).status, 200);
+    assert.equal((await doc("r2", "u504")).data.e.cab1, "w", "custom item");
+    assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p", t: "ขาดมือจับ" })).status, 200);
+    assert.equal((await st0("u501")).cab1, "1", "a done item stays done");
+    // An app admin with several teams also has "ทุกทีม" (k "*"): every team's items together.
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"] }, { k: "tb", n: "ทีม B", items: ["26"] }] });
+    await A("PATCH", "/api/doc/crew/Ugoi1", { adm: true });
+    const AL = async (tm) => (await fetch(base + "/api/crew/data", { headers: { authorization: "Bearer test:Ugoi1:Somchai", "x-crew-tm": tm } })).json();
+    const allT = await AL("*");
+    assert.deepEqual([allT.team, allT.teams.map((t) => t.k), allT.items.map((x) => x.i).sort()], [{ k: "*", n: "ทุกทีม" }, ["*", "goi", "tb"], ["26", "cab1"]]);
+    assert.deepEqual((await AL("tb")).items.map((x) => x.i), ["26"], "one team still works");
+    await A("PATCH", "/api/doc/crew/Ugoi1", { adm: false });
+    // A team with every system loads too: its item ids (with repeats) are far over D1's 100 bound values per query.
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"], trs: ["el", "pl", "ac"] }] });
+    const big = await S("GET", "/api/crew/data");
+    assert.equal(big.status, 200, "a systems team loads"); assert.ok(big.body.items.length >= 12, "all its items");
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"] }] }); await A("PUT", "/api/doc/settings/hidden", { ids: [] });
+    // A contractor fixes their own entry: another member may not; deleting "installed" puts the item back to not installed.
+    const O = L("test:Ugoi2:Other");
+    await O("POST", "/api/crew/join", { tm: "goi" }); await A("PATCH", "/api/doc/crew/Ugoi2", { ok: true });
+    assert.equal((await O("POST", "/api/crew/fix", { id: note.id, t: "x" })).status, 403, "not their entry");
+    const ed = await S("POST", "/api/crew/fix", { id: note.id, t: "ประกอบครบ ขาดมือจับ" });
+    assert.deepEqual([ed.status, ed.body.iss.t, ed.body.iss.ed], [200, "สถานะ: เสร็จ\nประกอบครบ ขาดมือจับ", true]);
+    assert.equal((await doc("issues", note.id)).data.t, "สถานะ: เสร็จ\nประกอบครบ ขาดมือจับ");
+    // Photos are edited as a whole list; an id that is neither uploaded-looking nor already there is dropped.
+    await S("POST", "/api/crew/fix", { id: note.id, t: "ประกอบครบ ขาดมือจับ", ph: ["pabc12345", "../evil"] });
+    assert.deepEqual((await doc("issues", note.id)).data.ph, ["pabc12345"]);
+    // Switching the status back (without deleting) undoes installed; switching again sets it done.
+    const fp = await S("POST", "/api/crew/fix", { id: note.id, t: "ขาดมือจับ", v: "p" });
+    assert.deepEqual([fp.status, fp.body.st, fp.body.iss.t], [200, "w", "แจ้งปัญหา\nขาดมือจับ"]);
+    assert.deepEqual([(await doc("r2", "u501")).data.e.cab1, (await doc("issues", note.id)).data.ev], ["w", undefined]);
+    assert.equal((await S("POST", "/api/crew/fix", { id: note.id, t: "ประกอบครบ", v: "1" })).body.st, "1");
+    assert.deepEqual([(await doc("r2", "u501")).data.e.cab1, (await doc("issues", note.id)).data.ev], ["1", "1"]);
+    // An app admin (set in the CS app) sees every team and may fix any contractor's entry.
+    await A("PATCH", "/api/doc/crew/Ugoi2", { adm: true });
+    assert.equal((await O("POST", "/api/crew/fix", { id: note.id, t: "ประกอบครบ ขาดมือจับ" })).status, 200, "an admin edits another's entry");
+    assert.ok((await audit(note.id)).some((x) => x.who === "Other (LINE admin)"), "the audit names the admin");
+    const od = (await O("GET", "/api/crew/data")).body;
+    assert.deepEqual([od.adm, od.iss.find((x) => x.id === note.id)?.can, od.iss.find((x) => x.id === note.id)?.me], [true, true, false]);
+    const dl = await S("POST", "/api/crew/fix", { id: note.id, del: true });
+    assert.deepEqual([dl.status, dl.body.st], [200, "w"]);
+    assert.equal((await doc("r2", "u501")).data.e.cab1, "w", "back to not installed");
+    assert.ok((await audit(note.id)).some((x) => x.op === "delete" && x.who === "Somchai (LINE ทีม goi)"), "the delete is audited");
+    // A type with two bathrooms gets the item twice (cab1, cab1~2), as in the CS app; a third does not exist.
+    await A("PUT", "/api/doc/settings/typeitems", { cnt: { "1B-B": { 0: 2 } } });
+    assert.deepEqual((await S("GET", "/api/crew/data")).body.units.find((x) => x.k === "u501").st, { cab1: "w", "cab1~2": "-" });
+    assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1~2", v: "1" })).status, 200);
+    assert.equal((await doc("r2", "u501")).data.e["cab1~2"], "1", "bathroom 2 done in the CS data");
+    assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1~3", v: "1" })).status, 400, "no third bathroom");
+    await A("DELETE", "/api/doc/settings/typeitems");
+    // One contractor in two teams works in the team the app names (x-crew-tm), and only with that team's items.
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"] }, { k: "tb", n: "ทีม tb", items: ["7"] }] });
+    await A("PATCH", "/api/doc/crew/Ugoi1", { tms: ["goi", "tb"] });
+    const inTb = async (m, p, b) => { const x = await fetch(base + p, { method: m, headers: { authorization: "Bearer test:Ugoi1:Somchai", "x-crew-tm": "tb", "content-type": "application/json" }, body: b == null ? undefined : JSON.stringify(b) }); return { status: x.status, body: await x.json() }; };
+    const tb = (await inTb("GET", "/api/crew/data")).body;
+    assert.deepEqual([tb.team.k, tb.teams.map((t) => t.k), tb.items.map((x) => x.i)], ["tb", ["goi", "tb"], ["7"]]);
+    assert.equal((await inTb("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "1" })).status, 400, "goi's item while working in tb");
+    assert.equal((await S("GET", "/api/crew/data")).body.team.k, "goi", "no header: the first team");
+    await A("PUT", "/api/doc/issues/ics1", { k: "u501", u: "501", i: "cab1", st: "open", t: "ขอบไม่เต็ม", ph: [], ph2: [], by: ALICE.id, at: Date.now() });
+    const csn = (await S("GET", "/api/crew/data")).body.iss.find((x) => x.id === "ics1");
+    assert.deepEqual([csn.by, csn.cs, csn.t], ["CS", ALICE.name, "ขอบไม่เต็ม"], "a CS note names its inspector");
+    await A("DELETE", "/api/doc/issues/ics1");
+    assert.equal((await A("DELETE", "/api/doc/crew/Ugoi1")).status, 200);
+    assert.equal((await S("GET", "/api/crew/data")).status, 403, "a removed member sees nothing");
+  });
+
+  await check("PATCH after DELETE is 404 and leaves no edit row after the delete", async () => {
+    const id = "pd" + Date.now();
+    assert.equal((await A("PUT", `/api/doc/issues/${id}`, { st: "open", t: "x" })).status, 200);
+    assert.equal((await A("DELETE", `/api/doc/issues/${id}`)).status, 200);
+    assert.equal((await B("PATCH", `/api/doc/issues/${id}`, { t: "late edit" })).status, 404);
+    assert.equal((await B("PATCH", `/api/doc/issues/nosuch${id}`, { t: "late edit" })).status, 404);
+    assert.deepEqual((await audit(id)).map((r) => r.op), ["set", "delete"]);
+  });
+
+  await check("PATCH racing DELETE: never an edit row after the delete, and the doc stays deleted", async () => {
+    for (let n = 0; n < 15; n++) {
+      const id = "pr" + n + "x" + Date.now();
+      await A("PUT", `/api/doc/issues/${id}`, { st: "open", t: "x" });
+      const [p] = await Promise.all([B("PATCH", `/api/doc/issues/${id}`, { t: "edit " + n }), A("DELETE", `/api/doc/issues/${id}`)]);
+      const ops = (await audit(id)).map((r) => r.op);
+      assert.equal(ops.at(-1), "delete", `run ${n}: ${ops} (patch ${p.status})`);
+      assert.equal(ops.length, p.status === 200 ? 3 : 2, `run ${n}: ${ops} (patch ${p.status})`);
+      assert.equal((await doc("issues", id)), undefined);
+    }
+  });
+
+  await check("four PATCHes of different keys at once all land (server merges on the newest copy)", async () => {
+    for (let n = 0; n < 15; n++) {
+      const id = "pk" + n + "x" + Date.now();
+      await A("PUT", `/api/doc/issues/${id}`, { st: "open" });
+      await Promise.all([1, 2, 3, 4].map((x) => (x % 2 ? A : B)("PATCH", `/api/doc/issues/${id}`, { ["k" + x]: x })));
+      const d = (await doc("issues", id)).data;
+      assert.deepEqual([d.k1, d.k2, d.k3, d.k4], [1, 2, 3, 4], `run ${n}`);
+    }
+  });
+
+  await check("a PATCH from a stale copy (x-base) is 409 with the current doc, and writes no audit row", async () => {
+    const id = "ps" + Date.now();
+    const at0 = (await A("PUT", `/api/doc/issues/${id}`, { st: "open", ph2: [] }, { "x-base": "0" })).body.at;
+    const bob = await B("PATCH", `/api/doc/issues/${id}`, { ph2: ["p_after_bob"] }, { "x-base": String(at0) });
+    assert.equal(bob.status, 200);
+    const alice = await A("PATCH", `/api/doc/issues/${id}`, { ph2: ["p_after_alice"] }, { "x-base": String(at0) });
+    assert.equal(alice.status, 409);
+    assert.deepEqual([alice.body.error, alice.body.at, alice.body.data.ph2], ["stale", bob.body.at, ["p_after_bob"]]);
+    assert.deepEqual((await audit(id)).map((r) => r.op), ["set", "edit"]);
+    assert.equal((await A("PUT", `/api/doc/issues/${id}`, { st: "x" }, { "x-base": String(at0) })).status, 409, "PUT from the stale copy");
+    assert.equal((await A("PUT", `/api/doc/issues/${id}`, { st: "x" }, { "x-base": "0" })).status, 409, "PUT that thinks the doc is new");
+    assert.equal((await A("PATCH", `/api/doc/issues/${id}`, { a: 1 }, { "x-base": "x" })).status, 400);
+  });
+
+  await check("a cs_log PUT sent twice (retry after a lost answer) is 200 both times and stores one record with one audit row", async () => {
+    const id = "lretry" + Date.now(), body = { k: "u508", s: "cust", t: "buyer signed", ph: [], at: 1 };
+    const r1 = await A("PUT", `/api/doc/cs_log/${id}`, body), r2 = await A("PUT", `/api/doc/cs_log/${id}`, body);
+    assert.deepEqual([r1.status, r2.status, r2.body.at], [200, 200, r1.body.at]);
+    assert.equal((await A("PUT", `/api/doc/cs_log/${id}`, { ...body, t: "changed" })).status, 409, "a different body is still refused");
+    assert.deepEqual((await audit(id)).map((r) => r.op), ["add"]);
+  });
+
+  await check("project settings and checklist items are admin-only on the server; the per-unit mirror is not", async () => {
+    for (const [m, p] of [["PUT", "/api/doc/settings/groups"], ["PATCH", "/api/doc/settings/typeitems"], ["DELETE", "/api/doc/settings/hidden"], ["PUT", "/api/doc/items_extra/cadm1"], ["PUT", "/api/doc/settings/cfg"]])
+      assert.equal((await B(m, p, m === "DELETE" ? null : { by: "bob" })).status, 403, `bob ${m} ${p}`);
+    assert.equal((await B("PUT", "/api/doc/settings/mirror", { m: {}, by: "bob" })).status, 200, "mirror stays open");
+    assert.equal((await A("PUT", "/api/doc/items_extra/cadm1", { g: "0", th: "x", en: "x", tr: "ot" })).status, 200, "admin");
+    assert.equal((await audit("cadm1")).length, 1, "only the admin write is in the history");
+  });
+
+  await check("deliveries: anyone may add and change one; only an admin deletes it", async () => {
+    const body = { no: 1, name: "Public Glass", qty: 1, ld: "2026-12-06", eta: "2026-12-20", rc: null, h: [], by: "bob", at: 1 };
+    assert.equal((await B("PUT", "/api/doc/ship/sbk1", body)).status, 200, "bob adds");
+    assert.equal((await B("PATCH", "/api/doc/ship/sbk1", { eta: "2026-12-22" })).status, 200, "bob moves the ETA");
+    assert.equal((await B("DELETE", "/api/doc/ship/sbk1")).status, 403, "bob may not delete");
+    assert.equal((await A("DELETE", "/api/doc/ship/sbk1")).status, 200, "admin deletes");
+  });
+
+  await check("doc numbers: issued by the server in sequence, never twice under concurrent phones, the same for an unchanged reprint, logged in the audit", async () => {
+    const be = new Date(Date.now() + 7 * 36e5).getUTCFullYear() + 543;
+    const issue = (S, ref, hash, type = "ins") => S("POST", "/api/docno", { type, list: [{ ref, hash, k: "u508", u: "508" }] });
+    const rs = await Promise.all(Array.from({ length: 20 }, (_, n) => issue(n % 2 ? A : B, `u${600 + n}|R1`, "h" + n)));
+    assert.deepEqual(rs.map((r) => r.status), Array(20).fill(200));
+    const nos = rs.map((r) => r.body.nos[0]);
+    assert.equal(new Set(nos).size, 20, "no number twice");
+    assert.deepEqual(nos.slice().sort(), Array.from({ length: 20 }, (_, n) => `GS-INS-${be}-${String(n + 1).padStart(4, "0")}`));
+    assert.equal((await issue(A, "u600|R1", "h0")).body.nos[0], nos[0], "same sheet, same content: same number");
+    assert.equal((await issue(A, "u600|R1", "changed")).body.nos[0], `GS-INS-${be}-0021`, "content changed: next number");
+    assert.equal((await issue(B, "pl|12", "j1", "job")).body.nos[0], `GS-JOB-${be}-0001`, "each doc type has its own sequence");
+    assert.equal((await A("PUT", "/api/doc/settings/cfg", { pins: "ABC-INS", by: "a", at: 1 })).status, 200);
+    assert.equal((await issue(A, "u601|R2", "x")).body.nos[0], `ABC-INS-${be}-0022`, "admin-set prefix, same counter");
+    const rows = (await A("GET", "/api/audit?after=0")).body.rows.filter((r) => r.col === "docno");
+    assert.equal(rows.length, 23, "one audit row per number issued, none for the reprint");
+    const r0 = rows.find((r) => r.id === `GS-JOB-${be}-0001`);
+    assert.deepEqual([r0.op, r0.who, JSON.parse(r0.data).ref, JSON.parse(r0.data).type], ["issue", who(BOB), "pl|12", "job"]);
+    assert.equal((await A("POST", "/api/docno", { type: "x", list: [{ ref: "a", hash: "b" }] })).status, 400);
+    assert.equal((await A("POST", "/api/docno", { type: "ins", list: [{ ref: "a b", hash: "b" }] })).status, 400);
+  });
+
+  await check("a locked step is voided by a new add-only record: the entry stays unchanged, one void per entry, audited, and nothing else can pass as a void", async () => {
+    const id = "lv" + Date.now(), entry = { k: "u508", u: "508", s: "hand", d: "2026-12-01", t: "wrong unit", ph: [], by: "x", at: 1 };
+    assert.equal((await A("PUT", `/api/doc/cs_log/${id}`, entry)).status, 200);
+    const vd = { k: "u508", u: "508", s: "void", v: id, by: BOB.name, at: 2 };
+    assert.equal((await B("PUT", `/api/doc/cs_log/v-${id}`, vd)).status, 200);
+    assert.equal((await B("PUT", `/api/doc/cs_log/v-${id}`, vd)).status, 200, "a retry of the same void is fine");
+    assert.equal((await A("PUT", `/api/doc/cs_log/v-${id}`, { ...vd, at: 3 })).status, 409, "only one void per entry");
+    assert.deepEqual((await doc("cs_log", id)).data, entry, "the voided entry is unchanged");
+    assert.equal((await A("PATCH", `/api/doc/cs_log/${id}`, { void: 1 })).status, 409);
+    assert.equal((await A("DELETE", `/api/doc/cs_log/${id}`)).status, 409);
+    const rows = await audit(`v-${id}`);
+    assert.deepEqual(rows.map((r) => [r.op, r.who]), [["void", who(BOB)]]);
+    for (const [vid, body, why] of [[`v-nosuch${id}`, { ...vd, v: "nosuch" + id }, "no such entry"], [`v-x${id}`, { ...vd, v: id }, "id does not match"], [`v-v-${id}`, { ...vd, v: `v-${id}` }, "a void of a void"], [`v-${id}x`, { ...entry }, "a v- id that is not a void"], [`lother${id}`, { ...vd }, "a void under another id"]])
+      assert.equal((await A("PUT", `/api/doc/cs_log/${vid}`, body)).status, 400, why);
+    const id2 = "lw" + Date.now(); await A("PUT", `/api/doc/cs_log/${id2}`, entry);
+    assert.equal((await A("PUT", `/api/doc/cs_log/v-${id2}`, { ...vd, v: id2, k: "u509" })).status, 400, "a void for another unit");
+  });
+
+  await check("audit who is `name (id)`, so a rename does not hide which account wrote", async () => {
+    assert.equal((await A("PUT", "/api/users/bob", { name: ALICE.name })).status, 200);
+    const id = "wh" + Date.now();
+    await B("PUT", `/api/doc/issues/${id}`, { st: "open" });
+    assert.equal((await audit(id))[0].who, `${ALICE.name} (bob)`);
+    assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name })).status, 200);
+    assert.equal((await audit("bob")).at(-1).who, who(ALICE));
+  });
+
+  await check("a read-only account reads everything but every write is refused; an admin can't be read only", async () => {
+    assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: true })).status, 200);
+    try {
+      assert.equal((await B("GET", "/api/me")).body.ro, true);
+      assert.equal((await A("GET", "/api/users")).body.users.find((u) => u.id === "bob").ro, true);
+      assert.equal((await B("GET", "/api/sync?since=0")).status, 200, "reads");
+      const id = "ro" + Date.now();
+      assert.equal((await B("PUT", `/api/doc/issues/${id}`, { st: "open" })).status, 403, "doc PUT");
+      assert.equal((await B("PUT", "/api/doc/ship/" + id, { n: "x" })).status, 403, "deliveries");
+      assert.equal((await B("POST", "/api/upload", new Uint8Array([137, 80, 78, 71]), { "content-type": "image/png" })).status, 403, "photo");
+      assert.equal(await doc("issues", id), undefined, "nothing stored");
+      await A("PUT", "/api/users/" + ALICE.id, { name: ALICE.name, admin: true, ro: true });
+      assert.equal((await A("GET", "/api/me")).body.ro, false, "an admin is never read only");
+      const last = (await audit("bob")).at(-1); assert.deepEqual((typeof last.data === "string" ? JSON.parse(last.data) : last.data).did, ["ro"], "logged");
+    } finally {
+      assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: false })).status, 200);
+    }
+    assert.equal((await B("GET", "/api/me")).body.ro, false);
+  });
+
+  await check("photo inbox sync and AI quota/scan endpoints enforce schema and read-only rules", async () => {
+    const q = await B("GET", "/api/ai/quota");
+    assert.equal(q.status, 200);
+    assert.equal(q.body.limit, 10000);
+    assert.equal(q.body.left, 10000);
+    assert.equal(q.body.over, 0);
+    assert.equal(q.body.thbToday, 0);
+    assert.equal(q.body.thbMonth, 0);
+    assert.equal(q.body.allowOver, true);
+    assert.equal(q.body.perPhoto, 15);
+    // Simulate over-limit usage in D1: 12,000 neurons today -> 2,000 overage -> 0.77 THB
+    const todayUtc = new Date().toISOString().slice(0, 10);
+    run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command",
+      `INSERT OR REPLACE INTO ai_usage (day, neurons, scans, tr_calls, at) VALUES ('${todayUtc}', 12000, 800, 0, ${Date.now()})`]);
+    const qOver = await B("GET", "/api/ai/quota");
+    assert.equal(qOver.status, 200);
+    assert.equal(qOver.body.left, 0);
+    assert.equal(qOver.body.over, 2000);
+    assert.equal(qOver.body.thbToday, 0.77);
+    assert.equal(qOver.body.thbMonth, 0.77);
+    run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command",
+      `DELETE FROM ai_usage WHERE day='${todayUtc}'`]);
+    assert.equal((await B("POST", "/api/ai/scan", { photos: [] })).status, 400, "empty batch rejected");
+    assert.equal((await B("POST", "/api/ai/scan", { photos: [{ i: 0, dataUrl: "https://evil.example/x.jpg" }] })).status, 400, "non-dataUrl rejected");
+    const id = "ib" + Date.now();
+    assert.equal((await B("PUT", `/api/doc/inbox/${id}`, { k: "u508", u: "508", f: 5, ph: "p1", at: 1 })).status, 200, "inbox PUT");
+    assert.equal((await doc("inbox", id)).data.ph, "p1", "inbox synced");
+    assert.equal((await B("DELETE", `/api/doc/inbox/${id}`)).status, 200, "inbox DELETE");
+    assert.equal(await doc("inbox", id), undefined, "inbox removed");
+    assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: true })).status, 200);
+    try {
+      assert.equal((await B("PUT", `/api/doc/inbox/${id}`, { k: "u508", ph: "p2" })).status, 403, "ro inbox PUT blocked");
+      assert.equal((await B("POST", "/api/ai/scan", { photos: [{ i: 0, dataUrl: "data:image/jpeg;base64,/9j/4AAQ" }] })).status, 403, "ro AI scan blocked");
+    } finally {
+      assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: false })).status, 200);
+    }
+  });
+
+  await check("a locked account answers exactly like a wrong password", async () => {
+    const login = async (id, pw) => { const r = await fetch(base + "/api/login", { method: "POST", body: JSON.stringify({ id, pw }) }); return [r.status, await r.text()]; };
+    const nobody = await login("nosuchuser", "wrong-wrong");
+    for (let n = 0; n < 7; n++) assert.deepEqual(await login(BOB.id, "wrong-wrong"), nobody, "wrong try " + n);
+    assert.deepEqual(await login(BOB.id, BOB.pw), nobody, "locked, right password");
+    assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, pw: BOB.pw })).status, 200, "admin reset");
+    assert.equal((await login(BOB.id, BOB.pw))[0], 200, "unlocked by the reset");
+  });
+
+  await check("photos (a year) and floor plans (a day, re-uploads can change them) are cached privately", async () => {
+    const { id } = (await A("POST", "/api/upload", new Uint8Array([137, 80, 78, 71]), { "content-type": "image/png" })).body;
+    const g = await A("GET", "/api/blob/" + id);
+    assert.equal(g.headers.get("cache-control"), "private, max-age=31536000, immutable");
+    run("npx", ["wrangler", "r2", "object", "put", "gs-room-ready-photos/plans/f-5.webp", "--file", "static/plans/f-5.webp", "--content-type", "image/webp", "--local", "--persist-to", persist]);
+    const plan = await A("GET", "/plans/f-5.webp");
+    assert.deepEqual([plan.status, plan.headers.get("cache-control")], [200, "private, max-age=86400"]);
+  });
+
+  await check("the app page, login page and units.json answer 304 while the browser's ETag (also weakened to W/) matches", async () => {
+    for (const p of ["/", "/units.json"]) {
+      const r = await A("GET", p), etag = r.headers.get("etag");
+      assert.match(etag || "", /^"[0-9a-z]+"$/, p + " has an ETag");
+      assert.equal(r.headers.get("cache-control"), "no-cache");
+      assert.equal((await A("GET", p, null, { "if-none-match": etag })).status, 304, p + " same ETag");
+      assert.equal((await A("GET", p, null, { "if-none-match": `"x", W/${etag}` })).status, 304, p + " weak ETag in a list");
+      assert.equal((await A("GET", p, null, { "if-none-match": '"x"' })).status, 200, p + " other ETag");
+    }
+    const app = (await A("GET", "/")).headers.get("etag"), out = await fetch(base + "/", { headers: { "if-none-match": app } });
+    assert.deepEqual([out.status, /id="pw"/.test(await out.text())], [200, true], "signed out: the login page, not a 304 for the app page");
+    assert.equal((await fetch(base + "/", { headers: { "if-none-match": out.headers.get("etag") } })).status, 304, "login page has its own ETag");
+  });
+
+  await check("a photo's thumbnail is stored once and served for grids; a photo without one is served full size", async () => {
+    const { id } = (await A("POST", "/api/upload", new Uint8Array([137, 80, 78, 71]), { "content-type": "image/png" })).body;
+    const t = (p) => A("GET", "/api/thumb/" + p).then((r) => [r.status, r.headers.get("content-type"), r.headers.get("cache-control")]);
+    assert.deepEqual(await t(id), [200, "image/png", "private, max-age=31536000, immutable"], "no thumbnail yet: the photo itself");
+    const jpg = new Uint8Array([255, 216, 255, 224, 1, 2, 3]), put = (p, h = { "content-type": "image/jpeg" }, b = jpg) => A("PUT", "/api/thumb/" + p, b, h).then((r) => r.status);
+    assert.equal(await put(id, { "content-type": "image/png" }), 415, "jpeg only");
+    assert.equal(await put("p" + "0".repeat(12)), 404, "no such photo");
+    assert.equal(await put("bad!id"), 400, "bad id");
+    assert.equal(await put(id), 200);
+    assert.deepEqual(await t(id), [200, "image/jpeg", "private, max-age=31536000, immutable"], "the thumbnail");
+    assert.equal(await put(id), 409, "never replaced");
+    assert.equal((await A("GET", "/api/blob/" + id)).headers.get("content-type"), "image/png", "the photo itself is unchanged");
+  });
+
+  await check("add-user: needs --local or --remote, and a rerun to reset a password keeps the admin right", async () => {
+    const r = spawnSync("node", ["scripts/add-user.mjs", "carol", "Carol"], { cwd: root, input: "carol-secret\n", encoding: "utf8" });
+    assert.notEqual(r.status, 0, "no --local/--remote refused");
+    run("node", ["scripts/add-user.mjs", ALICE.id, ALICE.name, "--local", "--persist-to", persist], ALICE.pw + "\n");
+    const A2 = await session(ALICE);
+    assert.deepEqual((({ admin, must }) => ({ admin, must }))((await A2("GET", "/api/me")).body), { admin: true, must: true }, "still admin after a plain reset, and must pick a new password");
+    assert.equal((await A2("POST", "/api/password", { old: ALICE.pw, new: "alice-secret-2" })).status, 200);
+    assert.equal((await A2("GET", "/api/audit?after=0")).body.rows.filter((x) => x.col === "users" && x.id === ALICE.id && x.data.includes("script")).map((x) => JSON.parse(x.data).admin).at(-1), true);
+    run("node", ["scripts/add-user.mjs", BOB.id, BOB.name, "--no-admin", "--local", "--persist-to", persist], BOB.pw + "\n");
+  });
+});

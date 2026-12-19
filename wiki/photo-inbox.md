@@ -1,0 +1,136 @@
+# Photo inbox: shoot a whole floor, sort by room, then check each room
+
+> Source of truth for agents. Verify against code before acting (grep the names). Update this page when it changes; add a line to [log](log.md).
+
+## The owner's workflow (2026-12-15, their words summarised)
+Walking and recording item by item is too slow. Instead the inspector photographs a whole floor in one walk:
+for each room, first the **entrance door with its unit number**, then everything from the door to the balcony.
+All photos go up as one batch. The AI only **cuts the batch into rooms** at the door photos. Each room's photos
+are then checked like a site walk: which items need fixing, which are not installed, which pass.
+One photo can show several jobs, and a room needs statuses for many items, not only the ones in photos.
+
+## Storage: R2 staging, Telegram once
+- `uploadOneToInbox` shrinks the photo (1280 px) and keeps it on the phone (`keepPh(..., stage=true)`), then the
+  outbox uploads it with `/api/upload?stage=1`: R2 object `p…` with customMetadata `stage=1`. **No Telegram post.**
+- When a record uses a photo, `promoteIb(rows, cap)` calls `POST /api/promote {id, cap}`
+  (`functions/api/upload.js` `onPromote`): sends it to Telegram once with the record's caption, deletes the R2 copy
+  and its thumb, stores `pm/<id>` → Telegram id so a retry returns the same id. The inbox doc's `ph` becomes the `t_` id.
+  Without a Telegram group the photo stays in R2 and loses the stage mark.
+- A photo thrown away (`ibDiscard`) calls `DELETE /api/stage/<id>`; only objects marked `stage=1` are removed.
+- Every other photo upload sends `&lid=<phone id>`: the server stores `up/<lid>` → id, so a phone that timed out
+  and retried gets the first result instead of a second Telegram post (Telegram 429 waits made this happen before).
+- The owner said NO to moving all photos to R2 (cost). Staging is small and temporary, so it fits the free tier.
+
+## Intake (`streamBulkDrop`, state `BULK`)
+- One queue. Photos picked while a batch is still being taken in join it (`BULK.q`).
+- Progress shows in the hub (`#ibProg`, `bulkHTML()`) and the upload badge; closing a sheet does not stop it.
+- Each photo starts uploading right after it is shrunk (`flush()` per photo; `flush1` re-reads IndexedDB keys
+  before it stops). Up to 3 upload at once: staged photos in parallel, Telegram ones one by one; a `flush()` while
+  one runs calls `UPBG.poke` so new photos join (owner 2026-12-19 "อัพรูปช้า"). A photo that cannot be shrunk and is over 1.5 MB fails instead of storing the full file.
+- `beforeunload` warns while a batch is being taken in.
+
+## AI room cut (`openCloudSort`, `runCloudAIScan`, `functions/api/ai.js`)
+- Prompt asks for the unit number only: `{"room":"433"}` or `{"room":null}`; `max_tokens` 24. No item list, no
+  hints (the owner: nothing unnecessary; save Cloudflare AI tokens).
+- Every photo is read (`aiTargets`): the owner said time between shots is not reliable for finding room starts
+  (2026-12-15), so there is no time-gap skipping. Each read is cheap instead: 384 px image (`shrinkForAI`) from
+  `/api/blob` (R2 while staged), one-line prompt, `max_tokens` 24.
+
+## Checking walk photos in the unit page (`IBV`, shipped 2026-12-15, the owner's pick "แบบที่ 4")
+This is the only screen for a room's photos. The old triage sheet `roomInboxSheet` (photo grid plus item/status form)
+was removed on 2026-12-15 after the owner said "มันซ้ำซ้อนเยอะ อันเก่าอันใหม่".
+- `ibvOpen(k)` sets `IBV={k,a:[[inbox id, photo id]],i,pk,tg,end}` and opens even with no photos (empty state `.ibvE`).
+  `ibvPh(r)` reads the photo id from `INBOX` first, so an `l-…` id that finished uploading shows its server copy.
+  Phone: sticky `#ibvU .ibv` at the top of `#unit` (photo 30vh, thumbnails, swipe, "จบ"). Desktop (>900 px): the
+  big photo in `#ibv` inside `#vMap>section` (body class `ibvOn` hides the map), ← → keys, and a bar in the unit panel.
+- Tool row `.ibvTl` under the photo: 📷 ถ่ายรูป / 🖼️ เพิ่มรูป (`#ibvAddC`, `#ibvAddG`, a document `change` listener
+  calls `ibvAdd`: `uploadOneToInbox` then the new photos join `IBV.a`), and for a photo still in the inbox
+  🏠 รูปทั้งห้อง (`ibvWhole`: an `i:-1` note doc, tag "รูปทั้งห้อง") and 🗑️ ลบ (`ibvDel` → `ibDiscard`).
+- Tapping the photo opens the lightbox; a tap beside the photo there closes it (no X needed).
+- The usual item popup (`itemSheet`) gains one row `ibvAtHTML(i)`: thumbnails to pick several photos (`IBV.pk`, the
+  photo on screen first and picked). Picking a status (the `data-st` click) calls `ibvUse`: `promoteIb` sends each
+  picked photo to Telegram once, its inbox doc goes, the photo stays in `IBV.a` with its new id so it can go with
+  more items. Status ✗ adds them to the open defect's `ph`; other statuses put them on the status note
+  (`cmNote(..., phs, st)`).
+- "จบ" (`ibvEnd`): if photos were not used, asks "ลบทิ้ง" (`ibDiscard` each) or "เก็บไว้" (stay in the inbox).
+- Every way into a room's photos opens the viewer: the hub's room list (`data-ibopen` → `ibvGoRoom`), the 📥 icon
+  (`data-rinbox`; tapped again it acts as "จบ"), the "มีรูปรอคัด" bar, and sorting a batch into one room. The owner
+  looked for it under "คัดรูป" first (2026-12-15).
+- Tests: frontend "photo inbox: quota bar…" (add, delete, whole-unit) and "walk photos open on the unit page…".
+
+## v5 room check (admins only, 2026-12-15; owner: "ส่งให้แค่ admin เห็น เสถียรแล้วค่อยปล่อย public", "หน้าเดิมห้ามพัง")
+The owner's real flow: walk the floor room by room, a door-number photo splits the rooms → upload → AI sorts into
+rooms → check each room item by item against its photos, attaching a photo only where wanted; fewest taps, zoomable.
+- Gate: `ibvV5()` = `ADM()` and the viewer on. Non-admins keep the v4 behaviour above unchanged (photo on screen
+  pre-picked, thumbnail picker in the popup); tests check both ("…(non-admin, the shipped screen)…" runs as bob in a
+  fresh context, "v5 room check (admins only)…" as alice).
+- Desktop: 📎 sits bottom-left of the photo (`#ibv .ibvUse`), because the item popup floats over the photo's right side and covered it; tags (`.ibvT`) sit above it.
+- Nothing is pre-picked. 📎 "ใช้รูปนี้" on the photo (`.ibvUse`, `data-ibvuse`) toggles `IBV.pk`; it is also in the
+  lightbox (`LB.ibv`, picks `LB.i`). `ibvSync()` repaints the 📎 buttons, strip marks (`.pk`) and the popup row `ibvAt5`.
+- The item popup keeps its usual look (owner 2026-12-16: "เอาหน้าเลือก status แบบเดิม" → "หน้าตา popup แบบเดิม";
+  a half-height popup under the photo and a docked desktop popup were tried for a day). Its row `ibvAt5` lists every
+  room photo to tap (none pre-picked) and "🔍 ดูรูปใหญ่" (`data-ibvzm`) opens the lightbox with 📎 inside.
+- Re-renders keep the viewer's `<img>` (`ibvKeep`): no black flash on › or after a status; a new photo swaps in
+  once decoded.
+- (Until D, 2026-12-16) a status ✓/ยังไม่ติดตั้ง saved and opened the next item, with a "หัวข้อ n/N" chip; removed in D.
+  The typed details go on the defect even when it already has the attached photo (the old rule sent them to a note).
+
+## Room photo gallery (admins only, shipped 2026-12-19; replaces room check D)
+Owner 2026-12-19: "เอาแบบเดิม แต่ให้มันเป็นปุ่มเช็คลิสต์แบบที่ใช้งานกัน … popup เหมือนเดิม … การกดเพิ่มรูปจะมีรูปเป็น gallery ให้เลือกจากที่แยกห้องมา
+… ต้องมีข้อมูลแสดงว่ากำลังเลือกแนบหัวข้ออะไร … อย่าเอารูปหน้าห้องออก … ลบ เลือกหลายรูป select แบบมีตัวเลข … แสดงว่ารูปไหนแนบข้อไหนแล้ว",
+then "ใช้ปุ่มเดียวกับ เพิ่มบันทึกเพิ่มรูป" and "ลองดูก่อน … เห็นแค่แอดมิน" (ship without another mockup).
+- Admins with walk photos open (`ibvV5()`) see the usual chips (no zone rows, no 📎 on the photo); the photo menu "⋯ จัดการรูป" stays.
+- Item popup as usual. "＋ เพิ่มบันทึก / รูป" opens the note form and the gallery `#rgW` (`rgOpen`); the form's photo row has
+  the picks (numbered, ✕) and a "🖼️ รูปของห้อง (N)" tile (`rgRow`, `[data-rgo]`).
+- `rgList(k)`: the unit's inbox photos (door photo tagged "🚪 หน้าห้อง" from the inbox doc's `door`) plus every photo on the unit's
+  records, each tagged with the items it is on (from `ISS`, so tags survive a reload). Already on this item = "✓ ข้อนี้", not pickable.
+- Picks `RG={i,pick:[key]}` (`b:<inbox id>` / `p:<photo id>`), numbered in tap order. 🗑 on inbox photos and "ลบ N รูป" for picked
+  inbox photos (`rgDel`, confirm, `ibDiscard`). The circle (`.rgNo`) picks; tapping a photo opens the lightbox (`LB.rg`), whose button `.rgLb` picks too (owner: "ไม่เอาแว่นขยาย แต่ให้กดที่รูปเพื่อขยายดู และเมื่อขยายจะเลือกได้เหมือนกัน"). Back / "แนบ N รูป" closes the gallery only (history entry `{rg:1}`).
+- Save (`cmSubmit`): `rgTake` promotes the picked inbox photos (Telegram once) and adds them to the record's `ph`; after the save
+  `rgDone` deletes the used inbox docs. A failed save leaves the photos in the inbox.
+- Sorting a batch keeps door photos by default (`skipDoor:false`; the "skip door photo" box is still there).
+- Tests: frontend "room photo gallery (admins only)…" and "desktop room gallery…".
+
+## Room check D (admins only, 2026-12-16 → removed 2026-12-19, replaced by the gallery above)
+Replaces the v5 popup flow for admins (`ibvV5()`); everyone else keeps the chips + popup (v4). Old screen untouched.
+- `zdHTML(u,s)` in `renderUnitPhone` takes the place of `.cnt`, the item chips (`.grp`) and `.legend`: zone tabs
+  (`sections()`; `[data-zz]`, "checked/total", `.dn` when none unchecked), header with "ยังไม่ตรวจ N ข้อ" and
+  "เหลือทั้งห้อง N ข้อ ›" (`[data-zleft]` → first zone with an unchecked item), one row per item with 4 inline
+  statuses (`[data-zs]` + `data-zi`), "รายละเอียด ›" (`[data-zo]`) opens the usual `itemSheet`, sticky "‹ โซนก่อน /
+  โซนถัดไป ›" (`.zF`). State `ZD={k,z}` (starts at the first zone with an unchecked item), `ZX` = row whose ✗ box is open.
+- A status goes through `stPick(i,k)` (shared with the popup's `data-st` click): photos picked with 📎 go with it
+  (`ibvAtt` no longer needs the popup open in D). ✗ opens `form.zx[data-zf]` in the row (text + `qtChips` + Save →
+  `zSave`: text replaces the defect's `t`, newly picked photos are added); a saved ✗ row shows the text and ✏️ แก้.
+- Photo tools (owner on the old tool row "ยังไม่เข้าใจการใช้งาน ดูแล้วมัน งง"; mockups ก/ข, picked "เอาแบบ ข"): one
+  "⋯ จัดการรูป" button on the photo (`[data-ibvmn]`, `IBV.mn`) opens `ibvMenu()`: 📷 ถ่ายรูป / เพิ่มรูป (`label` for the
+  always-present `#ibvAddG`), 🏠 เก็บรูปนี้เป็นรูปทั้งห้อง, 🗑️ ลบรูปนี้, ✕ ปิดรูป (= the old จบ). A click outside closes it.
+  `ibvFoot()` is empty in D except the "delete or keep the unused photos?" question; the empty viewer shows
+  "📷 ถ่ายรูป / เพิ่มรูป" and "✕ ปิดรูป" directly. Non-admins keep the old tool row.
+- Phone: only the photo + strip stay sticky (`#ibvU`); `#ibvF` below it holds only that question, so the list has room.
+  Rows have `scroll-margin` so focus/scroll keeps them clear of the photo and `.zF`.
+- A redraw while typing in a row's details (sync, another save) keeps the text, focus and caret (`zTyping`/`zRestore` in `renderUnit`); a full run caught the focus being lost.
+- v5's auto-next (`ibvAuto`, `ibvNext`, `ibvProg`, `ibvItems`) was removed; the popup now just stays on the item.
+- Test: frontend "room check D (admins only)…". `ONLY=<text>` in `tests/harness.mjs` runs one check while working.
+
+## Redesign history
+- The old sheet: pick photos, pick ONE item + status, save.
+- **v2 (checklist-first) rejected 2026-12-15:** owner: "logic ยังแปลกๆ … มันต้อง simple กว่านี้", look at how
+  inspectors really check. Inspection and snag apps record **only defects** (photo → item → status); everything
+  else passes.
+- **v3 rejected 2026-12-15:** owner: "simple" means simple to USE (the steps), not a new look; keep the web app's
+  own UI. Also no: defects-only with "the rest = done".
+- **v4 picked and shipped 2026-12-15** (see the section above); old sheet merged into it the same day.
+- **v5** (owner: "ใช้ยากมาก … คิดแบบอยู่ในห้อง") mocked, picked ("ทำแบบ v5"), shipped to admins only.
+- **2026-12-16 round (owner: "ระบบนี้ ยังใช้งานยากอยู่")**: problems seen: the item popup covers the photo (desktop ~60%,
+  phone all but a strip); 63 items = 63 popups. Mockups A (✓⏳✗ on each chip), B (same popup beside the photo / photo
+  inside the popup), C (photo-led: area chips + 4 status buttons under the photo). Owner: C is good, but it misses that
+  "เรายังดูรูปเลื่อนไปดูเรื่อยๆ … พอลงงานหลักจากรูปแล้ว ก็จะมีการเช็คงานอื่นๆต่อจากรูป ตามเช็คลิสต์ที่แต่ละห้อง";
+  asked to scrap it and brainstorm with several agents. Four agent concepts (one-pass scroll with per-area confirm,
+  walkthrough zone strip, one-item-at-a-time under the photo, desktop keyboard stream) were merged into two mockups:
+  **D** zone checklist beside/under the photo (rows with 4 inline status buttons, zone tabs with counts, ✗ expands
+  inline with text and the photo on screen attached, "เหลือทั้งห้อง N ข้อ") and **E** one item at a time under the
+  photo (4 big buttons, auto-next, photo swipes freely, full list on demand). Owner picked D.
+  The "confirm the rest of this area as done" shortcut from the agents was left out (it is close to the rejected v3).
+
+- Form tile only (badge = picks); edit form has it too (`RG.ed`). `rgBack(k,phs)` returns photos of a deleted record / removed photo to the inbox (`back:1`) when no other record of the unit has them (2026-12-19).
+- Walk photos (admins, 2026-12-19): phone = strip on the page, big viewer on top of the item popup; PC = popup docks over the unit panel (`ovU`) so the photo stays visible.

@@ -3,7 +3,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Grand Solaire CS</title>
 <link rel="icon" href="/favicon.png" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#f7f5f1"><script>try{const t=localStorage.getItem("gsTheme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
 <style>
 :root{color-scheme:light dark;--gold-ink:light-dark(#7d6440,#d3b88c);--brand:light-dark(#a8885b,#c2a477);--sx:light-dark(#e5541b,#ff8a5c);
@@ -12,7 +12,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;display:grid;place-items:center;padding:24px;background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",Sarabun,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 form{width:min(100%,380px);display:grid;gap:12px;text-align:center}
-img{justify-self:center;border-radius:18px;box-shadow:0 2px 8px #0f2a3d33}
+img{justify-self:center}
 .k{margin:0;color:var(--gold-ink);letter-spacing:.12em;text-transform:uppercase;font-size:11px}
 h1{margin:0;font:500 22px/1.3 Prompt,"IBM Plex Sans Thai",sans-serif}
 label{display:grid;gap:4px;text-align:left;font-size:14px;color:var(--mute)}
@@ -22,9 +22,13 @@ button:disabled{opacity:.6}
 :focus-visible{outline:3px solid var(--brand);outline-offset:2px}
 #msg{margin:0;min-height:1.5em;font-size:14px;color:var(--sx)}
 #lang{justify-self:center;min-height:36px;font-size:14px;background:none;border:0;color:var(--mute);font-weight:500}
+
+/* The logo: the original (black square) on light backgrounds, the cut-out one on dark */
+.lg-d{display:none;background:none!important;box-shadow:none!important}[data-theme=dark] .lg-l{display:none}[data-theme=dark] .lg-d{display:inline-block}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .lg-l{display:none}:root:not([data-theme=light]) .lg-d{display:inline-block}}
 </style></head><body>
 <form id="f">
-  <img src="/gs-logo.jpg" alt="Grand Solaire" width="84" height="84">
+  <img class="lg-l" src="/gs-logo-gold.png" alt="Grand Solaire" width="84" height="84"><img class="lg-d" src="/gs-logo.png" alt="Grand Solaire" width="84" height="84">
   <p class="k">Grand Solaire · Customer Service</p>
   <h1 data-en="Sign in">เข้าสู่ระบบ</h1>
   <label><span data-en="User ID">รหัสผู้ใช้</span><input id="id" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="32" required></label>
@@ -47,7 +51,8 @@ $("f").onsubmit=async e=>{
   try{
     const r=await fetch("/api/login",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:$("id").value.trim(),pw:$("pw").value})});
     if(r.ok){location.replace("/");return}
-    $("msg").textContent=r.status===429?T("ใส่รหัสผิดหลายครั้ง ล็อกไว้ 15 นาที แล้วลองใหม่","Too many wrong attempts. Locked for 15 minutes, then try again."):T("รหัสผู้ใช้หรือรหัสผ่านไม่ถูกต้อง","Wrong user ID or password");
+    // The server answers a locked account exactly like a wrong password (401), so as not to show which ids exist.
+    $("msg").textContent=r.status>=500?T("ระบบขัดข้อง ลองใหม่อีกครั้ง","Server error. Try again."):T("รหัสผู้ใช้หรือรหัสผ่านไม่ถูกต้อง หรือใส่ผิดหลายครั้ง: รอ 15 นาที","Wrong user ID or password, or too many tries: wait 15 minutes");
     $("pw").value="";$("pw").focus();
   }catch{$("msg").textContent=T("เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง","Could not connect. Try again.")}
   b.disabled=false;
