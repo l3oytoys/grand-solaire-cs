@@ -25,6 +25,29 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector('#unit button.it[data-i="0"].st-1', { timeout: 5000 });
   });
 
+  await check("back on a phone closes a sheet, then the unit, then goes to the map, and never leaves the app", async () => {
+    const { page } = a;
+    await fresh(page); const url = page.url();
+    await page.click("#map"); await openUnit(page, "512"); await openItem(page, 0);
+    await page.goBack(); await page.waitForSelector("#sheet", { state: "hidden" }); assert.ok(await page.isVisible("#unit .pu-top"), "the unit stays open");
+    await page.goBack(); await page.waitForFunction(() => !document.body.classList.contains("uopen"));
+    await page.click("#tFix"); await page.goBack(); await page.waitForSelector("#vMap:not([hidden])");
+    await page.goBack(); await page.goBack(); await page.waitForTimeout(300);
+    assert.equal(page.url(), url, "still in the app"); assert.ok(await page.isVisible("#map .fl"));
+  });
+
+  await check("the new-version bar leaves after 5 s, and its tap reopens the same unit and item after the reload", async () => {
+    const { page } = a;
+    await fresh(page); await page.evaluate(() => verBar()); await page.waitForSelector("#verB");
+    await page.waitForSelector("#verB", { state: "detached", timeout: 7000 });
+    await fresh(page); await openUnit(page, "512"); await openItem(page, 0);
+    // A sheet locks the page scroll, so Playwright's click scrolls and retries forever: tap the bar where it is (it is on top).
+    await page.evaluate(() => verBar()); const vb = await page.locator("#verB").boundingBox(); await page.mouse.click(vb.x + vb.width / 2, vb.y + vb.height / 2);
+    await page.waitForFunction(() => document.body.classList.contains("uopen") && !document.querySelector("#sheet").hidden && document.querySelector("#sheet #shT"), null, { timeout: 30000 });
+    assert.match(await page.textContent("#unit .pu-top"), /512/);
+    await page.goBack(); await page.waitForSelector("#sheet", { state: "hidden" });
+  });
+
   await check("the room gallery downloads every photo as one ZIP, named by item, status and date", async () => {
     const page = a.page, at = Date.now(), t = at.toString(36), PX = [PNG.buffer, Buffer.concat([PNG.buffer, Buffer.from([0])])];
     const ids = [];

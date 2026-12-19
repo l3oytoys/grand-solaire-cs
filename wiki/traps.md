@@ -42,3 +42,6 @@
 
 
 - Contractor editor: a status toggle whose label contains 'บันทึก' reads as Save. Send a status change only when the user changed it.
+14. **D1 allows at most 100 bound values per query; the local dev D1 does not enforce it.** A long `IN (?,?,…)` or one
+    `json_extract(data,?)` per id passed every test and failed live once systems teams had ~30 items (×9 repeats)
+    (2026-12-19). Chunk id lists (`inChunks` in crew.js) or read the JSON whole and filter in JS.

@@ -39,8 +39,16 @@ const page = (request, body, type, extra) => {
 let APP;
 const app = () => APP ??= (() => { const v = tagOf(html).slice(1, -1); return { v, html: html.replace("__GSV__", v) }; })();
 
+// Tests only (CREW_TEST): live D1 refuses a query with more than 100 bound values, the local one does not. The test
+// server refuses them too, so such a query fails in tests instead of in the contractor app (2026-12-19 outage).
+const strictD1 = (db) => ({ batch: (l) => db.batch(l), exec: (q) => db.exec(q), prepare(sql) {
+  const st = db.prepare(sql), bind = st.bind.bind(st);
+  st.bind = (...a) => { if (a.length > 100) throw new Error(`D1 allows 100 bound values per query, got ${a.length}`); return bind(...a); };
+  return st;
+} });
 export default {
   async fetch(request, env, ctx) {
+    if (env.CREW_TEST === "1" && env.DB && !env.DB.strict) env = Object.assign(Object.create(env), { DB: Object.assign(strictD1(env.DB), { strict: true }) });
     const url = new URL(request.url), p = url.pathname, m = request.method;
     try {
       if (p === "/gs-logo-gold.png") return img(logo, "image/png");

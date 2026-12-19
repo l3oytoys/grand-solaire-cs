@@ -56,6 +56,10 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await doc("r2", "u504")).data.e.cab1, "w", "custom item");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p", t: "ขาดมือจับ" })).status, 200);
     assert.equal((await st0("u501")).cab1, "1", "a done item stays done");
+    // A team with every system loads too: its item ids (with repeats) are far over D1's 100 bound values per query.
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"], trs: ["el", "pl", "ac"] }] });
+    const big = await S("GET", "/api/crew/data");
+    assert.equal(big.status, 200, "a systems team loads"); assert.ok(big.body.items.length >= 12, "all its items");
     await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"] }] }); await A("PUT", "/api/doc/settings/hidden", { ids: [] });
     // A contractor fixes their own entry: another member may not; deleting "installed" puts the item back to not installed.
     const O = L("test:Ugoi2:Other");
