@@ -35,3 +35,4 @@ tablet, then desktop), clean, complete, not wordy, with motion where it helps. N
 - Design reference for that pass: the open-source `ui-ux-pro-max` skill (MIT, github.com/nextlevelbuilder/ui-ux-pro-max-skill),
   checked 2026-12-15: its SKILL.md and a `--domain ux` search work offline (Python, CSV data). Not installed in this
   repo yet; ask the owner before adding it under `.claude/skills/`.
+- Item popup swipe (phone admins, 2026-12-19): `.car` popups, `SW` pointer handlers next to `stepItem`; ghosts `.shGh`; walk photo first, then the title row.

@@ -1063,10 +1063,18 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await fresh(page); await openUnit(page, "1307");
     const pids = await page.$$eval("#unit button.it[data-i]", (bs) => bs.slice(0, 2).map((x) => x.dataset.i));
     await openItem(page, pids[0]);
-    const nb = await page.locator("#shNext").boundingBox();
-    assert.ok(nb.width >= 44 && nb.height >= 44, `phone prev/next tap target >= 44px: ${nb.width}x${nb.height}`);
-    await page.click("#shNext");
+    // Phone admins swipe between items: the next item's name waits faded on the right; a short drag springs back, a long one moves on
+    assert.ok(await page.isVisible("#sheet .shGh.r"), "the next item peeks on the right");
+    assert.equal(await page.locator("#sheet .shGh.l").count(), 0, "nothing before the first item");
+    const b0 = async () => JSON.stringify((await docs("r2")).find((d) => d.id === "u1307")?.data ?? null), r0 = await b0();
+    const swipe = async (to) => { const bx = await page.locator("#sheet .stbtns").boundingBox(), y = bx.y + bx.height / 2; await page.mouse.move(bx.x + bx.width * 0.85, y); await page.mouse.down();
+      for (let k = 1; k <= 10; k++) await page.mouse.move(bx.x + bx.width * (0.85 - (0.85 - to) * k / 10), y); await page.mouse.up(); };
+    await swipe(0.75); await page.waitForTimeout(600);
+    assert.equal(await page.$eval("#sheet", (e) => e.dataset.i), pids[0], "a short drag springs back");
+    await swipe(0.1);
     await page.waitForFunction((id) => document.getElementById("sheet").dataset.i === id, pids[1]);
+    assert.ok(await page.isVisible("#sheet .shGh.l"), "the previous item now waits on the left");
+    await page.waitForTimeout(800); assert.equal(await b0(), r0, "a swipe that starts on a status button never presses it");
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
   });
 
