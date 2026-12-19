@@ -78,6 +78,16 @@ const ITEMS_EN = ["Basin", "Toilet seat", "Shower", "Bidet sprayer", "Water heat
 const ITEMS = ["อ่างล้างหน้า", "โถสุขภัณฑ์", "ฝักบัว", "สายฉีดชำระ", "เครื่องทำน้ำอุ่น", "กระจกเงา", "กระเบื้อง", "ฉาบปูน", "สกิม", "ทาสี", "ฝ้าเพดาน", "ประตูหน้าห้อง", "ประตูภายใน", "ประตูบานเลื่อน", "หน้าต่าง", "ราวกระจกระเบียง", "ฉากกั้นอาบน้ำ", "ประตูระเบียง", "แอร์", "ปลั๊ก / สวิตช์", "ระบบไฟฟ้า", "ตู้ครัว", "ตู้แขวน", "เตา", "เครื่องดูดควัน", "ซิงค์ล้างจาน", "ก๊อกครัว", "ตู้เสื้อผ้า / ตู้", "หินท็อปครัว"];
 // en: the English name (falls back to the Thai one), for the contractor app's English mode.
 const itemName = (i, cust, gset, en) => { if (/^\d+$/.test(i)) { const o = (gset.inames || {})[i]; return (Array.isArray(o) && o[en ? 1 : 0]) || (en ? ITEMS_EN : ITEMS)[+i] || "#" + i; } return (en ? cust[i]?.en || cust[i]?.th : cust[i]?.th || cust[i]?.en) || "#" + i; };
+// Default trade of each built-in item (DEFTR in index.html; keep in step); settings/trades.map overrides, a custom item has tr.
+const DEFTR = ["pl", "pl", "pl", "pl", "el", "al", "ti", "ti", "ti", "pa", "ce", "do", "do", "al", "al", "al", "al", "al", "ac", "el", "el", "fu", "fu", "el", "el", "pl", "pl", "fu", "st"];
+// A systems team (electrical, plumbing, AC…) names trades (team.trs) and gets every visible item of those trades, in
+// every category, besides the items picked one by one; an item added later in the CS app joins by its trade.
+async function tradeItems(env, trs) {
+  const [tr, hid, gs, ty, ex] = await Promise.all([get(env, "settings", "trades"), get(env, "settings", "hidden"), get(env, "settings", "groups"), get(env, "settings", "typeitems"), all(env, "items_extra")]);
+  const map = tr?.d?.map || {}, hidden = new Set((hid?.d?.ids || []).map(String)), cust = Object.fromEntries(ex), C = cats(gs?.d || {}, ty?.d || {}, cust);
+  const want = new Set(trs), trOf = (i) => map[i] || (/^\d+$/.test(i) ? DEFTR[+i] : cust[i]?.tr) || "ot";
+  return [...DEFTR.map((_, i) => String(i)), ...ex.map(([id]) => id)].filter((i) => want.has(trOf(i)) && !hidden.has(i) && C.on(C.grp(i)));
+}
 const MAXREP = 9;
 function cats(gset, tyi, cust) {
   const names = gset.names || {}, nm = (k, th, en) => Array.isArray(names[k]) ? names[k] : [th, en], last = String(GROUPS.length - 1);
@@ -93,7 +103,7 @@ function cats(gset, tyi, cust) {
   const name = (k, en) => (all.find((g) => g[0] === k) || [])[en ? 2 : 1] || "", pos = (k) => { const o = ord.indexOf(k), ix = shown.findIndex((g) => g[0] === k); return o >= 0 ? o : 1000 + (ix < 0 ? 999 : ix); };
   // The ids of one team item in a unit: "i", "i~2", … as many as its category has in this type.
   const ids = (i, u) => { if (!okType(i, u.type)) return []; const n = count(grp(i), u.type, u.fu); return Array.from({ length: n }, (_, r) => r ? `${i}~${r + 1}` : i); };
-  return { grp, name, pos, ids };
+  return { grp, name, pos, ids, on: (k) => shown.some((g) => g[0] === k) };
 }
 const baseId = (i) => String(i).replace(/~\d+$/, "");
 const code = (c) => c === "1" ? "1" : c === "x" || c === "f" ? "x" : c === "w" ? "w" : "-";
@@ -141,7 +151,10 @@ async function member(env, u, quick, want) {
     MB.set(u.id, hit);
   }
   const team = hit.teams.find((t) => t.k === want) || hit.teams[0];
-  return team ? { m: hit.m, adm: !!hit.m.adm, team, teams: hit.teams, items: (team.items || []).map(String) } : null;
+  if (!team) return null;
+  const items = (team.items || []).map(String), trs = Array.isArray(team.trs) ? team.trs.map(String) : [];
+  if (trs.length && !quick) for (const i of await tradeItems(env, trs)) if (!items.includes(i)) items.push(i);
+  return { m: hit.m, adm: !!hit.m.adm, team, teams: hit.teams, items };
 }
 
 async function data(env, u, unitsText, mb) {

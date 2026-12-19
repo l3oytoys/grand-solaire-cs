@@ -1274,6 +1274,12 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click("#who"); await page.click("#m-crew");
     // The Telegram part of the sheet loads on its own; with no bot set up it says so.
     await page.waitForSelector("#crTg >> text=ยังไม่ได้ตั้งบอท Telegram");
+    // A systems team: ticking a trade stores it on the team (the contractor app then gets that trade's items), unticking removes it.
+    await page.check('#sheet [data-crtr="1|el"]');
+    assert.ok(await until(async () => (await docs("settings")).find((x) => x.id === "crews")?.data.list[1].trs?.includes("el")), "trade saved on team b");
+    await page.waitForSelector('#sheet [data-crtr="1|el"]:checked'); await page.uncheck('#sheet [data-crtr="1|el"]');
+    assert.ok(await until(async () => !(await docs("settings")).find((x) => x.id === "crews")?.data.list[1].trs?.length), "trade removed");
+    await page.waitForSelector("#crTg >> text=ยังไม่ได้ตั้งบอท Telegram");
     await page.selectOption('#sheet [data-crtm="Ufe1"]', "goi");
     assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.tm === "goi"), "moved to team goi");
     await page.click('#sheet [data-crok="Ufe1"]');
@@ -1392,7 +1398,13 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click('.chips [data-itf=""]'); const rooms = await lp.locator(".grid .cell[data-k]").count();
     await lp.click("[data-print]"); await lp.waitForSelector("#pr table");
     assert.equal(await lp.locator("#pr tbody tr").count(), rooms, "one row per room");
-    assert.equal(await lp.locator("#pr thead th").count(), 2 + 2, "room + 2 jobs + notes");
+    assert.equal(await lp.locator("#pr table").first().locator("thead th").count(), 2 + 2, "room + 2 jobs + notes");
+    // Few jobs on A4 portrait: the rooms split into two tables side by side; A3 landscape fits more; the choice stays.
+    assert.equal(await lp.locator("#pr table").count(), 2, "two side-by-side tables on A4 portrait");
+    await lp.click('#pr [data-psz="A3"]'); await lp.click("#pr [data-por]");
+    assert.match(await lp.textContent("#prsz"), /A3 landscape/); assert.ok(await lp.locator("#pr table").count() > 2, "A3 landscape holds more tables");
+    assert.equal(await lp.locator("#pr tbody tr").count(), rooms, "still one row per room");
+    assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewPaper")), "A3 landscape");
     assert.match(await lp.textContent("#pr thead"), /ฉาบปูน/);
     const k1 = await lp.evaluate(() => [...document.querySelectorAll("#pr tbody tr")].findIndex((r) => r.textContent.includes("☑")));
     assert.ok(k1 >= 0, "an installed room shows ☑");
@@ -1400,6 +1412,11 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.deepEqual(await lp.evaluate(() => [getComputedStyle(document.getElementById("app")).display, getComputedStyle(document.querySelector("#pr .pt")).display, getComputedStyle(document.querySelector("#pr table")).display]), ["none", "none", "table"], "print shows the sheet only");
     await lp.emulateMedia({ media: "screen" });
     await lp.click("#pr [data-prx]"); await lp.waitForSelector("#pr", { state: "detached" }); await lp.waitForSelector(".bar >> text=ชั้น 5");
+    // Per room: a row per job with its category and status, blank columns to write in.
+    await lp.click(".grid .cell[data-k]"); await lp.waitForSelector(".card .row"); const jobs = await lp.locator(".card .row").count();
+    await lp.click('[data-print="u"]'); await lp.waitForSelector("#pr table");
+    assert.equal(await lp.locator("#pr tbody tr").count(), jobs, "one row per job in the room");
+    await lp.click("#pr [data-prx]"); await lp.waitForSelector("#pr", { state: "detached" }); await lp.evaluate(() => history.back()); await lp.waitForSelector(".bar >> text=ชั้น 5");
     // English: the menu switches the language; screens, job and category names read in English, and the choice stays.
     await lp.click("#hd"); await lp.click('[data-lang="en"]'); await lp.waitForSelector('.bar >> text=Floor 5');
     assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewLang")), "en");

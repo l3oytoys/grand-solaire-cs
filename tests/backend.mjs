@@ -40,6 +40,13 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.deepEqual([note.data.k, note.data.i, note.data.st, note.data.ev, note.data.crew.tm, note.data.t], ["u501", "cab1", "note", "1", "goi", "สถานะ: เสร็จ\nประกอบครบ"]);
     assert.equal((await S("GET", "/api/crew/data")).body.units.find((x) => x.k === "u501").st.cab1, "1");
     assert.ok((await audit("u501")).some((x) => x.who === "Somchai (LINE ทีม goi)"), "the audit names the contractor");
+    // A systems team (trs: plumbing) gets every plumbing item besides its own, and may save them; a hidden item stays out.
+    await A("PUT", "/api/doc/settings/hidden", { ids: ["25"] });
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"], trs: ["pl"] }] });
+    const sys = (await S("GET", "/api/crew/data")).body.items.map((x) => x.i);
+    assert.deepEqual(sys, ["cab1", "0", "1", "2", "3", "26"], "own item, then the plumbing items (basin, toilet, shower, bidet, kitchen tap); the hidden kitchen sink is left out");
+    assert.equal((await S("POST", "/api/crew/set", { k: "u502", i: "26", v: "1" })).status, 200, "a trade item can be saved");
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"] }] }); await A("PUT", "/api/doc/settings/hidden", { ids: [] });
     // A contractor fixes their own entry: another member may not; deleting "installed" puts the item back to not installed.
     const O = L("test:Ugoi2:Other");
     await O("POST", "/api/crew/join", { tm: "goi" }); await A("PATCH", "/api/doc/crew/Ugoi2", { ok: true });
