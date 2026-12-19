@@ -74,8 +74,10 @@ async function unitList0(env, unitsText) {
 // belongs to a category, and a category such as the bathroom repeats per unit type (item "cabx~2" = Bathroom 2).
 const GROUPS = [["ห้องน้ำ", "Bathroom", [0, 1, 2, 3, 4, 5, 16]], ["ผนังและฝ้า", "Walls and ceiling", [6, 7, 8, 9, 10]], ["ประตูและหน้าต่าง", "Doors and windows", [11, 12, 13, 14, 15, 17]], ["ไฟฟ้าและแอร์", "Electrical and AC", [18, 19, 20]], ["ครัว", "Kitchen", [21, 22, 23, 24, 25, 26, 28]], ["บิลท์อิน", "Built-in", [27]], ["อื่นๆ", "Other", []]];
 // Built-in item names (ITEMS in index.html; keep in step). The CS app can rename one in settings/groups.inames.
+const ITEMS_EN = ["Basin", "Toilet seat", "Shower", "Bidet sprayer", "Water heater", "Mirror", "Tiles", "Plaster", "Skim", "Paint", "Ceiling", "Doors external", "Doors internal", "Slide door", "Windows", "Glass balcony", "Glass shower", "Balcony door", "AC", "Socket / switch", "Electric", "Base cabinet", "Wall cabinet", "Hob", "Hood", "Kitchen sink", "Kitchen tap", "Wardrobe / cabinet", "Kitchen marble"];
 const ITEMS = ["อ่างล้างหน้า", "โถสุขภัณฑ์", "ฝักบัว", "สายฉีดชำระ", "เครื่องทำน้ำอุ่น", "กระจกเงา", "กระเบื้อง", "ฉาบปูน", "สกิม", "ทาสี", "ฝ้าเพดาน", "ประตูหน้าห้อง", "ประตูภายใน", "ประตูบานเลื่อน", "หน้าต่าง", "ราวกระจกระเบียง", "ฉากกั้นอาบน้ำ", "ประตูระเบียง", "แอร์", "ปลั๊ก / สวิตช์", "ระบบไฟฟ้า", "ตู้ครัว", "ตู้แขวน", "เตา", "เครื่องดูดควัน", "ซิงค์ล้างจาน", "ก๊อกครัว", "ตู้เสื้อผ้า / ตู้", "หินท็อปครัว"];
-const itemName = (i, cust, gset) => { if (/^\d+$/.test(i)) { const o = (gset.inames || {})[i]; return (Array.isArray(o) && o[0]) || ITEMS[+i] || "#" + i; } return cust[i]?.th || cust[i]?.en || "#" + i; };
+// en: the English name (falls back to the Thai one), for the contractor app's English mode.
+const itemName = (i, cust, gset, en) => { if (/^\d+$/.test(i)) { const o = (gset.inames || {})[i]; return (Array.isArray(o) && o[en ? 1 : 0]) || (en ? ITEMS_EN : ITEMS)[+i] || "#" + i; } return (en ? cust[i]?.en || cust[i]?.th : cust[i]?.th || cust[i]?.en) || "#" + i; };
 const MAXREP = 9;
 function cats(gset, tyi, cust) {
   const names = gset.names || {}, nm = (k, th, en) => Array.isArray(names[k]) ? names[k] : [th, en], last = String(GROUPS.length - 1);
@@ -88,7 +90,7 @@ function cats(gset, tyi, cust) {
   const count = (gk, ty, fu) => { if (gk === "gfurn") return fu ? 1 : 0; const c = tyi.cnt?.[ty]?.[gk]; if (Number.isInteger(c)) return Math.min(c, MAXREP); return isRep(gk) ? (studio(ty) ? 0 : bedN(ty)) : 1; };
   const hide = tyi.hide || {}, only = tyi.only || {};
   const okType = (i, ty) => !(hide[ty] || []).map(String).includes(i) && (!Array.isArray(only[i]) || !only[i].length || only[i].includes(ty));
-  const name = (k) => (all.find((g) => g[0] === k) || [])[1] || "", pos = (k) => { const o = ord.indexOf(k), ix = shown.findIndex((g) => g[0] === k); return o >= 0 ? o : 1000 + (ix < 0 ? 999 : ix); };
+  const name = (k, en) => (all.find((g) => g[0] === k) || [])[en ? 2 : 1] || "", pos = (k) => { const o = ord.indexOf(k), ix = shown.findIndex((g) => g[0] === k); return o >= 0 ? o : 1000 + (ix < 0 ? 999 : ix); };
   // The ids of one team item in a unit: "i", "i~2", … as many as its category has in this type.
   const ids = (i, u) => { if (!okType(i, u.type)) return []; const n = count(grp(i), u.type, u.fu); return Array.from({ length: n }, (_, r) => r ? `${i}~${r + 1}` : i); };
   return { grp, name, pos, ids };
@@ -161,7 +163,7 @@ async function data(env, u, unitsText, mb) {
   const r2 = Object.fromEntries(r2rows.map(([id, b, ...e]) => [id, { b: b || "", e: Object.fromEntries(cust.map((i, j) => [i, e[j]])) }]));
   const C = cats(gsetDoc?.d || {}, tyiDoc?.d || {}, its0);
   // Items in the unit page's order (category order), each with its category name.
-  const its = mb.items.map((i) => ({ i, n: itemName(String(i), its0, gsetDoc?.d || {}), g: C.name(C.grp(i)), o: C.pos(C.grp(i)) })).sort((a, b) => a.o - b.o).map(({ o, ...x }) => x);
+  const its = mb.items.map((i) => ({ i, n: itemName(String(i), its0, gsetDoc?.d || {}), ne: itemName(String(i), its0, gsetDoc?.d || {}, true), g: C.name(C.grp(i)), ge: C.name(C.grp(i), true), o: C.pos(C.grp(i)) })).sort((a, b) => a.o - b.o).map(({ o, ...x }) => x);
   const list = [];
   for (const x of units.values()) {
     const st = {}; for (const it of its) for (const id of C.ids(it.i, x)) st[id] = statusOf(r2[x.k], x, id);

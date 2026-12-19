@@ -1388,6 +1388,27 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click(`.cell[data-k="${pk2}"]`, { button: "right" }); await lp.waitForSelector("#msbar .chips [data-mi]");
     for (const t of await lp.$$eval("#msbar [data-mi]", (x) => x.map((e) => e.textContent))) assert.match(t, /\(.+\)/, "job button shows its category: " + t);
     await lp.click("#msbar [data-ms]"); await lp.waitForSelector("#msbar", { state: "detached" });
+    // Paper checklist: a row per room on this floor, a column per job (the job filter applies), ☑ where installed; printing shows only the sheet.
+    await lp.click('.chips [data-itf=""]'); const rooms = await lp.locator(".grid .cell[data-k]").count();
+    await lp.click("[data-print]"); await lp.waitForSelector("#pr table");
+    assert.equal(await lp.locator("#pr tbody tr").count(), rooms, "one row per room");
+    assert.equal(await lp.locator("#pr thead th").count(), 2 + 2, "room + 2 jobs + notes");
+    assert.match(await lp.textContent("#pr thead"), /ฉาบปูน/);
+    const k1 = await lp.evaluate(() => [...document.querySelectorAll("#pr tbody tr")].findIndex((r) => r.textContent.includes("☑")));
+    assert.ok(k1 >= 0, "an installed room shows ☑");
+    await lp.emulateMedia({ media: "print" });
+    assert.deepEqual(await lp.evaluate(() => [getComputedStyle(document.getElementById("app")).display, getComputedStyle(document.querySelector("#pr .pt")).display, getComputedStyle(document.querySelector("#pr table")).display]), ["none", "none", "table"], "print shows the sheet only");
+    await lp.emulateMedia({ media: "screen" });
+    await lp.click("#pr [data-prx]"); await lp.waitForSelector("#pr", { state: "detached" }); await lp.waitForSelector(".bar >> text=ชั้น 5");
+    // English: the menu switches the language; screens, job and category names read in English, and the choice stays.
+    await lp.click("#hd"); await lp.click('[data-lang="en"]'); await lp.waitForSelector('.bar >> text=Floor 5');
+    assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewLang")), "en");
+    assert.match(await lp.textContent('.chips [data-itf="7"]'), /^Plaster/, "built-in job in English");
+    for (const t of await lp.$$eval(".chips [data-itf], .lg span, .hint, .bar", (x) => x.map((e) => e.textContent))) assert.doesNotMatch(t, /[\u0E00-\u0E7F]/, "no Thai left on the floor screen: " + t);
+    await lp.click('.cell[data-k]'); await lp.waitForSelector(".card .row");
+    for (const t of await lp.$$eval(".card .row, .dh, .bar", (x) => x.map((e) => e.textContent))) assert.doesNotMatch(t, /[\u0E00-\u0E7F]/, "no Thai left in the room: " + t);
+    await lp.reload(); await lp.waitForSelector('[data-tab="home"] >> text=Installation');
+    await lp.click("#hd"); await lp.click('[data-lang="th"]'); await lp.waitForSelector('[data-tab="home"] >> text=งานติดตั้ง');
     assert.deepEqual(errs, [], "contractor app errors");
     await ctx.close();
   });

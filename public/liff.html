@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="th"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Grand Solaire · ช่าง</title>
+<title>Grand Solaire · ช่าง · Contractor</title>
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="preconnect" href="https://api.line.me"><link rel="preload" href="https://static.line-scdn.net/liff/edge/2/sdk.js" as="script">
 <style>
@@ -113,9 +113,18 @@ button:active:not(:disabled),.cell:active{transform:scale(.96)}
 #lv .lth button.on{border-color:#fff}#lv .lth img{width:100%;height:100%;object-fit:cover}
 .ths img,.shot img{cursor:zoom-in}
 [hidden]{display:none!important}
+/* printable checklist: a paper table for one floor (rooms × jobs), shown on screen first, then printed */
+#pr{position:fixed;inset:0;z-index:42;background:#fff;color:#000;overflow:auto;-webkit-overflow-scrolling:touch}
+#pr .pt{position:sticky;top:0;display:flex;gap:8px;align-items:center;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:#f3f4f4;border-bottom:1px solid #ccc}
+#pr .pt b{margin-right:auto}#pr .pt button{border:1px solid #bbb;background:#fff;color:#000;border-radius:10px;padding:8px 12px;font-weight:700}#pr .pt .go{width:auto;margin:0;background:#0b8f88;border-color:#0b8f88;color:#fff}
+#pr .sh{padding:12px;font:12px/1.35 "Sukhumvit Set","Noto Sans Thai",system-ui,sans-serif}#pr h1{font-size:16px;margin:0 0 2px}#pr .sm{color:#444;margin-bottom:8px}
+#pr table{border-collapse:collapse;width:100%}#pr th,#pr td{border:1px solid #000;padding:4px 5px;text-align:center;vertical-align:middle}#pr th small{display:block;font-weight:400;color:#333}
+#pr td.rm{text-align:left;white-space:nowrap}#pr td.rm b{font-size:13px}#pr td.rm small{color:#444}#pr td.nt{min-width:110px;width:28%}#pr .bx{display:inline-block;min-width:18px;font-size:15px;line-height:1}#pr .bx sub{font-size:9px}
+#pr .ft{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px}#pr .sg{margin-top:18px;display:flex;gap:30px;flex-wrap:wrap}
+@media print{@page{margin:10mm}body>*:not(#pr){display:none!important}#pr{position:static;overflow:visible}#pr .pt{display:none}#pr .sh{padding:0}#pr tr{break-inside:avoid}#pr thead{display:table-header-group}}
 </style></head><body>
 <header id="hd" hidden></header>
-<main id="app"><p class="m" style="text-align:center;margin-top:40vh">กำลังโหลด…</p></main>
+<main id="app"><p class="m" style="text-align:center;margin-top:40vh">กำลังโหลด… · Loading…</p></main>
 <div id="toast" hidden></div>
 <script>
 const CFG=__CFG__;
@@ -127,7 +136,11 @@ const $=id=>document.getElementById(id),esc=s=>String(s??"").replace(/[&<>"']/g,
 const FPLAN=[[1,1,"1"],[2,2,"2"],[3,3,"3"],[4,4,"4"],[5,5,"5"],[6,6,"6"],[7,7,"7"],[8,35,"8-35"],[36,36,"36"],[37,37,"37"],[38,42,"38-42"],[43,43,"43"],[45,45,"45"],[46,48,"46-48"],[49,49,"49"],[50,50,"50"],[51,55,"51-55"],[56,56,"56"],[57,61,"57-61"],[62,62,"62"],[63,63,"63"],[64,64,"64"],[65,65,"65"],[66,66,"66"],[67,67,"67"]];
 const pname=(k,t)=>k+"-"+String(t).replace(/[^\w.-]/g,"_");
 let TOKEN="",TOKOK,ME=null,D=null,V={v:"home"},TYF="",ITF=localStorage.getItem("gsCrewIt")||"",OPEN=false,FORM=null,BUSY=false,MS=null,MI=null,Q=[];
-const ST={"1":["✓ ติดตั้งแล้ว","p1"],w:["ยังไม่ติดตั้ง","pw"],x:["ต้องแก้","px"],"-":["ยังไม่ลงงาน","p-"]};
+// Language: Thai or English, kept on this phone. Notes keep the words people typed; their stored heads ("สถานะ: เสร็จ",
+// "แจ้งปัญหา") stay Thai in the data and only read in English (noteTx).
+let EN=localStorage.getItem("gsCrewLang")==="en";const T=(th,en)=>EN?en:th,LOC=()=>EN?"en-GB":"th-TH";document.documentElement.lang=EN?"en":"th";
+const noteTx=t=>EN?String(t).replace(/^สถานะ: เสร็จ/,"Status: done").replace(/^แจ้งปัญหา/,"Problem"):t;
+const ST={"1":["✓ ติดตั้งแล้ว","p1","✓ Installed"],w:["ยังไม่ติดตั้ง","pw","Not installed"],x:["ต้องแก้","px","To fix"],"-":["ยังไม่ลงงาน","p-","Not entered"]},stT=c=>T(ST[c][0],ST[c][2]);
 // Requests wait for the LINE token, so the screen can open from the last data before LIFF is ready.
 const TOKP=new Promise(r=>TOKOK=r);
 async function api(m,p,b,raw,tm){await TOKP;const r=await fetch("/api/crew/"+p,{method:m,headers:{authorization:"Bearer "+TOKEN,"x-crew-tm":tm||localStorage.getItem("gsCrewTm")||"",...(b&&!raw?{"content-type":"application/json"}:{})},body:b==null?undefined:raw?b:JSON.stringify(b)});
@@ -151,15 +164,15 @@ function qApply(){if(!D?.by)return;for(const x of Q){const u=x.tm===D.team.k&&D.
   if(x.v==="1")u.st[x.i]="1";else if(u.st[x.i]==="-")u.st[x.i]="w";
   if(!D.iss.some(v=>v.id===x.id))D.iss.push({id:x.id,k:x.k,u:u.u,i:x.i,st:"note",t:(x.v==="1"?"สถานะ: เสร็จ":"แจ้งปัญหา")+(x.t?"\n"+x.t:""),ph:[],at:x.at,by:ME.name,me:true,can:false,q:true})}}
 function qBar(){let b=$("qb");if(!Q.length){b?.remove();return}if(!b){b=document.createElement("div");b.id="qb";document.body.append(b)}
-  b.innerHTML=`📴 รอส่ง ${Q.length} รายการ · จะส่งเองเมื่อมีสัญญาณ <button data-qf>ส่งเลย</button>`}
+  b.innerHTML=T(`📴 รอส่ง ${Q.length} รายการ · จะส่งเองเมื่อมีสัญญาณ <button data-qf>ส่งเลย</button>`,`📴 ${Q.length} waiting · sent when the signal is back <button data-qf>Send now</button>`)}
 const offline=e=>!e?.status;
 async function qFlush(){if(qFlush.on||!Q.length||!TOKEN)return;qFlush.on=true;let sent=0;
   try{for(const x of [...Q]){
     try{const ph=[];for(const f of x.files||[])ph.push((await api("POST","photo",await shrink(f),true,x.tm)).id);await api("POST","set",{k:x.k,i:x.i,v:x.v,t:x.t,ph},false,x.tm);sent++}
-    catch(e){if(offline(e)||e.status>=500||e.status===401)break;toast(`ส่งรายการค้าง ${x.u} ไม่ได้ (ข้อมูลเปลี่ยนแล้ว)`)}
+    catch(e){if(offline(e)||e.status>=500||e.status===401)break;toast(T(`ส่งรายการค้าง ${x.u} ไม่ได้ (ข้อมูลเปลี่ยนแล้ว)`,`Could not send the waiting entry for ${x.u} (the data changed)`))}
     Q=Q.filter(y=>y!==x);try{await qTx("readwrite",s=>s.delete(x.id))}catch{}}}
   finally{qFlush.on=false}
-  qBar();if(sent){try{await load();show()}catch{}toast(`✓ ส่งรายการที่ค้าง ${sent} รายการแล้ว`)}}
+  qBar();if(sent){try{await load();show()}catch{}toast(T(`✓ ส่งรายการที่ค้าง ${sent} รายการแล้ว`,`✓ Sent ${sent} waiting entries`))}}
 addEventListener("online",()=>qFlush());setInterval(()=>{if(Q.length&&!document.hidden)qFlush()},30000);
 async function boot(){
   qLoad().then(()=>{if(D?.by){qApply();show()}qBar()});
@@ -168,39 +181,42 @@ async function boot(){
   try{const c=JSON.parse(localStorage.getItem("gsCrewD")||"null");if(c?.units){D=c;prep();show()}}catch{}
   try{
     if(CFG.test&&q.get("t"))TOKEN=q.get("t");
-    else{if(!CFG.liff)return msg("ยังไม่ได้ตั้งค่า LIFF","ติดต่อแอดมิน");await loadSdk();await liff.init({liffId:CFG.liff});
+    else{if(!CFG.liff)return msg(T("ยังไม่ได้ตั้งค่า LIFF","LIFF is not set up"),T("ติดต่อแอดมิน","Contact an admin"));await loadSdk();await liff.init({liffId:CFG.liff});
       if(!liff.isLoggedIn()){liff.login({redirectUri:location.href});return}TOKEN=liff.getAccessToken()}
     TOKOK();
     // An approved member gets everything in one call; anyone else is told what to do next.
-    try{await load();show();live();qFlush();return}catch(e){if(e.status!==403){if(D)return toast("เน็ตไม่ดี แสดงข้อมูลล่าสุด");throw e}}
+    try{await load();show();live();qFlush();return}catch(e){if(e.status!==403){if(D)return toast(T("เน็ตไม่ดี แสดงข้อมูลล่าสุด","Weak signal: showing the last data"));throw e}}
     D=null;localStorage.removeItem("gsCrewD");
     const r=await api("GET","me");ME=r.me;head();
     if(!r.member)return joinView();if(!r.member.ok)return pending();
     await load();show();live();
-  }catch(e){D=null;msg("เปิดแอปไม่สำเร็จ",e.status===401?"เข้าสู่ระบบ LINE ไม่สำเร็จ ลองปิดแล้วเปิดใหม่":"ลองใหม่อีกครั้ง")}
+  }catch(e){D=null;msg(T("เปิดแอปไม่สำเร็จ","Could not open the app"),e.status===401?T("เข้าสู่ระบบ LINE ไม่สำเร็จ ลองปิดแล้วเปิดใหม่","LINE sign-in failed. Close and open again"):T("ลองใหม่อีกครั้ง","Please try again"))}
 }
 function msg(t,s){$("app").innerHTML=`<div class="big">🛠️</div><h2 style="text-align:center">${esc(t)}</h2><p class="m" style="text-align:center">${esc(s||"")}</p>`}
 function menu(){if($("mn"))return $("mn").remove();const cur=localStorage.getItem("gsCrewTheme")||"auto",m=document.createElement("div");m.id="mn";
   const tms=D?.teams||[];
-  m.innerHTML=`${tms.length>1?`<small>ทำงานในทีม</small>${tms.map(t=>`<button data-tm="${esc(t.k)}" class="${t.k===D.team.k?"on":""}"><span>👷</span>${esc(t.n)}</button>`).join("")}`:""}<small>การแสดงผล</small>${[["auto","📱","ตามมือถือ"],["light","☀️","สว่าง"],["dark","🌙","มืด"]].map(([k,i,n])=>`<button data-th="${k}" class="${k===cur?"on":""}"><span>${i}</span>${n}</button>`).join("")}`;
+  m.innerHTML=`${tms.length>1?`<small>${T("ทำงานในทีม","Working in team")}</small>${tms.map(t=>`<button data-tm="${esc(t.k)}" class="${t.k===D.team.k?"on":""}"><span>👷</span>${esc(t.n)}</button>`).join("")}`:""}<small>${T("ภาษา","Language")}</small>${[["th","🇹🇭","ไทย"],["en","🇬🇧","English"]].map(([k,i,n])=>`<button data-lang="${k}" class="${(k==="en")===EN?"on":""}"><span>${i}</span>${n}</button>`).join("")}<small>${T("การแสดงผล","Display")}</small>${[["auto","📱",T("ตามมือถือ","Follow phone")],["light","☀️",T("สว่าง","Light")],["dark","🌙",T("มืด","Dark")]].map(([k,i,n])=>`<button data-th="${k}" class="${k===cur?"on":""}"><span>${i}</span>${n}</button>`).join("")}`;
   document.body.append(m);m.onclick=e=>{const tb=e.target.closest("[data-tm]");if(tb){m.remove();if(tb.dataset.tm!==D.team.k)switchTeam(tb.dataset.tm);return}
+    const lb=e.target.closest("[data-lang]");if(lb){m.remove();setLang(lb.dataset.lang==="en");return}
     const b=e.target.closest("[data-th]");if(!b)return;localStorage.setItem("gsCrewTheme",b.dataset.th);theme(b.dataset.th);navigator.vibrate?.(8);m.remove()};
   setTimeout(()=>document.addEventListener("click",function off(e){if(!e.target.closest("#mn,#hd")){$("mn")?.remove();document.removeEventListener("click",off)}}),0)}
+function setLang(en){EN=en;localStorage.setItem("gsCrewLang",en?"en":"th");document.documentElement.lang=en?"en":"th";navigator.vibrate?.(8);
+  if(D){head();if(!$("ed")&&!$("lv")&&!$("pv"))show()}else if(ME)head()}
 // One contractor in several teams works in one at a time; the choice is kept on this phone and sent with every call.
 async function switchTeam(k){localStorage.setItem("gsCrewTm",k);navigator.vibrate?.(8);const n=D.teams.find(t=>t.k===k)?.n||"";
-  try{await load()}catch{return toast("เปลี่ยนทีมไม่สำเร็จ")}go({v:"home"});toast("ทีม "+n)}
-function head(){const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(D.team.n+(D.teams?.length>1?" ▾":"")):"Grand Solaire · ช่าง"}</small></div><div id="ftot"></div>`;prog()}
+  try{await load()}catch{return toast(T("เปลี่ยนทีมไม่สำเร็จ","Could not switch team"))}go({v:"home"});toast(T("ทีม ","Team ")+n)}
+function head(){const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(D.team.n+(D.teams?.length>1?" ▾":"")):"Grand Solaire · "+T("ช่าง","Contractor")}</small></div><div id="ftot"></div>`;prog()}
 // Rooms done, top right: this floor in the floor view, else every floor; follows the job filter.
 function prog(){const el=$("ftot");if(!el)return;if(!D?.units)return el.innerHTML="";const us=D.units.filter(u=>has(u)&&(V.v!=="floor"&&V.v!=="room"||u.f===(V.v==="room"?D.by.get(V.k)?.f:V.f)));
   const n=us.length||1,nd=us.filter(u=>uSt(u)==="1").length,nx=us.filter(u=>uSt(u)==="x").length;
-  el.innerHTML=`<b>${nd}/${us.length}</b><small>${V.v==="floor"||V.v==="room"?"เสร็จในชั้นนี้":"ห้องเสร็จทั้งหมด"}${ITF?" · "+esc((itm(ITF)?.n||"")+(itm(ITF)?.g?" ("+itm(ITF).g+")":"")):""}</small><div class="pbar"><i style="width:${nd*100/n}%;background:var(--k)"></i><i style="width:${nx*100/n}%;background:var(--x)"></i></div>`}
+  el.innerHTML=`<b>${nd}/${us.length}</b><small>${V.v==="floor"||V.v==="room"?T("เสร็จในชั้นนี้","done on this floor"):T("ห้องเสร็จทั้งหมด","rooms done")}${ITF?" · "+esc(iN(itm(ITF))+(iG(itm(ITF))?" ("+iG(itm(ITF))+")":"")):""}</small><div class="pbar"><i style="width:${nd*100/n}%;background:var(--k)"></i><i style="width:${nx*100/n}%;background:var(--x)"></i></div>`}
 // A contractor only asks to join; the admin picks the team when approving.
 function joinView(){
-  $("app").innerHTML=`<h2>สวัสดี คุณ${esc(ME.name)}</h2><p class="m">บัญชี LINE นี้ยังไม่ได้อยู่ในทีมช่าง กดส่งคำขอ แล้วแอดมินจะเลือกทีมและอนุมัติให้</p>
-    <button class="go" id="join">ส่งคำขอเข้าใช้งาน</button><div class="note">⏳ อนุมัติแล้วเปิดแอปนี้ใหม่ จะเห็นงานของทีม</div>`;
-  $("app").onclick=async e=>{if(e.target.id!=="join")return;e.target.disabled=true;try{await api("POST","join",{});$("app").onclick=null;pending()}catch{toast("ส่งไม่สำเร็จ ลองใหม่");e.target.disabled=false}};
+  $("app").innerHTML=`<h2>${T("สวัสดี คุณ","Hello ")}${esc(ME.name)}</h2><p class="m">${T("บัญชี LINE นี้ยังไม่ได้อยู่ในทีมช่าง กดส่งคำขอ แล้วแอดมินจะเลือกทีมและอนุมัติให้","This LINE account is not in a contractor team yet. Send a request and an admin will pick your team and approve it.")}</p>
+    <button class="go" id="join">${T("ส่งคำขอเข้าใช้งาน","Send request")}</button><div class="note">⏳ ${T("อนุมัติแล้วเปิดแอปนี้ใหม่ จะเห็นงานของทีม","Once approved, open this app again to see your team's work")}</div>`;
+  $("app").onclick=async e=>{if(e.target.id!=="join")return;e.target.disabled=true;try{await api("POST","join",{});$("app").onclick=null;pending()}catch{toast(T("ส่งไม่สำเร็จ ลองใหม่","Could not send, try again"));e.target.disabled=false}};
 }
-function pending(){msg("ส่งคำขอแล้ว","รอแอดมินอนุมัติในเว็บ CS แล้วเปิดแอปนี้ใหม่อีกครั้ง")}
+function pending(){msg(T("ส่งคำขอแล้ว","Request sent"),T("รอแอดมินอนุมัติในเว็บ CS แล้วเปิดแอปนี้ใหม่อีกครั้ง","Wait for an admin to approve it, then open this app again"))}
 async function load(){const d=await api("GET","data");if(FORM&&$("t"))FORM.t=$("t").value;D=d;prep();keep()}
 // Live: a saved change anywhere (CS or another contractor) sends "sync"; the app pulls fresh data and redraws in place.
 function live(){if(live.ws||!window.WebSocket||!TOKEN)return;
@@ -224,7 +240,7 @@ const keep=()=>{try{localStorage.setItem("gsCrewD",JSON.stringify({...D,by:undef
 // A room: x a CS fix, 1 all installed, p some installed, w not installed (checked), g nothing entered yet.
 // The job filter (ITF) narrows every room count and color to one item; "" = all jobs.
 const sv=u=>Object.entries(u.st).filter(([i])=>!ITF||bOf(i)===ITF).map(([,c])=>c),has=u=>sv(u).length>0;
-const itChips=()=>D.items.length>1?`<div class="chips"><button data-itf="" class="${ITF?"":"on"}">ทุกงาน</button>${D.items.map(x=>`<button data-itf="${esc(x.i)}" class="${x.i===ITF?"on":""}">${esc(x.n)}${x.g?` <small>(${esc(x.g)})</small>`:""}</button>`).join("")}</div>`:"";
+const itChips=()=>D.items.length>1?`<div class="chips"><button data-itf="" class="${ITF?"":"on"}">${T("ทุกงาน","All jobs")}</button>${D.items.map(x=>`<button data-itf="${esc(x.i)}" class="${x.i===ITF?"on":""}">${esc(iN(x))}${iG(x)?` <small>(${esc(iG(x))})</small>`:""}</button>`).join("")}</div>`:"";
 const uSt=u=>{const v=sv(u);return v.includes("x")?"x":v.every(c=>c==="1")?"1":v.includes("1")?"p":v.includes("w")?"w":"g"};
 const done=u=>sv(u).filter(c=>c==="1").length;
 const fixList=()=>D.units.filter(u=>Object.values(u.st).includes("x"));
@@ -234,46 +250,48 @@ function myOpen(){const last=new Map();for(const v of D.iss)if(v.me){const key=v
 function show(){prog();
   if(V.v==="room")return roomView();if(V.v==="floor")return floorView();
   const nf=fixList().length+myOpen().length;if(V.v!=="floor")MS=null;
-  const tabs=`<div class="tabs"><button data-tab="home" class="${V.v==="home"?"on":""}">งานติดตั้ง</button><button data-tab="fix" class="${V.v==="fix"?"on":""}">ต้องแก้${nf?`<em>${nf}</em>`:""}</button><button data-tab="hist" class="${V.v==="hist"?"on":""}">ประวัติ</button></div>`;
+  const tabs=`<div class="tabs"><button data-tab="home" class="${V.v==="home"?"on":""}">${T("งานติดตั้ง","Installation")}</button><button data-tab="fix" class="${V.v==="fix"?"on":""}">${T("ต้องแก้","To fix")}${nf?`<em>${nf}</em>`:""}</button><button data-tab="hist" class="${V.v==="hist"?"on":""}">${T("ประวัติ","History")}</button></div>`;
   $("app").innerHTML=tabs+(V.v==="fix"?fixView():V.v==="hist"?histView():homeView());fillImgs();
 }
 function homeView(){
   const fl=new Map();for(const u of D.units.filter(has)){const a=fl.get(u.f)||[];a.push(u);fl.set(u.f,a)}
   const cells=[...fl.keys()].sort((a,b)=>a-b).map(f=>{const us=fl.get(f),left=us.filter(u=>uSt(u)!=="1").length,x=us.some(u=>uSt(u)==="x");
     const d=us.length-left,w=us.some(u=>uSt(u)!=="g");return `<button class="cell ${x?"x":!left?"k":d?"p":w?"w":"g"}" data-fl="${f}"><b>${f}</b><small>${d}/${us.length}</small><div class="mini"><i style="width:${d*100/us.length}%"></i></div></button>`}).join("");
-  return `<input class="srch" id="q" inputmode="numeric" placeholder="🔍 พิมพ์เลขห้อง เช่น 508" autocomplete="off"><div class="grid" id="qr" style="margin-bottom:10px"></div><div class="m" style="margin-bottom:6px">เลือกชั้น</div>${itChips()}<div class="grid">${cells}</div>
-    <div class="lg"><span class="lg-g">ยังไม่ลงงาน</span><span style="--c:var(--w)">ยังไม่ติดตั้ง</span><span class="lg-p">บางห้องเสร็จ</span><span style="--c:var(--x)">มีงานต้องแก้</span><span style="--c:var(--k)">เสร็จหมด</span></div>`;
+  return `<input class="srch" id="q" inputmode="numeric" placeholder="🔍 ${T("พิมพ์เลขห้อง เช่น 508","Room number, e.g. 508")}" autocomplete="off"><div class="grid" id="qr" style="margin-bottom:10px"></div><div class="m" style="margin-bottom:6px">${T("เลือกชั้น","Pick a floor")}</div>${itChips()}<div class="grid">${cells}</div>
+    <div class="lg"><span class="lg-g">${stT("-")}</span><span style="--c:var(--w)">${stT("w")}</span><span class="lg-p">${T("บางห้องเสร็จ","Some rooms done")}</span><span style="--c:var(--x)">${T("มีงานต้องแก้","Has fixes")}</span><span style="--c:var(--k)">${T("เสร็จหมด","All done")}</span></div>`;
 }
 function floorView(){
   const us=D.units.filter(u=>u.f===V.f&&has(u)),tys=[...new Set(us.map(u=>u.ty).filter(Boolean))].sort(),fp=FPLAN.find(([a,b])=>V.f>=a&&V.f<=b);
-  const cells=us.map(u=>{const s=uSt(u),n=sv(u).length,lab=n===1?ST[sv(u)[0]][0]:`${done(u)}/${n}`;
+  const cells=us.map(u=>{const s=uSt(u),n=sv(u).length,lab=n===1?stT(sv(u)[0]):`${done(u)}/${n}`;
     return `<button class="cell ${s==="1"?"k":s} ${TYF&&u.ty!==TYF||MS&&s==="1"?"dim":""}${MS?.has(u.k)?" sel":""}" data-k="${esc(u.k)}"><b>${esc(u.u)}</b><small>${esc(u.ty||"-")}</small><i>${esc(lab)}</i>${bdg(u.k)}</button>`}).join("");
-  $("app").innerHTML=`<div class="bar"><button class="back" data-tab="home">‹ ชั้น</button><b style="font-size:17px">ชั้น ${V.f} · ${us.length} ห้อง</b>${fp?`<button class="pb hideErr" data-plan="f" style="margin-left:auto">🏢 แปลนชั้น</button>`:""}</div>
-    ${itChips()}${tys.length>1?`<div class="chips"><button data-ty="" class="${TYF?"":"on"}">ทุกไทป์</button>${tys.map(t=>`<button data-ty="${esc(t)}" class="${t===TYF?"on":""}">${esc(t)}</button>`).join("")}</div>`:""}
-    <div class="grid">${cells}</div><div class="lg"><span class="lg-g">ยังไม่ลงงาน</span><span style="--c:var(--w)">ยังไม่ติดตั้ง</span>${D.items.length>1?`<span class="lg-p">บางหัวข้อเสร็จ</span>`:""}<span style="--c:var(--x)">ต้องแก้</span><span style="--c:var(--k)">ติดตั้งแล้ว</span></div>${MS?msBar():`<div class="hint">กดค้างที่เลขห้อง เพื่อเลือกหลายห้องแล้วลงทีเดียว</div>`}`;
+  $("app").innerHTML=`<div class="bar"><button class="back" data-tab="home">‹ ${T("ชั้น","Floors")}</button><b style="font-size:17px">${T("ชั้น","Floor")} ${V.f} · ${us.length} ${T("ห้อง","rooms")}</b><span style="margin-left:auto;display:flex;gap:6px">${fp?`<button class="pb hideErr" data-plan="f">🏢 ${T("แปลนชั้น","Floor plan")}</button>`:""}<button class="pb" data-print>🖨️ ${T("พิมพ์","Print")}</button></span></div>
+    ${itChips()}${tys.length>1?`<div class="chips"><button data-ty="" class="${TYF?"":"on"}">${T("ทุกไทป์","All types")}</button>${tys.map(t=>`<button data-ty="${esc(t)}" class="${t===TYF?"on":""}">${esc(t)}</button>`).join("")}</div>`:""}
+    <div class="grid">${cells}</div><div class="lg"><span class="lg-g">${stT("-")}</span><span style="--c:var(--w)">${stT("w")}</span>${D.items.length>1?`<span class="lg-p">${T("บางหัวข้อเสร็จ","Some jobs done")}</span>`:""}<span style="--c:var(--x)">${stT("x")}</span><span style="--c:var(--k)">${T("ติดตั้งแล้ว","Installed")}</span></div>${MS?msBar():`<div class="hint">${T("กดค้างที่เลขห้อง เพื่อเลือกหลายห้องแล้วลงทีเดียว","Hold a room number to pick several rooms and save them at once")}</div>`}`;
 }
 // Several rooms at once: tap rooms, pick items, tap twice to mark them all installed (CS fixes are left alone).
 function msTodo(){const l=[];for(const k of MS){const u=D.by.get(k);if(u)for(const i of Object.keys(u.st))if(MI.has(bOf(i))&&u.st[i]!=="1"&&u.st[i]!=="x")l.push([u,i])}return l}
 function msBar(){const n=msTodo().length,bi=[...new Map(D.items.map(x=>[x.i,x])).values()];
-  return`<div id="msbar">${bi.length>1?`<div class="chips">${bi.map(x=>`<button data-mi="${esc(x.i)}" class="${MI.has(x.i)?"on":""}">${esc(x.n)}${x.g?` <small>(${esc(x.g)})</small>`:""}</button>`).join("")}</div>`:""}
-    <div class="m" style="margin-bottom:6px">เลือก ${MS.size} ห้อง · แตะห้องเพื่อเลือกเพิ่มหรือเอาออก</div>
-    <button class="go" id="msgo"${n&&!BUSY?"":" disabled"}>${BUSY?"กำลังบันทึก…":`✓ ติดตั้งแล้ว ${MS.size} ห้อง (${n} รายการ)`}</button><button class="cnl" data-ms>ยกเลิก</button></div>`}
+  return`<div id="msbar">${bi.length>1?`<div class="chips">${bi.map(x=>`<button data-mi="${esc(x.i)}" class="${MI.has(x.i)?"on":""}">${esc(iN(x))}${iG(x)?` <small>(${esc(iG(x))})</small>`:""}</button>`).join("")}</div>`:""}
+    <div class="m" style="margin-bottom:6px">${T(`เลือก ${MS.size} ห้อง · แตะห้องเพื่อเลือกเพิ่มหรือเอาออก`,`${MS.size} rooms picked · tap a room to add or remove it`)}</div>
+    <button class="go" id="msgo"${n&&!BUSY?"":" disabled"}>${BUSY?T("กำลังบันทึก…","Saving…"):T(`✓ ติดตั้งแล้ว ${MS.size} ห้อง (${n} รายการ)`,`✓ Installed: ${MS.size} rooms (${n} items)`)}</button><button class="cnl" data-ms>${T("ยกเลิก","Cancel")}</button></div>`}
 // Holding a room number on the floor starts choosing several rooms, with that room picked.
-function msStart(k){const u=D.by.get(k);if(!u)return;if(uSt(u)==="1")return toast(`${u.u} ติดตั้งครบแล้ว`);
+function msStart(k){const u=D.by.get(k);if(!u)return;if(uSt(u)==="1")return toast(T(`${u.u} ติดตั้งครบแล้ว`,`${u.u} is all installed`));
   MS=new Set([k]);MI=new Set(ITF?[ITF]:D.items.map(x=>x.i));navigator.vibrate?.(15);show()}
 async function msSave(btn){const l=msTodo(),n=l.length;if(!n)return;
-  if(!btn.classList.contains("sure")){btn.classList.add("sure");btn.textContent=`แตะอีกครั้งเพื่อยืนยัน ${n} รายการ`;navigator.vibrate?.(10);return}
+  if(!btn.classList.contains("sure")){btn.classList.add("sure");btn.textContent=T(`แตะอีกครั้งเพื่อยืนยัน ${n} รายการ`,`Tap again to confirm ${n} items`);navigator.vibrate?.(10);return}
   BUSY=true;btn.disabled=true;let ok=0,q=0,bad=0;
   const run=async()=>{while(l.length){const[u,i]=l.shift();
     try{const r=await api("POST","set",{k:u.k,i,v:"1",t:"",ph:[]});if(r.st)u.st[i]=r.st;if(r.iss)D.iss.push(r.iss);ok++}
     catch(e){if(offline(e)){await qAdd({id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:u.k,u:u.u,i,v:"1",t:"",files:[],at:Date.now(),tm:D.team.k});q++}else bad++}
-    btn.textContent=`กำลังบันทึก… ${ok+q+bad}/${n}`}};
+    btn.textContent=T("กำลังบันทึก…","Saving…")+` ${ok+q+bad}/${n}`}};
   await Promise.all([run(),run(),run()]);BUSY=false;MS=null;keep();show();navigator.vibrate?.(15);
-  toast(`✓ ติดตั้งแล้ว ${ok} รายการ`+(q?` · รอส่ง ${q}`:"")+(bad?` · ไม่สำเร็จ ${bad}`:""))}
+  toast(T(`✓ ติดตั้งแล้ว ${ok} รายการ`,`✓ Installed ${ok} items`)+(q?T(` · รอส่ง ${q}`,` · ${q} waiting`):"")+(bad?T(` · ไม่สำเร็จ ${bad}`,` · ${bad} failed`):""))}
 // An item id is a team item ("cabx") or a repeat of it ("cabx~2" = the second bathroom); each has a category.
 const bOf=i=>String(i).replace(/~\d+$/,""),rOf=i=>+(/~(\d+)$/.exec(i)?.[1]||1),itm=i=>D.items.find(x=>x.i===bOf(i));
-function catOf(i,u){const n=u?Object.keys(u.st).filter(x=>bOf(x)===bOf(i)).length:1;return (itm(i)?.g||"")+(n>1||rOf(i)>1?" "+rOf(i):"")}
-function iLab(i,u){const c=catOf(i,u);return (itm(i)?.n||i)+(c?" · "+c:"")}
+// Item and category names in the chosen language (the server sends ne/ge, the English names).
+const iN=x=>x?(EN&&x.ne)||x.n:"",iG=x=>x?(EN&&x.ge)||x.g||"":"";
+function catOf(i,u){const n=u?Object.keys(u.st).filter(x=>bOf(x)===bOf(i)).length:1;return iG(itm(i))+(n>1||rOf(i)>1?" "+rOf(i):"")}
+function iLab(i,u){const c=catOf(i,u);return (iN(itm(i))||i)+(c?" · "+c:"")}
 function itemHist(k,i){return D.iss.filter(v=>v.k===k&&v.i===i).sort((a,b)=>b.at-a.at).slice(0,4)}
 // Notes entered for a unit (and item): shown as a count so the team sees the work went in.
 // The 💬 count is contractors' entries only (CS notes are not counted): it shows which rooms someone has worked in.
@@ -281,69 +299,69 @@ const nNotes=(k,i)=>D.iss.reduce((n,v)=>n+(v.by!=="CS"&&v.k===k&&(!i||v.i===i)),
 // Quick texts for an item: the phrases people typed before, most used first.
 function qtTexts(i){const c=new Map();for(const v of D.iss)if(bOf(v.i)===i)for(const x of String(v.t).split(/[,\n]/)){const t=x.trim();if(t&&t.length<=40&&!/^(สถานะ|status)\s*:/i.test(t)&&t!=="แจ้งปัญหา")c.set(t,(c.get(t)||0)+1)}
   return [...c].sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0])}
-const when=t=>new Date(t).toLocaleString("th-TH",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
+const when=t=>new Date(t).toLocaleString(LOC(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 let FL=null;
-function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${v.cs?`ผู้ตรวจ ${esc(v.cs)}`:esc(v.by)}</b>${v.ed?`<span class="ed">แก้ไขแล้ว</span>`:""}<small>${esc(when(v.at))}${v.q?" · ⏳ รอส่ง":""}</small>${esc(v.t)}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
+function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${v.cs?`${T("ผู้ตรวจ","Inspector")} ${esc(v.cs)}`:esc(v.by)}</b>${v.ed?`<span class="ed">${T("แก้ไขแล้ว","edited")}</span>`:""}<small>${esc(when(v.at))}${v.q?" · ⏳ "+T("รอส่ง","waiting"):""}</small>${esc(noteTx(v.t))}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
 function roomView(){
   const u=D.by.get(V.k);if(!u){V={v:"home"};return show()}
   const ix=i=>D.items.findIndex(x=>x.i===bOf(i)),gi=i=>D.items.findIndex(x=>x.g===itm(i)?.g);
   const ids=Object.keys(u.st).sort((a,b)=>gi(a)-gi(b)||rOf(a)-rOf(b)||ix(a)-ix(b));if(ids.length===1&&!FORM)FORM={i:ids[0],v:"",ph:[],t:""};
   const fp=FPLAN.find(([a,b])=>u.f>=a&&u.f<=b);
   let lastCat=null;
-  const cards=ids.map(i=>{const it=itm(i),c=u.st[i],on=FORM?.i===i,h=itemHist(u.k,i),cat=catOf(i,u),hd=cat!==lastCat?`<div class="dh">${esc(cat||"อื่นๆ")}</div>`:"";lastCat=cat;
-    return hd+`<div class="card${on?" on":""}"><div class="row" data-it="${esc(i)}"><b>${esc(it?.n||i)}</b>${cat?`<span class="ct">${esc(cat)}</span>`:""}${nNotes(u.k,i)?`<span class="cmt">💬 ${nNotes(u.k,i)}</span>`:""}<span class="pill ${ST[c][1]}">${ST[c][0]}</span></div>
-    ${on?`<div class="seg"><button data-v="p" class="${FORM.v==="p"?"onp":""}">ลงบันทึก/แจ้งปัญหา</button><button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ติดตั้งแล้ว</button></div>
-      <div class="shots">${FORM.ph.map((p,j)=>`<div class="shot"><img src="${esc(p.url)}" data-fi="${j}" alt=""><button data-rm="${j}" aria-label="ลบรูป">✕</button></div>`).join("")}
-        <label class="add"><b>📷</b>ถ่ายรูป<input type="file" accept="image/*" capture="environment" data-file></label><label class="add"><b>🖼️</b>คลังภาพ<input type="file" accept="image/*" multiple data-file></label></div>
-      <textarea id="t" placeholder="${FORM.v==="p"?"ปัญหาคืออะไร (ต้องใส่)":"หมายเหตุ (ไม่ใส่ก็ได้)"}">${esc(FORM.t)}</textarea>${(q=>q.length?`<div class="qt"><small>แตะเพื่อเติมข้อความ (จากที่เคยกรอก)</small>${q.map(x=>`<button data-qt="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:"")(qtTexts(bOf(i)))}
-      <button class="go" id="save"${FORM.v&&!BUSY?"":" disabled"}>${BUSY?"กำลังบันทึก…":FORM.v==="p"?"ส่งบันทึก/แจ้งปัญหา":"บันทึก → ห้องถัดไป"}</button>`:""}
-    ${h.length?`<div class="hist">${h.map(histRow).join("")}${h.some(v=>v.can??v.me)?`<div class="hint">กดค้างที่รายการ${D.adm?"ช่าง":"ของคุณ"} เพื่อแก้ไขหรือลบ</div>`:""}</div>`:""}</div>`}).join("");
-  $("app").innerHTML=`<div class="bar"><button class="back" data-back="1">‹ ชั้น ${u.f}</button><b style="font-size:18px">${esc(u.u)}</b><span class="m">ไทป์ ${esc(u.ty||"-")}</span></div>
-    <div class="bar">${u.ty?`<button class="pb hideErr" data-plan="u">📐 แปลนไทป์</button>`:""}${fp?`<button class="pb" data-plan="f">🏢 แปลนชั้น</button>`:""}</div>${cards}`;
+  const cards=ids.map(i=>{const it=itm(i),c=u.st[i],on=FORM?.i===i,h=itemHist(u.k,i),cat=catOf(i,u),hd=cat!==lastCat?`<div class="dh">${esc(cat||T("อื่นๆ","Other"))}</div>`:"";lastCat=cat;
+    return hd+`<div class="card${on?" on":""}"><div class="row" data-it="${esc(i)}"><b>${esc(iN(it)||i)}</b>${cat?`<span class="ct">${esc(cat)}</span>`:""}${nNotes(u.k,i)?`<span class="cmt">💬 ${nNotes(u.k,i)}</span>`:""}<span class="pill ${ST[c][1]}">${stT(c)}</span></div>
+    ${on?`<div class="seg"><button data-v="p" class="${FORM.v==="p"?"onp":""}">${T("ลงบันทึก/แจ้งปัญหา","Note / problem")}</button><button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>
+      <div class="shots">${FORM.ph.map((p,j)=>`<div class="shot"><img src="${esc(p.url)}" data-fi="${j}" alt=""><button data-rm="${j}" aria-label="${T("ลบรูป","Remove photo")}">✕</button></div>`).join("")}
+        <label class="add"><b>📷</b>${T("ถ่ายรูป","Camera")}<input type="file" accept="image/*" capture="environment" data-file></label><label class="add"><b>🖼️</b>${T("คลังภาพ","Gallery")}<input type="file" accept="image/*" multiple data-file></label></div>
+      <textarea id="t" placeholder="${FORM.v==="p"?T("ปัญหาคืออะไร (ต้องใส่)","What is the problem? (required)"):T("หมายเหตุ (ไม่ใส่ก็ได้)","Note (optional)")}">${esc(FORM.t)}</textarea>${(q=>q.length?`<div class="qt"><small>${T("แตะเพื่อเติมข้อความ (จากที่เคยกรอก)","Tap to add text (typed before)")}</small>${q.map(x=>`<button data-qt="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:"")(qtTexts(bOf(i)))}
+      <button class="go" id="save"${FORM.v&&!BUSY?"":" disabled"}>${BUSY?T("กำลังบันทึก…","Saving…"):FORM.v==="p"?T("ส่งบันทึก/แจ้งปัญหา","Send note / problem"):T("บันทึก → ห้องถัดไป","Save → next room")}</button>`:""}
+    ${h.length?`<div class="hist">${h.map(histRow).join("")}${h.some(v=>v.can??v.me)?`<div class="hint">${T(`กดค้างที่รายการ${D.adm?"ช่าง":"ของคุณ"} เพื่อแก้ไขหรือลบ`,`Hold ${D.adm?"a contractor's":"your"} entry to edit or delete it`)}</div>`:""}</div>`:""}</div>`}).join("");
+  $("app").innerHTML=`<div class="bar"><button class="back" data-back="1">‹ ${T("ชั้น","Floor")} ${u.f}</button><b style="font-size:18px">${esc(u.u)}</b><span class="m">${T("ไทป์","Type")} ${esc(u.ty||"-")}</span></div>
+    <div class="bar">${u.ty?`<button class="pb hideErr" data-plan="u">📐 ${T("แปลนไทป์","Type plan")}</button>`:""}${fp?`<button class="pb" data-plan="f">🏢 ${T("แปลนชั้น","Floor plan")}</button>`:""}</div>${cards}`;
   fillImgs();
 }
-function fixView(){const l=fixList(),mo=myOpen();if(!l.length&&!mo.length)return `<p class="m" style="text-align:center;margin-top:30px">ไม่มีงานต้องแก้ 👍</p>`;
+function fixView(){const l=fixList(),mo=myOpen();if(!l.length&&!mo.length)return `<p class="m" style="text-align:center;margin-top:30px">${T("ไม่มีงานต้องแก้","Nothing to fix")} 👍</p>`;
   // Each item CS marked to fix, with what CS wrote: inspector, date, text and photos (tap a photo to see it full screen).
   const rows=l.flatMap(u=>Object.keys(u.st).filter(i=>u.st[i]==="x").map(i=>[u,i]));
-  return (rows.length?`<div class="dh"><span>CS แจ้งต้องแก้ (${rows.length})</span></div>`:"")+rows.map(([u,i])=>{const cs=D.iss.filter(v=>v.k===u.k&&v.i===i&&v.by==="CS").sort((a,b)=>b.at-a.at).slice(0,3);
-    return `<div class="card fx"><button class="row" style="width:100%;background:none;border:0;padding:0;text-align:left" data-k="${esc(u.k)}"><div><b>${esc(u.u)}</b> ${esc(iLab(i,u))}</div><span class="pill px">ต้องแก้</span></button>
-      ${cs.map(v=>`<div class="fxn"><small>ผู้ตรวจ <b>${esc(v.cs||"CS")}</b> · ${esc(when(v.at))}</small>${v.t?`<div>${esc(v.t)}</div>`:""}${v.ph.length?`<div class="ths">${v.ph.slice(0,6).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div>`).join("")||`<div class="fxn"><small>ไม่มีรายละเอียดจาก CS</small></div>`}</div>`}).join("")
-    +(mo.length?`<div class="dh"><span>ที่ฉันแจ้งไว้ ยังไม่เสร็จ (${mo.length})</span></div>`+mo.map(v=>{const u=D.by.get(v.k);return `<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}"><div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12.5px">${esc(when(v.at))} · ${esc(v.t.replace(/^แจ้งปัญหา\n?/,"").slice(0,80))}</div></div><span class="pill pw">ยังไม่เสร็จ</span></button>`}).join(""):"")}
+  return (rows.length?`<div class="dh"><span>${T("CS แจ้งต้องแก้","CS asks to fix")} (${rows.length})</span></div>`:"")+rows.map(([u,i])=>{const cs=D.iss.filter(v=>v.k===u.k&&v.i===i&&v.by==="CS").sort((a,b)=>b.at-a.at).slice(0,3);
+    return `<div class="card fx"><button class="row" style="width:100%;background:none;border:0;padding:0;text-align:left" data-k="${esc(u.k)}"><div><b>${esc(u.u)}</b> ${esc(iLab(i,u))}</div><span class="pill px">${stT("x")}</span></button>
+      ${cs.map(v=>`<div class="fxn"><small>${T("ผู้ตรวจ","Inspector")} <b>${esc(v.cs||"CS")}</b> · ${esc(when(v.at))}</small>${v.t?`<div>${esc(noteTx(v.t))}</div>`:""}${v.ph.length?`<div class="ths">${v.ph.slice(0,6).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div>`).join("")||`<div class="fxn"><small>${T("ไม่มีรายละเอียดจาก CS","No details from CS")}</small></div>`}</div>`}).join("")
+    +(mo.length?`<div class="dh"><span>${T("ที่ฉันแจ้งไว้ ยังไม่เสร็จ","My open problems")} (${mo.length})</span></div>`+mo.map(v=>{const u=D.by.get(v.k);return `<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}"><div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12.5px">${esc(when(v.at))} · ${esc(v.t.replace(/^แจ้งปัญหา\n?/,"").slice(0,80))}</div></div><span class="pill pw">${T("ยังไม่เสร็จ","Not done")}</span></button>`}).join(""):"")}
 // Contractors' entries for the team's items (CS notes are left out, so the daily count is the contractors' work). The search box matches room, person,
 // item and text; the date box picks one day; the chips split mine from others. Typing redraws only #hl so focus stays.
 let HF="all",HQ="",HD="";
 const ymd=t=>{const d=new Date(t);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`};
 function histView(){
-  return`<div class="hs"><input class="srch" id="hq" type="search" enterkeyhint="search" placeholder="🔍 ห้อง ชื่อ รายการ ข้อความ" autocomplete="off" value="${esc(HQ)}"><input id="hdt" type="date" value="${esc(HD)}" aria-label="วันที่"></div>
+  return`<div class="hs"><input class="srch" id="hq" type="search" enterkeyhint="search" placeholder="🔍 ${T("ห้อง ชื่อ รายการ ข้อความ","Room, name, job, text")}" autocomplete="off" value="${esc(HQ)}"><input id="hdt" type="date" value="${esc(HD)}" aria-label="${T("วันที่","Date")}"></div>
     <div id="hl">${histList()}</div>`}
 function histList(){
   const words=HQ.toLowerCase().split(/\s+/).filter(Boolean),
-    hit=v=>(!HD||ymd(v.at)===HD)&&(!words.length||(t=>words.every(w=>t.includes(w)))([v.u,v.me?"ฉัน "+v.by:v.by,iLab(v.i,D.by.get(v.k)),v.t].join(" ").toLowerCase())),
+    hit=v=>(!HD||ymd(v.at)===HD)&&(!words.length||(t=>words.every(w=>t.includes(w)))([v.u,v.me?"ฉัน me "+v.by:v.by,iLab(v.i,D.by.get(v.k)),noteTx(v.t)].join(" ").toLowerCase())),
     all=D.iss.filter(v=>v.by!=="CS"&&hit(v)).sort((a,b)=>b.at-a.at),l=HF==="me"?all.filter(v=>v.me):HF==="other"?all.filter(v=>!v.me):all,
-    day=t=>new Date(t).toLocaleDateString("th-TH",{weekday:"short",day:"numeric",month:"short"});
+    day=t=>new Date(t).toLocaleDateString(LOC(),{weekday:"short",day:"numeric",month:"short"});
   const today=ymd(Date.now()),nT=l.filter(v=>ymd(v.at)===today).length,nM=all.filter(v=>v.me).length,fil=words.length||HD;
-  let out=`<div class="chips">${[["all","ทั้งหมด",all.length],["me","ของฉัน",nM],["other","คนอื่น",all.length-nM]].map(([k,n,c])=>`<button data-hf="${k}" class="${HF===k?"on":""}">${n} ${c}</button>`).join("")}${fil?`<button data-hclr>✕ ล้างตัวกรอง</button>`:""}</div>
-    <div class="stat"><div><b>${l.length}</b><small>${fil?"ที่พบ":"รายการ"}</small></div><div><b style="color:var(--k)">${nT}</b><small>วันนี้</small></div></div>`,last="";
+  let out=`<div class="chips">${[["all",T("ทั้งหมด","All"),all.length],["me",T("ของฉัน","Mine"),nM],["other",T("คนอื่น","Others"),all.length-nM]].map(([k,n,c])=>`<button data-hf="${k}" class="${HF===k?"on":""}">${n} ${c}</button>`).join("")}${fil?`<button data-hclr>✕ ${T("ล้างตัวกรอง","Clear filters")}</button>`:""}</div>
+    <div class="stat"><div><b>${l.length}</b><small>${fil?T("ที่พบ","found"):T("รายการ","entries")}</small></div><div><b style="color:var(--k)">${nT}</b><small>${T("วันนี้","today")}</small></div></div>`,last="";
   out+=sumCard();
-  if(!l.length)return out+`<p class="m" style="text-align:center">${fil?"ไม่พบรายการที่ค้นหา":"ยังไม่มีประวัติ"}</p>`;
+  if(!l.length)return out+`<p class="m" style="text-align:center">${fil?T("ไม่พบรายการที่ค้นหา","Nothing found"):T("ยังไม่มีประวัติ","No history yet")}</p>`;
   for(const v of l.slice(0,300)){const d=day(v.at);if(d!==last){out+=`<div class="dh"><span>${esc(d)}</span></div>`;last=d}
-    const u=D.by.get(v.k),c=u?.st[v.i]||"-",tm=new Date(v.at).toLocaleTimeString("th-TH",{hour:"2-digit",minute:"2-digit"});
-    out+=`<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}>${v.ph[0]?`<span class="shot" style="width:48px;height:48px">${thumb(v.ph[0],v.id)}</span>`:""}<div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12px">${esc(tm)} · ${v.me?"ฉัน":esc(v.by)}${v.ed?" · แก้ไขแล้ว":""}${v.q?" · ⏳ รอส่ง":""}</div>${v.t?`<div class="m" style="font-size:12.5px;color:var(--ink)">${esc(v.t.replace(/^(สถานะ: เสร็จ|แจ้งปัญหา)\n?/,"").slice(0,80))}</div>`:""}</div><span class="pill ${ST[c][1]}">${c==="x"?"CS แจ้งต้องแก้":ST[c][0]}</span></button>`}
-  return out+(l.length>300?`<div class="hint">แสดง 300 รายการล่าสุด พิมพ์ค้นหาหรือเลือกวันเพื่อดูเพิ่ม</div>`:"")+(nM||D.adm?`<div class="hint">กดค้างที่รายการ${D.adm?"ช่าง":"ของฉัน"} เพื่อแก้ไขหรือลบ</div>`:"");
+    const u=D.by.get(v.k),c=u?.st[v.i]||"-",tm=new Date(v.at).toLocaleTimeString(LOC(),{hour:"2-digit",minute:"2-digit"});
+    out+=`<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}>${v.ph[0]?`<span class="shot" style="width:48px;height:48px">${thumb(v.ph[0],v.id)}</span>`:""}<div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12px">${esc(tm)} · ${v.me?T("ฉัน","me"):esc(v.by)}${v.ed?" · "+T("แก้ไขแล้ว","edited"):""}${v.q?" · ⏳ "+T("รอส่ง","waiting"):""}</div>${v.t?`<div class="m" style="font-size:12.5px;color:var(--ink)">${esc(v.t.replace(/^(สถานะ: เสร็จ|แจ้งปัญหา)\n?/,"").slice(0,80))}</div>`:""}</div><span class="pill ${ST[c][1]}">${c==="x"?T("CS แจ้งต้องแก้","CS asks to fix"):stT(c)}</span></button>`}
+  return out+(l.length>300?`<div class="hint">${T("แสดง 300 รายการล่าสุด พิมพ์ค้นหาหรือเลือกวันเพื่อดูเพิ่ม","Showing the latest 300. Search or pick a day to see more")}</div>`:"")+(nM||D.adm?`<div class="hint">${T(`กดค้างที่รายการ${D.adm?"ช่าง":"ของฉัน"} เพื่อแก้ไขหรือลบ`,`Hold ${D.adm?"a contractor's":"your"} entry to edit or delete it`)}</div>`:"");
 }
 // How much each contractor did: installed and logged on the day picked (today by default), installed in the last 7 days.
 function sumCard(){const day=HD||ymd(Date.now()),wk=Date.now()-7*864e5,P=new Map();
   for(const v of D.iss){if(v.by==="CS")continue;const p=P.get(v.by)||{d1:0,dp:0,w:0,me:v.me},ok=/^สถานะ: เสร็จ/.test(v.t);
     if(ymd(v.at)===day)ok?p.d1++:p.dp++;if(ok&&v.at>=wk)p.w++;P.set(v.by,p)}
   if(!P.size)return"";const rows=[...P].sort((a,b)=>b[1].d1-a[1].d1||b[1].w-a[1].w);
-  return`<details class="sum" open><summary>สรุปรายคน · ${HD?esc(new Date(HD+"T00:00").toLocaleDateString("th-TH",{day:"numeric",month:"short"})):"วันนี้"}</summary><table><tr><th></th><th>✓ ติดตั้ง</th><th>บันทึก</th><th>✓ 7 วัน</th></tr>${rows.map(([n,p])=>`<tr><td>${p.me?"ฉัน":esc(n)}</td><td><b>${p.d1}</b></td><td>${p.dp}</td><td>${p.w}</td></tr>`).join("")}</table></details>`}
+  return`<details class="sum" open><summary>${T("สรุปรายคน","Per person")} · ${HD?esc(new Date(HD+"T00:00").toLocaleDateString(LOC(),{day:"numeric",month:"short"})):T("วันนี้","today")}</summary><table><tr><th></th><th>✓ ${T("ติดตั้ง","Installed")}</th><th>${T("บันทึก","Notes")}</th><th>✓ ${T("7 วัน","7 days")}</th></tr>${rows.map(([n,p])=>`<tr><td>${p.me?T("ฉัน","me"):esc(n)}</td><td><b>${p.d1}</b></td><td>${p.dp}</td><td>${p.w}</td></tr>`).join("")}</table></details>`}
 function histRedraw(){$("hl").innerHTML=histList();fillImgs($("hl"))}
 // Every screen is a history entry, so LINE's back swipe steps back inside the app; it closes only from the first screen.
 function go(v,mode){const s=history.state;if(mode==="push")history.pushState({V:v,d:(s?.d||0)+1,p:V},"");else history.replaceState({V:v,d:s?.d||0,p:s?.p},"");V=v;FORM=null;show();scrollTo(0,0)}
 // A back button uses the real back when the screen it names is the previous entry.
 function up(v){const s=history.state;s?.d>0&&JSON.stringify(s.p)===JSON.stringify(v)?history.back():go(v)}
 function openRoom(k,mode="push"){go({v:"room",k,f:D.by.get(k)?.f},mode)}
-addEventListener("popstate",e=>{if(!D)return;const ov=$("lv")||$("pv")||$("ed");ov?.remove();if(e.state?.pv)return;
+addEventListener("popstate",e=>{if(!D)return;const ov=$("lv")||$("pv")||$("ed")||$("pr");ov?.remove();if(e.state?.pv)return;
   if(ov&&JSON.stringify(e.state?.V)===JSON.stringify(V)){if(ov.id==="ed"||ov.id==="lv"){if(FORM&&$("t"))FORM.t=$("t").value;show()}return}V=e.state?.V||{v:"home"};FORM=null;show()});
 // A photo starts uploading as soon as it is picked; saving only waits for what is still on the way.
 const upload=p=>p.up??=shrink(p.f).then(b=>api("POST","photo",b,true)).then(r=>r.id).catch(e=>{p.up=null;throw e});
@@ -351,35 +369,49 @@ const upload=p=>p.up??=shrink(p.f).then(b=>api("POST","photo",b,true)).then(r=>r
 async function shrink(f){const b=await createImageBitmap(f).catch(()=>null);if(!b)return f;const s=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext("2d").drawImage(b,0,0,c.width,c.height);
   return await new Promise(r=>c.toBlob(x=>r(x||f),"image/jpeg",.82))}
 async function save(){
-  const u=D.by.get(V.k);FORM.t=$("t").value.trim();if(FORM.v==="p"&&!FORM.t&&!FORM.ph.length)return toast("ใส่ปัญหาหรือแนบรูปก่อน");
+  const u=D.by.get(V.k);FORM.t=$("t").value.trim();if(FORM.v==="p"&&!FORM.t&&!FORM.ph.length)return toast(T("ใส่ปัญหาหรือแนบรูปก่อน","Type the problem or add a photo first"));
   BUSY=true;show();
   try{const ph=[];for(const p of FORM.ph)ph.push(await upload(p));
     const r=await api("POST","set",{k:u.k,i:FORM.i,v:FORM.v,t:FORM.t,ph}),v=FORM.v;
     // The answer carries the new note and status, so nothing is loaded again.
     if(r.st)u.st[FORM.i]=r.st;if(r.iss)D.iss.push(r.iss);seen();keep();BUSY=false;FORM=null;
-    toast(v==="1"?`✓ บันทึกแล้ว ${u.u}`:`ส่งบันทึก/แจ้งปัญหา ${u.u} แล้ว`);
+    toast(v==="1"?T(`✓ บันทึกแล้ว ${u.u}`,`✓ Saved ${u.u}`):T(`ส่งบันทึก/แจ้งปัญหา ${u.u} แล้ว`,`Note / problem sent for ${u.u}`));
     if(v==="1"){const us=D.units.filter(x=>x.f===u.f),ix=us.findIndex(x=>x.k===u.k),nx=[...us.slice(ix+1),...us.slice(0,ix)].find(x=>uSt(x)!=="1"&&(!TYF||x.ty===TYF));return nx?openRoom(nx.k,"replace"):go({v:"floor",f:u.f},"replace")}
     show();
   }catch(e){BUSY=false;
-    if(!offline(e)){show();return toast("บันทึกไม่สำเร็จ ลองใหม่")}
+    if(!offline(e)){show();return toast(T("บันทึกไม่สำเร็จ ลองใหม่","Could not save, try again"))}
     const v=FORM.v;await qAdd({id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:u.k,u:u.u,i:FORM.i,v,t:FORM.t,files:FORM.ph.map(p=>p.f),at:Date.now(),tm:D.team.k});
-    FORM=null;toast(`📴 ไม่มีสัญญาณ · เก็บ ${u.u} ไว้ส่งเองทีหลัง`);
+    FORM=null;toast(T(`📴 ไม่มีสัญญาณ · เก็บ ${u.u} ไว้ส่งเองทีหลัง`,`📴 No signal · ${u.u} is kept and sent later`));
     if(v==="1"){const us=D.units.filter(x=>x.f===u.f),ix=us.findIndex(x=>x.k===u.k),nx=[...us.slice(ix+1),...us.slice(0,ix)].find(x=>uSt(x)!=="1"&&(!TYF||x.ty===TYF));return nx?openRoom(nx.k,"replace"):go({v:"floor",f:u.f},"replace")}
     show()}
 }
 async function plan(kind){
   const u=V.k?D.by.get(V.k):null,f=u?u.f:V.f,fp=FPLAN.find(([a,b])=>f>=a&&f<=b),opts=[];
-  if(u?.ty)opts.push(["u",`📐 แปลนไทป์ ${u.ty}`,`plan/${pname("u",u.ty)}.webp`]);if(fp)opts.push(["f",`🏢 แปลนชั้น ${f}`,`plan/${pname("f",fp[2])}.webp`]);
+  if(u?.ty)opts.push(["u",`📐 ${T("แปลนไทป์","Type plan")} ${u.ty}`,`plan/${pname("u",u.ty)}.webp`]);if(fp)opts.push(["f",`🏢 ${T("แปลนชั้น","Floor plan")} ${f}`,`plan/${pname("f",fp[2])}.webp`]);
   const pv=document.createElement("div");pv.id="pv";document.body.append(pv);
-  const draw=k=>{const o=opts.find(x=>x[0]===k)||opts[0];pv.innerHTML=`<div class="pt">${opts.map(x=>`<button data-pk="${x[0]}" class="${x===o?"on":""}">${esc(x[1])}</button>`).join("")}<button class="x" data-px="1">✕</button></div><div class="sc"><img alt=""></div><small>แตะรูปเพื่อซูม · เลื่อนดูได้</small>`;
-    img(o[2]).then(s=>{const im=pv.querySelector("img");if(s)im.src=s;else pv.querySelector("small").textContent="ยังไม่มีแปลนนี้ในเว็บ CS"})};
+  const draw=k=>{const o=opts.find(x=>x[0]===k)||opts[0];pv.innerHTML=`<div class="pt">${opts.map(x=>`<button data-pk="${x[0]}" class="${x===o?"on":""}">${esc(x[1])}</button>`).join("")}<button class="x" data-px="1">✕</button></div><div class="sc"><img alt=""></div><small>${T("แตะรูปเพื่อซูม · เลื่อนดูได้","Tap to zoom · scroll to move")}</small>`;
+    img(o[2]).then(s=>{const im=pv.querySelector("img");if(s)im.src=s;else pv.querySelector("small").textContent=T("ยังไม่มีแปลนนี้ในเว็บ CS","This plan is not in the CS web yet")})};
   draw(kind);history.pushState({V,d:(history.state?.d||0)+1,p:V,pv:1},"");
   pv.onclick=e=>{const t=e.target;if(t.dataset.px)return history.back();if(t.dataset.pk)return draw(t.dataset.pk);if(t.tagName==="IMG")t.parentNode.classList.toggle("z")};
 }
+// Paper checklist for old-school work: one floor, a row per room, a column per job (the job filter and type filter apply),
+// ☑ installed, ✗ CS asks to fix, ☐ still to do; a repeated job (two bathrooms) gets a box per repeat. Blank notes column to write in.
+function printSheet(){$("pr")?.remove();const us=D.units.filter(u=>u.f===V.f&&has(u)&&(!TYF||u.ty===TYF)),its=D.items.filter(x=>!ITF||x.i===ITF);
+  const box=c=>c==="1"?"☑":c==="x"?"✗":"☐",cell=(u,x)=>{const ids=Object.keys(u.st).filter(i=>bOf(i)===x.i);return ids.length?ids.map(i=>`<span class="bx">${box(u.st[i])}${ids.length>1?`<sub>${rOf(i)}</sub>`:""}</span>`).join(" "):"–"};
+  const w=document.createElement("div");w.id="pr";
+  w.innerHTML=`<div class="pt"><b>🖨️ ${T("เช็คลิสต์ชั้น","Checklist, floor")} ${V.f}</b><button class="go" data-prp>${T("พิมพ์ / บันทึก PDF","Print / save PDF")}</button><button data-prx aria-label="${T("ปิด","Close")}">✕</button></div>
+    <div class="sh"><h1>Grand Solaire · ${T("เช็คลิสต์งานติดตั้ง","Installation checklist")} · ${T("ชั้น","Floor")} ${V.f}</h1>
+    <div class="sm">${/^(ทีม|team)/i.test(D.team.n)?"":T("ทีม","Team")+" "}${esc(D.team.n)}${TYF?` · ${T("ไทป์","Type")} ${esc(TYF)}`:""} · ${us.length} ${T("ห้อง","rooms")} · ${T("พิมพ์เมื่อ","Printed")} ${esc(when(Date.now()))}</div>
+    <table><thead><tr><th>${T("ห้อง","Room")}</th>${its.map(x=>`<th>${esc(iN(x))}${iG(x)?`<small>${esc(iG(x))}</small>`:""}</th>`).join("")}<th>${T("หมายเหตุ / ผู้ทำ / วันที่","Notes / by / date")}</th></tr></thead>
+    <tbody>${us.map(u=>`<tr><td class="rm"><b>${esc(u.u)}</b> <small>${esc(u.ty||"")}</small></td>${its.map(x=>`<td>${cell(u,x)}</td>`).join("")}<td class="nt"></td></tr>`).join("")}</tbody></table>
+    <div class="ft"><span>☑ ${T("ติดตั้งแล้ว","Installed")}</span><span>☐ ${T("ยังไม่เสร็จ","To do")}</span><span>✗ ${T("CS แจ้งต้องแก้","CS asks to fix")}</span><span>☐<sub>1</sub> ☐<sub>2</sub> = ${T("ห้องน้ำ/ห้องนอนที่ 1, 2","bathroom/bedroom 1, 2")}</span></div>
+    <div class="sg"><span>${T("ช่าง","Contractor")} ____________________</span><span>${T("ผู้ตรวจ","Inspector")} ____________________</span><span>${T("วันที่","Date")} ____________</span></div></div>`;
+  document.body.append(w);history.pushState({V,d:(history.state?.d||0)+1,p:V,pv:1},"");
+  w.onclick=e=>{const t=e.target.closest("button");if(!t)return;if(t.dataset.prx!=null)return history.back();if(t.dataset.prp!=null){try{print()}catch{toast(T("เครื่องนี้พิมพ์จากไลน์ไม่ได้ ลองเปิดบนคอม","This phone cannot print from LINE; try a computer"))}}}}
 // Photo viewer: swipe between photos, tap to zoom, save (share sheet on phones), delete a photo not sent yet.
 function viewer(list,i,unit){$("lv")?.remove();const w=document.createElement("div");w.id="lv";
   const src=x=>x.url?`src="${esc(x.url)}"`:`data-src="blob/${encodeURIComponent(x.id)}"`;
-  const build=()=>{w.innerHTML=`<div class="lt"><span id="lvn"></span><button data-lv="save">⬇️ บันทึก</button>${list.some(x=>x.rm)?`<button data-lv="rm">🗑 ลบ</button>`:""}<button data-lv="x" aria-label="ปิด">✕</button></div>
+  const build=()=>{w.innerHTML=`<div class="lt"><span id="lvn"></span><button data-lv="save">⬇️ ${T("บันทึก","Save")}</button>${list.some(x=>x.rm)?`<button data-lv="rm">🗑 ${T("ลบ","Delete")}</button>`:""}<button data-lv="x" aria-label="${T("ปิด","Close")}">✕</button></div>
     <div class="ls"><div class="lr">${list.map(x=>`<div class="lp"><img ${src(x)} alt=""></div>`).join("")}</div></div>
     ${list.length>1?`<div class="lth">${list.map((x,j)=>`<button data-lj="${j}"><img ${src(x)} alt=""></button>`).join("")}</div>`:""}`;fillImgs(w);go(i)};
   const go=j=>{i=Math.max(0,Math.min(list.length-1,j));w.querySelector(".lr").style.transform=`translateX(${-i*100}%)`;$("lvn").textContent=`${i+1}/${list.length}`;
@@ -398,24 +430,24 @@ function viewer(list,i,unit){$("lv")?.remove();const w=document.createElement("d
       try{const blob=x.f||await api("GET","blob/"+encodeURIComponent(x.id)).then(r=>r.blob()),f=new File([blob],`GS_${unit||"photo"}_${i+1}.jpg`,{type:blob.type||"image/jpeg"});
         if(navigator.canShare?.({files:[f]})&&/iP(hone|ad|od)|Android/.test(navigator.userAgent))await navigator.share({files:[f]}).catch(()=>{});
         else{const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}}
-      catch{toast("บันทึกรูปไม่สำเร็จ")}b.disabled=false;b.textContent="⬇️ บันทึก"}};
+      catch{toast(T("บันทึกรูปไม่สำเร็จ","Could not save the photo"))}b.disabled=false;b.textContent="⬇️ "+T("บันทึก","Save")}};
 }
 // Press and hold one of my own entries (or right-click) to change or delete it.
 let LP=null,SW=null;
 function editNote(id,held){const v=D.iss.find(x=>x.id===id);if(!v||!(v.can??v.me)||$("ed"))return;navigator.vibrate?.(15);
   const u=D.by.get(v.k),it=D.items.find(x=>x.i===v.i),done=/^สถานะ: เสร็จ/.test(v.t),body=v.t.replace(/^(สถานะ: เสร็จ|แจ้งปัญหา)\n?/,"");
   const el=document.createElement("div");el.id="ed";
-  el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">แก้ไขรายการ ${esc(v.u)} · ${esc(iLab(v.i,u))}</b><div class="m" style="margin:2px 0 10px">${esc(when(v.at))}${done?" · ✓ ติดตั้งแล้ว":/^แจ้งปัญหา/.test(v.t)?" · ลงบันทึก/แจ้งปัญหา":""}</div>
-    ${!v.me?`<div class="m" style="margin:-6px 0 8px">ของ ${esc(v.by)} · แก้ในฐานะแอดมิน</div>`:""}
-    ${done||/^แจ้งปัญหา/.test(v.t)?`<div class="seg" id="ess"><button data-es="p" class="${done?"":"onp"}">แจ้งปัญหา / ยังไม่ติดตั้ง</button><button data-es="1" class="${done?"on1":""}">✓ ติดตั้งแล้ว</button></div>`:""}
+  el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">${T("แก้ไขรายการ","Edit entry")} ${esc(v.u)} · ${esc(iLab(v.i,u))}</b><div class="m" style="margin:2px 0 10px">${esc(when(v.at))}${done?" · ✓ "+T("ติดตั้งแล้ว","Installed"):/^แจ้งปัญหา/.test(v.t)?" · "+T("ลงบันทึก/แจ้งปัญหา","Note / problem"):""}</div>
+    ${!v.me?`<div class="m" style="margin:-6px 0 8px">${T(`ของ ${esc(v.by)} · แก้ในฐานะแอดมิน`,`By ${esc(v.by)} · editing as admin`)}</div>`:""}
+    ${done||/^แจ้งปัญหา/.test(v.t)?`<div class="seg" id="ess"><button data-es="p" class="${done?"":"onp"}">${T("แจ้งปัญหา / ยังไม่ติดตั้ง","Problem / not installed")}</button><button data-es="1" class="${done?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>`:""}
     <div class="shots" id="eph"></div>
-    <textarea id="edt" placeholder="ข้อความ">${esc(body)}</textarea><button class="go" id="eds">บันทึกการแก้ไข</button>
-    <button class="del" id="edd">🗑 ลบรายการนี้${done?" (ห้องกลับเป็นยังไม่ติดตั้ง)":""}</button><button class="cnl" id="edc">ยกเลิก</button></div>`;
+    <textarea id="edt" placeholder="${T("ข้อความ","Text")}">${esc(body)}</textarea><button class="go" id="eds">${T("บันทึกการแก้ไข","Save changes")}</button>
+    <button class="del" id="edd">🗑 ${T("ลบรายการนี้","Delete this entry")}${done?T(" (ห้องกลับเป็นยังไม่ติดตั้ง)"," (the room goes back to not installed)"):""}</button><button class="cnl" id="edc">${T("ยกเลิก","Cancel")}</button></div>`;
   document.body.append(el);history.pushState({V,d:(history.state?.d||0)+1,p:V,pv:1},"");
   // Lifting the finger after the hold sends a click to whatever is under it now (the backdrop): ignore it.
   // Photos: the ones saved ({id}) and new picks ({f,url}, uploading at once); ✕ takes one out, tap opens it full screen.
   const EP=v.ph.map(id=>({id}));
-  const drawPh=()=>{$("eph").innerHTML=EP.map((p,j)=>`<div class="shot"><img ${p.id?`data-src="blob/${encodeURIComponent(p.id)}"`:`src="${esc(p.url)}"`} data-ej="${j}" alt=""><button data-erm="${j}" aria-label="ลบรูป">✕</button></div>`).join("")+(EP.length<8?`<label class="add"><b>📷</b>ถ่ายรูป<input type="file" accept="image/*" capture="environment" data-efile></label><label class="add"><b>🖼️</b>คลังภาพ<input type="file" accept="image/*" multiple data-efile></label>`:"");fillImgs($("eph"))};
+  const drawPh=()=>{$("eph").innerHTML=EP.map((p,j)=>`<div class="shot"><img ${p.id?`data-src="blob/${encodeURIComponent(p.id)}"`:`src="${esc(p.url)}"`} data-ej="${j}" alt=""><button data-erm="${j}" aria-label="${T("ลบรูป","Remove photo")}">✕</button></div>`).join("")+(EP.length<8?`<label class="add"><b>📷</b>${T("ถ่ายรูป","Camera")}<input type="file" accept="image/*" capture="environment" data-efile></label><label class="add"><b>🖼️</b>${T("คลังภาพ","Gallery")}<input type="file" accept="image/*" multiple data-efile></label>`:"");fillImgs($("eph"))};
   drawPh();
   el.onchange=e=>{if(e.target.dataset.efile==null)return;for(const f of e.target.files)if(EP.length<8){const p={f,url:URL.createObjectURL(f)};EP.push(p);upload(p).catch(()=>{})}drawPh()};
   const t0=Date.now();let es=done?"1":"p";
@@ -423,13 +455,13 @@ function editNote(id,held){const v=D.iss.find(x=>x.id===id);if(!v||!(v.can??v.me
     if(t.dataset.erm){EP.splice(+t.dataset.erm,1);navigator.vibrate?.(8);drawPh();return}
     if(t.dataset.ej){const j=+t.dataset.ej;viewer(EP.map(p=>p.id?{id:p.id}:{url:p.url,f:p.f}),j,v.u);return}
     if(t.dataset.es){es=t.dataset.es;el.querySelectorAll("[data-es]").forEach(b=>b.className=b.dataset.es!==es?"":es==="1"?"on1":"onp");navigator.vibrate?.(8);return}
-    if(t.id==="eds"){t.disabled=true;t.textContent="กำลังบันทึก…";
+    if(t.id==="eds"){t.disabled=true;t.textContent=T("กำลังบันทึก…","Saving…");
       try{const ph=[];for(const p of EP)ph.push(p.id||await upload(p));const r=await api("POST","fix",{id,t:$("edt").value,ph,...($("ess")&&es!==(done?"1":"p")?{v:es}:{})});Object.assign(v,r.iss);if(r.st&&u)u.st[v.i]=r.st;keep();FL=id;setTimeout(()=>FL=null,1500);history.back();
-        toast(r.st==="1"?`✓ ${v.u} ติดตั้งแล้ว`:r.st==="w"?`${v.u} กลับเป็นยังไม่ติดตั้ง`:"✓ แก้ไขแล้ว")}
-      catch{t.disabled=false;t.textContent="บันทึกการแก้ไข";toast("แก้ไม่สำเร็จ ลองใหม่")}}
-    if(t.id==="edd"){if(!t.classList.contains("sure")){t.classList.add("sure");t.textContent="แตะอีกครั้งเพื่อยืนยันลบ";navigator.vibrate?.(10);return}
-      t.disabled=true;try{const r=await api("POST","fix",{id,del:true});D.iss=D.iss.filter(x=>x.id!==id);if(r.st&&u)u.st[v.i]=r.st;keep();history.back();toast(r.st?`ลบแล้ว · ${v.u} กลับเป็นยังไม่ติดตั้ง`:"ลบแล้ว")}
-      catch{t.disabled=false;toast("ลบไม่สำเร็จ ลองใหม่")}}};
+        toast(r.st==="1"?T(`✓ ${v.u} ติดตั้งแล้ว`,`✓ ${v.u} installed`):r.st==="w"?T(`${v.u} กลับเป็นยังไม่ติดตั้ง`,`${v.u} is back to not installed`):T("✓ แก้ไขแล้ว","✓ Changed"))}
+      catch{t.disabled=false;t.textContent=T("บันทึกการแก้ไข","Save changes");toast(T("แก้ไม่สำเร็จ ลองใหม่","Could not change it, try again"))}}
+    if(t.id==="edd"){if(!t.classList.contains("sure")){t.classList.add("sure");t.textContent=T("แตะอีกครั้งเพื่อยืนยันลบ","Tap again to delete");navigator.vibrate?.(10);return}
+      t.disabled=true;try{const r=await api("POST","fix",{id,del:true});D.iss=D.iss.filter(x=>x.id!==id);if(r.st&&u)u.st[v.i]=r.st;keep();history.back();toast(r.st?T(`ลบแล้ว · ${v.u} กลับเป็นยังไม่ติดตั้ง`,`Deleted · ${v.u} is back to not installed`):T("ลบแล้ว","Deleted"))}
+      catch{t.disabled=false;toast(T("ลบไม่สำเร็จ ลองใหม่","Could not delete, try again"))}}};
 }
 const lpEnd=()=>{if(LP){clearTimeout(LP.t);LP.el.classList.remove("hold");LP=null}};
 const holdCell=t=>D&&V.v==="floor"&&!MS&&t.closest?.(".cell[data-k]");
@@ -463,6 +495,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.hclr!=null){HQ=HD="";$("hq").value=$("hdt").value="";histRedraw();return}
   if(t.dataset.back){up({v:"floor",f:V.f});return}
   if(t.dataset.plan){plan(t.dataset.plan);return}
+  if(t.dataset.print!=null){printSheet();return}
   if(t.dataset.it){if(FORM?.i!==t.dataset.it)FORM={i:t.dataset.it,v:"",ph:[],t:""};show();return}
   if(t.dataset.v){FORM.t=$("t")?.value||FORM.t;FORM.v=t.dataset.v;show();return}
   if(t.dataset.rm){FORM.t=$("t")?.value||FORM.t;FORM.ph.splice(+t.dataset.rm,1);show();return}
@@ -471,7 +504,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("change",e=>{const el=e.target;if(!el.dataset||el.dataset.file==null||!FORM)return;FORM.t=$("t")?.value||FORM.t;
   for(const f of el.files)if(FORM.ph.length<8){const p={f,url:URL.createObjectURL(f)};FORM.ph.push(p);upload(p).catch(()=>{})}if(!FORM.v)FORM.v="1";show()});
-document.addEventListener("keydown",e=>{if(e.target.id==="q"&&e.key==="Enter"){const q=e.target.value.trim().toUpperCase(),u=D.units.find(x=>x.u.toUpperCase()===q);u?openRoom(u.k):toast("ไม่พบห้อง "+q)}});
+document.addEventListener("keydown",e=>{if(e.target.id==="q"&&e.key==="Enter"){const q=e.target.value.trim().toUpperCase(),u=D.units.find(x=>x.u.toUpperCase()===q);u?openRoom(u.k):toast(T("ไม่พบห้อง ","No room ")+q)}});
 document.addEventListener("input",e=>{const id=e.target.id;if(id==="hq"||id==="hdt"){if(id==="hq")HQ=e.target.value.trim();else HD=e.target.value;clearTimeout(histRedraw.t);histRedraw.t=setTimeout(histRedraw,id==="hq"?150:0);return}
   if(id!=="q")return;const q=e.target.value.trim().toUpperCase(),l=q?D.units.filter(x=>x.u.toUpperCase().startsWith(q)).slice(0,8):[];
   $("qr").innerHTML=l.map(u=>`<button class="cell ${uSt(u)==="1"?"k":uSt(u)}" data-k="${esc(u.k)}"><b>${esc(u.u)}</b><small>${esc(u.ty||"-")}</small>${bdg(u.k)}</button>`).join("")});

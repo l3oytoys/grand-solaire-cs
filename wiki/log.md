@@ -69,3 +69,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-17: owner: "ใส่ loading ให้ด้วยเวลาต้องรอรูป" → "แปลน, รูปถ่าย". Spinner on plan pictures (`.planImg`) and on the photo in the unit page (`.ibvImg`, first load and while the next photo preloads via `data-want`).
 - 2026-12-17: contractor app: the job buttons when choosing several rooms, and the progress line's job filter, now show the category, e.g. "ยาแนว (ระเบียง)" vs "ยาแนว (ห้องน้ำ)" (cause of the 12-16 wrong pick).
 - 2026-12-19: owner asked why the contractor app shows "#1 #0" for a team with many jobs. Team goi had built-in items 0, 1, 16 (CS app ITEMS), which crew.js named only from items_extra. crew.js now has ITEMS (keep in step with index.html) and honours groups.inames.
+- 2026-12-19: contractor app English mode (menu: ภาษา ไทย/English); UI, job and category names in English. Owner had not yet answered whether join requests should go to private Telegram (works now: link via "+ รับที่ Telegram ของฉัน") or private LINE (costs messages).
+- 2026-12-19: contractor app: printable checklist per floor (🖨️ พิมพ์ on the floor screen).

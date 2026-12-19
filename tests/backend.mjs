@@ -28,7 +28,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await B("PATCH", "/api/doc/crew/Ugoi1", { ok: true })).status, 403, "only an admin approves");
     assert.equal((await A("PATCH", "/api/doc/crew/Ugoi1", { ok: true })).status, 200);
     const d = (await S("GET", "/api/crew/data")).body, u = d.units.find((x) => x.u === "501");
-    assert.deepEqual(d.items, [{ i: "cab1", n: "ตู้อ่าง", g: "ห้องน้ำ" }], "items carry their category");
+    assert.deepEqual(d.items, [{ i: "cab1", n: "ตู้อ่าง", ne: "Cabinet", g: "ห้องน้ำ", ge: "Bathroom" }], "items carry their category, in Thai and English");
     assert.deepEqual(u, { k: "u501", u: "501", f: 5, ty: "1B-B", st: { cab1: "-" } }, "number, floor, type and the team's status only");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "7", v: "1" })).status, 400, "an item of another team");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p" })).status, 400, "a problem needs text or a photo");
