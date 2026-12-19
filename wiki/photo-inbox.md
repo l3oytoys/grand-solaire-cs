@@ -75,7 +75,23 @@ rooms → check each room item by item against its photos, attaching a photo onl
 - (Until D, 2026-12-16) a status ✓/ยังไม่ติดตั้ง saved and opened the next item, with a "หัวข้อ n/N" chip; removed in D.
   The typed details go on the defect even when it already has the attached photo (the old rule sent them to a note).
 
-## Room check D (admins only, shipped 2026-12-16; owner picked "d" → "เริ่มทำแบบ D")
+## Room photo gallery (admins only, shipped 2026-12-19; replaces room check D)
+Owner 2026-12-19: "เอาแบบเดิม แต่ให้มันเป็นปุ่มเช็คลิสต์แบบที่ใช้งานกัน … popup เหมือนเดิม … การกดเพิ่มรูปจะมีรูปเป็น gallery ให้เลือกจากที่แยกห้องมา
+… ต้องมีข้อมูลแสดงว่ากำลังเลือกแนบหัวข้ออะไร … อย่าเอารูปหน้าห้องออก … ลบ เลือกหลายรูป select แบบมีตัวเลข … แสดงว่ารูปไหนแนบข้อไหนแล้ว",
+then "ใช้ปุ่มเดียวกับ เพิ่มบันทึกเพิ่มรูป" and "ลองดูก่อน … เห็นแค่แอดมิน" (ship without another mockup).
+- Admins with walk photos open (`ibvV5()`) see the usual chips (no zone rows, no 📎 on the photo); the photo menu "⋯ จัดการรูป" stays.
+- Item popup as usual. "＋ เพิ่มบันทึก / รูป" opens the note form and the gallery `#rgW` (`rgOpen`); the form's photo row has
+  the picks (numbered, ✕) and a "🖼️ รูปของห้อง (N)" tile (`rgRow`, `[data-rgo]`).
+- `rgList(k)`: the unit's inbox photos (door photo tagged "🚪 หน้าห้อง" from the inbox doc's `door`) plus every photo on the unit's
+  records, each tagged with the items it is on (from `ISS`, so tags survive a reload). Already on this item = "✓ ข้อนี้", not pickable.
+- Picks `RG={i,pick:[key]}` (`b:<inbox id>` / `p:<photo id>`), numbered in tap order. 🗑 on inbox photos and "ลบ N รูป" for picked
+  inbox photos (`rgDel`, confirm, `ibDiscard`). The circle (`.rgNo`) picks; tapping a photo opens the lightbox (`LB.rg`), whose button `.rgLb` picks too (owner: "ไม่เอาแว่นขยาย แต่ให้กดที่รูปเพื่อขยายดู และเมื่อขยายจะเลือกได้เหมือนกัน"). Back / "แนบ N รูป" closes the gallery only (history entry `{rg:1}`).
+- Save (`cmSubmit`): `rgTake` promotes the picked inbox photos (Telegram once) and adds them to the record's `ph`; after the save
+  `rgDone` deletes the used inbox docs. A failed save leaves the photos in the inbox.
+- Sorting a batch keeps door photos by default (`skipDoor:false`; the "skip door photo" box is still there).
+- Tests: frontend "room photo gallery (admins only)…" and "desktop room gallery…".
+
+## Room check D (admins only, 2026-12-16 → removed 2026-12-19, replaced by the gallery above)
 Replaces the v5 popup flow for admins (`ibvV5()`); everyone else keeps the chips + popup (v4). Old screen untouched.
 - `zdHTML(u,s)` in `renderUnitPhone` takes the place of `.cnt`, the item chips (`.grp`) and `.legend`: zone tabs
   (`sections()`; `[data-zz]`, "checked/total", `.dn` when none unchecked), header with "ยังไม่ตรวจ N ข้อ" and

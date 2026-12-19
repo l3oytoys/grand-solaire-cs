@@ -1128,83 +1128,70 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await d.page.context().close();
   });
 
-  await check("room check D (admins only): one zone at a time with 4 statuses per row, 📎 photos go with a status, ✗ takes details in the row; the photo stays on screen", async () => {
+  await check("room photo gallery (admins only): checklist chips, the usual popup; Add note / photo opens the unit's photos to pick in order, tagged with the items they are on; delete", async () => {
     const { page } = a;
     await fresh(page); await openUnit(page, "510");
     await page.click("#unit [data-rinbox]");
     await page.waitForSelector("#ibvU .ibvE");
     await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }, { ...PNG, name: "c.png" }]);
     await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 3);
-    await page.waitForSelector("#zD .zT [data-zz].on");
-    assert.equal(await page.locator("#unit button.it[data-i]").count(), 0, "the zone checklist takes the place of the item chips");
-    // The photo tools are one labelled menu on the photo; a click elsewhere closes it
-    assert.equal(await page.locator("#ibvU .ibvTl, #ibvF .ibvTl").count(), 0, "no tool row under the photo");
+    await page.waitForFunction(() => /เพิ่ม 3 รูป|Added 3 photo/.test(document.getElementById("svT")?.textContent));
+    assert.ok(await page.locator("#unit button.it[data-i]").count() > 0, "the usual checklist chips");
+    assert.equal(await page.locator("#zD, #ibvU .ibvUse").count(), 0, "no zone rows, no 📎 on the photo");
+    // The photo tools stay one labelled menu on the photo; a click elsewhere closes it
     await page.click("[data-ibvmn]"); await page.waitForSelector('.ibvMenu >> text=ลบรูปนี้');
     assert.match(await page.textContent(".ibvMenu"), /ถ่ายรูป \/ เพิ่มรูป[\s\S]*เก็บรูปนี้เป็นรูปทั้งห้อง[\s\S]*ปิดรูป/);
-    await page.click("#zD .zH b"); await page.waitForSelector(".ibvMenu", { state: "detached" });
-    const z0 = await page.textContent("#zD .zH b"), items = await page.$$eval("#zD .zr[data-zr]", (es) => es.map((e) => e.dataset.zr));
-    assert.ok(items.length >= 2, "the zone lists its items");
-    // Next photo: the same picture element stays (no black flash); 📎 on the photo picks it
-    await page.evaluate(() => { window.__im = document.querySelector("#ibvU .ibvImg>img"); });
-    await page.click('#ibvU [data-ibvgo="1"]');
-    await page.waitForFunction(() => /2\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
-    assert.ok(await page.evaluate(() => window.__im === document.querySelector("#ibvU .ibvImg>img")), "the next photo reuses the same picture element");
-    await page.click('#ibvU [data-ibvgo="-1"]');
-    await page.waitForFunction(() => /1\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
-    assert.equal(await page.locator("#ibvU .ibvUse.on").count(), 0, "no photo is pre-picked");
-    await page.click("#ibvU .ibvUse"); await page.waitForSelector("#ibvU .ibvUse.on");
-    // Row 1: Done saves it with the picked photo; the row shows it and the photo is not rebuilt
-    const row = (i) => `#zD .zr[data-zr="${i}"]`;
-    await page.click(`${row(items[0])} [data-zs="1"]`);
-    await page.waitForSelector(`${row(items[0])} [data-zs="1"].on`);
-    assert.ok(await page.evaluate(() => window.__im === document.querySelector("#ibvU .ibvImg>img")), "the photo stays on screen after a status");
-    await page.waitForSelector("#ibvU .ibvT span");
-    const note = async (i) => (await docs("issues")).find((x) => x.data.k === "u510" && String(x.data.i) === i && x.data.st === "note" && x.data.ph?.length && x.data.ph.every((y) => !y.startsWith("l-")));
-    for (let n = 0; n < 80 && !(await note(items[0])); n++) await page.waitForTimeout(250);
-    assert.equal((await note(items[0]))?.data.ph.length, 1, "item 1's status note carries the picked photo");
-    assert.equal(await page.textContent("#zD .zH b"), z0, "the zone stays");
-    // Row 2: photo 2 with 📎, then ✗ opens the details in the row; saving puts them on the defect
-    await page.click('#ibvU [data-ibvgo="1"]'); await page.waitForFunction(() => /2\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
-    await page.click("#ibvU .ibvUse"); await page.waitForSelector("#ibvU .ibvUse.on");
-    await page.click(`${row(items[1])} [data-zs="x"]`);
-    await page.waitForSelector(`${row(items[1])} form.zx textarea`);
-    assert.equal(await page.evaluate(() => document.activeElement?.closest("form.zx") != null), true, "the details box takes the focus");
-    const df = async () => (await docs("issues")).find((x) => x.data.k === "u510" && String(x.data.i) === items[1] && x.data.st === "open");
-    for (let n = 0; n < 80 && !((await df())?.data.ph?.length); n++) await page.waitForTimeout(250);
-    assert.equal((await df())?.data.ph.length, 1, "the defect carries the picked photo");
-    const txt = "D defect " + Date.now();
-    // A redraw while typing (a sync from someone else) keeps the text and the focus
-    await page.type(`${row(items[1])} form.zx textarea`, "half typed");
-    await page.evaluate(() => renderUnit());
-    assert.deepEqual(await page.evaluate(() => [document.activeElement?.closest?.("form.zx") != null, document.querySelector("#zD form.zx textarea")?.value]), [true, "half typed"], "typing survives a redraw");
-    await page.fill(`${row(items[1])} form.zx textarea`, txt); await page.click(`${row(items[1])} form.zx button.pri`);
-    await page.waitForSelector(`${row(items[1])} .zt:has-text("${txt}")`);
-    for (let n = 0; n < 40 && (await df())?.data.t !== txt; n++) await page.waitForTimeout(250);
-    assert.equal((await df())?.data.t, txt, "the details went on the defect");
-    assert.equal(await page.locator("#sheet:not([hidden])").count(), 0, "no popup opened over the photo");
-    // Zones: the next zone, then "left in the unit" jumps to a zone with unchecked items; Details opens the usual popup
-    await page.click(`${row(items[0])} [data-zs="-"]`); await page.waitForSelector(`${row(items[0])} [data-zs="-"].on`);
-    await page.click("#zD .zF .pri"); await page.waitForFunction((z) => document.querySelector("#zD .zH b")?.textContent !== z, z0);
-    await page.click("#zD [data-zleft]"); await page.waitForFunction((z) => document.querySelector("#zD .zH b")?.textContent === z, z0);
-    await page.waitForSelector(`${row(items[0])} [data-zs="-"].on`);
-    await page.click("#zD [data-zo]"); await page.waitForSelector("#sheet .stbtns");
+    await page.click("#unit .cnt"); await page.waitForSelector(".ibvMenu", { state: "detached" });
+    // A chip opens the usual popup; "Add note / photo" opens the gallery, which names the item
+    const chip = page.locator("#unit .it[data-i]").first(), i = await chip.getAttribute("data-i");
+    await chip.click(); await page.waitForSelector("#sheet .stbtns");
+    const item = (await page.textContent("#sheet .shm")).trim();
+    await page.click("#ntOpen"); await page.waitForSelector("#rgW .rgC");
+    assert.ok((await page.textContent("#rgW .rgT")).startsWith(item.split(" ")[0]), "the gallery names the item: " + item);
+    assert.equal(await page.locator("#rgW .rgC").count(), 3);
+    const keys = await page.$$eval("#rgW .rgNo", (es) => es.map((e) => e.dataset.rgk));
+    // Tap the circle to pick; tap the photo to see it large and pick it there too
+    await page.click(`#rgW .rgNo[data-rgk="${keys[2]}"]`);
+    await page.click(`#rgW [data-rgv="0"] img`); await page.waitForSelector("#lb .rgLb");
+    const lbb = await page.locator("#lb .rgLb").boundingBox(); await page.mouse.click(lbb.x + lbb.width / 2, lbb.y + lbb.height / 2);
+    await page.waitForSelector("#lb .rgLb.on");
+    assert.match(await page.textContent("#lb .rgLb"), /2/, "the viewer shows the pick number");
+    await page.goBack(); await page.waitForSelector("#lb", { state: "detached" }); await page.waitForSelector("#rgW .rgC");
+    assert.deepEqual(await page.$$eval("#rgW .rgC .rgNo", (es) => es.map((e) => e.textContent)), ["2", "", "1"], "numbers follow the tapping order");
+    await page.click("#rgW [data-rgok]"); await page.waitForSelector("#rgW", { state: "detached" });
+    assert.equal(await page.locator("#sheet #rgR span.pht").count(), 2, "the two picks wait in the note form");
+    await page.fill("#cmT", "gallery note"); await page.click("#ntF button.pri");
+    const note = async () => (await docs("issues")).find((x) => x.data.k === "u510" && String(x.data.i) === i && x.data.t === "gallery note");
+    for (let n = 0; n < 80 && !((await note())?.data.ph?.length === 2 && (await docs("inbox")).filter((x) => x.data.k === "u510").length === 1); n++) await page.waitForTimeout(250);
+    assert.equal((await note())?.data.ph.length, 2, "the note carries both picked photos");
+    assert.ok((await note()).data.ph.every((x) => !x.startsWith("l-")), "server ids");
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u510").length, 1, "the used photos left the inbox");
+    // Opened again: the used photos show "this item" and cannot be picked twice; the unused one can be deleted
+    await page.click("#ntOpen"); await page.waitForSelector("#rgW .rgC");
+    assert.equal(await page.locator("#rgW .rgC").count(), 3, "used photos stay in the gallery");
+    assert.equal(await page.locator("#rgW .rgC.dn .rgTg .me").count(), 2, "tagged as on this item");
+    page.once("dialog", (d) => d.accept());
+    await page.click("#rgW .rgC:not(.dn) [data-rgd]");
+    await page.waitForFunction(() => document.querySelectorAll("#rgW .rgC").length === 2);
+    for (let n = 0; n < 40 && (await docs("inbox")).some((x) => x.data.k === "u510"); n++) await page.waitForTimeout(250);
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u510").length, 0, "the deleted photo left the inbox");
+    // Back closes the gallery only; the popup stays
+    await page.goBack(); await page.waitForSelector("#rgW", { state: "detached" });
+    assert.equal(await page.locator("#sheet:not([hidden]) .stbtns").count(), 1, "the popup is still open");
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
-    await ibvMenu(page, '[data-ibvend="ask"]'); await page.click('[data-ibvend="del"]');
+    await ibvMenu(page, '[data-ibvend="ask"]');
     await page.waitForSelector("#ibvU", { state: "detached" });
-    await page.waitForSelector("#unit button.it[data-i]");
   });
 
-  await check("desktop room check: the item popup does not cover 📎 ใช้รูปนี้ on the big photo", async () => {
+  await check("desktop room gallery: it opens above the docked popup", async () => {
     const d = await login(ALICE), { page } = d;
     await openUnit(page, "510"); await page.click("#unit [data-rinbox]"); await page.waitForSelector("#ibv .ibvImg");
-    await page.setInputFiles("#ibvAddG", [{ ...PNG, name: "d.png" }]); await page.waitForSelector("#ibv .ibvUse");
-    await page.click("#ibv [data-ibvmn]"); await page.waitForSelector("#ibv .ibvMenu");
-    const [mb, mm] = [await page.locator("#ibv [data-ibvmn]").boundingBox(), await page.locator("#ibv .ibvMenu").boundingBox()];
-    assert.ok(mm.y >= mb.y + mb.height - 1, `the photo menu opens below its button: ${JSON.stringify([mb, mm])}`);
-    await page.click("#zD [data-zo]"); await page.waitForSelector("#sheet .stbtns");
-    const cover = await page.evaluate(() => { const b = document.querySelector("#ibv .ibvUse"); b.scrollIntoView({ block: "center" }); const r = b.getBoundingClientRect(), e = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return b.contains(e) || `covered by ${e ? e.tagName + "#" + e.id + "." + e.className + " in #" + e.closest("[id]")?.id : "nothing"} at ${Math.round(r.x)},${Math.round(r.y)} ${innerWidth}x${innerHeight}`; });
-    assert.equal(cover, true, "📎 ใช้รูปนี้ is clickable with the popup open: " + cover);
-    await page.click("#shX").catch(() => {}); await ibvMenu(page, '[data-ibvend="ask"]'); await page.click('[data-ibvend="del"]'); await page.waitForSelector("#ibvU", { state: "detached" });
+    await page.setInputFiles("#ibvAddG", [{ ...PNG, name: "d.png" }]); await page.waitForSelector("#ibv .ibvS button");
+    await page.click("#unit .it[data-i]"); await page.waitForSelector("#sheet .stbtns");
+    await page.click("#ntOpen"); await page.waitForSelector("#rgW .rgC");
+    assert.equal(await page.evaluate(() => { const r = document.querySelector("#rgW .rgC").getBoundingClientRect(); return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("#rgW"); }), true, "the gallery is on top");
+    await page.click("#rgW [data-rgx]"); await page.waitForSelector("#rgW", { state: "detached" });
+    await page.click("#shX").catch(() => {}); await ibvMenu(page, '[data-ibvend="ask"]'); await page.click('[data-ibvend="del"]').catch(() => {}); await page.waitForSelector("#ibvU, #ibv .ibvImg", { state: "detached" }).catch(() => {});
     assert.deepEqual(d.errors, []); await d.ctx.close();
   });
 
@@ -1278,6 +1265,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await b.page.waitForSelector("[data-psort]");
     await b.page.click("[data-psort]");
     await b.page.waitForSelector('#bsCommit');
+    assert.equal(await b.page.isChecked("#bsSkipD"), false, "door photos are kept by default (owner: อย่าเอารูปหน้าห้องออก)");
     await b.page.selectOption('[data-bssel="0"]', "u508");
     await b.page.click("#bsCommit");
     await b.page.waitForSelector("#ibvU .ibvImg");
@@ -1427,29 +1415,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click(`.cell[data-k="${pk2}"]`, { button: "right" }); await lp.waitForSelector("#msbar .chips [data-mi]");
     for (const t of await lp.$$eval("#msbar [data-mi]", (x) => x.map((e) => e.textContent))) assert.match(t, /\(.+\)/, "job button shows its category: " + t);
     await lp.click("#msbar [data-ms]"); await lp.waitForSelector("#msbar", { state: "detached" });
-    // Paper checklist: a row per room on this floor, a column per job (the job filter applies), ☑ where installed; printing shows only the sheet.
-    await lp.click('.chips [data-itf=""]'); const rooms = await lp.locator(".grid .cell[data-k]").count();
-    await lp.click("[data-print]"); await lp.waitForSelector("#pr table");
-    assert.equal(await lp.locator("#pr tbody tr").count(), rooms, "one row per room");
-    assert.equal(await lp.locator("#pr table").first().locator("thead th").count(), 2 + 2, "room + 2 jobs + notes");
-    // Few jobs on A4 portrait: the rooms split into two tables side by side; A3 landscape fits more; the choice stays.
-    assert.equal(await lp.locator("#pr table").count(), 2, "two side-by-side tables on A4 portrait");
-    await lp.click('#pr [data-psz="A3"]'); await lp.click("#pr [data-por]");
-    assert.match(await lp.textContent("#prsz"), /A3 landscape/); assert.ok(await lp.locator("#pr table").count() > 2, "A3 landscape holds more tables");
-    assert.equal(await lp.locator("#pr tbody tr").count(), rooms, "still one row per room");
-    assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewPaper")), "A3 landscape");
-    assert.match(await lp.textContent("#pr thead"), /ฉาบปูน/);
-    const k1 = await lp.evaluate(() => [...document.querySelectorAll("#pr tbody tr")].findIndex((r) => r.textContent.includes("☑")));
-    assert.ok(k1 >= 0, "an installed room shows ☑");
-    await lp.emulateMedia({ media: "print" });
-    assert.deepEqual(await lp.evaluate(() => [getComputedStyle(document.getElementById("app")).display, getComputedStyle(document.querySelector("#pr .pt")).display, getComputedStyle(document.querySelector("#pr table")).display]), ["none", "none", "table"], "print shows the sheet only");
-    await lp.emulateMedia({ media: "screen" });
-    await lp.click("#pr [data-prx]"); await lp.waitForSelector("#pr", { state: "detached" }); await lp.waitForSelector(".bar >> text=ชั้น 5");
-    // Per room: a row per job with its category and status, blank columns to write in.
-    await lp.click(".grid .cell[data-k]"); await lp.waitForSelector(".card .row"); const jobs = await lp.locator(".card .row").count();
-    await lp.click('[data-print="u"]'); await lp.waitForSelector("#pr table");
-    assert.equal(await lp.locator("#pr tbody tr").count(), jobs, "one row per job in the room");
-    await lp.click("#pr [data-prx]"); await lp.waitForSelector("#pr", { state: "detached" }); await lp.evaluate(() => history.back()); await lp.waitForSelector(".bar >> text=ชั้น 5");
+    await lp.click('.chips [data-itf=""]');
+    assert.equal(await lp.locator("[data-print]").count(), 0, "no print button in the contractor app (owner 2026-12-19: LINE cannot print)");
     // English: the menu switches the language; screens, job and category names read in English, and the choice stays.
     await lp.click("#hd"); await lp.click('[data-lang="en"]'); await lp.waitForSelector('.bar >> text=Floor 5');
     assert.equal(await lp.evaluate(() => localStorage.getItem("gsCrewLang")), "en");

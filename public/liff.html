@@ -113,15 +113,6 @@ button:active:not(:disabled),.cell:active{transform:scale(.96)}
 #lv .lth button.on{border-color:#fff}#lv .lth img{width:100%;height:100%;object-fit:cover}
 .ths img,.shot img{cursor:zoom-in}
 [hidden]{display:none!important}
-/* printable checklist: a paper table for one floor (rooms × jobs), shown on screen first, then printed */
-#pr{position:fixed;inset:0;z-index:42;background:#fff;color:#000;overflow:auto;-webkit-overflow-scrolling:touch}
-#pr .pt{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));background:#f3f4f4;border-bottom:1px solid #ccc}
-#pr .pt b{margin-right:auto}#pr .psz{display:flex;gap:4px}#pr .cols{display:flex;gap:10px;align-items:flex-start}#pr .cols table{flex:1}#pr .cols.c2 table,#pr .cols.c3 table,#pr .cols.c4 table{min-width:280px}#pr .cols td.nt{min-width:60px}#pr .sh{overflow-x:auto}#pr .psz button{padding:8px 10px}#pr .psz button.on{background:#14181a;color:#fff;border-color:#14181a}#pr .pt button{border:1px solid #bbb;background:#fff;color:#000;border-radius:10px;padding:8px 12px;font-weight:700}#pr .pt .go{width:auto;margin:0;background:#0b8f88;border-color:#0b8f88;color:#fff}
-#pr .sh{padding:12px;font:12px/1.35 "Sukhumvit Set","Noto Sans Thai",system-ui,sans-serif}#pr h1{font-size:16px;margin:0 0 2px}#pr .sm{color:#444;margin-bottom:8px}
-#pr table{border-collapse:collapse;width:100%}#pr th,#pr td{border:1px solid #000;padding:4px 5px;text-align:center;vertical-align:middle}#pr th small{display:block;font-weight:400;color:#333}
-#pr td.rm{text-align:left;white-space:nowrap}#pr td.rm b{font-size:13px}#pr td.rm small{color:#444}#pr td.nt{min-width:110px;width:28%}#pr .bx{display:inline-block;min-width:18px;font-size:15px;line-height:1}#pr .bx sub{font-size:9px}
-#pr .ft{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px}#pr .sg{margin-top:18px;display:flex;gap:30px;flex-wrap:wrap}
-@media print{@page{margin:10mm}body>*:not(#pr){display:none!important}#pr{position:static;overflow:visible}#pr .pt{display:none}#pr .sh{padding:0;overflow:visible}#pr .cols table{min-width:0!important}#pr tr{break-inside:avoid}#pr thead{display:table-header-group}}
 </style></head><body>
 <header id="hd" hidden></header>
 <main id="app"><p class="m" style="text-align:center;margin-top:40vh">กำลังโหลด… · Loading…</p></main>
@@ -268,7 +259,7 @@ function floorView(){
   const us=D.units.filter(u=>u.f===V.f&&has(u)),tys=[...new Set(us.map(u=>u.ty).filter(Boolean))].sort(),fp=FPLAN.find(([a,b])=>V.f>=a&&V.f<=b);
   const cells=us.map(u=>{const s=uSt(u),n=sv(u).length,lab=n===1?stT(sv(u)[0]):`${done(u)}/${n}`;
     return `<button class="cell ${s==="1"?"k":s} ${TYF&&u.ty!==TYF||MS&&s==="1"?"dim":""}${MS?.has(u.k)?" sel":""}" data-k="${esc(u.k)}"><b>${esc(u.u)}</b><small>${esc(u.ty||"-")}</small><i>${esc(lab)}</i>${bdg(u.k)}</button>`}).join("");
-  $("app").innerHTML=`<div class="bar"><button class="back" data-tab="home">‹ ${T("ชั้น","Floors")}</button><b style="font-size:17px">${T("ชั้น","Floor")} ${V.f} · ${us.length} ${T("ห้อง","rooms")}</b><span style="margin-left:auto;display:flex;gap:6px">${fp?`<button class="pb hideErr" data-plan="f">🏢 ${T("แปลนชั้น","Floor plan")}</button>`:""}<button class="pb" data-print="f">🖨️ ${T("พิมพ์","Print")}</button></span></div>
+  $("app").innerHTML=`<div class="bar"><button class="back" data-tab="home">‹ ${T("ชั้น","Floors")}</button><b style="font-size:17px">${T("ชั้น","Floor")} ${V.f} · ${us.length} ${T("ห้อง","rooms")}</b><span style="margin-left:auto;display:flex;gap:6px">${fp?`<button class="pb hideErr" data-plan="f">🏢 ${T("แปลนชั้น","Floor plan")}</button>`:""}</span></div>
     ${itChips()}${tys.length>1?`<div class="chips"><button data-ty="" class="${TYF?"":"on"}">${T("ทุกไทป์","All types")}</button>${tys.map(t=>`<button data-ty="${esc(t)}" class="${t===TYF?"on":""}">${esc(t)}</button>`).join("")}</div>`:""}
     <div class="grid">${cells}</div><div class="lg"><span class="lg-g">${stT("-")}</span><span style="--c:var(--w)">${stT("w")}</span>${D.items.length>1?`<span class="lg-p">${T("บางหัวข้อเสร็จ","Some jobs done")}</span>`:""}<span style="--c:var(--x)">${stT("x")}</span><span style="--c:var(--k)">${T("ติดตั้งแล้ว","Installed")}</span></div>${MS?msBar():`<div class="hint">${T("กดค้างที่เลขห้อง เพื่อเลือกหลายห้องแล้วลงทีเดียว","Hold a room number to pick several rooms and save them at once")}</div>`}`;
 }
@@ -321,7 +312,7 @@ function roomView(){
       <button class="go" id="save"${FORM.v&&!BUSY?"":" disabled"}>${BUSY?T("กำลังบันทึก…","Saving…"):FORM.v==="p"?T("ส่งบันทึก/แจ้งปัญหา","Send note / problem"):T("บันทึก → ห้องถัดไป","Save → next room")}</button>`:""}
     ${h.length?`<div class="hist">${h.map(histRow).join("")}${h.some(v=>v.can??v.me)?`<div class="hint">${T(`กดค้างที่รายการ${D.adm?"ช่าง":"ของคุณ"} เพื่อแก้ไขหรือลบ`,`Hold ${D.adm?"a contractor's":"your"} entry to edit or delete it`)}</div>`:""}</div>`:""}</div>`}).join("");
   $("app").innerHTML=`<div class="bar"><button class="back" data-back="1">‹ ${T("ชั้น","Floor")} ${u.f}</button><b style="font-size:18px">${esc(u.u)}</b><span class="m">${T("ไทป์","Type")} ${esc(u.ty||"-")}</span></div>
-    <div class="bar">${u.ty?`<button class="pb hideErr" data-plan="u">📐 ${T("แปลนไทป์","Type plan")}</button>`:""}${fp?`<button class="pb" data-plan="f">🏢 ${T("แปลนชั้น","Floor plan")}</button>`:""}<button class="pb" data-print="u" style="margin-left:auto">🖨️ ${T("พิมพ์","Print")}</button></div>${cards}`;
+    <div class="bar">${u.ty?`<button class="pb hideErr" data-plan="u">📐 ${T("แปลนไทป์","Type plan")}</button>`:""}${fp?`<button class="pb" data-plan="f">🏢 ${T("แปลนชั้น","Floor plan")}</button>`:""}</div>${cards}`;
   fillImgs();
 }
 function fixView(){const l=fixList(),mo=myOpen();if(!l.length&&!mo.length)return `<p class="m" style="text-align:center;margin-top:30px">${T("ไม่มีงานต้องแก้","Nothing to fix")} 👍</p>`;
@@ -365,7 +356,7 @@ function go(v,mode){const s=history.state;if(mode==="push")history.pushState({V:
 // A back button uses the real back when the screen it names is the previous entry.
 function up(v){const s=history.state;s?.d>0&&JSON.stringify(s.p)===JSON.stringify(v)?history.back():go(v)}
 function openRoom(k,mode="push"){go({v:"room",k,f:D.by.get(k)?.f},mode)}
-addEventListener("popstate",e=>{if(!D)return;const ov=$("lv")||$("pv")||$("ed")||$("pr");ov?.remove();if(e.state?.pv)return;
+addEventListener("popstate",e=>{if(!D)return;const ov=$("lv")||$("pv")||$("ed");ov?.remove();if(e.state?.pv)return;
   if(ov&&JSON.stringify(e.state?.V)===JSON.stringify(V)){if(ov.id==="ed"||ov.id==="lv"){if(FORM&&$("t"))FORM.t=$("t").value;show()}return}V=e.state?.V||{v:"home"};FORM=null;show()});
 // A photo starts uploading as soon as it is picked; saving only waits for what is still on the way.
 const upload=p=>p.up??=shrink(p.f).then(b=>api("POST","photo",b,true)).then(r=>r.id).catch(e=>{p.up=null;throw e});
@@ -401,36 +392,6 @@ async function plan(kind){
 // Paper checklist for old-school work, per floor or per room. Floor: a row per room, a column per job (the job and type
 // filters apply), a box per repeat (two bathrooms). Room: a row per job. ☑ installed, ✗ CS asks to fix, ☐ still to do;
 // blank columns to write in. Paper A4 or A3, portrait or landscape, kept on this phone.
-function printSheet(kind){$("pr")?.remove();const box=c=>c==="1"?"☑":c==="x"?"✗":"☐";
-  const pap=()=>{const v=(localStorage.getItem("gsCrewPaper")||"").split(" ");return{z:v[0]==="A3"?"A3":"A4",o:v[1]==="landscape"||v[1]==="portrait"?v[1]:""}};
-  const w=document.createElement("div");w.id="pr";let title,body;
-  const who=`${/^(ทีม|team)/i.test(D.team.n)?"":T("ทีม","Team")+" "}${esc(D.team.n)}`,foot=`<div class="ft"><span>☑ ${T("ติดตั้งแล้ว","Installed")}</span><span>☐ ${T("ยังไม่เสร็จ","To do")}</span><span>✗ ${T("CS แจ้งต้องแก้","CS asks to fix")}</span>${kind==="f"?`<span>☐<sub>1</sub> ☐<sub>2</sub> = ${T("ห้องน้ำ/ห้องนอนที่ 1, 2","bathroom/bedroom 1, 2")}</span>`:""}</div>
-    <div class="sg"><span>${T("ช่าง","Contractor")} ____________________</span><span>${T("ผู้ตรวจ","Inspector")} ____________________</span><span>${T("วันที่","Date")} ____________</span></div>`;
-  if(kind==="u"){const u=D.by.get(V.k);if(!u)return;const ix=i=>D.items.findIndex(x=>x.i===bOf(i)),gi=i=>D.items.findIndex(x=>x.g===itm(i)?.g),ids=Object.keys(u.st).sort((a,b)=>gi(a)-gi(b)||rOf(a)-rOf(b)||ix(a)-ix(b));
-    title=`${T("ห้อง","Room")} ${esc(u.u)}`;
-    body=()=>`<h1>Grand Solaire · ${T("เช็คลิสต์งานติดตั้ง","Installation checklist")} · ${T("ห้อง","Room")} ${esc(u.u)}</h1>
-    <div class="sm">${who} · ${T("ชั้น","Floor")} ${u.f}${u.ty?` · ${T("ไทป์","Type")} ${esc(u.ty)}`:""} · ${T("พิมพ์เมื่อ","Printed")} ${esc(when(Date.now()))}</div>
-    <table><thead><tr><th>#</th><th>${T("งาน","Job")}</th><th>${T("หมวด","Category")}</th><th>${T("สถานะ","Status")}</th><th>${T("หมายเหตุ","Notes")}</th><th>${T("ผู้ทำ","By")}</th><th>${T("วันที่","Date")}</th></tr></thead>
-    <tbody>${ids.map((i,n)=>`<tr><td>${n+1}</td><td class="rm"><b>${esc(iN(itm(i))||i)}</b></td><td>${esc(catOf(i,u))}</td><td><span class="bx">${box(u.st[i])}</span></td><td class="nt"></td><td style="width:14%"></td><td style="width:11%"></td></tr>`).join("")}</tbody></table>`}
-  else{const us=D.units.filter(u=>u.f===V.f&&has(u)&&(!TYF||u.ty===TYF)),its=D.items.filter(x=>!ITF||x.i===ITF);
-    const cell=(u,x)=>{const ids=Object.keys(u.st).filter(i=>bOf(i)===x.i);return ids.length?ids.map(i=>`<span class="bx">${box(u.st[i])}${ids.length>1?`<sub>${rOf(i)}</sub>`:""}</span>`).join(" "):"–"};
-    title=`${T("ชั้น","Floor")} ${V.f}`;
-    // Rooms split into side-by-side tables when the paper is wide enough for the jobs (mm: room 24, a job 16, notes 34).
-    const head=`<thead><tr><th>${T("ห้อง","Room")}</th>${its.map(x=>`<th>${esc(iN(x))}${iG(x)?`<small>${esc(iG(x))}</small>`:""}</th>`).join("")}<th>${T("หมายเหตุ","Notes")}</th></tr></thead>`,
-      row=u=>`<tr><td class="rm"><b>${esc(u.u)}</b> <small>${esc(u.ty||"")}</small></td>${its.map(x=>`<td>${cell(u,x)}</td>`).join("")}<td class="nt"></td></tr>`;
-    body=(z,o)=>{const wd={A4:[190,277],A3:[277,400]}[z][o==="landscape"?1:0],n=Math.max(1,Math.min(Math.floor(wd/(24+16*its.length+34)),Math.ceil(us.length/12))),per=Math.ceil(us.length/n);
-      return `<h1>Grand Solaire · ${T("เช็คลิสต์งานติดตั้ง","Installation checklist")} · ${T("ชั้น","Floor")} ${V.f}</h1>
-    <div class="sm">${who}${TYF?` · ${T("ไทป์","Type")} ${esc(TYF)}`:""} · ${us.length} ${T("ห้อง","rooms")} · ${T("พิมพ์เมื่อ","Printed")} ${esc(when(Date.now()))}</div>
-    <div class="cols c${n}">${Array.from({length:n},(_,c)=>`<table>${head}<tbody>${us.slice(c*per,(c+1)*per).map(row).join("")}</tbody></table>`).join("")}</div>`}}
-  const many=kind==="f"&&D.items.filter(x=>!ITF||x.i===ITF).length>4;
-  const draw=()=>{const p=pap(),o=p.o||(many?"landscape":"portrait");
-    w.innerHTML=`<style id="prsz">@media print{@page{size:${p.z} ${o}}}</style><div class="pt"><b>🖨️ ${title}</b><span class="psz">${["A4","A3"].map(z=>`<button data-psz="${z}" class="${p.z===z?"on":""}">${z}</button>`).join("")}<button data-por="${o==="landscape"?"portrait":"landscape"}" aria-label="${T("หมุนกระดาษ","Rotate paper")}">${o==="landscape"?T("↔ แนวนอน","↔ Landscape"):T("↕ แนวตั้ง","↕ Portrait")}</button></span><button class="go" data-prp>${T("พิมพ์ / PDF","Print / PDF")}</button><button data-prx aria-label="${T("ปิด","Close")}">✕</button></div>
-    <div class="sh">${body(p.z,o)}${foot}</div>`};
-  draw();document.body.append(w);history.pushState({V,d:(history.state?.d||0)+1,p:V,pv:1},"");
-  w.onclick=e=>{const t=e.target.closest("button");if(!t)return;if(t.dataset.prx!=null)return history.back();const p=pap();
-    if(t.dataset.psz){localStorage.setItem("gsCrewPaper",t.dataset.psz+" "+p.o);return draw()}
-    if(t.dataset.por){localStorage.setItem("gsCrewPaper",p.z+" "+t.dataset.por);return draw()}
-    if(t.dataset.prp!=null){try{print()}catch{toast(T("เครื่องนี้พิมพ์จากไลน์ไม่ได้ ลองเปิดบนคอม","This phone cannot print from LINE; try a computer"))}}}}
 // Photo viewer: swipe between photos, tap to zoom, save (share sheet on phones), delete a photo not sent yet.
 function viewer(list,i,unit){$("lv")?.remove();const w=document.createElement("div");w.id="lv";
   const src=x=>x.url?`src="${esc(x.url)}"`:`data-src="blob/${encodeURIComponent(x.id)}"`;
@@ -518,7 +479,6 @@ document.addEventListener("click",e=>{
   if(t.dataset.hclr!=null){HQ=HD="";$("hq").value=$("hdt").value="";histRedraw();return}
   if(t.dataset.back){up({v:"floor",f:V.f});return}
   if(t.dataset.plan){plan(t.dataset.plan);return}
-  if(t.dataset.print){printSheet(t.dataset.print);return}
   if(t.dataset.it){if(FORM?.i!==t.dataset.it)FORM={i:t.dataset.it,v:"",ph:[],t:""};show();return}
   if(t.dataset.v){FORM.t=$("t")?.value||FORM.t;FORM.v=t.dataset.v;show();return}
   if(t.dataset.rm){FORM.t=$("t")?.value||FORM.t;FORM.ph.splice(+t.dataset.rm,1);show();return}
