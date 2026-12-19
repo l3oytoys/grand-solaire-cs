@@ -133,3 +133,4 @@ Replaces the v5 popup flow for admins (`ibvV5()`); everyone else keeps the chips
   The "confirm the rest of this area as done" shortcut from the agents was left out (it is close to the rejected v3).
 
 - Form tile only (badge = picks); edit form has it too (`RG.ed`). `rgBack(k,phs)` returns photos of a deleted record / removed photo to the inbox (`back:1`) when no other record of the unit has them (2026-12-19).
+- Walk photos (admins, 2026-12-19): phone = strip on the page, big viewer on top of the item popup; PC = popup docks over the unit panel (`ovU`) so the photo stays visible.

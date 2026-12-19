@@ -1175,7 +1175,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click("#unit .legend"); await page.waitForSelector(".ibvMenu", { state: "detached" });
     // A chip opens the usual popup; "Add note / photo" opens the gallery, which names the item
     const chip = page.locator("#unit .it[data-i]").first(), i = await chip.getAttribute("data-i");
+    assert.equal(await page.locator("#unit #ibvU.cmp .ibvImg>img:visible").count(), 0, "the unit page keeps only the photo strip");
     await chip.click(); await page.waitForSelector("#sheet .stbtns");
+    assert.ok(await page.isVisible("#sheet #ibvU .ibvImg>img"), "the big walk photo is on top of the popup");
+    assert.equal(await page.locator("#ibvU").count(), 1, "one viewer");
     const item = (await page.textContent("#sheet .shm")).trim();
     await page.click("#ntOpen"); await page.waitForSelector("#rgW .rgC");
     assert.ok((await page.textContent("#rgW .rgT")).startsWith(item.split(" ")[0]), "the gallery names the item: " + item);
