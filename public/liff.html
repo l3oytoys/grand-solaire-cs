@@ -93,6 +93,9 @@ button:active:not(:disabled),.cell:active{transform:scale(.96)}
 @keyframes up{from{transform:translateY(100%)}}@keyframes fd{from{background:#0000}}
 .isel{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 8px;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);font:inherit;font-size:15px;color:var(--ink);text-align:left}.isel b{flex:1;font-weight:600}.isel small{color:var(--mute)}
 #ed.ip .bx{max-height:80vh;overflow:auto}#ed.ip h4{margin:12px 0 6px;font-size:13px;color:var(--mute)}#ed.ip .g{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#ed.ip h4+.g{margin-top:0}#ed.ip .g button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:14px;color:var(--ink)}#ed.ip .g .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mvb{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:8px 0 4px;padding:0 12px;border:1px dashed var(--line);border-radius:12px;background:var(--bg);font:inherit;font-size:14px;color:var(--ink);text-align:left}.mvb small{margin-left:auto;color:var(--mute)}
+#ed.ip .g .mvt{border-radius:12px;text-align:left;min-height:48px}
+.ro{background:#e8710a14;border:1px solid #e8710a44;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
 #ed .gr{width:40px;height:4px;border-radius:2px;background:#d5dadb;margin:0 auto 10px}
 .del{width:100%;min-height:46px;border-radius:14px;border:1.5px solid #e5484d66;background:var(--bg);color:#d93d42;font-weight:700;margin-top:8px}.del.sure{background:#e5484d;border-color:#e5484d;color:#fff}
 .cnl{width:100%;border:0;background:none;color:var(--mute);font-weight:600;padding:12px;margin-top:2px}
@@ -189,7 +192,7 @@ async function boot(){
     try{await load();show();live();qFlush();return}catch(e){if(e.status!==403){if(D)return toast(T("เน็ตไม่ดี แสดงข้อมูลล่าสุด","Weak signal: showing the last data"));throw e}}
     D=null;localStorage.removeItem("gsCrewD");
     const r=await api("GET","me");ME=r.me;head();
-    if(!r.member)return joinView();if(!r.member.ok)return pending();
+    if(!r.member)return joinView();if(!r.member.ok)return pending();if(r.member.off)return msg(T("บัญชีนี้ปิดการดูอยู่","This account is switched off"),T("ติดต่อแอดมิน","Contact an admin"));
     await load();show();live();
   }catch(e){D=null;msg(T("เปิดแอปไม่สำเร็จ","Could not open the app"),e.status===401?T("เข้าสู่ระบบ LINE ไม่สำเร็จ ลองปิดแล้วเปิดใหม่","LINE sign-in failed. Close and open again"):T("ลองใหม่อีกครั้ง","Please try again"))}
 }
@@ -249,8 +252,10 @@ const keep=()=>{if(WEB)return;try{localStorage.setItem("gsCrewD",JSON.stringify(
 // The job filter (ITF) narrows every room count and color to one item; "" = all jobs.
 const sv=u=>Object.entries(u.st).filter(([i])=>!ITF||bOf(i)===ITF).map(([,c])=>c),has=u=>sv(u).length>0;
 // Job filter: one button names the picked job; it opens a sheet of all jobs grouped by category (owner 2026-12-19: the chip row was too long).
-const itChips=()=>{if(D.items.length<2)return"";const x=D.items.find(y=>y.i===ITF);return `<button class="isel" id="itSel">🔧 <b>${T("งาน","Job")}: ${x?esc(iN(x)):T("ทุกงาน","All jobs")}</b><small>${D.items.length} ${T("งาน","jobs")} ▾</small></button>`};
-function itPick(){if($("ed"))return;const gs=[];for(const x of D.items){const g=iG(x);let G=gs.find(y=>y.g===g);if(!G)gs.push(G={g,a:[]});G.a.push(x)}
+// Items another team moved to this one (mv) show only in those rooms: not in the job filter or the multi-room save.
+const JI=()=>D.items.filter(x=>!x.mv);
+const itChips=()=>{if(JI().length<2)return"";const x=D.items.find(y=>y.i===ITF);return `<button class="isel" id="itSel">🔧 <b>${T("งาน","Job")}: ${x?esc(iN(x)):T("ทุกงาน","All jobs")}</b><small>${JI().length} ${T("งาน","jobs")} ▾</small></button>`};
+function itPick(){if($("ed"))return;const gs=[];for(const x of JI()){const g=iG(x);let G=gs.find(y=>y.g===g);if(!G)gs.push(G={g,a:[]});G.a.push(x)}
   const b=x=>`<button data-itf="${esc(x.i)}" class="${x.i===ITF?"on":""}">${esc(iN(x))}</button>`;
   const el=document.createElement("div");el.id="ed";el.className="ip";
   el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">${T("เลือกงาน","Pick a job")}</b><div class="g"><button data-itf="" class="${ITF?"":"on"}">${T("ทุกงาน","All jobs")}</button></div>${gs.map(G=>`${G.g?`<h4>${esc(G.g)}</h4>`:""}<div class="g">${G.a.map(b).join("")}</div>`).join("")}<button class="cnl" id="edc">${T("ยกเลิก","Cancel")}</button></div>`;
@@ -289,13 +294,13 @@ function floorView(){
 }
 // Several rooms at once: tap rooms, pick items, tap twice to mark them all installed (CS fixes are left alone).
 function msTodo(){const l=[];for(const k of MS){const u=D.by.get(k);if(u)for(const i of Object.keys(u.st))if(MI.has(bOf(i))&&u.st[i]!=="1"&&u.st[i]!=="x")l.push([u,i])}return l}
-function msBar(){const n=msTodo().length,bi=[...new Map(D.items.map(x=>[x.i,x])).values()];
+function msBar(){const n=msTodo().length,bi=[...new Map(JI().map(x=>[x.i,x])).values()];
   return`<div id="msbar">${bi.length>1?`<div class="chips">${bi.map(x=>`<button data-mi="${esc(x.i)}" class="${MI.has(x.i)?"on":""}">${esc(iN(x))}${iG(x)?` <small>(${esc(iG(x))})</small>`:""}</button>`).join("")}</div>`:""}
     <div class="m" style="margin-bottom:6px">${T(`เลือก ${MS.size} ห้อง · แตะห้องเพื่อเลือกเพิ่มหรือเอาออก`,`${MS.size} rooms picked · tap a room to add or remove it`)}</div>
     <button class="go" id="msgo"${n&&!BUSY?"":" disabled"}>${BUSY?T("กำลังบันทึก…","Saving…"):T(`✓ ติดตั้งแล้ว ${MS.size} ห้อง (${n} รายการ)`,`✓ Installed: ${MS.size} rooms (${n} items)`)}</button><button class="cnl" data-ms>${T("ยกเลิก","Cancel")}</button></div>`}
 // Holding a room number on the floor starts choosing several rooms, with that room picked.
 function msStart(k){const u=D.by.get(k);if(!u)return;if(uSt(u)==="1")return toast(T(`${u.u} ติดตั้งครบแล้ว`,`${u.u} is all installed`));
-  MS=new Set([k]);MI=new Set(ITF?[ITF]:WEB&&D.items.length>1?[]:D.items.map(x=>x.i));navigator.vibrate?.(15);show()}
+  MS=new Set([k]);MI=new Set(ITF?[ITF]:WEB&&JI().length>1?[]:JI().map(x=>x.i));navigator.vibrate?.(15);show()}
 async function msSave(btn){const l=msTodo(),n=l.length;if(!n)return;
   if(!btn.classList.contains("sure")){btn.classList.add("sure");btn.textContent=T(`แตะอีกครั้งเพื่อยืนยัน ${n} รายการ`,`Tap again to confirm ${n} items`);navigator.vibrate?.(10);return}
   BUSY=true;btn.disabled=true;let ok=0,q=0,bad=0;
@@ -323,6 +328,27 @@ let FL=null;
 function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${v.cs?`${T("ผู้ตรวจ","Inspector")} ${esc(v.cs)}`:esc(v.by)}</b>${v.ed?`<span class="ed">${T("แก้ไขแล้ว","edited")}</span>`:""}<small>${esc(when(v.at))}${v.q?" · ⏳ "+T("รอส่ง","waiting"):""}</small>${esc(noteTx(v.t))}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
 // Which jobs the room shows: "todo" (not done, the default), "done" or "all".
 let RT="todo";
+// Rights from the CS admin (owner 2026-12-20): without "save work" the app only shows. Old cached data has no can.
+const CW=()=>!D?.can||!!D.can.w;
+// The latest move of a room's item, if any (a note with mv; the server decides who has the item from the same notes).
+const lastMv=(k,i)=>D.iss.filter(v=>v.mv&&v.k===k&&v.i===String(i)).sort((a,b)=>b.at-a.at)[0]?.mv;
+// "Move fixes" right (owner 2026-12-20, mockup): pick the team, give a reason; the item leaves this team's list.
+function mvPick(k,i){if($("ed")||BUSY)return;const u=D.by.get(k),cur=lastMv(k,i)?.to||D.team.k,tl=(D.tl||[]).filter(t=>t.k!==cur);
+  if(!tl.length)return toast(T("ยังไม่มีทีมอื่น","No other team yet"));let to="";
+  const el=document.createElement("div");el.id="ed";el.className="ip";
+  el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">${T("ย้ายงานแก้ไปทีมอื่น","Move this fix to another team")}</b><div class="m" style="margin:2px 0 10px">${T("ห้อง","Room")} ${esc(u?.u||"")} · ${esc(iLab(i,u))}</div>
+    <div class="g" style="flex-direction:column">${tl.map(t=>`<button class="mvt" data-to="${esc(t.k)}">${esc(t.n)}</button>`).join("")}</div>
+    <textarea id="mvt" placeholder="${T("ทำไมถึงย้าย (ต้องใส่)","Why move it? (required)")}" style="margin-top:10px"></textarea>
+    <div class="m" style="margin:6px 0 8px">${T("รูปและประวัติทั้งหมดของงานนี้ย้ายไปด้วย · CS เห็นว่าใครย้าย","All photos and history of this item go too · CS sees who moved it")}</div>
+    <button class="go" id="mvgo" disabled>${T("ย้าย","Move")}</button><button class="cnl" id="edc">${T("ยกเลิก","Cancel")}</button></div>`;
+  document.body.append(el);history.pushState({V,d:(history.state?.d||0)+1,p:V,pv:1},"");
+  const ok=()=>{const b=$("mvgo"),tn=tl.find(t=>t.k===to)?.n;b.disabled=!to||!$("mvt").value.trim();b.textContent=tn?T(`ย้ายไป ${tn}`,`Move to ${tn}`):T("ย้าย","Move")};
+  $("mvt").oninput=ok;
+  el.onclick=async e=>{const t=e.target.closest("button")||e.target;if(t===el||t.id==="edc")return history.back();
+    if(t.dataset.to){to=t.dataset.to;el.querySelectorAll("[data-to]").forEach(b=>b.classList.toggle("on",b===t));ok();return}
+    if(t.id==="mvgo"&&!t.disabled){t.disabled=true;const tn=tl.find(x=>x.k===to)?.n;
+      try{await api("POST","move",{k,i,to,t:$("mvt").value.trim()});FORM=null;history.back();await load();show();toast(T(`ย้ายไป ${tn} แล้ว`,`Moved to ${tn}`))}
+      catch(e){t.disabled=false;toast(T("ย้ายไม่สำเร็จ ลองอีกครั้ง","Could not move. Try again"))}}}}
 function mayChangeItem(){
   if(BUSY)return false;
   if(!FORM)return true;
@@ -337,7 +363,9 @@ function roomView(){
   // Owner picked mockup B (2026-12-19): tabs "not done / done / all", "not done" first; one box per category, short rows, no repeated category tag.
   const card=i=>{const it=itm(i),c=u.st[i],on=FORM?.i===i,h=itemHist(u.k,i);
     return `<div class="card${on?" on":""}"><div class="row" data-it="${esc(i)}"><b>${esc(iN(it)||i)}</b>${nNotes(u.k,i)?`<span class="cmt">💬 ${nNotes(u.k,i)}</span>`:""}<span class="pill ${ST[c][1]}">${stT(c)}</span></div>
-    ${on?`<div class="seg"><button data-v="p" class="${FORM.v==="p"?"onp":""}">${T("ลงบันทึก/แจ้งปัญหา","Note / problem")}</button><button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>
+    ${(mv=>mv?.to===D.team.k?`<div class="ro">↔ ${T("ย้ายมาจาก","Moved here from")} <b>${esc(mv.f)}</b> · ${T("รูปและประวัติเดิมอยู่ด้านล่าง","earlier photos and history are below")}</div>`:"")(lastMv(u.k,i))}
+    ${on&&c==="x"&&D.can?.m?`<button class="mvb" data-mv="${esc(i)}">↔ ${T("ไม่ใช่งานทีมเรา · ย้ายไปทีมอื่น","Not our job · move to another team")}<small>${T("รูป+ประวัติไปด้วย","photos + history go too")}</small></button>`:""}
+    ${on&&!CW()?`<div class="ro">👁 ${T("ดูอย่างเดียว · บัญชีนี้ยังลงงานไม่ได้ ติดต่อแอดมิน","View only · this account cannot save work. Contact an admin")}</div>`:""}${on&&CW()?`<div class="seg"><button data-v="p" class="${FORM.v==="p"?"onp":""}">${T("ลงบันทึก/แจ้งปัญหา","Note / problem")}</button><button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>
       <div class="shots">${FORM.ph.map((p,j)=>`<div class="shot"><img src="${esc(p.url)}" data-fi="${j}" alt=""><button data-rm="${j}" aria-label="${T("ลบรูป","Remove photo")}">✕</button></div>`).join("")}
         <label class="add"><b>📷</b>${T("ถ่ายรูป","Camera")}<input type="file" accept="image/*" capture="environment" data-file></label><label class="add"><b>🖼️</b>${T("คลังภาพ","Gallery")}<input type="file" accept="image/*" multiple data-file></label></div>
       <textarea id="t" placeholder="${FORM.v==="p"?T("ปัญหาคืออะไร (ต้องใส่)","What is the problem? (required)"):T("หมายเหตุ (ไม่ใส่ก็ได้)","Note (optional)")}">${esc(FORM.t)}</textarea>${(q=>q.length?`<div class="qt"><small>${T("แตะเพื่อเติมข้อความ (จากที่เคยกรอก)","Tap to add text (typed before)")}</small>${q.map(x=>`<button data-qt="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:"")(qtTexts(bOf(i)))}
@@ -488,7 +516,7 @@ function editNote(id,held){const v=D.iss.find(x=>x.id===id);if(!v||!(v.can??v.me
       catch{t.disabled=false;toast(T("ลบไม่สำเร็จ ลองใหม่","Could not delete, try again"))}}};
 }
 const lpEnd=()=>{if(LP){clearTimeout(LP.t);LP.el.classList.remove("hold");LP=null}};
-const holdCell=t=>D&&V.v==="floor"&&!MS&&t.closest?.(".cell[data-k]");
+const holdCell=t=>D&&CW()&&V.v==="floor"&&!MS&&t.closest?.(".cell[data-k]");
 document.addEventListener("pointerdown",e=>{const el=e.target.closest("[data-nid]")||holdCell(e.target);lpEnd();if(!el||!D)return;el.classList.add("hold");
   LP={el,x:e.clientX,y:e.clientY,t:setTimeout(()=>{lpEnd();if(el.dataset.nid){SW={el,at:Date.now()};editNote(el.dataset.nid,true)}else{SW={el,k:el.dataset.k,at:Date.now()};msStart(el.dataset.k)}},500)}});
 document.addEventListener("pointermove",e=>{if(LP&&Math.hypot(e.clientX-LP.x,e.clientY-LP.y)>10)lpEnd()});
@@ -515,6 +543,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.k){openRoom(t.dataset.k);return}
   if(t.dataset.ty!=null){TYF=t.dataset.ty;show();return}
   if(t.id==="itSel"){itPick();return}
+  if(t.dataset.mv){mvPick(V.k,t.dataset.mv);return}
   if(t.dataset.hf){HF=t.dataset.hf;histRedraw();return}
   if(t.dataset.hclr!=null){HQ=HD="";$("hq").value=$("hdt").value="";histRedraw();return}
   if(t.dataset.back){if(WEB&&!mayChangeItem())return;if(WEB)FORM=null;up({v:"floor",f:V.f});return}

@@ -1360,7 +1360,19 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // One contractor can be in several teams: add him to team b from that team's card.
     await page.selectOption('#sheet [data-crin="tb"]', "Ufe1");
     assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.tms?.join() === "goi,tb"), "in two teams");
+    // Mockup A (owner 2026-12-20): the team controls sit behind ⋯; rights pills and the admin-only label are on the row.
+    await page.click('#sheet [data-crout="Ufe1|tb"] >> xpath=ancestor::div[contains(@class,"crw")]//button[@data-crmore]');
     await page.waitForSelector('#sheet [data-crout="Ufe1|tb"]');
+    await page.click('#sheet [data-crrt="Ufe1|w"]');
+    assert.ok(await until(async () => JSON.stringify((await docs("crew")).find((x) => x.id === "Ufe1")?.data.rt) === '{"v":1,"w":0,"m":0}'), "save work switched off");
+    await page.waitForSelector('#sheet [data-crrt="Ufe1|w"]:not(.on)');
+    await lp.reload(); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
+    await lp.waitForSelector(".card.on .ro"); assert.equal(await lp.locator("#save").count(), 0, "view only: no save button");
+    await page.click('#sheet [data-crrole="Ufe1"]');
+    assert.ok(await until(async () => { const m = (await docs("crew")).find((x) => x.id === "Ufe1")?.data; return m?.role === "lead" && m.rt === null; }), "label set, rights back to its defaults");
+    await page.waitForSelector('#sheet [data-crrt="Ufe1|m"].on');
+    await page.click('#sheet [data-crrole="Ufe1"]');
+    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.role === ""), "back to ทีมงาน");
     await page.click("#shX");
     await lp.reload(); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
     await lp.setInputFiles("input[data-file][multiple]", PNG);
@@ -1505,6 +1517,31 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click("#hd"); await lp.click('[data-lang="th"]'); await lp.waitForSelector('[data-tab="home"] >> text=งานติดตั้ง');
     assert.deepEqual(errs, [], "contractor app errors");
     await ctx.close();
+  });
+
+  await check("contractor app: a lead moves a fix item to another team from the room; the other team sees where it came from", async () => {
+    await A("PUT", "/api/doc/items_extra/cabx", { g: "0", th: "ตู้อ่าง", en: "Cabinet", tr: "fu" });
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cabx"] }, { k: "pp", n: "ทีม ประปา", items: ["26"] }] });
+    await A("PUT", "/api/doc/crew/Umf1", { n: "Lead", pic: "", tm: "goi", ok: true, at: 1, role: "lead" });
+    await A("PUT", "/api/doc/crew/Umf2", { n: "Pipe", pic: "", tm: "pp", ok: true, at: 1 });
+    const r2 = (await docs("r2")).find((x) => x.id === "u507");
+    if (r2) await A("PATCH", "/api/doc/r2/u507", { e: { ...(r2.data.e || {}), cabx: "x" } }); else await A("PUT", "/api/doc/r2/u507", { b: "-".repeat(29), e: { cabx: "x" }, c: false, d: "" });
+    const ctx = await browser.newContext(pwDevice), lp = await ctx.newPage(), errs = [];
+    lp.on("pageerror", (e) => errs.push(e.message));
+    await lp.goto(base + "/liff?t=test:Umf1:Lead"); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u507"]');
+    await lp.click("[data-mv]"); await lp.waitForSelector('#ed.ip [data-to="pp"]');
+    assert.equal(await lp.locator('#ed.ip [data-to="goi"]').count(), 0, "not its own team");
+    await lp.click('#ed.ip [data-to="pp"]'); assert.ok(await lp.isDisabled("#mvgo"), "a reason is required");
+    await lp.fill("#mvt", "ท่อรั่ว"); assert.match(await lp.textContent("#mvgo"), /ย้ายไป ทีม ประปา/);
+    await lp.click("#mvgo"); await lp.waitForSelector("text=ย้ายไป ทีม ประปา แล้ว"); await lp.waitForSelector("#ed", { state: "detached" });
+    assert.ok(await until(async () => (await docs("issues")).some((x) => x.data.mv?.to === "pp" && x.data.k === "u507")), "move note saved");
+    const lp2 = await ctx.newPage(); lp2.on("pageerror", (e) => errs.push(e.message));
+    await lp2.goto(base + "/liff?t=test:Umf2:Pipe"); await lp2.click('[data-fl="5"]'); await lp2.click('[data-k="u507"]');
+    await lp2.click('[data-it="cabx"]'); await lp2.waitForSelector(".card.on .ro >> text=ย้ายมาจาก");
+    assert.equal(await lp2.locator("[data-mv]").count(), 0, "ทีมงาน has no move button");
+    assert.equal(await lp2.locator("#itSel").count(), 0, "a moved item does not add a job filter");
+    assert.deepEqual(errs, [], "contractor app errors");
+    await ctx.close(); await A("DELETE", "/api/doc/crew/Umf1"); await A("DELETE", "/api/doc/crew/Umf2");
   });
 
   await check("CS names legacy crew string IDs, numeric IDs and repeated items in NEW", async () => {
