@@ -242,10 +242,10 @@ async function setItem(request, env, u, unitsText, mb) {
   } else if (await toW(env, x, i, who, now)) changed = "w";
   const items = await itemsP, id = "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
   const note = { k: x.k, u: x.u, i: csItem(i), st: "note", t: (v === "1" ? "สถานะ: เสร็จ" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
-  if (v === "1") note.ev = "1";
+  if (v === "1") { note.ev = "1"; const closed = await closeOpen(env, x.k, i, who, now); if (closed.length) note.closed = closed; }
   await put(env, "issues", id, note, 0, who);
   // The app updates itself from this answer instead of loading everything again.
-  return json({ ok: true, id, iss: issOut(id, note, u), st: changed });
+  return json({ ok: true, id, iss: issOut(id, note, u), st: changed, closed: note.closed || [] });
 }
 
 // A problem logged on an item CS has not checked yet ("-") makes it not installed ("w") in CS too
@@ -273,6 +273,24 @@ async function setR2(env, k, i, from, to, who, now, seed) {
   }
   return false;
 }
+// Owner 2026-12-21 "ปิดใบงานเองเลย": a contractor's done closes the point's open CS fix tickets, as CS does when it marks
+// the item done (st closed, cb, cat). The note keeps their ids, so deleting it or switching it back to a problem reopens them.
+async function closeOpen(env, k, i, who, now) {
+  const rows = (await env.DB.prepare("SELECT id,data,at FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=? AND json_extract(data,'$.st') IN ('open','fixed')").bind(k, String(csItem(i))).all()).results || [];
+  const ids = [];
+  for (const r of rows) if (await put(env, "issues", r.id, { ...JSON.parse(r.data), st: "closed", cb: who, cat: now }, r.at, who)) ids.push(r.id);
+  return ids;
+}
+async function reopen(env, ids, who) {
+  const back = [];
+  for (const id of Array.isArray(ids) ? ids : []) {
+    const r = await get(env, "issues", id);
+    if (r?.d?.st !== "closed") continue;
+    const { cb, cat, ...v } = r.d;
+    if (await put(env, "issues", id, { ...v, st: "open" }, r.at, who)) back.push(id);
+  }
+  return back;
+}
 // After an "installed" note stops saying so (deleted, or switched to a problem), the item goes back to not installed,
 // unless another live status note still says it is done.
 async function undone(env, v, who, now) {
@@ -296,19 +314,20 @@ async function fixNote(request, env, u, mb, unitsText) {
       env.DB.prepare("UPDATE docs SET data='{}', del=1, at=MAX(?, at+1) WHERE col='issues' AND id=? AND at=? AND del=0").bind(now, id, cur.at),
       env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT 'issues',?,'delete',?,?,? WHERE changes() > 0").bind(id, JSON.stringify(v), now, who)]);
     if (!w.meta.changes) return json({ error: "busy" }, 409);
-    return json({ ok: true, st: v.ev === "1" ? await undone(env, v, who, now) : null });
+    return json({ ok: true, st: v.ev === "1" ? await undone(env, v, who, now) : null, reopened: await reopen(env, v.closed, who) });
   }
   const t = String(b.t || "").trim().slice(0, 500), head0 = /^(สถานะ: เสร็จ|แจ้งปัญหา)/.exec(String(v.t || ""))?.[1] || "";
   const head = b.v === "1" && head0 ? "สถานะ: เสร็จ" : b.v === "p" && head0 ? "แจ้งปัญหา" : head0, flip = head !== head0;
   const ph = Array.isArray(b.ph) ? photoIds(b.ph, [...(v.ph || []), ...(v.ph2 || [])]).filter((x) => !(v.ph2 || []).includes(x)) : v.ph || [];
   if (head === "แจ้งปัญหา" && !flip && !t && !ph.length && !(v.ph2 || []).length) return json({ error: "bad" }, 400);
   const nv = { ...v, i: csItem(v.i), t: head ? head + (t ? "\n" + t : "") : t, ph, edited: now };
-  if (flip) { if (head === "สถานะ: เสร็จ") nv.ev = "1"; else delete nv.ev; }
+  let closed = [], reopened = [];
+  if (flip) { if (head === "สถานะ: เสร็จ") { nv.ev = "1"; closed = await closeOpen(env, v.k, v.i, who, now); if (closed.length) nv.closed = closed; } else { delete nv.ev; delete nv.closed; } }
   if (!await put(env, "issues", id, nv, cur.at, who)) return json({ error: "busy" }, 409);
   let st = null;
   if (flip && head === "สถานะ: เสร็จ") { const x = (await unitList(env, unitsText)).get(v.k); if (await setR2(env, v.k, v.i, null, "1", who, now, x?.s0)) st = "1"; }
-  else if (flip) st = await undone(env, v, who, now);
-  return json({ ok: true, iss: issOut(id, nv, u, mb.adm), st });
+  else if (flip) { st = await undone(env, v, who, now); reopened = await reopen(env, v.closed, who); }
+  return json({ ok: true, iss: issOut(id, nv, u, mb.adm), st, closed, reopened });
 }
 
 // /api/crew/*: answers the contractor app. `poke` tells open CS pages to pull.

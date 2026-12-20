@@ -122,3 +122,6 @@ Owner: the old /crew (LIFF controller + overview on top of the install page) did
 - Photos load through the API as blob URLs, 4 at a time, when scrolled into view. Live: socket "sync" → pull at most every 20 s; no redraw when the data is unchanged or a form is open.
 - Speed: goi team data is ~1.9 MB (26 items × 2,528 rooms + 4,177 notes; SQL ~10 ms); the old page drew everything. The new page renders in ~0.4 s locally with that data.
 - Not carried over from the old /crew: English, offline queue, floor plan, photo drawing. Ask the owner before adding.
+
+## Contractor done closes the CS ticket (owner 2026-12-21 "ปิดใบงานเองเลย")
+`set v:"1"` (and switching a note to done) closes every open or fixed CS ticket of that point (`st:"closed"`, `cb` = the contractor label, `cat`), the same as CS marking the item done. The done note keeps their ids in `closed`; deleting it or switching it back to a problem reopens those still closed. Applies to LINE and /crew (server side). Answers carry `closed` / `reopened`.

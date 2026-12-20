@@ -64,6 +64,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
   await check("browser crew: CS creates ID, mobile changes password, opens a room and saves, then signs out", async () => {
     await A("PUT","/api/doc/settings/crews",{list:[{k:"supply",n:"ทีมประปา",items:["0","1"]}]});
     await A("PUT","/api/doc/r2/u812",{b:"x1"+"-".repeat(27),e:{},c:false,d:"",by:"x",at:Date.now()});
+    await A("PUT","/api/doc/issues/ifix812",{k:"u812",u:"812",i:0,st:"open",t:"ยาแนวไม่เรียบ",ph:[],by:"alice",at:Date.now()});
     const font=await fetch(base+"/fonts/dmsans.woff2");
     assert.deepEqual([font.status,font.headers.get("content-type")],[200,"font/woff2"]);
     assert.notEqual((await fetch(base+"/fonts/constructor")).status,200,"only listed fonts");
@@ -126,10 +127,16 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await doc("r2","u812")).data.b[0],"1");
     await p.click('#sheet [data-act^="edit:"]');await p.fill("#t","เปลี่ยนอะไหล่แล้ว");await p.click('[data-act="send"]');
     await p.waitForSelector('#sheet .note p:text("เปลี่ยนอะไหล่แล้ว")');
+    // Owner 2026-12-21 "ปิดใบงานเองเลย": the contractor's done closed the CS ticket; deleting that note reopens it.
+    assert.equal((await doc("issues","ifix812")).data.st,"closed","done closes the open CS ticket");
+    p.once("dialog",d=>d.accept());await p.click('#sheet [data-act^="edit:"]');await p.click('[data-act="delnote"]');
+    await p.waitForSelector('#sheet [data-act^="edit:"]',{state:"detached"});
+    assert.equal((await doc("issues","ifix812")).data.st,"open","deleting the done note reopens it");
+    assert.equal((await doc("r2","u812")).data.b[0],"w");
     await p.click('#sheet [data-act="close"]');await p.click('.tools [data-act="menu"]');await p.click('#sheet [data-act="logout"]');await p.waitForSelector("#login");
     assert.deepEqual(errors,[]);assert.deepEqual(line,[]);
     await p.close();await admin.ctx.close();
-    await A("DELETE","/api/doc/settings/crews");await A("DELETE","/api/doc/r2/u812");
+    await A("DELETE","/api/doc/settings/crews");await A("DELETE","/api/doc/r2/u812");await A("DELETE","/api/doc/issues/ifix812");
   });
 
   await check("contractor app (LINE): join, admin approves, sees only its team's items and no customer data, 'installed' sets done with a crew note", async () => {

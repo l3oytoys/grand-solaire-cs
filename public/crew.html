@@ -505,7 +505,7 @@ async function send(){
   let r;
   if(f.id){r=await call('POST','fix',{id:f.id,t:f.t,ph,...(f.head&&f.v!==f.v0?{v:f.v}:{})});Object.assign(noteById(f.id),r.iss)}
   else{r=await call('POST','set',{k:f.k,i:f.i,v:f.v,t:f.t,ph});if(r.iss)D.iss.push(r.iss)}
-  if(r.st)u.st[f.i]=r.st;
+  if(r.st)u.st[f.i]=r.st;tickets(r);
   after('ห้อง '+u.u+' · '+(f.id?'บันทึกแล้ว':f.v==='1'?'ลงเสร็จแล้ว':'ส่งปัญหาแล้ว'))
  }catch(e){b.disabled=false;b.innerHTML=ic('done')+'ลองส่งอีกครั้ง';say(e.status===403?'ทีมนี้ลงงานไม่ได้':e.status===409||e.status===503?'มีคนแก้พร้อมกัน ลองอีกครั้ง':'ส่งไม่สำเร็จ ตรวจสัญญาณแล้วกดส่งอีกครั้ง ข้อความและรูปยังอยู่')}
  finally{busy=false}
@@ -513,16 +513,18 @@ async function send(){
 async function delNote(){
  const f=FORM;if(!f?.id||busy||!confirm('ลบบันทึกนี้?'))return;
  busy=true;const u=BY.get(f.k);
- try{const r=await call('POST','fix',{id:f.id,del:true});D.iss=D.iss.filter(v=>v.id!==f.id);if(r.st)u.st[f.i]=r.st;after(r.st==='w'?'ลบแล้ว · กลับเป็นยังไม่ติดตั้ง':'ลบแล้ว')}
+ try{const r=await call('POST','fix',{id:f.id,del:true});D.iss=D.iss.filter(v=>v.id!==f.id);if(r.st)u.st[f.i]=r.st;tickets(r);after(r.st==='w'?'ลบแล้ว · กลับเป็นยังไม่ติดตั้ง':'ลบแล้ว')}
  catch{say('ลบไม่สำเร็จ ลองอีกครั้ง')}finally{busy=false}
 }
+// The server closes the point's CS tickets on done and reopens them when that note goes (owner "ปิดใบงานเองเลย").
+function tickets(r){for(const id of r.closed||[]){const v=noteById(id);if(v)v.st='closed'}for(const id of r.reopened||[]){const v=noteById(id);if(v)v.st='open'}}
 // After a save: the change is already in D, so the lists are rebuilt here instead of loading everything again.
 // The room stays on its tab; once that tab is empty it shows every point, so the saved one is still in view.
 function after(msg){FORM=null;LASTJ='';index();render();const u=BY.get(focus);if(roomScope&&!Object.values(u.st).some(s=>(s==='x'?'fix':s==='1'?'ok':'todo')===roomScope))roomScope='';openRoom(focus,true);say(msg)}
 async function multiSave(){
  if(!MS?.size||busy)return;const ks=[...MS],b=$('[data-act=msave]');busy=true;b.disabled=true;let ok=0,bad=0;
  for(const k of ks){const u=BY.get(k),ids=Object.keys(u.st).filter(i=>bOf(i)===item&&u.st[i]!=='1');
-  for(const i of ids){b.textContent=`กำลังลง ${ok+bad+1}…`;try{const r=await call('POST','set',{k,i,v:'1',t:'',ph:[]});if(r.st)u.st[i]=r.st;if(r.iss)D.iss.push(r.iss);ok++}catch{bad++}}}
+  for(const i of ids){b.textContent=`กำลังลง ${ok+bad+1}…`;try{const r=await call('POST','set',{k,i,v:'1',t:'',ph:[]});if(r.st)u.st[i]=r.st;if(r.iss)D.iss.push(r.iss);tickets(r);ok++}catch{bad++}}}
  busy=false;MS=null;LASTJ='';index();render();say(bad?`ลงเสร็จ ${ok} จุด · ไม่สำเร็จ ${bad} จุด ลองใหม่อีกครั้ง`:`ลงเสร็จ ${ok} จุดแล้ว`)
 }
 function menu(){
