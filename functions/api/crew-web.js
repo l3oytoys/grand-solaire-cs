@@ -107,7 +107,7 @@ export async function browserCrew(request, env, path, units, poke, wait, hub) {
     return s.meta.changes ? reply({ok:true},t) : invalid();
   }
   if (a.must) return json({error:"password"},403);
-  if (!/^(data|set|fix|move|photo|live|blob\/[^/]+|plan\/[^/]+)$/.test(path)) return json({error:"path"},404);
+  if (!/^(data|set|fix|photo|live|blob\/[^/]+|plan\/[^/]+)$/.test(path)) return json({error:"path"},404);
   // A tab opened by a different account must never submit under the new cookie.
   if (path!=="live" && request.headers.get("x-crew-id")!==a.member) return invalid();
   return crew(request,env,"/api/crew/"+path,units,poke,wait,hub,{id:a.member,name:member.n,pic:"",web:true});

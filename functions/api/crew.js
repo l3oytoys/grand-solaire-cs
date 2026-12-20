@@ -131,7 +131,7 @@ async function teamOf(env, member) {
 // Everything the app needs on open: who I am, my membership, the teams I may ask to join.
 async function me(env, u) {
   const m = await get(env, "crew", u.id), { list } = await teamOf(env, m?.d);
-  return json({ me: u, member: m ? { tm: m.d.tm, ok: !!m.d.ok, off: !!m.d.ok && !rightsOf(m.d).v } : null, teams: list.map((t) => ({ k: t.k, n: t.n })) });
+  return json({ me: u, member: m ? { tm: m.d.tm, ok: !!m.d.ok } : null, teams: list.map((t) => ({ k: t.k, n: t.n })) });
 }
 
 // A contractor only asks; the admin picks the team when approving (in the CS app, or with a button in Telegram).
@@ -158,23 +158,22 @@ export const floorsOf = (m) => {
   return s.split(",").map((p) => /^(\d+)(?:-(\d+))?$/.exec(p.replace(/\s+/g, ""))).filter(Boolean).map((x) => [+x[1], +(x[2] ?? x[1])].sort((a, b) => a - b));
 };
 const onFloor = (mb, f) => !mb.fl || mb.fl.some(([a, b]) => +f >= a && +f <= b);
-// Rights per person (owner 2026-12-20, mockup A): v view, w save work, m move a CS fix item to another team.
-// The label (role "lead" = หัวหน้างาน, otherwise ทีมงาน) only sets the defaults; rt overrides each one. Shown to CS admins only.
-export const rightsOf = (m) => {
-  const d = m?.role === "lead" ? { v: 1, w: 1, m: 1 } : { v: 1, w: 1, m: 0 }, o = m?.rt && typeof m.rt === "object" ? m.rt : {};
-  const v = o.v ?? d.v ? 1 : 0;
-  return { v, w: v && (o.w ?? d.w) ? 1 : 0, m: v && (o.m ?? d.m) ? 1 : 0 };
-};
+// Work per person and team (owner 2026-12-20, the GPT team page): tms are the teams a person has, ro those of them they
+// may only view, and all (หัวหน้างาน by default) lets them view every team. They save work only in a team they have
+// and that is not in ro; an app admin (adm) saves in every team. The label (role "lead") is shown to CS admins only.
+const roOf = (m) => new Set(Array.isArray(m.ro) ? m.ro.map(String) : []);
 const teamsOf = (m) => [...new Set([m.tm, ...(Array.isArray(m.tms) ? m.tms : [])].filter(Boolean).map(String))];
 async function member(env, u, quick, want) {
   let hit = quick && MB.get(u.id);
   if (!hit || hit.exp <= Date.now()) {
     const [m, s] = await Promise.all([get(env, "crew", u.id), get(env, "settings", "crews")]);
-    if (!m?.d?.ok || !rightsOf(m.d).v) return null;
-    const list = Array.isArray(s?.d?.list) ? s.d.list : [];
-    // An app admin (adm, set in the CS app) works in every team.
-    const mine = m.d.adm ? list.filter((t) => t && t.k) : teamsOf(m.d).map((k) => list.find((t) => t && t.k === k)).filter(Boolean);
-    hit = { m: m.d, teams: mine, list: list.filter((t) => t && t.k), exp: Date.now() + 30000 };
+    if (!m?.d?.ok) return null;
+    const list = (Array.isArray(s?.d?.list) ? s.d.list : []).filter((t) => t && t.k), own = teamsOf(m.d), ro = roOf(m.d);
+    const does = (k) => !!m.d.adm || (own.includes(k) && !ro.has(k));
+    // Teams the person works in come first, so the app opens on one of them; then the ones they only view.
+    const seen = m.d.adm || m.d.all ? list : own.map((k) => list.find((t) => t.k === k)).filter(Boolean);
+    const mine = [...seen.filter((t) => does(t.k)), ...seen.filter((t) => !does(t.k))];
+    hit = { m: m.d, teams: mine, w: new Set(mine.filter((t) => does(t.k)).map((t) => t.k)), exp: Date.now() + 30000 };
     if (MB.size > 500) MB.clear();
     MB.set(u.id, hit);
   }
@@ -184,32 +183,21 @@ async function member(env, u, quick, want) {
   if (!team) return null;
   const items = (team.items || []).map(String), trs = Array.isArray(team.trs) ? team.trs.map(String) : [];
   if (trs.length && !quick) for (const i of await tradeItems(env, trs)) if (!items.includes(i)) items.push(i);
-  const tks = team.k === "*" ? hit.teams.map((t) => t.k) : [team.k];
-  return { m: hit.m, adm: !!hit.m.adm, can: rightsOf(hit.m), fl: floorsOf(hit.m), team, teams: all ? [all, ...hit.teams] : hit.teams, list: hit.list, tks, items };
+  return { m: hit.m, adm: !!hit.m.adm, can: { w: team.k === "*" || hit.w.has(team.k) ? 1 : 0 }, fl: floorsOf(hit.m), team, teams: all ? [all, ...hit.teams] : hit.teams, items };
 }
 
-// Moved fix items (owner 2026-12-20): a person with the "move" right hands one room's fix item to another team with a
-// note carrying mv {from, fn, to, tn}. The latest such note on a room's item names the team that has it now; photos and
-// history stay on the item, so the new team sees them all. Deleting that note gives the item back.
-async function moves(env) {
-  const r = await env.DB.prepare("SELECT data FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.mv.to') IS NOT NULL").all(), M = new Map();
-  for (const row of r.results || []) { const v = JSON.parse(row.data), key = v.k + "|" + String(v.i), c = M.get(key); if (!c || v.at > c.at) M.set(key, { to: String(v.mv.to), at: v.at }); }
-  return M;
-}
-// Whether this team has a room's item now: moved items follow their latest move, the rest follow the team's items.
-const owns = (mb, M, k, i) => { const mv = M.get(k + "|" + String(i)); return mv ? mb.tks.includes(mv.to) : mb.items.includes(baseId(String(i))); };
+// Whether this person's open team has a room's item.
+const owns = (mb, i) => mb.items.includes(baseId(String(i)));
 
 async function data(env, u, unitsText, mb) {
-  const M = await moves(env), inP = [...M].filter(([, mv]) => mb.tks.includes(mv.to)).map(([key]) => { const j = key.indexOf("|"); return { k: key.slice(0, j), i: key.slice(j + 1) }; });
-  const inB = [...new Set(inP.map((p) => baseId(p.i)))].filter((i) => !mb.items.includes(i) && /^[\w-]{1,64}$/.test(i));
-  const anyB = [...mb.items, ...inP.map((p) => p.i)].some((i) => /^\d+$/.test(i)), safe = mb.items.filter((i) => /^[\w-]{1,64}$/.test(i));
+  const anyB = mb.items.some((i) => /^\d+$/.test(i)), safe = mb.items.filter((i) => /^[\w-]{1,64}$/.test(i));
   // Every id a team item can have: the custom item itself, and the repeats (i~2…) of any item, which live in r2.e.
-  const cust = [...safe.filter((i) => !/^\d+$/.test(i)), ...safe.flatMap((i) => Array.from({ length: MAXREP - 1 }, (_, r) => `${i}~${r + 2}`))], allIds = [...new Set([...mb.items, ...cust.filter((i) => i.includes("~")), ...inP.map((p) => p.i)])];
+  const cust = [...safe.filter((i) => !/^\d+$/.test(i)), ...safe.flatMap((i) => Array.from({ length: MAXREP - 1 }, (_, r) => `${i}~${r + 2}`))], allIds = [...new Set([...mb.items, ...cust.filter((i) => i.includes("~"))])];
   const [units, items, r2rows, issRows, tyiDoc, plansDoc, gsetDoc, staff] = await Promise.all([
     unitList(env, unitsText),
-    inChunks([...mb.items, ...inB], (ids) => env.DB.prepare(`SELECT id,data FROM docs WHERE col='items_extra' AND del=0 AND id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()),
+    inChunks(mb.items, (ids) => env.DB.prepare(`SELECT id,data FROM docs WHERE col='items_extra' AND del=0 AND id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()),
     // Only each room's statuses (b, e), and only the team's items' notes: the rest of the history never leaves D1.
-    env.DB.prepare(`SELECT id,${anyB ? "json_extract(data,'$.b')" : "''"} b,${cust.length || inP.some((p) => !/^\d+$/.test(p.i)) ? "json_extract(data,'$.e')" : "NULL"} e FROM docs WHERE col='r2' AND del=0`).raw(),
+    env.DB.prepare(`SELECT id,${anyB ? "json_extract(data,'$.b')" : "''"} b,${cust.length ? "json_extract(data,'$.e')" : "NULL"} e FROM docs WHERE col='r2' AND del=0`).raw(),
     inChunks(allIds, (ids) => env.DB.prepare(`SELECT id,data FROM docs WHERE col='issues' AND del=0 AND CAST(json_extract(data,'$.i') AS TEXT) IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()),
     get(env, "settings", "typeitems"), get(env, "settings", "plans"), get(env, "settings", "groups"),
     // CS staff display names, so a contractor sees who checked (id and name only).
@@ -217,26 +205,24 @@ async function data(env, u, unitsText, mb) {
   const names = Object.fromEntries((staff.results || []).map((x) => [x.id, x.name || x.id]));
   const its0 = Object.fromEntries(items.map((r) => [r.id, JSON.parse(r.data)]));
   // Each row is [id, b, e]: only the statuses of the team's items go on to the phone.
-  const ce = new Set([...cust, ...inP.map((p) => p.i)]), r2 = Object.fromEntries(r2rows.map(([id, b, e]) => { let o = {}; try { o = e ? JSON.parse(e) : {}; } catch {} return [id, { b: b || "", e: Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([i]) => ce.has(i))) }]; }));
+  const ce = new Set(cust), r2 = Object.fromEntries(r2rows.map(([id, b, e]) => { let o = {}; try { o = e ? JSON.parse(e) : {}; } catch {} return [id, { b: b || "", e: Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([i]) => ce.has(i))) }]; }));
   const C = cats(gsetDoc?.d || {}, tyiDoc?.d || {}, its0);
   // Items in the unit page's order (category order), each with its category name.
-  const its = [...mb.items, ...inB].map((i) => ({ i, ...(inB.includes(i) ? { mv: 1 } : {}), n: itemName(String(i), its0, gsetDoc?.d || {}), ne: itemName(String(i), its0, gsetDoc?.d || {}, true), g: C.name(C.grp(i)), ge: C.name(C.grp(i), true), o: C.pos(C.grp(i)) })).sort((a, b) => a.o - b.o).map(({ o, ...x }) => x);
+  const its = mb.items.map((i) => ({ i, n: itemName(String(i), its0, gsetDoc?.d || {}), ne: itemName(String(i), its0, gsetDoc?.d || {}, true), g: C.name(C.grp(i)), ge: C.name(C.grp(i), true), o: C.pos(C.grp(i)) })).sort((a, b) => a.o - b.o).map(({ o, ...x }) => x);
   const list = [];
   for (const x of units.values()) {
     if (!onFloor(mb, x.f)) continue;
-    // A team item moved to another team leaves this list; an item moved to this team joins it for that room only.
-    const st = {}; for (const it of its) if (!it.mv) for (const id of C.ids(it.i, x)) if (owns(mb, M, x.k, id)) st[id] = statusOf(r2[x.k], x, id);
-    for (const p of inP) if (p.k === x.k) st[p.i] = statusOf(r2[x.k], x, p.i);
+    const st = {}; for (const it of its) for (const id of C.ids(it.i, x)) st[id] = statusOf(r2[x.k], x, id);
     if (Object.keys(st).length) list.push({ k: x.k, u: x.u, f: x.f, ty: x.type, st });
   }
   const keys = new Set(list.map((x) => x.k));
-  const iss = issRows.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && owns(mb, M, v.k, v.i)).map(([id, v]) => ({ ...issOut(id, v, u, mb.adm, mb.can.w), ...(v.crew ? {} : { cs: names[v.by] || String(v.by || "CS") }) }));
+  const iss = issRows.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && owns(mb, v.i)).map(([id, v]) => ({ ...issOut(id, v, u, mb.adm, mb.can.w), ...(v.crew ? {} : { cs: names[v.by] || String(v.by || "CS") }) }));
   const plans = plansDoc?.d || {};
-  return json({ me: u, adm: mb.adm, can: mb.can, tl: mb.list.map((t) => ({ k: t.k, n: t.n })), team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, units: list, iss, plans });
+  return json({ me: u, adm: mb.adm, can: mb.can, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, units: list, iss, plans });
 }
 
 // can: this user may edit or delete it (their own entry, or any contractor's entry for an app admin).
-const issOut = (id, v, u, adm, w = 1) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", me: v.crew?.id === u.id, can: !!w && (v.crew?.id === u.id || (!!adm && !!v.crew)), ed: !!v.edited, ...(v.mv ? { mv: { f: String(v.mv.fn || ""), t: String(v.mv.tn || ""), to: String(v.mv.to || "") } } : {}) });
+const issOut = (id, v, u, adm, w = 1) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", me: v.crew?.id === u.id, can: !!w && (v.crew?.id === u.id || (!!adm && !!v.crew)), ed: !!v.edited });
 // Photo ids a contractor may attach: freshly uploaded ones, or ones the note already has. At most 8.
 const photoIds = (l, keep) => Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === "string" && (keep.includes(x) || /^(t_[A-Za-z0-9_.-]{10,420}|p[0-9a-z]{6,40})$/.test(x))))].slice(0, 8) : [];
 // POST {k, i, v: "1" (installed) | "p" (problem), t, ph}: v "1" sets the item done; both add a status note the CS app shows as NEW.
@@ -244,7 +230,7 @@ async function setItem(request, env, u, unitsText, mb) {
   const b = await request.json().catch(() => ({}));
   const i = String(b.i ?? ""), v = b.v === "1" ? "1" : b.v === "p" ? "p" : "", t = String(b.t || "").trim().slice(0, 500);
   const ph = photoIds(b.ph, []);
-  if (!v || (v === "p" && !t && !ph.length) || !owns(mb, await moves(env), String(b.k || ""), i)) return json({ error: "bad" }, 400);
+  if (!v || (v === "p" && !t && !ph.length) || !owns(mb, i)) return json({ error: "bad" }, 400);
   const x = (await unitList(env, unitsText)).get(String(b.k || ""));
   if (!x || !onFloor(mb, x.f)) return json({ error: "unit" }, 404);
   if (i.includes("~")) { const [g, ty] = await Promise.all([get(env, "settings", "groups"), get(env, "settings", "typeitems")]), c = await get(env, "items_extra", baseId(i)); if (!cats(g?.d || {}, ty?.d || {}, { [baseId(i)]: c?.d }).ids(baseId(i), x).includes(i)) return json({ error: "bad" }, 400); }
@@ -302,7 +288,7 @@ async function fixNote(request, env, u, mb, unitsText) {
   if (!/^i[0-9a-z]{4,40}$/.test(id)) return json({ error: "bad" }, 400);
   const cur = await get(env, "issues", id), v = cur?.d;
   if (!v || !v.crew || (v.crew.id !== u.id && !mb.adm)) return json({ error: "not yours" }, 403);
-  if (u.web && !mb.adm && !owns(mb, await moves(env), v.k, v.i)) return json({error:"team"},403);
+  if (!mb.adm && !owns(mb, v.i)) return json({ error: "team" }, 403);
   if (mb.fl && !onFloor(mb, (await unitList(env, unitsText)).get(v.k)?.f)) return json({ error: "floor" }, 403);
   const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.adm ? "admin" : mb.team.n})`, now = Date.now();
   if (b.del) {
@@ -325,29 +311,6 @@ async function fixNote(request, env, u, mb, unitsText) {
   return json({ ok: true, iss: issOut(id, nv, u, mb.adm), st });
 }
 
-// POST {k, i, to, t}: hand a room's fix item ("x") to another team, with a reason. Needs the "move" right and the item.
-async function moveFix(request, env, u, unitsText, mb) {
-  if (!mb.can.m) return json({ error: "rights" }, 403);
-  const b = await request.json().catch(() => ({})), k = String(b.k || ""), i = String(b.i ?? ""), t = String(b.t || "").trim().slice(0, 500);
-  const to = mb.list.find((x) => x.k === String(b.to || "")), x = (await unitList(env, unitsText)).get(k);
-  if (!t || !to || !x || !onFloor(mb, x.f)) return json({ error: "bad" }, 400);
-  const M = await moves(env), cur = M.get(k + "|" + i);
-  if (!owns(mb, M, k, i)) return json({ error: "team" }, 403);
-  const from = (cur && mb.list.find((y) => y.k === cur.to)) || (mb.team.k !== "*" ? mb.team : mb.teams.find((y) => y.k !== "*" && (y.items || []).map(String).includes(baseId(i)))) || mb.team;
-  if (from.k === to.k) return json({ error: "same team" }, 400);
-  // The phone says which team it saw holding the item: if someone moved it since, this move is refused.
-  if (b.cur && String(b.cur) !== from.k) return json({ error: "moved" }, 409);
-  if (statusOf((await get(env, "r2", k))?.d, x, i) !== "x") return json({ error: "not a fix item" }, 400);
-  // Two moves of one item at the same moment: a lock row per room item, written only from the version read here,
-  // lets one through and refuses the other (in _config, so CS pages never receive it).
-  const lk = "mv|" + k + "|" + i, lock = await get(env, "_config", lk);
-  if (!await put(env, "_config", lk, { to: to.k }, lock ? lock.at : 0, "crew move")) return json({ error: "moved" }, 409);
-  const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.team.n})`, now = Date.now(), id = "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
-  const note = { k, u: x.u, i: csItem(i), st: "note", t: `ย้ายงานแก้: ${from.n} → ${to.n}\n${t}`, mv: { from: from.k, fn: from.n, to: to.k, tn: to.n }, team: x.team, tr: "", due: "", ph: [], ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
-  await put(env, "issues", id, note, 0, who);
-  return json({ ok: true, id });
-}
-
 // /api/crew/*: answers the contractor app. `poke` tells open CS pages to pull.
 export async function crew(request, env, p, unitsText, poke, wait = () => {}, hub = null, webUser = null) {
   const u = webUser || await lineUser(request, env);
@@ -367,7 +330,6 @@ export async function crew(request, env, p, unitsText, poke, wait = () => {}, hu
   if (p === "/api/crew/data" && m === "GET") return data(env, u, unitsText, mb);
   if (m === "POST" && /^\/api\/crew\/(set|fix|photo)$/.test(p) && !mb.can.w) return json({ error: "view only" }, 403);
   if (p === "/api/crew/set" && m === "POST") { const r = await setItem(request, env, u, unitsText, mb); if (r.ok) poke(); return r; }
-  if (p === "/api/crew/move" && m === "POST") { const r = await moveFix(request, env, u, unitsText, mb); if (r.status === 200) poke(); return r; }
   if (p === "/api/crew/fix" && m === "POST") { const r = await fixNote(request, env, u, mb, unitsText); poke(); return r; }
   if (p === "/api/crew/photo" && m === "POST") return upload({ request, env, user: { id: u.web ? u.id : "LINE", name: `${u.name} · ${mb.team.n}` } });
   if (p.startsWith("/api/crew/blob/") && m === "GET") {
@@ -377,9 +339,8 @@ export async function crew(request, env, p, unitsText, poke, wait = () => {}, hu
       const refs = await env.DB.prepare(
         "SELECT json_extract(data,'$.k') k, json_extract(data,'$.i') i FROM docs WHERE col='issues' AND del=0 AND instr(data,?)>0 AND (EXISTS(SELECT 1 FROM json_each(docs.data,'$.ph') WHERE value=?) OR EXISTS(SELECT 1 FROM json_each(docs.data,'$.ph2') WHERE value=?))"
       ).bind(id,id,id).all();
-      const M = await moves(env);
       const U = mb.fl ? await unitList(env, unitsText) : null;
-      if (!refs.results.some(r=>owns(mb, M, r.k, r.i) && (!U || onFloor(mb, U.get(r.k)?.f)))) return json({error:"photo"},404);
+      if (!refs.results.some(r=>owns(mb, r.i) && (!U || onFloor(mb, U.get(r.k)?.f)))) return json({error:"photo"},404);
     }
     return blob({request,env,params:{id}});
   }

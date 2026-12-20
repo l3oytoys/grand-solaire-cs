@@ -116,3 +116,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-20 /crew ใช้โลโก้จริง /gs-logo.png บนกรอบเข้ม แทนรูปตึกที่วาด
 - 2026-12-20 เจ้าของขอให้ตั้งตัวเองเป็นแอดมินแอปช่าง: บัญชี LINE ชื่อ ae เป็น ★ แอดมินอยู่แล้ว ไม่ได้แก้ข้อมูล; ส่ง mockup หน้าทีมช่างแบบ GPT (รายคน, ตั้งค่างานรายคน ไม่แสดง/ดูได้/ทำงานนี้ ต่อทีม, ไม่มีย้ายงาน) รอเลือก (scratch mk12)
 - 2026-12-20: CS item popup: the phone swipe between items is removed; ‹ › buttons (#shPrev/#shNext) are back on phones (owner "เอาปุ่ม ถัดไป ก่อนหน้า กลับมา swipe ไม่ถูกใจ").
+- 2026-12-20: contractor team page (GPT-style, owner "ทำตามนี้เลย"): CS tabs people / teams and items / waiting, a per-person editor (label, floors, per team hidden/view/work, view every team, admin); server work per team (tms/ro/all) replaces rt rights; fix-item moves removed. Review fixes: wcBack tab, fix ownership check for LINE too, Telegram buttons keep ro right.

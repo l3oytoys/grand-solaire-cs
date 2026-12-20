@@ -40,7 +40,7 @@ function view(id, m, list, origin) {
   };
   const mine = teamsOf(m, list), tn = (k) => list.find((t) => t.k === k)?.n || k;
   return {
-    text: `${m.n}\nทีม: ${mine.map(tn).join(", ") || "ไม่มีทีม"}${m.adm ? "\nแอดมินแอปช่าง (เห็นทุกทีม)" : ""}`,
+    text: `${m.n}\nทีม: ${mine.map(tn).join(", ") || (m.all ? "ดูทุกทีม" : "ไม่มีทีม")}${m.adm ? "\nแอดมินแอปช่าง (เห็นทุกทีม)" : ""}`,
     kb: [...list.map((t) => mine.includes(t.k)
       ? (mine.length > 1 ? [{ text: "ออกจาก " + t.n, callback_data: `cr|${id}|${t.k}` }] : null)
       : [{ text: "+ เพิ่มเข้า " + t.n, callback_data: `ca|${id}|${t.k}` }, { text: "ย้ายไป " + t.n, callback_data: `cv|${id}|${t.k}` }]).filter(Boolean),
@@ -105,7 +105,7 @@ async function message(env, msg, origin) {
   const pend = cmd === "pending" || cmd === "รออนุมัติ";
   if (pend || ["ทีม", "team", "teams"].includes(cmd)) {
     const r = await env.DB.prepare("SELECT id, data FROM docs WHERE col='crew' AND del=0").all(), rows = (r.results || []).map((x) => [x.id, JSON.parse(x.data)]).filter(([, m]) => m && m.n && (!pend || !m.ok));
-    const list = await teamList(env), tn = (m) => m.ok ? teamsOf(m, list).map((k) => list.find((t) => t.k === k).n).join(", ") || "ไม่มีทีม" : "รออนุมัติ";
+    const list = await teamList(env), tn = (m) => m.ok ? teamsOf(m, list).map((k) => list.find((t) => t.k === k).n).join(", ") || (m.all ? "ดูทุกทีม" : "ไม่มีทีม") : "รออนุมัติ";
     rows.sort((a, b) => (a[1].ok === b[1].ok ? 0 : a[1].ok ? 1 : -1) || String(a[1].n).localeCompare(String(b[1].n)));
     await send(env, chat.id, { text: rows.length ? (pend ? "คำขอที่รออนุมัติ แตะชื่อเพื่ออนุมัติ" : "เลือกช่างเพื่อจัดการทีม") : pend ? "ไม่มีคำขอรออนุมัติ" : "ยังไม่มีช่างในแอป", kb: rows.slice(0, 90).map(([id, m]) => [{ text: `${m.n} · ${tn(m)}`.slice(0, 60), callback_data: `cm|${id}` }]) });
   }
@@ -149,10 +149,10 @@ export async function tgHook(request, env, poke) {
   if (!team) { await answer("ไม่พบทีมนี้"); return json({ ok: true }); }
   if (op === "cj") {
     if (m.ok) { await Promise.all([edit(view(id, m, list, origin)), answer("อนุมัติไปแล้ว")]); return json({ ok: true }); }
-    await save({ ...m, tm, tms: [tm], ok: true }, `อนุมัติ ${m.n} เข้า ${team.n}`);
+    await save({ ...m, tm, tms: [tm], ro: [], ok: true }, `อนุมัติ ${m.n} เข้า ${team.n}`);
   } else if (!m.ok) await answer("ยังไม่ได้อนุมัติ");
-  else if (op === "ca") await save({ ...m, tm: mine[0] || tm, tms: [...new Set([...mine, tm])] }, `เพิ่มเข้า ${team.n}`);
-  else if (op === "cv") await save({ ...m, tm, tms: [tm] }, `ย้ายไป ${team.n}`);
+  else if (op === "ca") await save({ ...m, tm: mine[0] || tm, tms: [...new Set([...mine, tm])], ro: (Array.isArray(m.ro) ? m.ro : []).filter((k) => k !== tm) }, `เพิ่มเข้า ${team.n}`);
+  else if (op === "cv") await save({ ...m, tm, tms: [tm], ro: [] }, `ย้ายไป ${team.n}`);
   else if (op === "cr") {
     const l = mine.filter((k) => k !== tm);
     if (!l.length) await answer("ต้องอยู่อย่างน้อย 1 ทีม");

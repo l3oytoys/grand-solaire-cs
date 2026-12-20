@@ -260,7 +260,7 @@ function webFloor(){
  }).join("");
  return `<div class="plate"><button class="act" data-tab="home">${wi("left")}${T("เลือกชั้น","Floors")}</button><button class="act" data-plan="f">${wi("plan")}${T("แปลนชั้น","Plan")}</button></div>
  <div class="floorBlock"><div class="plate"><h2>${T("ชั้น","Floor")} ${esc(V.f)}</h2><span>${T("เสร็จ","Done")} <b>${n} / ${rooms.length}</b> ${T("ห้อง","rooms")}</span></div><div class="widebar"><i style="width:${n*100/(rooms.length||1)}%"></i></div></div>
- <div class="tools">${jobButton()}<button class="act primary" id="multi">${wi("multi")}${MS?T("ยกเลิก","Cancel"):T("เลือกหลายห้อง","Select rooms")}</button></div>
+ <div class="tools">${jobButton()}${CW()?`<button class="act primary" id="multi">${wi("multi")}${MS?T("ยกเลิก","Cancel"):T("เลือกหลายห้อง","Select rooms")}</button>`:""}</div>
  ${types.length>1?`<div class="chips"><button data-ty="" class="${!TYF?"on":""}">${T("ทุกแบบ","All types")}</button>${types.map(t=>`<button data-ty="${esc(t)}" class="${t===TYF?"on":""}">${esc(t)}</button>`).join("")}</div>`:""}
  <div class="filterline">${filters.map(([k,t,fn])=>`<button data-wfilter="${k}" class="${k===webFilter?"on":""}">${t} <span>${all.filter(fn).length}</span></button>`).join("")}</div>
  <div class="tilegrid">${cells}</div>${!cells?`<p class="m">${T("ไม่มีห้องตรงกับตัวกรองนี้","No matching rooms")}</p>`:""}${MS?msBar():""}`

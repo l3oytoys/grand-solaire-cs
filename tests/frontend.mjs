@@ -1337,9 +1337,11 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await fresh(page);
     // He only asks; the admin picks team goi, then approves.
     await page.click("#who"); await page.click("#m-crew");
-    // The Telegram part of the sheet loads on its own; with no bot set up it says so.
+    // Tabs (owner 2026-12-20, GPT team page): people, teams and items, waiting. The waiting tab loads the Telegram part on its own.
+    await page.click('#sheet [data-crtab="w"]');
     await page.waitForSelector("#crTg >> text=ยังไม่ได้ตั้งบอท Telegram");
     // A systems team: ticking a trade stores it on the team (the contractor app then gets that trade's items), unticking removes it.
+    await page.click('#sheet [data-crtab="t"]');
     await page.check('#sheet [data-crtr="1|el"]');
     assert.ok(await until(async () => (await docs("settings")).find((x) => x.id === "crews")?.data.list[1].trs?.includes("el")), "trade saved on team b");
     await page.waitForSelector('#sheet [data-crtr="1|el"]:checked');
@@ -1348,35 +1350,49 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.match(trl, /^ไฟฟ้า \d+ หัวข้อ/); assert.match(trl, /ห้องน้ำ เครื่องทำน้ำอุ่น/);
     await page.uncheck('#sheet [data-crtr="1|el"]');
     assert.ok(await until(async () => !(await docs("settings")).find((x) => x.id === "crews")?.data.list[1].trs?.length), "trade removed");
-    await page.waitForSelector("#crTg >> text=ยังไม่ได้ตั้งบอท Telegram");
+    await page.click('#sheet [data-crtab="w"]');
     await page.selectOption('#sheet [data-crtm="Ufe1"]', "goi");
     assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.tm === "goi"), "moved to team goi");
     await page.click('#sheet [data-crok="Ufe1"]');
     assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.ok), "approved");
-    // One contractor can be in several teams: add him to team b from that team's card.
-    await page.selectOption('#sheet [data-crin="tb"]', "Ufe1");
-    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.tms?.join() === "goi,tb"), "in two teams");
-    // Mockup A (owner 2026-12-20): the team controls sit behind ⋯; rights pills and the admin-only label are on the row.
-    await page.click('#sheet [data-crout="Ufe1|tb"] >> xpath=ancestor::div[contains(@class,"crw")]//button[@data-crmore]');
-    await page.waitForSelector('#sheet [data-crout="Ufe1|tb"]');
-    await page.click('#sheet [data-crrt="Ufe1|w"]');
-    assert.ok(await until(async () => JSON.stringify((await docs("crew")).find((x) => x.id === "Ufe1")?.data.rt) === '{"v":1,"w":0,"m":0}'), "save work switched off");
-    await page.waitForSelector('#sheet [data-crrt="Ufe1|w"]:not(.on)');
+    // People: one card per person, filtered as you type.
+    await page.click('#sheet [data-crtab="p"]');
+    await page.waitForSelector('#sheet [data-cred="Ufe1"] >> text=ทำ ทีม goi');
+    await page.fill("#crQ", "zzz"); await page.waitForSelector('#sheet [data-cred="Ufe1"]', { state: "hidden" }); await page.waitForSelector("#crNone:not([hidden])");
+    await page.fill("#crQ", "som"); await page.waitForSelector('#sheet [data-cred="Ufe1"]:not([hidden])');
+    const crew = async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data;
+    // Per team: works in goi, add team b; saved as tms, nothing view-only.
+    await page.click('#sheet [data-cred="Ufe1"]'); await page.waitForSelector('#sheet [data-crac="goi|do"].on');
+    await page.click('#sheet [data-crac="tb|do"]'); await page.click("#crSave");
+    assert.ok(await until(async () => { const m = await crew(); return m?.tms?.join() === "goi,tb" && !m.ro.length && m.all === 0; }), "works in two teams");
+    await page.waitForSelector('#sheet [data-cred="Ufe1"] >> text=ทำ ทีม goi, ทีม b');
+    // ทีมงาน must work in at least one team; หัวหน้างาน views every team by default and may work in none.
+    await page.click('#sheet [data-cred="Ufe1"]');
+    await page.click('#sheet [data-crac="goi|see"]'); await page.click('#sheet [data-crac="tb|off"]'); await page.click("#crSave");
+    await page.waitForSelector("#warn >> text=ทีมงานต้องมี");
+    await page.click('#sheet [data-crrl="lead"]'); await page.waitForSelector("#crAll.on");
+    await page.waitForSelector('#sheet [data-crac="tb|see"].on');
+    assert.equal(await page.locator('#sheet [data-crac="tb|off"]').count(), 0, "viewing every team: no hidden option");
+    await page.click("#crSave");
+    assert.ok(await until(async () => { const m = await crew(); return m?.role === "lead" && m.all === 1 && !m.tms.length && m.tm === ""; }), "lead views every team, works in none");
+    await page.waitForSelector('#sheet [data-cred="Ufe1"] >> text=ดู ทุกทีม');
     await lp.reload(); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
     await lp.waitForSelector(".card.on .ro"); assert.equal(await lp.locator("#save").count(), 0, "view only: no save button");
-    // Floors per person: a prompt; well-formed text is saved without spaces, anything else is refused.
-    page.once("dialog", (d) => d.accept("5-6, 9")); await page.click('#sheet [data-crfl="Ufe1"]');
-    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.fl === "5-6,9"), "floors saved");
-    await page.waitForSelector('#sheet [data-crfl="Ufe1"].crFl.on >> text=ชั้น 5-6,9');
-    page.once("dialog", (d) => d.accept("ชั้นห้า")); await page.click('#sheet [data-crfl="Ufe1"]');
-    await page.waitForSelector("#warn >> text=พิมพ์เป็นเลขชั้น");
-    page.once("dialog", (d) => d.accept("")); await page.click('#sheet [data-crfl="Ufe1"]');
-    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.fl === ""), "floors cleared");
-    await page.click('#sheet [data-crrole="Ufe1"]');
-    assert.ok(await until(async () => { const m = (await docs("crew")).find((x) => x.id === "Ufe1")?.data; return m?.role === "lead" && m.rt === null; }), "label set, rights back to its defaults");
-    await page.waitForSelector('#sheet [data-crrt="Ufe1|m"].on');
-    await page.click('#sheet [data-crrole="Ufe1"]');
-    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.role === ""), "back to ทีมงาน");
+    // Floors: ranges picked from the building's floors; a range that runs backwards is refused.
+    await page.click('#sheet [data-cred="Ufe1"]');
+    await page.click('#sheet [data-crfa="1"]'); await page.selectOption('#sheet [data-crrg="0|0"]', "5"); await page.selectOption('#sheet [data-crrg="0|1"]', "6");
+    await page.click("#crRgAdd"); await page.selectOption('#sheet [data-crrg="1|0"]', "9"); await page.selectOption('#sheet [data-crrg="1|1"]', "9");
+    await page.click("#crSave");
+    assert.ok(await until(async () => (await crew())?.fl === "5-6,9"), "floors saved");
+    await page.waitForSelector('#sheet [data-cred="Ufe1"] >> text=ชั้น 5–6, 9');
+    await page.click('#sheet [data-cred="Ufe1"]'); await page.waitForSelector('#sheet [data-crrg="1|0"]');
+    await page.selectOption('#sheet [data-crrg="0|0"]', "7"); await page.click("#crSave");
+    await page.waitForSelector("#warn >> text=ชั้นเริ่มต้องไม่เกิน");
+    // Back to ทีมงาน in goi and b, every floor; switching the label turns "view every team" off again.
+    await page.click('#sheet [data-crfa="0"]'); await page.click('#sheet [data-crrl=""]'); await page.waitForSelector("#crAll:not(.on)");
+    await page.click('#sheet [data-crac="goi|do"]'); await page.click('#sheet [data-crac="tb|do"]'); await page.click("#crSave");
+    assert.ok(await until(async () => { const m = await crew(); return m?.role === "" && m.fl === "" && m.all === 0 && m.tms.join() === "goi,tb" && m.tm === "goi"; }), "back to ทีมงาน in goi and b");
+    await page.waitForSelector('#sheet [data-cred="Ufe1"] >> text=ทุกชั้น · ทำ ทีม goi, ทีม b');
     await page.click("#shX");
     await lp.reload(); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
     await lp.setInputFiles("input[data-file][multiple]", PNG);
@@ -1521,31 +1537,6 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click("#hd"); await lp.click('[data-lang="th"]'); await lp.waitForSelector('[data-tab="home"] >> text=งานติดตั้ง');
     assert.deepEqual(errs, [], "contractor app errors");
     await ctx.close();
-  });
-
-  await check("contractor app: a lead moves a fix item to another team from the room; the other team sees where it came from", async () => {
-    await A("PUT", "/api/doc/items_extra/cabx", { g: "0", th: "ตู้อ่าง", en: "Cabinet", tr: "fu" });
-    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cabx"] }, { k: "pp", n: "ทีม ประปา", items: ["26"] }] });
-    await A("PUT", "/api/doc/crew/Umf1", { n: "Lead", pic: "", tm: "goi", ok: true, at: 1, role: "lead" });
-    await A("PUT", "/api/doc/crew/Umf2", { n: "Pipe", pic: "", tm: "pp", ok: true, at: 1 });
-    const r2 = (await docs("r2")).find((x) => x.id === "u507");
-    if (r2) await A("PATCH", "/api/doc/r2/u507", { e: { ...(r2.data.e || {}), cabx: "x" } }); else await A("PUT", "/api/doc/r2/u507", { b: "-".repeat(29), e: { cabx: "x" }, c: false, d: "" });
-    const ctx = await browser.newContext(pwDevice), lp = await ctx.newPage(), errs = [];
-    lp.on("pageerror", (e) => errs.push(e.message));
-    await lp.goto(base + "/liff?t=test:Umf1:Lead"); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u507"]');
-    await lp.click("[data-mv]"); await lp.waitForSelector('#ed.ip [data-to="pp"]');
-    assert.equal(await lp.locator('#ed.ip [data-to="goi"]').count(), 0, "not its own team");
-    await lp.click('#ed.ip [data-to="pp"]'); assert.ok(await lp.isDisabled("#mvgo"), "a reason is required");
-    await lp.fill("#mvt", "ท่อรั่ว"); assert.match(await lp.textContent("#mvgo"), /ย้ายไป ทีม ประปา/);
-    await lp.click("#mvgo"); await lp.waitForSelector("text=ย้ายไป ทีม ประปา แล้ว"); await lp.waitForSelector("#ed", { state: "detached" });
-    assert.ok(await until(async () => (await docs("issues")).some((x) => x.data.mv?.to === "pp" && x.data.k === "u507")), "move note saved");
-    const lp2 = await ctx.newPage(); lp2.on("pageerror", (e) => errs.push(e.message));
-    await lp2.goto(base + "/liff?t=test:Umf2:Pipe"); await lp2.click('[data-fl="5"]'); await lp2.click('[data-k="u507"]');
-    await lp2.click('[data-it="cabx"]'); await lp2.waitForSelector(".card.on .ro >> text=ย้ายมาจาก");
-    assert.equal(await lp2.locator("[data-mv]").count(), 0, "ทีมงาน has no move button");
-    assert.equal(await lp2.locator("#itSel").count(), 0, "a moved item does not add a job filter");
-    assert.deepEqual(errs, [], "contractor app errors");
-    await ctx.close(); await A("DELETE", "/api/doc/crew/Umf1"); await A("DELETE", "/api/doc/crew/Umf2");
   });
 
   await check("CS names legacy crew string IDs, numeric IDs and repeated items in NEW", async () => {

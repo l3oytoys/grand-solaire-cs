@@ -76,6 +76,8 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await cs.click("#wcF button[type=submit]");await cs.waitForSelector("#wcCopy");
     assert((await cs.innerText("#wcText")).includes(first));
     await cs.click("#wcDone");await cs.waitForSelector("[data-wreset]");
+    // Back to the team page lands on the people tab, with the new account listed.
+    await cs.click("#wcBack");await cs.waitForSelector('#sheet [data-crtab="p"].on');await cs.waitForSelector("#crQ");await cs.click("#wcManage");await cs.waitForSelector("[data-wreset]");
     const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
     const errors=[],line=[];
     p.on("pageerror",e=>errors.push(e.message));
@@ -168,21 +170,37 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await doc("r2", "u504")).data.e.cab1, "w", "custom item still intact");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p", t: "ขาดมือจับ" })).status, 200);
     assert.equal((await st0("u501")).cab1, "1", "a done item stays done");
-    // Rights (owner 2026-12-20): the label sets defaults (ทีมงาน view + save, หัวหน้างาน all three), rt overrides;
-    // without "save work" the server refuses saves and photos, without "view" there is no access at all.
-    assert.deepEqual((await S("GET", "/api/crew/data")).body.can, { v: 1, w: 1, m: 0 }, "ทีมงาน: view and save");
+    // Work per team (owner 2026-12-20, GPT team page): a team in ro is view only, all=1 views every team, the label alone changes nothing.
+    assert.deepEqual((await S("GET", "/api/crew/data")).body.can, { w: 1 }, "a team they have: save");
     await A("PATCH", "/api/doc/crew/Ugoi1", { role: "lead" });
-    assert.deepEqual((await S("GET", "/api/crew/data")).body.can, { v: 1, w: 1, m: 1 }, "หัวหน้างาน: all three");
-    await A("PATCH", "/api/doc/crew/Ugoi1", { rt: { v: 1, w: 0, m: 0 } });
+    assert.deepEqual((await S("GET", "/api/crew/data")).body.can, { w: 1 }, "the label is only a label");
+    await A("PATCH", "/api/doc/crew/Ugoi1", { ro: ["goi"] });
     const ro = (await S("GET", "/api/crew/data")).body;
     assert.equal(ro.can.w, 0); assert.ok(ro.iss.length && ro.iss.every((v) => !v.can), "no entry is editable");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p", t: "x" })).status, 403, "view only cannot save");
     assert.equal((await S("POST", "/api/crew/fix", { id: ro.iss[0].id, t: "x" })).status, 403, "view only cannot edit");
     assert.equal((await S("POST", "/api/crew/photo")).status, 403, "view only cannot upload");
-    await A("PATCH", "/api/doc/crew/Ugoi1", { rt: { v: 0, w: 1, m: 1 } });
-    assert.equal((await S("GET", "/api/crew/data")).status, 403, "no view, no access");
-    assert.equal((await S("GET", "/api/crew/me")).body.member.off, true, "the app says the account is off");
-    await A("PATCH", "/api/doc/crew/Ugoi1", { role: "", rt: null });
+    assert.equal((await S("POST", "/api/crew/move", { k: "u501", i: "cab1", to: "goi", t: "x" })).status, 404, "moving fixes is gone");
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "tb", n: "ทีม B", items: ["26"] }, { k: "goi", n: "ทีม goi", items: ["cab1"] }] });
+    const TM = async (tm, m = "GET", b) => { const r = await fetch(base + "/api/crew/" + (m === "GET" ? "data" : "set"), { method: m, headers: { authorization: "Bearer test:Ugoi1:Somchai", "x-crew-tm": tm, "content-type": "application/json" }, body: b && JSON.stringify(b) }); return { status: r.status, body: await r.json().catch(() => null) }; };
+    assert.equal((await TM("tb")).body.team.k, "goi", "a team they do not have falls back to theirs");
+    await A("PATCH", "/api/doc/crew/Ugoi1", { ro: [], all: 1 });
+    let tv = await TM("");
+    assert.deepEqual([tv.body.team.k, tv.body.teams.map((t) => t.k), tv.body.can.w], ["goi", ["goi", "tb"], 1], "opens on the team they work in, then the ones they view");
+    tv = await TM("tb");
+    assert.deepEqual([tv.body.team.k, tv.body.can.w, tv.body.items.map((x) => x.i)], ["tb", 0, ["26"]], "every team: view only where they do not work");
+    assert.equal((await TM("tb", "POST", { k: "u501", i: "26", v: "p", t: "x" })).status, 403, "no save in a viewed team");
+    // Their own entry in a team that became view only cannot be edited from a team where they work.
+    await A("PATCH", "/api/doc/crew/Ugoi1", { tms: ["goi", "tb"], ro: ["goi"], all: 0 });
+    const fx = await fetch(base + "/api/crew/fix", { method: "POST", headers: { authorization: "Bearer test:Ugoi1:Somchai", "x-crew-tm": "tb", "content-type": "application/json" }, body: JSON.stringify({ id: ro.iss.find((v) => v.me).id, t: "x" }) });
+    assert.equal(fx.status, 403, "no edit of a view-only team's entry from another team");
+    await A("PATCH", "/api/doc/crew/Ugoi1", { tms: ["goi"], ro: [], all: 1 });
+    await A("PATCH", "/api/doc/crew/Ugoi1", { tm: "", tms: [] });
+    assert.deepEqual([(await TM("")).body.team.k, (await TM("")).body.can.w], ["tb", 0], "views every team, works in none");
+    await A("PATCH", "/api/doc/crew/Ugoi1", { all: 0 });
+    assert.equal((await S("GET", "/api/crew/data")).status, 403, "no team: no access");
+    await A("PATCH", "/api/doc/crew/Ugoi1", { tm: "goi", tms: ["goi"], role: "" });
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"] }] });
     // Floors per person: only rooms on those floors come, and saves elsewhere are refused; unreadable text gives none.
     await A("PATCH", "/api/doc/crew/Ugoi1", { fl: "6-7" });
     const fd = (await S("GET", "/api/crew/data")).body;
@@ -253,43 +271,6 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await A("DELETE", "/api/doc/issues/ics1");
     assert.equal((await A("DELETE", "/api/doc/crew/Ugoi1")).status, 200);
     assert.equal((await S("GET", "/api/crew/data")).status, 403, "a removed member sees nothing");
-  });
-
-  await check("contractor app: a lead moves a fix item to another team; the new team gets the room's item with its history, the old team loses it", async () => {
-    const L = (tok) => async (m, p, b) => { const x = await fetch(base + p, { method: m, headers: { authorization: "Bearer " + tok, "content-type": "application/json" }, body: b == null ? undefined : JSON.stringify(b) }); return { status: x.status, body: await x.json().catch(() => null) }; };
-    const G = L("test:Umv1:Lead"), P = L("test:Umv2:Pipe");
-    await A("PUT", "/api/doc/items_extra/cab1", { g: "0", th: "ตู้อ่าง", en: "Cabinet", tr: "fu" });
-    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "mg", n: "ทีม M", items: ["cab1"] }, { k: "mp", n: "ทีม P", items: ["26"] }] });
-    await A("PUT", "/api/doc/crew/Umv1", { n: "Lead", pic: "", tm: "mg", ok: true, at: 1, role: "lead" });
-    await A("PUT", "/api/doc/crew/Umv2", { n: "Pipe", pic: "", tm: "mp", ok: true, at: 1 });
-    const r2 = await doc("r2", "u505");
-    if (r2) await A("PATCH", "/api/doc/r2/u505", { e: { ...(r2.data.e || {}), cab1: "x" } }); else await A("PUT", "/api/doc/r2/u505", { b: "-".repeat(29), e: { cab1: "x" }, c: false, d: "" });
-    await A("PUT", "/api/doc/issues/imv0", { k: "u505", u: "505", i: "cab1", st: "open", t: "ขอบรั่ว", ph: [], ph2: [], by: ALICE.id, at: Date.now() - 1000 });
-    const has = async (S, k, i) => (await S("GET", "/api/crew/data")).body.units.find((x) => x.k === k)?.st[i];
-    assert.equal(await has(G, "u505", "cab1"), "x"); assert.equal(await has(P, "u505", "cab1"), undefined, "not team P's item yet");
-    assert.equal((await G("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mp" })).status, 400, "a reason is required");
-    assert.equal((await P("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mg", t: "x" })).status, 403, "ทีมงาน has no move right");
-    assert.equal((await G("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mg", t: "x" })).status, 400, "not to its own team");
-    assert.equal((await G("POST", "/api/crew/move", { k: "u506", i: "cab1", to: "mp", t: "x" })).status, 400, "only a fix item moves");
-    assert.equal((await G("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mp", cur: "mp", t: "x" })).status, 409, "the phone saw another team holding it");
-    // Two moves at the same moment: one goes through, the other is refused, and only one move note is written.
-    const two = await Promise.all([G("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mp", cur: "mg", t: "ท่อรั่วใต้ซิงค์" }), G("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mp", cur: "mg", t: "ท่อรั่วใต้ซิงค์" })]);
-    // (Locally requests run one after another, so the second is refused as no longer this team's: 403; at the same instant the lock answers 409.)
-    const sts = two.map((x) => x.status).sort(); assert.equal(sts[0], 200); assert.ok([403, 409].includes(sts[1]), "one move at a time: " + sts);
-    assert.equal((await P("GET", "/api/crew/data")).body.iss.filter((v) => v.mv).length, 1, "one move note");
-    assert.equal(await has(G, "u505", "cab1"), undefined, "team M no longer has it");
-    const d = (await P("GET", "/api/crew/data")).body;
-    assert.equal(d.units.find((x) => x.k === "u505").st.cab1, "x", "team P has it, still to fix");
-    assert.equal(d.units.find((x) => x.k === "u504")?.st.cab1, undefined, "only in that room");
-    assert.deepEqual(d.items.find((x) => x.i === "cab1")?.mv, 1, "the item comes as a moved one");
-    assert.ok(d.iss.some((v) => v.id === "imv0"), "the CS note came along");
-    const mvn = d.iss.find((v) => v.mv); assert.deepEqual(mvn.mv, { f: "ทีม M", t: "ทีม P", to: "mp" }); assert.match(mvn.t, /^ย้ายงานแก้: ทีม M → ทีม P\nท่อรั่วใต้ซิงค์/);
-    assert.equal((await G("POST", "/api/crew/set", { k: "u505", i: "cab1", v: "1" })).status, 400, "the old team cannot save it");
-    assert.equal((await P("POST", "/api/crew/set", { k: "u505", i: "cab1", v: "1" })).status, 200, "the new team saves it");
-    assert.equal((await doc("r2", "u505")).data.e.cab1, "1");
-    await A("DELETE", "/api/doc/issues/" + mvn.id);
-    assert.equal(await has(G, "u505", "cab1"), "1", "deleting the move note gives it back");
-    await A("DELETE", "/api/doc/crew/Umv1"); await A("DELETE", "/api/doc/crew/Umv2"); await A("DELETE", "/api/doc/issues/imv0");
   });
 
   await check("PATCH after DELETE is 404 and leaves no edit row after the delete", async () => {
