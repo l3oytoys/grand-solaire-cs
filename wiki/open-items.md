@@ -38,3 +38,6 @@ Built: per-team view/work (GPT-style page), moves removed. Not built, ask first:
 
 ## Easy prototype vs /crew (2026-12-20)
 Owner: "งานที่ gpt ทำไว้ … จะเอามาใช้จริงแทน line liff เพราะใช้ไม่ได้กับช่างทีมอื่น". /crew (live since 9f6ff36) already works without a LINE group, on real data, with rights, floors and moves (shared controller with liff). Easy (`prototypes/crew-preview`) is a separate fix-ticket app on fake data: overview dashboard (open fixes, by floor and trade), rooms/floors lists, follow list, A4 print, trade-based routing from CS `tr`. Asked the owner which Easy parts to bring into /crew.
+
+## Stop LINE, contractors use /crew as an app (owner 2026-12-21)
+Owner: "จะเลิกใช้ของ line ให้ใช้แอพนี้ เพียงแต่ว่าเราจะติดตั้งเป็น app อย่างไร ในเมื่อ cs ก็ใช้ link เดียวกัน". Proposed: a web app manifest for /crew only (id and scope /crew, own name and icon, apple-mobile-web-app tags), so /crew installs as its own app next to CS on the same domain. Not built yet; no /crew accounts exist (crew_accounts empty on 2026-12-21), the 10 LINE contractors need web IDs.
