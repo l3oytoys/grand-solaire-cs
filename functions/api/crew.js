@@ -116,6 +116,9 @@ function cats(gset, tyi, cust) {
   const ids = (i, u) => { if (!okType(i, u.type)) return []; const n = count(grp(i), u.type, u.fu); return Array.from({ length: n }, (_, r) => r ? `${i}~${r + 1}` : i); };
   return { grp, name, pos, ids, on: (k) => shown.some((g) => g[0] === k) };
 }
+// CS stores built-in item IDs as numbers. Crew API clients use strings, including "0".
+// Repeated slots ("0~2") and custom IDs must keep their exact keys.
+const csItem = (i) => /^\d+$/.test(String(i)) && +i < N ? +i : i;
 const baseId = (i) => String(i).replace(/~\d+$/, "");
 const code = (c) => c === "1" ? "1" : c === "x" || c === "f" ? "x" : c === "w" ? "w" : "-";
 const statusOf = (doc, u, i) => /^\d+$/.test(i) ? code((doc ? String(doc.b || "") : u.s0)[+i]) : code(doc?.e?.[i]);
@@ -208,7 +211,7 @@ const photoIds = (l, keep) => Array.isArray(l) ? [...new Set(l.filter((x) => typ
 // POST {k, i, v: "1" (installed) | "p" (problem), t, ph}: v "1" sets the item done; both add a status note the CS app shows as NEW.
 async function setItem(request, env, u, unitsText, mb) {
   const b = await request.json().catch(() => ({}));
-  const i = String(b.i || ""), v = b.v === "1" ? "1" : b.v === "p" ? "p" : "", t = String(b.t || "").trim().slice(0, 500);
+  const i = String(b.i ?? ""), v = b.v === "1" ? "1" : b.v === "p" ? "p" : "", t = String(b.t || "").trim().slice(0, 500);
   const ph = photoIds(b.ph, []);
   if (!mb.items.includes(baseId(i)) || !v || (v === "p" && !t && !ph.length)) return json({ error: "bad" }, 400);
   const x = (await unitList(env, unitsText)).get(String(b.k || ""));
@@ -221,7 +224,7 @@ async function setItem(request, env, u, unitsText, mb) {
     changed = "1";
   } else if (await toW(env, x, i, who, now)) changed = "w";
   const items = await itemsP, id = "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
-  const note = { k: x.k, u: x.u, i, st: "note", t: (v === "1" ? "สถานะ: เสร็จ" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
+  const note = { k: x.k, u: x.u, i: csItem(i), st: "note", t: (v === "1" ? "สถานะ: เสร็จ" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
   if (v === "1") note.ev = "1";
   await put(env, "issues", id, note, 0, who);
   // The app updates itself from this answer instead of loading everything again.
@@ -281,7 +284,7 @@ async function fixNote(request, env, u, mb, unitsText) {
   const head = b.v === "1" && head0 ? "สถานะ: เสร็จ" : b.v === "p" && head0 ? "แจ้งปัญหา" : head0, flip = head !== head0;
   const ph = Array.isArray(b.ph) ? photoIds(b.ph, [...(v.ph || []), ...(v.ph2 || [])]).filter((x) => !(v.ph2 || []).includes(x)) : v.ph || [];
   if (head === "แจ้งปัญหา" && !flip && !t && !ph.length && !(v.ph2 || []).length) return json({ error: "bad" }, 400);
-  const nv = { ...v, t: head ? head + (t ? "\n" + t : "") : t, ph, edited: now };
+  const nv = { ...v, i: csItem(v.i), t: head ? head + (t ? "\n" + t : "") : t, ph, edited: now };
   if (flip) { if (head === "สถานะ: เสร็จ") nv.ev = "1"; else delete nv.ev; }
   if (!await put(env, "issues", id, nv, cur.at, who)) return json({ error: "busy" }, 409);
   let st = null;

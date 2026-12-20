@@ -1507,5 +1507,20 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await ctx.close();
   });
 
+  await check("CS names legacy crew string IDs, numeric IDs and repeated items in NEW", async () => {
+    const { page } = a;
+    for (const [n, i] of ["0", 0, "0~2", "cabsent"].entries()) {
+      const r = await A("PUT", "/api/doc/issues/ilegacy" + n, { k: "u512", u: "512", i, st: "note", t: "test", ph: [], by: "Alice", at: Date.now(), crew: { id: "demo", n: "test" } });
+      assert.equal(r.status, 200);
+    }
+    await page.evaluate(() => localStorage.removeItem("gsCrewSeen"));
+    await fresh(page);
+    await page.waitForSelector("#crewBar");
+    await page.evaluate(() => crewSheet());
+    const texts = await page.locator('#sheet [data-crk="u512"]').allTextContents();
+    assert.equal(texts.filter(t => /อ่างล้างหน้า|Basin/.test(t)).length, 3);
+    assert.equal(texts.filter(t => /รายการที่ลบแล้ว|removed item/.test(t)).length, 1);
+  });
+
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
 });

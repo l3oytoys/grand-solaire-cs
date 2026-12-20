@@ -81,3 +81,9 @@ messages (LINE pushes cost money). More teams later.
 
 - Battery (2026-12-19): LIFF pulls at most once per 20 s on "sync", skips the redraw when `/api/crew/data` is unchanged, and closes its socket while hidden (`pull`, `load`, `live`).
 - Systems list (2026-12-19): CS team sheet shows the items each ticked system (el/pl/ac) brings, by category (`trList`). A contractor problem on an unchecked item sets it to "w" in CS (`toW`).
+
+## CS item IDs in contractor notes (2026-12-20)
+
+- Crew web and LINE use strings on the wire. CS stores original checklist IDs 0–28 as numbers. Convert them on insert and edit, including zero. Keep repeated slots such as `0~2` and custom keys as strings. The crew response still uses string IDs.
+- Older notes may have an original ID stored as text. CS normalizes it on snapshot load and resolves numeric strings in the name lookup for history. No migration is needed. Keep the removed-item fallback for actual missing custom items.
+- Design preview only. The owner wants two labels in admin settings (หัวหน้างาน, ทีมงาน), hidden from the field UI. An admin can assign viewing, work and correction rights to individuals. A correction moves the same defect between trades while retaining photos and change history. Keep these preview controls out of the CS bug-fix release.

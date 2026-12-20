@@ -141,11 +141,13 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await A("PUT", "/api/doc/r2/u504", { b: "-".repeat(29), e: {}, c: false, d: "" });
     const problem = await S("POST", "/api/crew/set", { k: "u504", i: "0", v: "p", t: "รอของ" });
     assert.deepEqual([problem.status, problem.body.st], [200, "w"], "problem response updates LIFF without a reload");
+    assert.equal((await doc("issues", problem.body.id)).data.i, 0, "CS reads a numeric built-in ID");
+    assert.equal(problem.body.iss.i, "0", "crew clients still receive string IDs");
     assert.equal((await st0("u504"))["0"], "w", "built-in item");
     assert.equal((await doc("r2", "u504")).data.b, "w" + "-".repeat(28));
     assert.equal((await S("POST", "/api/crew/set", { k: "u504", i: "cab1", v: "p", t: "รอของ" })).status, 200);
     assert.equal((await doc("r2", "u504")).data.e.cab1, "w", "custom item");
-    const basin = await S("POST", "/api/crew/set", { k: "u504", i: "0", v: "1" });
+    const basin = await S("POST", "/api/crew/set", { k: "u504", i: 0, v: "1" });
     assert.equal((await st0("u504"))["0"], "1", "installed survives a LIFF reload");
     assert.equal((await doc("r2", "u504")).data.b, "1" + "-".repeat(28), "neighbours are unchanged");
     for (const [v, expected] of [["p", "w"], ["1", "1"]]) {
