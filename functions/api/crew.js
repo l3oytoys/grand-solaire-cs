@@ -335,7 +335,13 @@ async function moveFix(request, env, u, unitsText, mb) {
   if (!owns(mb, M, k, i)) return json({ error: "team" }, 403);
   const from = (cur && mb.list.find((y) => y.k === cur.to)) || (mb.team.k !== "*" ? mb.team : mb.teams.find((y) => y.k !== "*" && (y.items || []).map(String).includes(baseId(i)))) || mb.team;
   if (from.k === to.k) return json({ error: "same team" }, 400);
+  // The phone says which team it saw holding the item: if someone moved it since, this move is refused.
+  if (b.cur && String(b.cur) !== from.k) return json({ error: "moved" }, 409);
   if (statusOf((await get(env, "r2", k))?.d, x, i) !== "x") return json({ error: "not a fix item" }, 400);
+  // Two moves of one item at the same moment: a lock row per room item, written only from the version read here,
+  // lets one through and refuses the other (in _config, so CS pages never receive it).
+  const lk = "mv|" + k + "|" + i, lock = await get(env, "_config", lk);
+  if (!await put(env, "_config", lk, { to: to.k }, lock ? lock.at : 0, "crew move")) return json({ error: "moved" }, 409);
   const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.team.n})`, now = Date.now(), id = "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
   const note = { k, u: x.u, i: csItem(i), st: "note", t: `ย้ายงานแก้: ${from.n} → ${to.n}\n${t}`, mv: { from: from.k, fn: from.n, to: to.k, tn: to.n }, team: x.team, tr: "", due: "", ph: [], ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
   await put(env, "issues", id, note, 0, who);

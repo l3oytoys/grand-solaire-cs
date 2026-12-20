@@ -263,7 +263,12 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await P("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mg", t: "x" })).status, 403, "ทีมงาน has no move right");
     assert.equal((await G("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mg", t: "x" })).status, 400, "not to its own team");
     assert.equal((await G("POST", "/api/crew/move", { k: "u506", i: "cab1", to: "mp", t: "x" })).status, 400, "only a fix item moves");
-    assert.equal((await G("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mp", t: "ท่อรั่วใต้ซิงค์" })).status, 200);
+    assert.equal((await G("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mp", cur: "mp", t: "x" })).status, 409, "the phone saw another team holding it");
+    // Two moves at the same moment: one goes through, the other is refused, and only one move note is written.
+    const two = await Promise.all([G("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mp", cur: "mg", t: "ท่อรั่วใต้ซิงค์" }), G("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mp", cur: "mg", t: "ท่อรั่วใต้ซิงค์" })]);
+    // (Locally requests run one after another, so the second is refused as no longer this team's: 403; at the same instant the lock answers 409.)
+    const sts = two.map((x) => x.status).sort(); assert.equal(sts[0], 200); assert.ok([403, 409].includes(sts[1]), "one move at a time: " + sts);
+    assert.equal((await P("GET", "/api/crew/data")).body.iss.filter((v) => v.mv).length, 1, "one move note");
     assert.equal(await has(G, "u505", "cab1"), undefined, "team M no longer has it");
     const d = (await P("GET", "/api/crew/data")).body;
     assert.equal(d.units.find((x) => x.k === "u505").st.cab1, "x", "team P has it, still to fix");

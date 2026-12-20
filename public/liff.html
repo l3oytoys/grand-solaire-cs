@@ -347,8 +347,9 @@ function mvPick(k,i){if($("ed")||BUSY)return;const u=D.by.get(k),cur=lastMv(k,i)
   el.onclick=async e=>{const t=e.target.closest("button")||e.target;if(t===el||t.id==="edc")return history.back();
     if(t.dataset.to){to=t.dataset.to;el.querySelectorAll("[data-to]").forEach(b=>b.classList.toggle("on",b===t));ok();return}
     if(t.id==="mvgo"&&!t.disabled){t.disabled=true;const tn=tl.find(x=>x.k===to)?.n;
-      try{await api("POST","move",{k,i,to,t:$("mvt").value.trim()});FORM=null;history.back();await load();show();toast(T(`ย้ายไป ${tn} แล้ว`,`Moved to ${tn}`))}
-      catch(e){t.disabled=false;toast(T("ย้ายไม่สำเร็จ ลองอีกครั้ง","Could not move. Try again"))}}}}
+      try{await api("POST","move",{k,i,to,cur:lastMv(k,i)?.to||(D.team.k==="*"?"":D.team.k),t:$("mvt").value.trim()});FORM=null;history.back();await load();show();toast(T(`ย้ายไป ${tn} แล้ว`,`Moved to ${tn}`))}
+      catch(e){if(e.status===409){history.back();await load().catch(()=>{});show();return toast(T("งานนี้มีคนย้ายไปแล้ว ดูข้อมูลล่าสุด","Someone already moved this item. Showing the latest"))}
+        t.disabled=false;toast(T("ย้ายไม่สำเร็จ ลองอีกครั้ง","Could not move. Try again"))}}}}
 function mayChangeItem(){
   if(BUSY)return false;
   if(!FORM)return true;

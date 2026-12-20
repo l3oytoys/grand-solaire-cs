@@ -34,4 +34,7 @@ The 2026-12-20 decision adds a separate [browser front end](crew-app.md) with CS
 - Contractor app restyle in the GPT design (mockup 2026-12-19, scratchpad only): owner said keep the current look for now ("เอาตามเดิมก่อน อันนี้แค่ถาม").
 
 ## Per-person rights: what A does not cover yet (2026-12-20)
-Built and live: labels, view/save/move rights, moving a fix item to another team. Per-person floors built 2026-12-20 (systems = teams). Not built, ask first: guarding two people moving the same item at once (today the latest move wins and both stay in history), moving items that are not "ต้องแก้".
+Built and live: labels, view/save/move rights, moving a fix item to another team. Per-person floors built 2026-12-20 (systems = teams). Double-move guard built 2026-12-20. Not built, ask first: moving items that are not "ต้องแก้".
+
+## Easy prototype vs /crew (2026-12-20)
+Owner: "งานที่ gpt ทำไว้ … จะเอามาใช้จริงแทน line liff เพราะใช้ไม่ได้กับช่างทีมอื่น". /crew (live since 9f6ff36) already works without a LINE group, on real data, with rights, floors and moves (shared controller with liff). Easy (`prototypes/crew-preview`) is a separate fix-ticket app on fake data: overview dashboard (open fixes, by floor and trade), rooms/floors lists, follow list, A4 print, trade-based routing from CS `tr`. Asked the owner which Easy parts to bring into /crew.
