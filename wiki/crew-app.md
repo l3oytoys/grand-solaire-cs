@@ -109,3 +109,6 @@ Owner picked B. Only `public/crew.html` changed (LIFF keeps its look): cream/gol
 - "งานแก้รายชั้น": top 5 floors by rooms to fix; a row opens that floor filtered to ต้องแก้.
 - Logo: the real `/gs-logo.png` on a dark rounded tile (owner asked to use our asset, not the drawn icon).
 - Print is not built yet: owner wants two kinds (report and site checklist); mockups sent (scratch mk11), waiting for the pick.
+
+## Print in /crew (2026-12-21)
+One print button in the top bar opens a picker: room report (chosen rooms, fixes with photos, every team item), floor check sheet (A4 landscape, 22 rooms a page, items as vertical columns, optional grey current marks) and item check sheet (36 rooms a page, boxes ผ่าน / ต้องแก้ / ยังไม่ติดตั้ง). No approval fields (owner).
