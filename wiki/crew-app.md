@@ -100,3 +100,10 @@ messages (LINE pushes cost money). More teams later.
 ## Prototype and next decisions (2026-12-20)
 
 Start with [the handoff](handoff.md) and [the local demo](../prototypes/crew-preview/README.md). The demo moves between trades and allows an optional note. The owner picked A (built, section above): moves between teams with a required reason. A is now enforced on the server; the demo stays a local prototype.
+
+## /crew look B (Easy) (2026-12-20)
+Owner picked B. Only `public/crew.html` changed (LIFF keeps its look): cream/gold colours, light and dark variables, fonts DM Sans + IBM Plex Sans Thai served at `/fonts/*.woff2` (src/index.js `fonts`, wrangler rule `**/*.woff2` → Data; licences in `public/fonts/OFL.txt`). Home adds `webOverview()`:
+- Four cards count rooms by `stGroup` (uSt with partial "p" counted as "w"): งานแก้ x, ยังไม่ติดตั้ง w, ยังไม่ลงงาน g, เสร็จแล้ว 1.
+- งานแก้ opens the repairs tab. The others toggle `homeSt`: floor tiles then show that status per floor and dim floors with none. A floor opened from home starts on the matching floor filter (1 → ok, w/g → todo, none → all).
+- "งานแก้รายชั้น": top 5 floors by rooms to fix; a row opens that floor filtered to ต้องแก้.
+- Print is not built yet: owner wants two kinds (report and site checklist); mockups sent (scratch mk11), waiting for the pick.

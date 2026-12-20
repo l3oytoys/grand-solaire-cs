@@ -63,6 +63,10 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
 
   await check("browser crew: CS creates ID, mobile changes password, opens a room and saves, then signs out", async () => {
     await A("PUT","/api/doc/settings/crews",{list:[{k:"supply",n:"ทีมประปา",items:["0","1"]}]});
+    await A("PUT","/api/doc/r2/u812",{b:"x1"+"-".repeat(27),e:{},c:false,d:"",by:"x",at:Date.now()});
+    const font=await fetch(base+"/fonts/dmsans.woff2");
+    assert.deepEqual([font.status,font.headers.get("content-type")],[200,"font/woff2"]);
+    assert.notEqual((await fetch(base+"/fonts/constructor")).status,200,"only listed fonts");
     const admin=await login(ALICE,{phone:true}),cs=admin.page;
     cs.setDefaultTimeout(6500);
     await cs.click("#who");await cs.click("#m-crew");await cs.click("#wcManage");
@@ -81,6 +85,10 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.fill("#login","crewtest");await p.fill("#pass",first);await p.click("#entry button[type=submit]");
     await p.fill("#newpass","new-crew-test");await p.fill("#repeat","new-crew-test");await p.click("#entry button[type=submit]");
     await p.waitForSelector("#q");
+    assert.equal(await p.textContent('.ovc[data-ov="x"] .n'),"1ห้อง","overview counts rooms to fix");
+    await p.click('[data-ovf="8"]');await p.waitForSelector('[data-wfilter="fix"].on');
+    await p.goBack();await p.click('.ovc[data-ov="1"]');await p.waitForSelector('[data-fl="8"].dim');
+    await p.click('.ovc[data-ov="1"]');await p.waitForSelector('.ovc.on',{state:"detached"});
     await p.click('[data-fl="8"]');await p.click("#multi");
     await p.click('[data-k="u816"]');await p.click('[data-k="u817"]');
     await p.click('[data-mi="0"]');
@@ -94,7 +102,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.click("#webMenu");await p.click("#exit");await p.waitForSelector("#login");
     assert.deepEqual(errors,[]);assert.deepEqual(line,[]);
     await p.close();await admin.ctx.close();
-    await A("DELETE","/api/doc/settings/crews");
+    await A("DELETE","/api/doc/settings/crews");await A("DELETE","/api/doc/r2/u812");
   });
 
   await check("contractor app (LINE): join, admin approves, sees only its team's items and no customer data, 'installed' sets done with a crew note", async () => {
