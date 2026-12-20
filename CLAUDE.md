@@ -1,5 +1,7 @@
 # Grand Solaire CS
 
+After the index, read [the current handoff](wiki/handoff.md). Refresh it at each decision, verified milestone, blocker or release so another session can resume before context runs out.
+
 Read `wiki/index.md` first, then the wiki pages for your task. The wiki is this project's memory; after a context
 compaction, re-read the pages for the task at hand instead of relying on the summary.
 

@@ -1,5 +1,7 @@
 # Grand Solaire CS
 
+**รับงานต่อ** เริ่มจาก [สรุปงานล่าสุด](wiki/handoff.md) และ [สารบัญ wiki](wiki/index.md) · [เปิดต้นแบบเว็บช่างด้วยข้อมูลสมมติ](prototypes/crew-preview/README.md)
+
 เว็บของทีม CS โครงการ Grand Solaire: ตรวจห้อง · ส่งงานช่าง/ผู้รับเหมา · ห้องพร้อม · ลูกค้าเข้าตรวจ · ส่งมอบ
 
 Live: https://cs.aehome.workers.dev

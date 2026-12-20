@@ -94,3 +94,7 @@ messages (LINE pushes cost money). More teams later.
 - Server: no view → `member()` returns null (403; `me` says `member.off`, LIFF shows "บัญชีนี้ปิดการดูอยู่"); no save → POST set/fix/photo 403 "view only", and `issOut.can` false. `data` returns `can` and `tl` (all teams). LIFF: `CW()` hides the save form (banner `.ro`) and the hold-to-select rooms.
 - Move (right m): a "ต้องแก้" item in an open room card shows `[data-mv]` → `mvPick` sheet (team buttons `[data-to]`, reason `#mvt` required, `#mvgo`) → `POST /api/crew/move {k,i,to,t}` (also `/api/crew-web/move`). Only status "x", not to the team that has it. It writes an issues note `t:"ย้ายงานแก้: A → B\n<reason>"`, `mv {from,fn,to,tn}` (CS sees it as a NEW crew note).
 - Ownership = latest live mv note on that room's item (`moves()` scans issues with `$.mv.to`; `owns(mb,M,k,i)`), else the team's items. Applied in data (st, notes, items with `mv:1` for foreign items), set, fix (web), blob (web). Deleting the move note gives the item back. LIFF hides `mv` items from the job filter and multi-room save (`JI()`); the receiving card shows "ย้ายมาจาก <team>" (`lastMv`).
+
+## Prototype and next decisions (2026-12-20)
+
+Start with [the handoff](handoff.md) and [the local demo](../prototypes/crew-preview/README.md). The demo moves between trades and allows an optional note. The owner picked A (built, section above): moves between teams with a required reason. A is now enforced on the server; the demo stays a local prototype.
