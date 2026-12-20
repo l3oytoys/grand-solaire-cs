@@ -125,3 +125,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-21 · [Crew gap review](crew-gap-review.md) against 8b8bdc3. Read-only D1 team coverage check, isolated phone filter reproduction and SQLite save test. Recheck open tickets, overlapping or missing team scope and room counts on the rebuild. Docs only, no production writes or deploy.
 - 2026-12-21: owner "ปิดใบงานเองเลย": a contractor done closes the point's open CS tickets; deleting the done note or switching it to a problem reopens them (crew.js closeOpen/reopen).
 - 2026-12-21: web IDs for LINE contractors (one button in CS, linked to the same member) and ID changes in CS and /crew.
+- 2026-12-21: /crew offline saves (IndexedDB queue, cid so a resend makes no second note) and room/floor plans. Full suite 4 PASS.

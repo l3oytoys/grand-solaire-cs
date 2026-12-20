@@ -121,7 +121,12 @@ Owner: the old /crew (LIFF controller + overview on top of the install page) did
 - Account sheet: team switch (`x-crew-tm`, kept in localStorage `gsCrewTm-<member>`), sign out. View-only teams show a notice and no buttons.
 - Photos load through the API as blob URLs, 4 at a time, when scrolled into view. Live: socket "sync" → pull at most every 20 s; no redraw when the data is unchanged or a form is open.
 - Speed: goi team data is ~1.9 MB (26 items × 2,528 rooms + 4,177 notes; SQL ~10 ms); the old page drew everything. The new page renders in ~0.4 s locally with that data.
-- Not carried over from the old /crew: English, offline queue, floor plan, photo drawing. Ask the owner before adding.
+- Not carried over from the old /crew: photo drawing (owner: not needed). English is being added (owner 2026-12-21).
+
+## Offline saves and plans in /crew (owner 2026-12-21)
+- No signal: a new done/problem (and multi-room done) waits in IndexedDB `gsCrewQ`/`jobs` on the phone, per member, with its photos already shrunk. A bar at the top shows "รอส่ง N"; the point shows "รอส่ง". It sends by itself on `online`, every 30 s, on websocket open and on return to the tab. Changing or deleting a note needs signal.
+- Each job carries a `cid`; `set` with a cid it already stored (same member, same room) answers `dup:true` with that note, so a resend after a lost answer makes no second note. A job is dropped only on a lasting refusal (400/403/404: team or rights changed); 401, 409 and 5xx keep it.
+- Plans: room sheet buttons "แปลนห้อง <type>" and "แปลนชั้น <f>", and a floor button on the rooms page. Same R2 files as CS (`plans/u-<type>.webp`, `plans/f-<group>.webp`, FPLAN groups copied from liff), via `/api/crew-web/plan/*`; tap to zoom; a missing plan says so.
 
 ## Contractor done closes the CS ticket (owner 2026-12-21 "ปิดใบงานเองเลย")
 `set v:"1"` (and switching a note to done) closes every open or fixed CS ticket of that point (`st:"closed"`, `cb` = the contractor label, `cat`), the same as CS marking the item done. The done note keeps their ids in `closed`; deleting it or switching it back to a problem reopens those still closed. Applies to LINE and /crew (server side). Answers carry `closed` / `reopened`.

@@ -234,13 +234,21 @@ async function setItem(request, env, u, unitsText, mb) {
   const x = (await unitList(env, unitsText)).get(String(b.k || ""));
   if (!x || !onFloor(mb, x.f)) return json({ error: "unit" }, 404);
   if (i.includes("~")) { const [g, ty] = await Promise.all([get(env, "settings", "groups"), get(env, "settings", "typeitems")]), c = await get(env, "items_extra", baseId(i)); if (!cats(g?.d || {}, ty?.d || {}, { [baseId(i)]: c?.d }).ids(baseId(i), x).includes(i)) return json({ error: "bad" }, 400); }
+  // cid: an id the phone made for a job saved offline. Sent again after the signal returns, it answers the first save
+  // instead of making a second note.
+  let cid = /^[0-9a-z]{10,30}$/.test(String(b.cid || "")) ? String(b.cid) : "";
+  if (cid) {
+    const ex = await get(env, "issues", "i" + cid);
+    if (ex && ex.d?.crew?.id === u.id && ex.d.k === x.k) return json({ ok: true, id: "i" + cid, iss: issOut("i" + cid, ex.d, u), st: null, dup: true });
+    if (ex) cid = "";
+  }
   const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.team.n})`, now = Date.now(), itemsP = get(env, "items_extra", baseId(i));
   let changed = null;
   if (v === "1") {
     if (!await setR2(env, x.k, i, null, "1", who, now, x.s0)) return json({ error: "busy" }, 503);
     changed = "1";
   } else if (await toW(env, x, i, who, now)) changed = "w";
-  const items = await itemsP, id = "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
+  const items = await itemsP, id = cid ? "i" + cid : "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
   const note = { k: x.k, u: x.u, i: csItem(i), st: "note", t: (v === "1" ? "สถานะ: เสร็จ" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
   if (v === "1") { note.ev = "1"; const closed = await closeOpen(env, x.k, i, who, now); if (closed.length) note.closed = closed; }
   await put(env, "issues", id, note, 0, who);

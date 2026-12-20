@@ -15,6 +15,8 @@
 .ro{margin-top:14px}
 .tabs button span{font-size:13px;color:var(--dim);font-weight:500;margin-left:4px}
 .room.sel{box-shadow:0 0 0 2px var(--brand);background:var(--soft)}.room .check{width:26px;height:26px;border-radius:8px;border:2px solid var(--edge);flex:none;display:grid;place-items:center}.room.sel .check{background:var(--brand);border-color:var(--brand);color:#14110d}
+#photo .planbox{flex:1;min-height:0;overflow:auto;display:flex;background:#fff}#photo .planbox img{flex:1;width:100%;height:100%;object-fit:contain;cursor:zoom-in}#photo .planbox.zoom img{flex:none;width:220%;height:auto;max-width:none;cursor:zoom-out}
+.qbar{display:flex;align-items:center;gap:10px;margin-bottom:14px}.qbar button{min-height:40px}
 .msbar{position:fixed;left:0;right:0;bottom:66px;z-index:5;padding:10px var(--pad);display:flex;gap:9px;max-width:760px;margin:auto}.msbar button{flex:1;box-shadow:0 4px 18px #0002}.msbar .primary{flex:1.6}
 .note{border-top:1px solid var(--line);padding-top:10px;margin-top:10px}.note .between{gap:6px}.note p{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px}.note small{display:inline}
 .jobacts{display:flex;gap:8px;margin-top:14px}.jobacts button{flex:1}.jobacts .primary{flex:1.5}
@@ -200,9 +202,9 @@ palette();deviceDark.addEventListener('change',palette);
 
 // ---- server
 let ID='',LOGIN='',D=null,LASTJ='',leaving=false;
-async function call(method,path,body,raw=false){
+async function call(method,path,body,raw=false,tm=''){
  const r=await fetch('/api/crew-web/'+path,{method,cache:'no-store',credentials:'same-origin',
-  headers:{'x-crew-web':'1','x-crew-id':ID,'x-crew-tm':teamWanted(),...(body!=null&&!raw?{'content-type':'application/json'}:{})},
+  headers:{'x-crew-web':'1','x-crew-id':ID,'x-crew-tm':tm||teamWanted(),...(body!=null&&!raw?{'content-type':'application/json'}:{})},
   body:body==null?undefined:raw?body:JSON.stringify(body)});
  if(!r.ok){if((r.status===401||r.status===403&&path==='data'&&D)&&ID&&!leaving){leaving=true;location.replace('/crew')}throw Object.assign(new Error(String(r.status)),{status:r.status})}
  return r.headers.get('content-type')?.includes('json')?r.json():r
@@ -242,7 +244,8 @@ const CW=()=>!!D?.can?.w;
 
 // ---- photos: every photo comes through the signed-in API as a blob URL, a few at a time, when it scrolls into view
 const IMG=new Map();let imgBusy=0;const imgWait=[];
-function blobUrl(id){if(!IMG.has(id))IMG.set(id,new Promise(res=>{const go=async()=>{imgBusy++;try{const r=await call('GET','blob/'+encodeURIComponent(id));res(URL.createObjectURL(await r.blob()))}catch{IMG.delete(id);res('')}finally{imgBusy--;imgWait.shift()?.()}};imgBusy<4?go():imgWait.push(go)}));return IMG.get(id)}
+function fetchUrl(path){if(!IMG.has(path))IMG.set(path,new Promise(res=>{const go=async()=>{imgBusy++;try{const r=await call('GET',path);res(URL.createObjectURL(await r.blob()))}catch{IMG.delete(path);res('')}finally{imgBusy--;imgWait.shift()?.()}};imgBusy<4?go():imgWait.push(go)}));return IMG.get(path)}
+const blobUrl=id=>fetchUrl('blob/'+encodeURIComponent(id));
 const seen=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){seen.unobserve(e.target);fill(e.target)}},{rootMargin:'300px'});
 function fill(el){const id=el.dataset.ph;el.removeAttribute('data-ph');blobUrl(id).then(u=>{if(u)el.src=u;else{el.parentElement?.classList.add('error');el.remove()}})}
 function lazy(root=document){for(const el of root.querySelectorAll('img[data-ph]'))seen.observe(el)}
@@ -308,6 +311,7 @@ function signView(change=false,name='',error=''){
 }
 async function logout(){
  if(busy)return;
+ if(Q.length&&!confirm(`มี ${Q.length} รายการรอส่ง ต้องเข้าด้วย ID เดิมในเครื่องนี้เพื่อส่งต่อ ออกจากระบบไหม`))return;
  try{await call('POST','logout',{})}catch(e){if(e.status!==401)return say('ออกจากระบบไม่ได้ ตรวจสัญญาณแล้วลองอีกครั้ง')}
  leaving=true;ID='';live.ws?.close();location.replace('/crew')
 }
@@ -338,7 +342,7 @@ function render(){
  main.innerHTML=view==='overview'?overview():view==='logs'?logPage():view==='floors'?floorPage():view==='follow'?followPage():roomsPage();
  if(view==='rooms')bindRooms();
  for(const s of main.querySelectorAll('select[data-set]'))s.onchange=()=>{setVar(s.dataset.set,s.value)};
- lazy(main);msBar()
+ lazy(main);msBar();qBar()
 }
 function setVar(k,v){({fl:()=>fl=v,cat:()=>cat=v,item:()=>item=v,stage:()=>stage=v,floorCat:()=>floorCat=v,logF:()=>logF=v,logC:()=>logC=v})[k]();limit=30;logN=30;if(k!=='item'&&view==='rooms'&&!MS)item='';render()}
 function move(v,reset=true){
@@ -381,7 +385,7 @@ function roomsPage(){
  ${FLOORS.length>1?`<select data-set="fl" aria-label="ชั้น">${opt('','ทุกชั้น',fl)}${FLOORS.map(f=>opt(f,'ชั้น '+f,fl)).join('')}</select>`:''}
  ${CATS.length>1?`<select data-set="cat" aria-label="หมวด">${opt('','ทุกหมวด',cat)}${CATS.map(c=>opt(c,c,cat)).join('')}</select>`:''}</div>
  <div class="filters">${mode==='todo'?`<select data-set="stage" aria-label="ผลติดตั้ง">${opt('','ทุกจุด',stage)}${opt('wait','ยังไม่ติดตั้ง',stage)}${opt('none','ยังไม่ตรวจ',stage)}</select>`:''}<select data-set="item" id="item" aria-label="รายการ"></select></div>
- <section id="result"></section><div class="foot">ข้อมูล ${date(LOADED)} น.</div>`
+ ${fl&&planOpts(+fl).length?btn('planfloor',ic('grid')+'แปลนชั้น '+esc(fl),'quiet'):''}<section id="result"></section><div class="foot">ข้อมูล ${date(LOADED)} น.</div>`
 }
 function bindRooms(){
  const box=$('#q');box.oninput=()=>{q=box.value;limit=30;results()};
@@ -467,14 +471,28 @@ function openRoom(k,keep=false){
   const ns=NOTES.get(u.k+'|'+x.i)||[],crew=ns.filter(crewNote).slice(0,3),cs=x.open.length?x.open:[];
   const pics=(arr,tag)=>arr.length?`<div class="photos">${arr.slice(0,8).map((p,j)=>btn('photo:'+tag+':'+j,thumb(p),'photoBtn',`aria-label="ดูรูป ${j+1}"`)).join('')}</div>`:'';
   return `<article class="job" id="job-${esc(x.i)}"><div class="between"><small>${esc(x.g||'อื่นๆ')}</small><div class="flex"><span class="tag ${x.k}">${tagOf(x)}</span>${x.k!=='ok'?btn('pin:'+x.i,ic('pin'),pins.has(pinOf(x))?'quiet marked':'quiet unmarked',`aria-label="${pins.has(pinOf(x))?'เอาออกจากตามงาน':'เก็บไว้ตามงาน'}"`):''}</div></div>
-  <h3>${esc(iN(itm(x.i))||x.i)}</h3>
+  <h3>${esc(iN(itm(x.i))||x.i)}</h3>${qHas(u.k,x.i)?'<p class="tip">รอส่ง · เก็บไว้ในเครื่อง จะส่งเองเมื่อมีสัญญาณ</p>':''}
   ${cs.map(v=>`<div class="note"><small>ต้องแก้ · แจ้งโดย ${esc(v.cs||v.by)} · ${date(v.at)}</small>${v.t?`<p>${esc(v.t)}</p>`:''}${pics(v.ph||[],v.id)}</div>`).join('')}
   ${crew.map(v=>{const h=headOf(v.t);return `<div class="note"><div class="between"><small>${h==='done'?'แจ้งเสร็จ':h==='problem'?'แจ้งปัญหา':'บันทึก'} · ${esc(v.by)} · ${date(v.at)}${v.ed?' · แก้ไขแล้ว':''}</small>${v.can?btn('edit:'+v.id,ic('edit')+'แก้','quiet'):''}</div>${bodyOf(v.t)?`<p>${esc(bodyOf(v.t))}</p>`:''}${pics(v.ph||[],v.id)}</div>`}).join('')}
   ${CW()&&x.k!=='ok'?`<div class="jobacts">${btn('report:'+x.i,'แจ้งปัญหา','soft')}${btn('done:'+x.i,ic('done')+(x.k==='fix'?'แก้เสร็จแล้ว':'ติดตั้งแล้ว'),'primary')}</div>`:''}</article>`
  }).join('');
- show('room','ห้อง '+esc(u.u),'ชั้น '+esc(u.f)+' · แบบ '+esc(u.ty)+' · '+all.length+' จุด',tabs+(cards||'<div class="empty"><h3>ไม่มีรายการในแท็บนี้</h3></div>'),btn('close','กลับ')+btn('printroom',ic('print')+'พิมพ์ห้องนี้','soft'),keep)
+ const plans=planOpts(u.f,u.ty).map(o=>btn('planroom:'+o[0],ic('grid')+esc(o[1]),'quiet')).join('');
+ show('room','ห้อง '+esc(u.u),'ชั้น '+esc(u.f)+' · แบบ '+esc(u.ty)+' · '+all.length+' จุด',(plans?`<div class="flex wrap" style="margin:-4px 0 8px">${plans}</div>`:'')+tabs+(cards||'<div class="empty"><h3>ไม่มีรายการในแท็บนี้</h3></div>'),btn('close','กลับ')+btn('printroom',ic('print')+'พิมพ์ห้องนี้','soft'),keep)
 }
 const noteById=id=>D.iss.find(v=>v.id===id);
+// Plans (owner 2026-12-21): the type plan of a room and the floor plan, the same files as CS (FPLAN groups in index.html).
+const FPLAN=[[1,1,'1'],[2,2,'2'],[3,3,'3'],[4,4,'4'],[5,5,'5'],[6,6,'6'],[7,7,'7'],[8,35,'8-35'],[36,36,'36'],[37,37,'37'],[38,42,'38-42'],[43,43,'43'],[45,45,'45'],[46,48,'46-48'],[49,49,'49'],[50,50,'50'],[51,55,'51-55'],[56,56,'56'],[57,61,'57-61'],[62,62,'62'],[63,63,'63'],[64,64,'64'],[65,65,'65'],[66,66,'66'],[67,67,'67']];
+const pname=(k,t)=>k+'-'+String(t).replace(/[^\w.-]/g,'_');
+function planOpts(f,ty){const o=[],fp=FPLAN.find(([a,b])=>f>=a&&f<=b);if(ty)o.push(['u','แปลนห้อง '+ty,pname('u',ty)]);if(fp)o.push(['f','แปลนชั้น '+f,pname('f',fp[2])]);return o}
+let PLAN=null;
+function viewPlan(k){
+ const o=PLAN.opts.find(x=>x[0]===k)||PLAN.opts[0];PLAN.k=o[0];
+ photo.innerHTML=`<div class="between"><div class="flex wrap">${PLAN.opts.map(x=>btn('plan:'+x[0],esc(x[1]),x===o?'soft':'quiet',x===o?'':'style="color:#fff"')).join('')}</div>${icon('hidephoto','close','ปิดแปลน')}</div><div class="planbox"><img alt="แปลน"></div><div class="caption"><small style="color:#ddd">แตะแปลนเพื่อซูม · เลื่อนดูได้</small></div>`;
+ fetchUrl('plan/'+o[2]+'.webp').then(src=>{const el=$('#photo img');if(!el)return;if(src)el.src=src;else{el.remove();$('#photo .caption small').textContent='ยังไม่มีแปลนนี้ในเว็บ CS'}});
+ $('#photo .planbox').onclick=e=>{if(e.target.tagName==='IMG')e.currentTarget.classList.toggle('zoom')};
+ if(!photo.open){photo.showModal();history.pushState({popup:true,image:true},'')}
+}
+function openPlan(f,ty,k){const opts=planOpts(f,ty);if(!opts.length)return say('ยังไม่มีแปลนของชั้นนี้');PLAN={opts};viewPlan(k||opts[0][0])}
 function viewPhoto(id,j){
  const v=noteById(id),list=v?.ph||[];if(!list[j])return;
  photo.innerHTML=`<div class="between"><b>ห้อง ${esc(v.u)} · ${esc(iN(itm(v.i)))}</b>${icon('hidephoto','close','ปิดรูป')}</div><img alt="รูปหน้างาน"><div class="caption">${v.t?esc(bodyOf(v.t)):''}${list.length>1?`<div class="between">${icon('photo:'+id+':'+((j+list.length-1)%list.length),'back','ก่อนหน้า')}${j+1} / ${list.length}${icon('photo:'+id+':'+((j+1)%list.length),'right','ถัดไป')}</div>`:''}</div>`;
@@ -500,14 +518,16 @@ async function send(){
  f.t=$('#t').value.trim();
  if(f.v==='p'&&!f.t&&!f.ph.length)return say('ใส่ข้อความหรือรูปอย่างน้อย 1 อย่าง');
  busy=true;b.disabled=true;const u=BY.get(f.k);
+ // No signal: a new done/problem waits on this phone and goes by itself later. Changing a note needs the signal.
+ if(!f.id&&!navigator.onLine){busy=false;return queueForm(f)}
  try{
   const ph=[];for(const p of f.ph){if(!p.id){b.textContent=`ส่งรูป ${ph.length+1}/${f.ph.length}…`;p.id=(await call('POST','photo',await shrink(p.file),true)).id}ph.push(p.id)}
   let r;
   if(f.id){r=await call('POST','fix',{id:f.id,t:f.t,ph,...(f.head&&f.v!==f.v0?{v:f.v}:{})});Object.assign(noteById(f.id),r.iss)}
-  else{r=await call('POST','set',{k:f.k,i:f.i,v:f.v,t:f.t,ph});if(r.iss)D.iss.push(r.iss)}
+  else{f.cid??=cidNew();r=await call('POST','set',{k:f.k,i:f.i,v:f.v,t:f.t,ph,cid:f.cid});if(r.iss&&!noteById(r.iss.id))D.iss.push(r.iss)}
   if(r.st)u.st[f.i]=r.st;tickets(r);
   after('ห้อง '+u.u+' · '+(f.id?'บันทึกแล้ว':f.v==='1'?'ลงเสร็จแล้ว':'ส่งปัญหาแล้ว'))
- }catch(e){b.disabled=false;b.innerHTML=ic('done')+'ลองส่งอีกครั้ง';say(e.status===403?'ทีมนี้ลงงานไม่ได้':e.status===409||e.status===503?'มีคนแก้พร้อมกัน ลองอีกครั้ง':'ส่งไม่สำเร็จ ตรวจสัญญาณแล้วกดส่งอีกครั้ง ข้อความและรูปยังอยู่')}
+ }catch(e){if(!e.status&&!f.id){busy=false;return queueForm(f)}b.disabled=false;b.innerHTML=ic('done')+'ลองส่งอีกครั้ง';say(e.status===403?'ทีมนี้ลงงานไม่ได้':e.status===409||e.status===503?'มีคนแก้พร้อมกัน ลองอีกครั้ง':'ส่งไม่สำเร็จ ตรวจสัญญาณแล้วกดส่งอีกครั้ง ข้อความและรูปยังอยู่')}
  finally{busy=false}
 }
 async function delNote(){
@@ -521,11 +541,51 @@ function tickets(r){for(const id of r.closed||[]){const v=noteById(id);if(v)v.st
 // After a save: the change is already in D, so the lists are rebuilt here instead of loading everything again.
 // The room stays on its tab; once that tab is empty it shows every point, so the saved one is still in view.
 function after(msg){FORM=null;LASTJ='';index();render();const u=BY.get(focus);if(roomScope&&!Object.values(u.st).some(s=>(s==='x'?'fix':s==='1'?'ok':'todo')===roomScope))roomScope='';openRoom(focus,true);say(msg)}
+// ---- offline queue (owner 2026-12-21): saves made without signal wait in IndexedDB on this phone, per account, and go
+// in order once the signal returns. Each carries a cid, so a resend never makes a second note. A job is dropped only
+// when the server refuses it for good (team or rights changed); signed out, busy or down keeps it for the next try.
+const cidNew=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let Q=[],qBusy=false;
+function qdb(){return qdb.p??=new Promise((res,rej)=>{const r=indexedDB.open('gsCrewQ',1);r.onupgradeneeded=()=>r.result.createObjectStore('jobs',{keyPath:'cid'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+async function qTx(mode,fn){const db=await qdb();return new Promise((res,rej)=>{const t=db.transaction('jobs',mode),st=t.objectStore('jobs'),r=fn(st);t.oncomplete=()=>res(r?.result);t.onerror=()=>rej(t.error)})}
+async function qLoad(){try{Q=((await qTx('readonly',st=>st.getAll()))||[]).filter(j=>j.member===ID).sort((a,b)=>a.at-b.at)}catch{Q=[]}}
+async function qAdd(j){Object.assign(j,{member:ID,tm:D.team.k,at:Date.now()});await qTx('readwrite',st=>st.put(j));Q.push(j);qBar()}
+async function qDel(cid){await qTx('readwrite',st=>st.delete(cid)).catch(()=>{});Q=Q.filter(j=>j.cid!==cid);qBar()}
+const qHas=(k,i)=>Q.some(j=>j.k===k&&j.i===i&&j.tm===D.team.k);
+async function queueForm(f){
+ try{const files=[];for(const p of f.ph)if(!p.id)files.push(await shrink(p.file));
+  await qAdd({cid:f.cid||cidNew(),k:f.k,i:f.i,v:f.v,t:f.t,files,ph:f.ph.filter(p=>p.id).map(p=>p.id)});
+  FORM=null;openRoom(focus,true);say('ไม่มีสัญญาณ · เก็บไว้ในเครื่องแล้ว จะส่งเองเมื่อมีสัญญาณ')
+ }catch{say('เก็บในเครื่องไม่ได้ ลองส่งอีกครั้งเมื่อมีสัญญาณ')}
+}
+function qBar(){
+ $('.qbar')?.remove();if(!Q.length||!$('main'))return;
+ const el=document.createElement('div');el.className='tip qbar';el.setAttribute('role','status');
+ el.innerHTML=`<span class="grow">รอส่ง ${Q.length} รายการ · ${navigator.onLine?'กำลังส่ง…':'ไม่มีสัญญาณ จะส่งเองเมื่อกลับมา'}</span>${btn('qflush','ส่งตอนนี้','soft')}`;
+ $('main').prepend(el)
+}
+async function qFlush(){
+ if(qBusy||!Q.length||!ID||!navigator.onLine)return;qBusy=true;let sent=0,fail=0;
+ try{for(const j of [...Q]){
+  try{
+   while(j.files.length){j.ph.push((await call('POST','photo',j.files[0],true,j.tm)).id);j.files.shift();await qTx('readwrite',st=>st.put(j))}
+   const r=await call('POST','set',{k:j.k,i:j.i,v:j.v,t:j.t,ph:j.ph,cid:j.cid},false,j.tm);
+   if(D&&j.tm===D.team.k){const u=BY.get(j.k);if(u&&r.st)u.st[j.i]=r.st;if(r.iss&&!noteById(r.iss.id))D.iss.push(r.iss);tickets(r)}
+   await qDel(j.cid);sent++
+  }catch(e){if(!e.status||e.status===401||e.status===409||e.status>=500)break;await qDel(j.cid);fail++}
+ }}finally{qBusy=false}
+ if(sent||fail){LASTJ='';if(D){index();if(sheet.open&&sheetKind==='room')openRoom(focus,true);else if(!sheet.open)render()}say(fail?`ส่งงานที่รอแล้ว ${sent} · ส่งไม่ได้ ${fail} รายการ (ทีมหรือสิทธิ์เปลี่ยน)`:`ส่งงานที่รอแล้ว ${sent} รายการ`)}
+ qBar()
+}
+addEventListener('online',()=>{qBar();qFlush()});addEventListener('offline',qBar);
+setInterval(qFlush,30000);
 async function multiSave(){
- if(!MS?.size||busy)return;const ks=[...MS],b=$('[data-act=msave]');busy=true;b.disabled=true;let ok=0,bad=0;
+ if(!MS?.size||busy)return;const ks=[...MS],b=$('[data-act=msave]');busy=true;b.disabled=true;let ok=0,bad=0,wait=0;
  for(const k of ks){const u=BY.get(k),ids=Object.keys(u.st).filter(i=>bOf(i)===item&&u.st[i]!=='1');
-  for(const i of ids){b.textContent=`กำลังลง ${ok+bad+1}…`;try{const r=await call('POST','set',{k,i,v:'1',t:'',ph:[]});if(r.st)u.st[i]=r.st;if(r.iss)D.iss.push(r.iss);tickets(r);ok++}catch{bad++}}}
- busy=false;MS=null;LASTJ='';index();render();say(bad?`ลงเสร็จ ${ok} จุด · ไม่สำเร็จ ${bad} จุด ลองใหม่อีกครั้ง`:`ลงเสร็จ ${ok} จุดแล้ว`)
+  for(const i of ids){b.textContent=`กำลังลง ${ok+bad+wait+1}…`;const cid=cidNew();
+   try{if(!navigator.onLine)throw new Error('offline');const r=await call('POST','set',{k,i,v:'1',t:'',ph:[],cid});if(r.st)u.st[i]=r.st;if(r.iss)D.iss.push(r.iss);tickets(r);ok++}
+   catch(e){if(e.status)bad++;else{await qAdd({cid,k,i,v:'1',t:'',files:[],ph:[]});wait++}}}}
+ busy=false;MS=null;LASTJ='';index();render();say(wait?`ลงเสร็จ ${ok} จุด · รอส่ง ${wait} จุด (ไม่มีสัญญาณ)`:bad?`ลงเสร็จ ${ok} จุด · ไม่สำเร็จ ${bad} จุด ลองใหม่อีกครั้ง`:`ลงเสร็จ ${ok} จุดแล้ว`)
 }
 function menu(){
  show('menu',esc(D.me.name),'บัญชีเว็บช่าง',`<div class="menu">${D.teams.length>1?`<h3>ทีมที่เปิดดู</h3>${D.teams.map(t=>btn('team:'+t.k,(t.k==='*'?'ทุกทีม':esc(t.n))+(t.k===D.team.k?' · เปิดอยู่':''),t.k===D.team.k?'on':'')).join('')}`:`<p class="muted">${esc(teamName())}</p>`}
@@ -587,6 +647,10 @@ async function act(b){
  case 'rmpic':FORM.t=$('#t').value;FORM.ph.splice(+k,1);return form(FORM);
  case 'cancelform':if(busy)return;FORM=null;return openRoom(focus,true);
  case 'send':return send();
+ case 'qflush':return qFlush();
+ case 'plan':return viewPlan(k);
+ case 'planroom':{const u=BY.get(focus);return openPlan(u.f,u.ty,k)}
+ case 'planfloor':return openPlan(+fl,'','f');
  case 'delnote':return delNote();
  case 'fmode':floorMode=k;return render();
  case 'fold':fold=!fold;return render();
@@ -696,7 +760,7 @@ async function load(force){
 function live(){
  if(live.ws||!window.WebSocket||!ID||document.hidden)return;
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/crew-web/live',['crew']);live.ws=ws;
- ws.onopen=()=>{live.n=0;clearInterval(live.ping);live.ping=setInterval(()=>{try{ws.send('ping')}catch{}},25000)};
+ ws.onopen=()=>{live.n=0;qFlush();clearInterval(live.ping);live.ping=setInterval(()=>{try{ws.send('ping')}catch{}},25000)};
  ws.onmessage=e=>{if(e.data==='sync')pull()};
  ws.onclose=()=>{clearInterval(live.ping);live.ws=null;if(!leaving)setTimeout(live,Math.min(30000,1000*2**(live.n=(live.n||0)+1)))};
 }
@@ -705,17 +769,17 @@ function pull(now){clearTimeout(pull.t);pull.t=setTimeout(async()=>{
  if(sheet.open){stale=true;if(sheetKind==='room')openRoom(focus,true);return}
  const y=scrollY,f=document.activeElement?.id;render();scrollTo(0,y);if(f==='q'){const b=$('#q');b.focus();b.setSelectionRange(9e9,9e9)}
 },now?300:Math.max(1200,(pull.at||0)+20000-Date.now()))}
-document.addEventListener('visibilitychange',()=>{if(document.hidden){live.ws?.close();return}if(D&&ID){pull(true);live()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){live.ws?.close();return}if(D&&ID){pull(true);live();qFlush()}});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 
 async function boot(){
  try{
   const s=await call('GET','session');
   if(s.must)return signView(true,s.name);
-  ID=s.id;LOGIN=s.login||'';await load(true);loadPins();
+  ID=s.id;LOGIN=s.login||'';await qLoad();await load(true);loadPins();
   let v='';try{v=sessionStorage.getItem('gsCrewView')||''}catch{}
   view=['overview','rooms','floors','follow','logs'].includes(v)?v:'rooms';
-  app.innerHTML='';render();live();history.replaceState({root:true},'')
+  app.innerHTML='';render();live();history.replaceState({root:true},'');qFlush()
  }catch(e){
   if(e.status===401)return signView();
   app.innerHTML=`<section class="sign"><div class="empty" style="max-width:400px"><h2>${e.status===403?'ยังไม่มีทีมที่ใช้ได้':'เชื่อมต่อไม่ได้'}</h2><p class="muted gap">${e.status===403?'แจ้ง CS ให้ตรวจทีมของบัญชีนี้':'ตรวจสัญญาณแล้วลองอีกครั้ง'}</p><div class="flex gap" style="justify-content:center">${btn('retry','ลองอีกครั้ง','primary')}${e.status===403?btn('logout','ออกจากระบบ'):''}</div></div></section>`

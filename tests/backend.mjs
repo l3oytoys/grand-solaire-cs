@@ -139,6 +139,9 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.waitForSelector('#sheet [data-act^="edit:"]',{state:"detached"});
     assert.equal((await doc("issues","ifix812")).data.st,"open","deleting the done note reopens it");
     assert.equal((await doc("r2","u812")).data.b[0],"w");
+    // Offline queue (owner 2026-12-21): a job sent again with its cid answers the first save, no second note.
+    const twice=await p.evaluate(async()=>{const b={k:"u812",i:"0",v:"p",t:"cid test",ph:[],cid:"cidtest00001"};const a=await call("POST","set",b),c=await call("POST","set",b);await call("POST","fix",{id:a.id,del:true});return [a.id,c.id,!!a.dup,c.dup]});
+    assert.deepEqual(twice,["icidtest00001","icidtest00001",false,true],"a resend with the same cid is the same note");
     await p.click('#sheet [data-act="close"]');await p.click('.tools [data-act="menu"]');await p.click('#sheet [data-act="logout"]');await p.waitForSelector("#login");
     assert.deepEqual(errors,[]);assert.deepEqual(line,[]);
     await p.close();await admin.ctx.close();
