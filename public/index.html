@@ -821,12 +821,6 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
 .usD{padding:4px 12px 12px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:10px}.usD label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--mute)}.usAct{flex-wrap:wrap}.usAct button.danger{color:#d4202f}
 /* 3-device sheet UX: mobile bottom sheet, tablet/PC centered popup, PC anchored item popup with arrow */
 .shnav{display:inline-flex;align-items:center;gap:4px;margin-left:auto;flex:none}
-#sheet.car{touch-action:pan-y;overflow-x:hidden}#sheet.car .shnav{display:none}#sheet.car .uh{position:relative}
-#sheet.car #shT{flex:1;align-items:center;text-align:center;padding:0 18%}#sheet.car .shk2,#sheet.car .shm{justify-content:center;align-items:center}
-.shGh{position:absolute;top:50%;transform:translateY(-50%);width:20%;font-size:15px;font-weight:700;color:var(--mute);opacity:.5;white-space:nowrap;overflow:hidden;pointer-events:none}
-.shGh.l{left:0;text-align:right;-webkit-mask-image:linear-gradient(90deg,transparent,#000 80%);mask-image:linear-gradient(90deg,transparent,#000 80%)}
-.shGh.r{right:52px;width:16%;-webkit-mask-image:linear-gradient(90deg,#000 20%,transparent);mask-image:linear-gradient(90deg,#000 20%,transparent)}
-:is(#sheet.swp,#sheet.swa)>:not(.ibvSh):not(.uh),:is(#sheet.swp,#sheet.swa) .uh>:not(#shX){transform:translateX(var(--sx,0px))}#sheet.swa>:not(.ibvSh):not(.uh),#sheet.swa .uh>:not(#shX){transition:transform .24s cubic-bezier(.2,.8,.2,1)}
 .shnav button{min-width:44px;min-height:44px;width:44px;height:44px;padding:0;border-radius:50%;border:0;background:var(--s-);color:var(--ink);display:grid;place-items:center}
 .shnav button:disabled{opacity:.35;cursor:default}
 .shnav button .ic{width:18px;height:18px}
@@ -1411,7 +1405,7 @@ const flTm=f=>mc("flt"+f,()=>{const t=[...new Set(U.filter(u=>u.f===f).map(u=>u.
 const teamOpts=v=>[...new Set(U.map(u=>u.team).filter(Boolean))].sort().map(t=>`<option${t===v?" selected":""}>${esc(t)}</option>`).join("");
 const dropPhotos=()=>{for(const k of Object.keys(STASH))if(k!=="pfP")delete STASH[k]};
 // A sheet's HTML is built before it opens, so its photo pickers may show the last sheet's photos: clear them and redraw the pickers empty.
-function openSheet(html,opt){const sh=$("sheet"),wasOpen=!sh.hidden,wasDock=sh.classList.contains("dock"),dock=!!(opt?.dock&&!phone());delete sh.dataset.iss;delete sh.dataset.shid;delete sh.dataset.cspop;sh.classList.remove("car");dropPhotos();sh.classList.toggle("dock",dock);sh.classList.toggle("wideS",!!opt?.wide);if(!dock)sh.classList.remove("dock-r");sh.classList.toggle("swap",wasOpen&&dock&&wasDock);sh.innerHTML=html;for(const g of sh.querySelectorAll("[data-phg]"))phCount(g.dataset.phg);sh.hidden=false;$("scrim").hidden=dock;sh.querySelector("button,textarea,input")?.focus({preventScroll:true,focusVisible:false});sh.scrollTop=0;shTrack(opt?.fresh?false:wasOpen)}
+function openSheet(html,opt){const sh=$("sheet"),wasOpen=!sh.hidden,wasDock=sh.classList.contains("dock"),dock=!!(opt?.dock&&!phone());delete sh.dataset.iss;delete sh.dataset.shid;delete sh.dataset.cspop;dropPhotos();sh.classList.toggle("dock",dock);sh.classList.toggle("wideS",!!opt?.wide);if(!dock)sh.classList.remove("dock-r");sh.classList.toggle("swap",wasOpen&&dock&&wasDock);sh.innerHTML=html;for(const g of sh.querySelectorAll("[data-phg]"))phCount(g.dataset.phg);sh.hidden=false;$("scrim").hidden=dock;sh.querySelector("button,textarea,input")?.focus({preventScroll:true,focusVisible:false});sh.scrollTop=0;shTrack(opt?.fresh?false:wasOpen)}
 // sheet history: when a sheet opens from another sheet, show a back button
 let SHST=[],SHCUR=null,SHPEND=null,SHBACK=false,SHFORCE=false;
 const shWrap=f=>function(...a){const prev=SHPEND;SHPEND={f,a};try{return f.apply(this,a)}finally{SHPEND=prev}};
@@ -1420,7 +1414,7 @@ function shTrack(open){const nw=SHPEND;open=open||SHFORCE;SHFORCE=false;
   SHCUR=nw;if(SHST.length){const h=$("sheet").querySelector(".uh");h&&h.insertAdjacentHTML("afterbegin",bkBtn('id="shB"'))}}
 function shBack(){const x=SHST.pop();if(!x)return closeSheet();SHBACK=true;try{x.f(...x.a)}finally{SHBACK=false}}
 let FXB=null;
-function closeSheet(){adFlush();const sh=$("sheet"),shI=sh.dataset.i,wasItem=!sh.hidden&&shI!=null&&shI!=="-1"&&!!$("ntF");if(wasItem)LASTI={k:sel,i:shI};if(FXB){sel=FXB.sel;FXB=null;setTimeout(()=>renderFix(),0)}if(BI.hk){BILAST={k:BI.hk,b:BI.hb};BI.hk=BI.hb=BI.ids=null;setTimeout(()=>{biCross();biMark(true)},0)}SHST=[];SHCUR=null;dropPhotos();rgClose(1);sh.classList.remove("dock","dock-r","swap","wideS","ovU","car","swp","swa");sh.hidden=true;$("scrim").hidden=true;renderUnit();
+function closeSheet(){adFlush();const sh=$("sheet"),shI=sh.dataset.i,wasItem=!sh.hidden&&shI!=null&&shI!=="-1"&&!!$("ntF");if(wasItem)LASTI={k:sel,i:shI};if(FXB){sel=FXB.sel;FXB=null;setTimeout(()=>renderFix(),0)}if(BI.hk){BILAST={k:BI.hk,b:BI.hb};BI.hk=BI.hb=BI.ids=null;setTimeout(()=>{biCross();biMark(true)},0)}SHST=[];SHCUR=null;dropPhotos();rgClose(1);sh.classList.remove("dock","dock-r","swap","wideS","ovU");sh.hidden=true;$("scrim").hidden=true;renderUnit();
   if(wasItem){const el=[...document.querySelectorAll("#unit button.it[data-i]")].find(e=>e.dataset.i===String(shI));if(el){el.scrollIntoView({block:"nearest",behavior:"smooth"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1300)}}}
 const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:16px;height:16px"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function formHTML(u,i,kind){
@@ -1446,9 +1440,7 @@ function itemSheet(i){crewSeeItem(i);const ntOpen=NTO===sel+"|"+i,sh=$("sheet"),
   const grp=iGrp(i,u),nmI=P(nm(baseOf(i))),subI=iSub(i),wd=c==="w"?[]:wDepsOf(u,i);
   // Phone admins: the walk photos sit on top of the popup (owner picked mockup B, 2026-12-19); the unit page keeps only the strip.
   const ibvTop=phone()&&ibvV5()&&ibvOn();if(ibvTop)$("unit").querySelector("#ibvU")?.remove();
-  // Phone admins swipe between items: the title sits in the middle, the previous item faded on the left, the next half on the right (owner 2026-12-19).
-  const car=phone()&&ADM()&&nl?.k==="u"&&idx>=0&&nl.a.length>1,gh=car?`${nl.a[idx-1]!=null?`<span class="shGh l" aria-hidden="true">${esc(rgName(pI(nl.a[idx-1])))}</span>`:""}${nl.a[idx+1]!=null?`<span class="shGh r" aria-hidden="true">${esc(rgName(pI(nl.a[idx+1])))}</span>`:""}`:"";
-  openSheet(`${ibvTop?`<div class="ibv ibvSh" id="ibvU">${ibvBody()}</div>`:""}<div class="uh"><h2 id="shT" class="sht"><span class="shk2"><span class="shu">${esc(u.u)}</span>${grp?`<span class="shsep">›</span><span>${esc(grp)}</span>`:""}</span><span class="shm">${esc(nmI)}${subI?` <small>${esc(subI)}</small>`:""}</span></h2>${gh}${nav}${xBtn}</div>
+  openSheet(`${ibvTop?`<div class="ibv ibvSh" id="ibvU">${ibvBody()}</div>`:""}<div class="uh"><h2 id="shT" class="sht"><span class="shk2"><span class="shu">${esc(u.u)}</span>${grp?`<span class="shsep">›</span><span>${esc(grp)}</span>`:""}</span><span class="shm">${esc(nmI)}${subI?` <small>${esc(subI)}</small>`:""}</span></h2>${nav}${xBtn}</div>
   <h3 class="ish">${T("สถานะ","Status")}</h3>
   <div class="stbtns">${ORD.map(k=>`<button class="${k==="-"?"":"st-"+k}" data-st="${k}" aria-pressed="${c===k}" title="${P(STB[k])} (${STK[k]})">${P(STB[k])}</button>`).join("")}</div>${ibvAtHTML(i)}
   ${wd.length?`<p class="wdepH">🔗 ${T(`ถ้ากด "ยังไม่ติดตั้ง" จะพ่วงอีก ${wd.length} รายการ:`, `Marking "Not installed" also marks ${wd.length}:`)} ${esc(wd.map(x=>P(nm(baseOf(x)))).join(", "))}</p>`:""}
@@ -1459,7 +1451,7 @@ function itemSheet(i){crewSeeItem(i);const ntOpen=NTO===sel+"|"+i,sh=$("sheet"),
   <button class="pri" type="submit">${T("บันทึก","Save")}</button><p class="note" id="cmMsg"></p></form>
   <h3 class="ish">${T("ประวัติ","History")} <small class="note">(${iss.length})</small></h3>
   <div class="cmL">${iss.length?iss.map(([id,v])=>cmBubble(id,v)).join(""):`<p class="note">${T("ยังไม่มีประวัติ","No history yet")}</p>`}</div>
-  `,{dock,fresh:dock&&wasDock});sh.classList.toggle("car",car);
+  `,{dock,fresh:dock&&wasDock});
   sh.dataset.i=i;
   if(dock&&uOpen){LASTI={k:sel,i:String(i)};document.querySelectorAll("#unit button.it.last").forEach(e=>e.classList.remove("last"));const el=[...document.querySelectorAll("#unit button.it[data-i]")].find(e=>e.dataset.i===String(i));if(el){el.classList.add("last");el.scrollIntoView({block:"nearest",behavior:"instant"})}}
   if(dock){posDock();requestAnimationFrame(()=>posDock())}
@@ -1569,22 +1561,6 @@ const sheetDirty=()=>[...$("sheet").querySelectorAll("textarea:not([readonly])")
 const mayClose=()=>!PWMUST&&(!sheetDirty()||confirm(T("ยังไม่ได้บันทึก ถ้าปิด ข้อความและรูปที่ใส่ไว้จะหาย ปิดเลยไหม?","Not saved yet. Closing loses the text and photos you added. Close anyway?")));
 // iOS fires click on the backdrop only because it has cursor:pointer (CSS above).
 $("scrim").onclick=()=>{if(mayClose())closeSheet()};
-// Swipe between items (phone admins, popups with .car): the popup follows the finger; past a quarter of its width, or a flick, it slides to the next item.
-// Photo strips, text boxes and chip rows keep their own gestures.
-const SWX=".ibvImg,.ibvS,.ibvPk,.qts,.chips,.ibvMenu,textarea,input,select,label";let SW=null;
-document.addEventListener("pointerdown",e=>{const sh=$("sheet");if(!e.isPrimary||sh.hidden||!sh.classList.contains("car")||!e.target.closest?.("#sheet")||e.target.closest(SWX)||$("rgW")||$("lb"))return;SW={x:e.clientX,y:e.clientY,dx:0,on:false,id:e.pointerId,t:0,v:0}},true);
-document.addEventListener("pointermove",e=>{if(!SW||e.pointerId!==SW.id)return;const dx=e.clientX-SW.x,dy=e.clientY-SW.y,sh=$("sheet");
-  if(!SW.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){SW=null;return}if(Math.abs(dx)<10)return;SW.on=true;sh.classList.remove("swa");sh.classList.add("swp")}
-  const end=!sh.querySelector(dx<0?".shGh.r":".shGh.l"),x=end?dx/4:dx,t=performance.now();if(SW.t)SW.v=(x-SW.dx)/Math.max(1,t-SW.t);SW.t=t;SW.dx=x;sh.style.setProperty("--sx",x+"px")},true);
-function swEnd(e){if(!SW||e.pointerId!==SW.id)return;const s=SW;SW=null;if(!s.on)return;const sh=$("sheet"),w=sh.clientWidth,dir=s.dx<0?1:-1;
-  const kill=ev=>{ev.stopPropagation();ev.preventDefault()};document.addEventListener("click",kill,true);setTimeout(()=>document.removeEventListener("click",kill,true),350);
-  const go=(Math.abs(s.dx)>w*.25||Math.abs(s.v)>.5&&Math.sign(s.v)===Math.sign(s.dx))&&!!sh.querySelector(dir>0?".shGh.r":".shGh.l"),done=()=>setTimeout(()=>sh.classList.remove("swa"),260);
-  sh.classList.remove("swp");sh.classList.add("swa");
-  if(!go){sh.style.setProperty("--sx","0px");done();return}
-  sh.style.setProperty("--sx",-dir*w+"px");
-  setTimeout(()=>{sh.classList.remove("swa");sh.style.setProperty("--sx",dir*w*.4+"px");stepItem(dir);sh.classList.add("swp");
-    requestAnimationFrame(()=>requestAnimationFrame(()=>{sh.classList.remove("swp");sh.classList.add("swa");sh.style.setProperty("--sx","0px");done()}))},180)}
-document.addEventListener("pointerup",swEnd,true);document.addEventListener("pointercancel",swEnd,true);
 function stepItem(dir){const nl=navList();if(!nl)return;
   if(nl.k==="u"){const idx=nl.a.indexOf(String($("sheet").dataset.i)),nxt=nl.a[idx+dir];if(nxt==null||!mayClose())return;SHST=[];itemSheet(pI(nxt));return}
   if(nl.k==="bi"){const idx=nl.a.findIndex(([k,b])=>k===BI.hk&&String(b)===String(BI.hb)),nxt=nl.a[idx+dir];if(!nxt||!mayClose())return;SHST=[];biCell(nxt[0],nxt[1]);return}
