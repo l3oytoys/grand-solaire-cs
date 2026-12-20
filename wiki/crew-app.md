@@ -100,7 +100,7 @@ Replaced the per-person rights `rt {v,w,m}` and fix-item moves (both removed: no
 
 ## Prototype and next decisions (2026-12-20)
 
-Start with [the handoff](handoff.md) and [the local demo](../prototypes/crew-preview/README.md). The demo moves between trades and allows an optional note. The owner picked A (built, section above): moves between teams with a required reason. A is now enforced on the server; the demo stays a local prototype.
+Start with [the handoff](handoff.md) and [the local demo](../prototypes/crew-preview/README.md). The demo moves between trades and allows an optional note. The earlier move flow was removed in bca5877. The local prototype is separate. See the [21 Dec review](crew-gap-review.md) for issues to retest on the rebuild.
 
 ## /crew look B (Easy) (2026-12-20), replaced 2026-12-21
 Replaced by the rebuild below. Owner picked B. Only `public/crew.html` changed (LIFF keeps its look): cream/gold colours, light and dark variables, fonts DM Sans + IBM Plex Sans Thai served at `/fonts/*.woff2` (src/index.js `fonts`, wrangler rule `**/*.woff2` → Data; licences in `public/fonts/OFL.txt`). Home adds `webOverview()`:
@@ -108,7 +108,7 @@ Replaced by the rebuild below. Owner picked B. Only `public/crew.html` changed (
 - งานแก้ opens the repairs tab. The others toggle `homeSt`: floor tiles then show that status per floor and dim floors with none. A floor opened from home starts on the matching floor filter (1 → ok, w/g → todo, none → all).
 - "งานแก้รายชั้น": top 5 floors by rooms to fix; a row opens that floor filtered to ต้องแก้.
 - Logo: the real `/gs-logo.png` on a dark rounded tile (owner asked to use our asset, not the drawn icon).
-- Print is not built yet: owner wants two kinds (report and site checklist); mockups sent (scratch mk11), waiting for the pick.
+- Print shipped on 21 Dec. See below.
 
 ## Print in /crew (2026-12-21)
 One print button in the top bar opens a picker: room report (chosen rooms, fixes with photos, every team item), floor check sheet (A4 landscape, 22 rooms a page, items as vertical columns, optional grey current marks) and item check sheet (36 rooms a page, boxes ผ่าน / ต้องแก้ / ยังไม่ติดตั้ง). No approval fields (owner).
