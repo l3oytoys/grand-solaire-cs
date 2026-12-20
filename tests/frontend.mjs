@@ -1368,6 +1368,14 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector('#sheet [data-crrt="Ufe1|w"]:not(.on)');
     await lp.reload(); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
     await lp.waitForSelector(".card.on .ro"); assert.equal(await lp.locator("#save").count(), 0, "view only: no save button");
+    // Floors per person: a prompt; well-formed text is saved without spaces, anything else is refused.
+    page.once("dialog", (d) => d.accept("5-6, 9")); await page.click('#sheet [data-crfl="Ufe1"]');
+    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.fl === "5-6,9"), "floors saved");
+    await page.waitForSelector('#sheet [data-crfl="Ufe1"].crFl.on >> text=ชั้น 5-6,9');
+    page.once("dialog", (d) => d.accept("ชั้นห้า")); await page.click('#sheet [data-crfl="Ufe1"]');
+    await page.waitForSelector("#warn >> text=พิมพ์เป็นเลขชั้น");
+    page.once("dialog", (d) => d.accept("")); await page.click('#sheet [data-crfl="Ufe1"]');
+    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.fl === ""), "floors cleared");
     await page.click('#sheet [data-crrole="Ufe1"]');
     assert.ok(await until(async () => { const m = (await docs("crew")).find((x) => x.id === "Ufe1")?.data; return m?.role === "lead" && m.rt === null; }), "label set, rights back to its defaults");
     await page.waitForSelector('#sheet [data-crrt="Ufe1|m"].on');

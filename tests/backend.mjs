@@ -175,6 +175,16 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await S("GET", "/api/crew/data")).status, 403, "no view, no access");
     assert.equal((await S("GET", "/api/crew/me")).body.member.off, true, "the app says the account is off");
     await A("PATCH", "/api/doc/crew/Ugoi1", { role: "", rt: null });
+    // Floors per person: only rooms on those floors come, and saves elsewhere are refused; unreadable text gives none.
+    await A("PATCH", "/api/doc/crew/Ugoi1", { fl: "6-7" });
+    const fd = (await S("GET", "/api/crew/data")).body;
+    assert.ok(fd.units.length && fd.units.every((x) => x.f >= 6 && x.f <= 7), "only floors 6-7");
+    assert.ok(fd.iss.every((v) => fd.units.some((x) => x.k === v.k)), "only those rooms' notes");
+    assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p", t: "x" })).status, 404, "a room on another floor");
+    await A("PATCH", "/api/doc/crew/Ugoi1", { fl: "abc" });
+    assert.equal((await S("GET", "/api/crew/data")).body.units.length, 0, "unreadable floors: nothing, not everything");
+    await A("PATCH", "/api/doc/crew/Ugoi1", { fl: "" });
+    assert.ok((await S("GET", "/api/crew/data")).body.units.some((x) => x.k === "u501"), "empty: every floor again");
     // An app admin with several teams also has "ทุกทีม" (k "*"): every team's items together.
     await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"] }, { k: "tb", n: "ทีม B", items: ["26"] }] });
     await A("PATCH", "/api/doc/crew/Ugoi1", { adm: true });

@@ -34,4 +34,4 @@ The 2026-12-20 decision adds a separate [browser front end](crew-app.md) with CS
 - Contractor app restyle in the GPT design (mockup 2026-12-19, scratchpad only): owner said keep the current look for now ("เอาตามเดิมก่อน อันนี้แค่ถาม").
 
 ## Per-person rights: what A does not cover yet (2026-12-20)
-Built and live: labels, view/save/move rights, moving a fix item to another team. Not built, ask first: per-person floor/system scope (the handoff lists "ดูชั้นไหน ระบบไหน"; today a person sees their teams' items), guarding two people moving the same item at once (today the latest move wins and both stay in history), moving items that are not "ต้องแก้".
+Built and live: labels, view/save/move rights, moving a fix item to another team. Per-person floors built 2026-12-20 (systems = teams). Not built, ask first: guarding two people moving the same item at once (today the latest move wins and both stay in history), moving items that are not "ต้องแก้".

@@ -151,6 +151,13 @@ async function join(request, env, u, wait) {
 // A contractor can be in several teams: `tm` is the first, `tms` all of them (older docs have only `tm`). The app names
 // the team it works in with the x-crew-tm header; a team the member is not in falls back to their first team.
 const MB = new Map();
+// Floors per person (handoff "ดูชั้นไหน", 2026-12-20): fl "5-12,20" limits the rooms; empty means every floor.
+// The CS app only saves well-formed text; anything unreadable here gives no floors rather than all of them.
+export const floorsOf = (m) => {
+  const s = String(m?.fl ?? "").trim(); if (!s) return null;
+  return s.split(",").map((p) => /^(\d+)(?:-(\d+))?$/.exec(p.replace(/\s+/g, ""))).filter(Boolean).map((x) => [+x[1], +(x[2] ?? x[1])].sort((a, b) => a - b));
+};
+const onFloor = (mb, f) => !mb.fl || mb.fl.some(([a, b]) => +f >= a && +f <= b);
 // Rights per person (owner 2026-12-20, mockup A): v view, w save work, m move a CS fix item to another team.
 // The label (role "lead" = หัวหน้างาน, otherwise ทีมงาน) only sets the defaults; rt overrides each one. Shown to CS admins only.
 export const rightsOf = (m) => {
@@ -178,7 +185,7 @@ async function member(env, u, quick, want) {
   const items = (team.items || []).map(String), trs = Array.isArray(team.trs) ? team.trs.map(String) : [];
   if (trs.length && !quick) for (const i of await tradeItems(env, trs)) if (!items.includes(i)) items.push(i);
   const tks = team.k === "*" ? hit.teams.map((t) => t.k) : [team.k];
-  return { m: hit.m, adm: !!hit.m.adm, can: rightsOf(hit.m), team, teams: all ? [all, ...hit.teams] : hit.teams, list: hit.list, tks, items };
+  return { m: hit.m, adm: !!hit.m.adm, can: rightsOf(hit.m), fl: floorsOf(hit.m), team, teams: all ? [all, ...hit.teams] : hit.teams, list: hit.list, tks, items };
 }
 
 // Moved fix items (owner 2026-12-20): a person with the "move" right hands one room's fix item to another team with a
@@ -216,6 +223,7 @@ async function data(env, u, unitsText, mb) {
   const its = [...mb.items, ...inB].map((i) => ({ i, ...(inB.includes(i) ? { mv: 1 } : {}), n: itemName(String(i), its0, gsetDoc?.d || {}), ne: itemName(String(i), its0, gsetDoc?.d || {}, true), g: C.name(C.grp(i)), ge: C.name(C.grp(i), true), o: C.pos(C.grp(i)) })).sort((a, b) => a.o - b.o).map(({ o, ...x }) => x);
   const list = [];
   for (const x of units.values()) {
+    if (!onFloor(mb, x.f)) continue;
     // A team item moved to another team leaves this list; an item moved to this team joins it for that room only.
     const st = {}; for (const it of its) if (!it.mv) for (const id of C.ids(it.i, x)) if (owns(mb, M, x.k, id)) st[id] = statusOf(r2[x.k], x, id);
     for (const p of inP) if (p.k === x.k) st[p.i] = statusOf(r2[x.k], x, p.i);
@@ -238,7 +246,7 @@ async function setItem(request, env, u, unitsText, mb) {
   const ph = photoIds(b.ph, []);
   if (!v || (v === "p" && !t && !ph.length) || !owns(mb, await moves(env), String(b.k || ""), i)) return json({ error: "bad" }, 400);
   const x = (await unitList(env, unitsText)).get(String(b.k || ""));
-  if (!x) return json({ error: "unit" }, 404);
+  if (!x || !onFloor(mb, x.f)) return json({ error: "unit" }, 404);
   if (i.includes("~")) { const [g, ty] = await Promise.all([get(env, "settings", "groups"), get(env, "settings", "typeitems")]), c = await get(env, "items_extra", baseId(i)); if (!cats(g?.d || {}, ty?.d || {}, { [baseId(i)]: c?.d }).ids(baseId(i), x).includes(i)) return json({ error: "bad" }, 400); }
   const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.team.n})`, now = Date.now(), itemsP = get(env, "items_extra", baseId(i));
   let changed = null;
@@ -295,6 +303,7 @@ async function fixNote(request, env, u, mb, unitsText) {
   const cur = await get(env, "issues", id), v = cur?.d;
   if (!v || !v.crew || (v.crew.id !== u.id && !mb.adm)) return json({ error: "not yours" }, 403);
   if (u.web && !mb.adm && !owns(mb, await moves(env), v.k, v.i)) return json({error:"team"},403);
+  if (mb.fl && !onFloor(mb, (await unitList(env, unitsText)).get(v.k)?.f)) return json({ error: "floor" }, 403);
   const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.adm ? "admin" : mb.team.n})`, now = Date.now();
   if (b.del) {
     const [w] = await env.DB.batch([
@@ -321,7 +330,7 @@ async function moveFix(request, env, u, unitsText, mb) {
   if (!mb.can.m) return json({ error: "rights" }, 403);
   const b = await request.json().catch(() => ({})), k = String(b.k || ""), i = String(b.i ?? ""), t = String(b.t || "").trim().slice(0, 500);
   const to = mb.list.find((x) => x.k === String(b.to || "")), x = (await unitList(env, unitsText)).get(k);
-  if (!t || !to || !x) return json({ error: "bad" }, 400);
+  if (!t || !to || !x || !onFloor(mb, x.f)) return json({ error: "bad" }, 400);
   const M = await moves(env), cur = M.get(k + "|" + i);
   if (!owns(mb, M, k, i)) return json({ error: "team" }, 403);
   const from = (cur && mb.list.find((y) => y.k === cur.to)) || (mb.team.k !== "*" ? mb.team : mb.teams.find((y) => y.k !== "*" && (y.items || []).map(String).includes(baseId(i)))) || mb.team;
@@ -363,7 +372,8 @@ export async function crew(request, env, p, unitsText, poke, wait = () => {}, hu
         "SELECT json_extract(data,'$.k') k, json_extract(data,'$.i') i FROM docs WHERE col='issues' AND del=0 AND instr(data,?)>0 AND (EXISTS(SELECT 1 FROM json_each(docs.data,'$.ph') WHERE value=?) OR EXISTS(SELECT 1 FROM json_each(docs.data,'$.ph2') WHERE value=?))"
       ).bind(id,id,id).all();
       const M = await moves(env);
-      if (!refs.results.some(r=>owns(mb, M, r.k, r.i))) return json({error:"photo"},404);
+      const U = mb.fl ? await unitList(env, unitsText) : null;
+      if (!refs.results.some(r=>owns(mb, M, r.k, r.i) && (!U || onFloor(mb, U.get(r.k)?.f)))) return json({error:"photo"},404);
     }
     return blob({request,env,params:{id}});
   }
