@@ -173,7 +173,7 @@ html[data-theme=dark] .tools [data-act=night]{background:var(--soft);color:var(-
  #print .ft2 .nt{width:150px;text-align:left;padding:1px 3px;font-size:7.5px;color:#8f8a80;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#print .ft2 th.nt{color:#141210;white-space:normal}
  #print .ft2 td.na{background:#f1efea;color:#b7b1a6}#print .cur{color:#8f8a80;font-weight:700}#print .cur.x{color:#c98a6f}
 }
-</style>
+[lang=en] .thumb.error:after{content:'No photo'}</style>
 </head><body><div id="app"><p class="boot">กำลังเปิดเว็บช่าง…</p></div><dialog id="sheet"></dialog><dialog id="photo"></dialog><div id="notice" role="status" hidden></div><div id="print"></div>
 <script>
 'use strict';
@@ -183,6 +183,11 @@ ${[[207,39,61,16],[270,78,70,14],[163,103,59,10],[91,154,106,5]].map(([x,y,w,n])
 // (prototypes/crew-preview/easy). It shares no code with the LINE app (public/liff.html), only the server API:
 // /api/crew-web/* signs in with an ID and password issued by CS, then answers data, set, fix, photo, blob and live.
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+// Language (owner 2026-12-21 "สลับภาษาอังกฤษ"): Thai unless this phone picked English. Switching reloads the page.
+const EN=(()=>{try{return localStorage.getItem('gsCrewLang')==='en'}catch{return false}})(),T=(th,en)=>EN?en:th;
+document.documentElement.lang=EN?'en':'th';
+function setLang(en){try{localStorage.setItem('gsCrewLang',en?'en':'th')}catch{}location.reload()}
+const langBtn=()=>btn('lang',T('English','ภาษาไทย'),'quiet');
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=x=>Number(x).toLocaleString('en-US'),uniq=a=>[...new Set(a)];
 const paths={search:'M20 20l-5-5M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0',print:'M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM17 11h1',right:'m9 5 7 7-7 7',close:'M6 6l12 12M6 18 18 6',done:'m4 12 5 5L21 5',work:'M5 21V3h13v18M3 21h18m-8-9h1',photo:'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M15 9h1',edit:'M4 20l5-1 12-12-4-4L5 15zM14 6l4 4',plus:'M12 4v16M4 12h16',person:'M4 21v-2a8 5 0 0 1 16 0v2M16 7a4 4 0 1 0-8 0 4 4 0 1 0 8 0',back:'M20 12H4m7-7-7 7 7 7',chart:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',floors:'m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',pin:'M6 3h12v18l-6-4-6 4z',clock:'M3 6v5h5M3 11a9 9 0 1 1 2 7M12 7v5l4 2',moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12',warn:'M12 3 2 21h20zM12 9v5m0 3v.1',list:'M9 5h12M9 12h12M9 19h12M3 4l1 1 2-2M3 11l1 1 2-2M3 18l1 1 2-2',copy:'M9 9h12v12H9zM5 15H3V3h12v2',grid:'M3 4h18v16H3zM3 9h18M3 14h18M9 4v16M15 4v16',out:'M10 3H4v18h6M9 12h12m-4-4 4 4-4 4',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3',multi:'M8 4h13v13H8ZM3 8v13h13M11 10l2 2 5-5',trash:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14'};
@@ -190,7 +195,7 @@ const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${p
 const btn=(code,label,cls='',extra='')=>`<button data-act="${esc(code)}" class="${cls}" type="button" ${extra}>${label}</button>`;
 const icon=(code,k,text,cls='icon')=>btn(code,ic(k),cls,`aria-label="${esc(text)}" title="${esc(text)}"`);
 const opt=(k,n,v)=>`<option value="${esc(k)}" ${String(k)===String(v)?'selected':''}>${esc(n)}</option>`;
-const date=a=>new Date(a).toLocaleString('th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'});
+const date=a=>new Date(a).toLocaleString(EN?'en-GB':'th-TH',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'});
 const app=$('#app'),sheet=$('#sheet'),photo=$('#photo'),notice=$('#notice');
 const logo=`<img class="logo lightLogo" src="/gs-logo-gold.png" alt="" width="42" height="42"><img class="logo darkLogo" src="/gs-logo.png" alt="" width="42" height="42">`;
 
@@ -216,7 +221,7 @@ function teamWanted(){if(D)return D.team.k;try{return localStorage.getItem(teamK
 // Statuses from the server: "1" done, "x" to fix (CS), "w" not installed, "-" not checked yet.
 let ITEM,BY,ROWS,NOTES,LOGS,FLOORS,CATS;
 const bOf=i=>String(i).replace(/~\d+$/,''),rOf=i=>+(/~(\d+)$/.exec(i)?.[1]||1),itm=i=>ITEM.get(bOf(i));
-const iN=x=>x?.n||'',iG=x=>x?.g||'';
+const iN=x=>(EN&&x?.ne)||x?.n||'',iG=x=>(EN&&x?.ge)||x?.g||'';
 function catOf(i,u){const n=u?Object.keys(u.st).filter(x=>bOf(x)===bOf(i)).length:1;return iG(itm(i))+(n>1||rOf(i)>1?' '+rOf(i):'')}
 const crewNote=v=>v.by!=='CS';
 const headOf=t=>/^สถานะ: เสร็จ/.test(t||'')?'done':/^แจ้งปัญหา/.test(t||'')?'problem':'';
@@ -239,7 +244,7 @@ function index(){
  CATS=uniq(D.items.map(iG).filter(Boolean));
 }
 const pick=(k)=>k==='wait'?ROWS.todo.filter(x=>x.wait):k==='none'?ROWS.todo.filter(x=>!x.wait):ROWS[k];
-const tagOf=x=>x.k==='todo'?x.wait?'ยังไม่ติดตั้ง':'ยังไม่ตรวจ':x.k==='ok'?'เสร็จแล้ว':'ต้องแก้';
+const tagOf=x=>x.k==='todo'?x.wait?T('ยังไม่ติดตั้ง','Not installed'):T('ยังไม่ตรวจ','Not checked'):x.k==='ok'?T('เสร็จแล้ว','Done'):T('ต้องแก้','To fix');
 const CW=()=>!!D?.can?.w;
 
 // ---- photos: every photo comes through the signed-in API as a blob URL, a few at a time, when it scrolls into view
@@ -267,7 +272,7 @@ let sheetKind='';
 function show(kind,title,subtitle,content,actions,keep=false){
  const y=keep?$('.inside')?.scrollTop||0:0;
  hide();sheetKind=kind;
- sheet.innerHTML=`<div class="handle"><div class="grow"><h2>${title}</h2><small>${subtitle}</small></div>${icon('close','close','ปิด')}</div><div class="inside">${content}</div>${actions?`<div class="actions">${actions}</div>`:''}`;
+ sheet.innerHTML=`<div class="handle"><div class="grow"><h2>${title}</h2><small>${subtitle}</small></div>${icon('close','close',T('ปิด','Close'))}</div><div class="inside">${content}</div>${actions?`<div class="actions">${actions}</div>`:''}`;
  sheet.setAttribute('aria-label',title.replace(/<[^>]*>/g,''));
  if(!sheet.open){lastY=scrollY;sheet.showModal();history.pushState({popup:true},'')}
  $('.inside').scrollTop=y;lazy(sheet);
@@ -284,19 +289,19 @@ addEventListener('popstate',e=>{if(photo.open)close(photo,false);if(sheet.open&&
 // ---- sign in
 function signView(change=false,name='',error=''){
  app.innerHTML=`<section class="sign"><form id="entry" method="post" action="/crew" novalidate>
- <div class="identity">${logo}<div><strong>Grand Solaire</strong><small>เว็บช่าง · งานติดตั้งและงานแก้</small></div></div>
- <h1>${change?'ตั้งรหัสผ่านใหม่':'เข้าสู่ระบบ'}</h1>
- <p>${change?esc(name)+' · ตั้งรหัสของคุณเองก่อนเปิดงานครั้งแรก':'ใช้ ID และรหัสผ่านที่ได้รับจาก CS'}</p>
- ${change?`<label class="field">รหัสผ่านใหม่<div class="pw"><input type="password" id="newpass" name="newpass" minlength="8" maxlength="200" autocomplete="new-password" placeholder="อย่างน้อย 8 ตัว" required>${btn('eye:newpass','แสดง')}</div></label>
- <label class="field">ยืนยันรหัสผ่าน<div class="pw"><input type="password" id="repeat" name="repeat" minlength="8" maxlength="200" autocomplete="new-password" placeholder="กรอกอีกครั้ง" required>${btn('eye:repeat','แสดง')}</div></label>`
- :`<label class="field">ID<input id="login" name="login" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="ID ช่าง" required></label>
- <label class="field">รหัสผ่าน<div class="pw"><input type="password" id="pass" name="pass" maxlength="200" autocomplete="current-password" placeholder="รหัสผ่าน" required>${btn('eye:pass','แสดง')}</div></label>`}
+ <div class="identity">${logo}<div><strong>Grand Solaire</strong><small>${T('เว็บช่าง · งานติดตั้งและงานแก้','Contractor web · installs and fixes')}</small></div></div>
+ <h1>${change?T('ตั้งรหัสผ่านใหม่','Set a new password'):T('เข้าสู่ระบบ','Sign in')}</h1>
+ <p>${change?esc(name)+' '+T('· ตั้งรหัสของคุณเองก่อนเปิดงานครั้งแรก','· set your own password before your first job'):T('ใช้ ID และรหัสผ่านที่ได้รับจาก CS','Use the ID and password you got from CS')}</p>
+ ${change?`<label class="field">${T('รหัสผ่านใหม่','New password')}<div class="pw"><input type="password" id="newpass" name="newpass" minlength="8" maxlength="200" autocomplete="new-password" placeholder="${T('อย่างน้อย 8 ตัว','At least 8 characters')}" required>${btn('eye:newpass',T('แสดง','Show'))}</div></label>
+ <label class="field">${T('ยืนยันรหัสผ่าน','Confirm password')}<div class="pw"><input type="password" id="repeat" name="repeat" minlength="8" maxlength="200" autocomplete="new-password" placeholder="${T('กรอกอีกครั้ง','Type it again')}" required>${btn('eye:repeat',T('แสดง','Show'))}</div></label>`
+ :`<label class="field">ID<input id="login" name="login" maxlength="32" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="${T('ID ช่าง','Contractor ID')}" required></label>
+ <label class="field">${T('รหัสผ่าน','Password')}<div class="pw"><input type="password" id="pass" name="pass" maxlength="200" autocomplete="current-password" placeholder="${T('รหัสผ่าน','Password')}" required>${btn('eye:pass',T('แสดง','Show'))}</div></label>`}
  <p id="err" class="err" role="alert">${esc(error)}</p>
- <button class="primary" type="submit">${change?'ตั้งรหัสและเปิดงาน':'เข้าสู่ระบบ'}${ic('right')}</button>
- ${change?btn('logout','ใช้บัญชีอื่น','quiet'):'<p style="text-align:center;font-size:14px;margin-top:14px">ลืมรหัสผ่าน? ติดต่อ CS เพื่อขอรหัสใหม่</p>'}</form></section>`;
+ <button class="primary" type="submit">${change?T('ตั้งรหัสและเปิดงาน','Set password and open'):T('เข้าสู่ระบบ','Sign in')}${ic('right')}</button>
+ ${change?btn('logout',T('ใช้บัญชีอื่น','Use another account'),'quiet'):'<p style="text-align:center;font-size:14px;margin-top:14px">'+T('ลืมรหัสผ่าน? ติดต่อ CS เพื่อขอรหัสใหม่','Forgot your password? Ask CS for a new one')+'</p>'}<p style="text-align:center;margin-top:6px">${langBtn()}</p></form></section>`;
  $('#entry').onsubmit=async e=>{
   e.preventDefault();const err=$('#err'),b=e.target.querySelector('[type=submit]');
-  if(change&&$('#newpass').value!==$('#repeat').value){err.textContent='รหัสผ่านไม่ตรงกัน';return}
+  if(change&&$('#newpass').value!==$('#repeat').value){err.textContent=T('รหัสผ่านไม่ตรงกัน','The passwords do not match');return}
   err.textContent='';b.disabled=true;
   try{
    if(change)await call('POST','password',{pw:$('#newpass').value});
@@ -304,15 +309,15 @@ function signView(change=false,name='',error=''){
    await boot()
   }catch(x){
    b.disabled=false;
-   if(change&&x.status===401)return signView(false,'','หมดเวลา กรุณาเข้าสู่ระบบอีกครั้ง');
-   err.textContent=x.status===400?'ใช้รหัสอย่างน้อย 8 ตัว ที่ต่างจาก ID และรหัสเดิม':x.status===401?'ID หรือรหัสไม่ถูกต้อง ถ้าผิด 5 ครั้ง ให้รอ 15 นาที':'เชื่อมต่อไม่ได้ ตรวจสัญญาณแล้วลองอีกครั้ง'
+   if(change&&x.status===401)return signView(false,'',T('หมดเวลา กรุณาเข้าสู่ระบบอีกครั้ง','Timed out. Please sign in again'));
+   err.textContent=x.status===400?T('ใช้รหัสอย่างน้อย 8 ตัว ที่ต่างจาก ID และรหัสเดิม','Use at least 8 characters, different from your ID and old password'):x.status===401?T('ID หรือรหัสไม่ถูกต้อง ถ้าผิด 5 ครั้ง ให้รอ 15 นาที','Wrong ID or password. After 5 tries, wait 15 minutes'):T('เชื่อมต่อไม่ได้ ตรวจสัญญาณแล้วลองอีกครั้ง','Cannot connect. Check your signal and try again')
   }
  }
 }
 async function logout(){
  if(busy)return;
- if(Q.length&&!confirm(`มี ${Q.length} รายการรอส่ง ต้องเข้าด้วย ID เดิมในเครื่องนี้เพื่อส่งต่อ ออกจากระบบไหม`))return;
- try{await call('POST','logout',{})}catch(e){if(e.status!==401)return say('ออกจากระบบไม่ได้ ตรวจสัญญาณแล้วลองอีกครั้ง')}
+ if(Q.length&&!confirm(`${T('มี','There are')} ${Q.length} ${T('รายการรอส่ง ต้องเข้าด้วย ID เดิมในเครื่องนี้เพื่อส่งต่อ ออกจากระบบไหม','items waiting to send. Sign in with the same ID on this phone to send them. Sign out?')}`))return;
+ try{await call('POST','logout',{})}catch(e){if(e.status!==401)return say(T('ออกจากระบบไม่ได้ ตรวจสัญญาณแล้วลองอีกครั้ง','Cannot sign out. Check your signal and try again'))}
  leaving=true;ID='';live.ws?.close();location.replace('/crew')
 }
 
@@ -323,18 +328,18 @@ let pins=new Set(),trail=[];
 const pinKey=()=> 'gsCrewPin-'+ID+'-'+D.team.k,pinOf=x=>x.u.k+'|'+x.i;
 function loadPins(){try{pins=new Set(JSON.parse(localStorage.getItem(pinKey())||'[]'))}catch{pins=new Set()}}
 const pinned=()=>[...ROWS.fix,...ROWS.todo].filter(x=>pins.has(pinOf(x)));
-const unitFor=k=>'จุด',names={fix:'งานแก้',wait:'ยังไม่ติดตั้ง',none:'ยังไม่ตรวจ',ok:'เสร็จแล้ว'},labels={fix:'งานแก้',todo:'ติดตั้ง',ok:'เสร็จแล้ว'};
+const unitFor=k=>T('จุด','points'),names={fix:T('งานแก้','Fixes'),wait:T('ยังไม่ติดตั้ง','Not installed'),none:T('ยังไม่ตรวจ','Not checked'),ok:T('เสร็จแล้ว','Done')},labels={fix:T('งานแก้','Fixes'),todo:T('ติดตั้ง','Install'),ok:T('เสร็จแล้ว','Done')};
 function tally(a,key){const m=new Map();for(const x of a){const k=key(x);m.set(k,(m.get(k)||0)+1)}return [...m].sort((a,b)=>b[1]-a[1])}
-const teamName=()=>D.team.k==='*'?'ทุกทีม':D.team.n;
-function scopeLine(){const f=FLOORS;return [teamName(),f.length===1?'ชั้น '+f[0]:f.length?'ชั้น '+f[0]+'–'+f.at(-1):''].filter(Boolean).join(' · ')}
+const teamName=()=>D.team.k==='*'?T('ทุกทีม','All teams'):D.team.n;
+function scopeLine(){const f=FLOORS;return [teamName(),f.length===1?T('ชั้น','Floor')+' '+f[0]:f.length?T('ชั้น','Floor')+' '+f[0]+'–'+f.at(-1):''].filter(Boolean).join(' · ')}
 
 function frame(){
  if(!$('header')){app.innerHTML=`<header><div class="bar"><div class="identity">${logo}<div><strong>Grand Solaire</strong><small class="who"></small></div></div><div class="tools"></div></div></header><main></main><nav id="dock"></nav>`}
  $('.who').textContent=D.me.name+' · '+teamName();
- $('.tools').innerHTML=icon('night','moon','สลับโทนสี')+icon('print','print','พิมพ์')+icon('menu','person','บัญชีและทีม');
+ $('.tools').innerHTML=icon('night','moon',T('สลับโทนสี','Light or dark'))+icon('print','print',T('พิมพ์','Print'))+icon('menu','person',T('บัญชีและทีม','Account and team'));
  $('[data-act=night]').setAttribute('aria-pressed',String(document.documentElement.dataset.theme==='dark'));
  const n=pins.size?pinned().length:0;
- $('#dock').innerHTML=`<div>${[['overview','chart','ภาพรวม'],['rooms','work','รายห้อง'],['floors','floors','รายชั้น'],['follow','pin','ตามงาน']].map(([k,img,name])=>btn('go:'+k,ic(img)+name+(k==='follow'&&n?`<sup>${n>999?'999+':n}</sup>`:''),k===view||view==='logs'&&k==='overview'?'selected':'')).join('')}</div>`
+ $('#dock').innerHTML=`<div>${[['overview','chart',T('ภาพรวม','Overview')],['rooms','work',T('รายห้อง','Rooms')],['floors','floors',T('รายชั้น','Floors')],['follow','pin',T('ตามงาน','Follow')]].map(([k,img,name])=>btn('go:'+k,ic(img)+name+(k==='follow'&&n?`<sup>${n>999?'999+':n}</sup>`:''),k===view||view==='logs'&&k==='overview'?'selected':'')).join('')}</div>`
 }
 function render(){
  if(!D)return;frame();
@@ -353,20 +358,20 @@ function move(v,reset=true){
 function drill(k,f='',c=''){
  fromY=scrollY;previous=view;stage=k==='wait'||k==='none'?k:'';mode=stage?'todo':k;fl=String(f||'');cat=c||'';item=q='';limit=30;MS=null;move('rooms',false)
 }
-const roView=()=>CW()?'':`<p class="tip ro">${esc(teamName())} · ดูได้อย่างเดียว ลงงานไม่ได้</p>`;
+const roView=()=>CW()?'':`<p class="tip ro">${esc(teamName())} ${T('· ดูได้อย่างเดียว ลงงานไม่ได้','· view only, cannot save work')}</p>`;
 
 function overview(){
  const a=ROWS.fix,top=tally(a,x=>x.u.f+'|'+x.cat)[0],nr=new Set(a.map(x=>x.u.k)).size,[f,c]=(top?.[0]||'').split('|'),last=LOGS[0];
  const rank=(floors)=>{const counts=tally(a,floors?x=>x.u.f:x=>x.cat),list=counts.slice(0,floors?5:8);
-  return `<section class="panel stats"><div class="between"><h3>${floors?'งานแก้รายชั้น':'งานแก้ตามหมวด'}</h3>${floors?btn('go:floors','ทุกชั้น'+ic('right'),'quiet'):'<small>จำนวนจุด</small>'}</div>
-  ${list.map(([key,n])=>btn('drill:fix:'+(floors?key+':':':'+key),`<span>${floors?'ชั้น '+esc(key):esc(key||'อื่นๆ')}</span><i class="meter"><i style="width:${n*100/counts[0][1]}%"></i></i><b>${num(n)}</b>${ic('right')}`,'rank '+(floors?'level':''))).join('')||'<p class="muted gap">ไม่มีงานแก้</p>'}</section>`};
- return `<div class="between"><div><h1>ภาพรวมงาน</h1><small>${num(D.units.length)} ห้อง · ${FLOORS.length} ชั้น · ${esc(teamName())}</small></div>${btn('go:logs',ic('clock')+'บันทึกช่าง')}</div>${roView()}
- <div class="hero gap">${ART}<div><span>งานแก้ที่เปิดอยู่</span><strong>${num(a.length)} <em>จุด</em></strong><span>ใน ${num(nr)} ห้อง</span></div>
- ${top?`<div class="first"><span>งานแก้มากที่สุด</span><b>ชั้น ${esc(f)} · ${esc(c||'อื่นๆ')}</b>${btn('drill:fix:'+f+':'+c,'ดู '+num(top[1])+' จุด '+ic('right'))}</div>`:'<div class="first"><span>ไม่มีงานแก้ค้าง</span></div>'}</div>
- <div class="totals">${Object.entries(names).map(([k,label],i)=>btn('drill:'+k,`<span>${ic(['warn','work','list','done'][i])}${label}${ic('right')}</span><b>${num(pick(k).length)} <small>จุด</small></b>`,'stat '+k)).join('')}</div>
+  return `<section class="panel stats"><div class="between"><h3>${floors?T('งานแก้รายชั้น','Fixes by floor'):T('งานแก้ตามหมวด','Fixes by category')}</h3>${floors?btn('go:floors',T('ทุกชั้น','All floors')+ic('right'),'quiet'):'<small>'+T('จำนวนจุด','Points')+'</small>'}</div>
+  ${list.map(([key,n])=>btn('drill:fix:'+(floors?key+':':':'+key),`<span>${floors?T('ชั้น','Floor')+' '+esc(key):esc(key||T('อื่นๆ','Other'))}</span><i class="meter"><i style="width:${n*100/counts[0][1]}%"></i></i><b>${num(n)}</b>${ic('right')}`,'rank '+(floors?'level':''))).join('')||'<p class="muted gap">'+T('ไม่มีงานแก้','No fixes')+'</p>'}</section>`};
+ return `<div class="between"><div><h1>${T('ภาพรวมงาน','Overview')}</h1><small>${num(D.units.length)} ${T('ห้อง ·','rooms ·')} ${FLOORS.length} ${T('ชั้น ·','floors ·')} ${esc(teamName())}</small></div>${btn('go:logs',ic('clock')+T('บันทึกช่าง','Contractor notes'))}</div>${roView()}
+ <div class="hero gap">${ART}<div><span>${T('งานแก้ที่เปิดอยู่','Open fixes')}</span><strong>${num(a.length)} <em>${T('จุด','points')}</em></strong><span>${T('ใน','in')} ${num(nr)} ${T('ห้อง','rooms')}</span></div>
+ ${top?`<div class="first"><span>${T('งานแก้มากที่สุด','Most fixes')}</span><b>${T('ชั้น','Floor')} ${esc(f)} · ${esc(c||T('อื่นๆ','Other'))}</b>${btn('drill:fix:'+f+':'+c,T('ดู','View')+' '+num(top[1])+' '+T('จุด','points')+' '+ic('right'))}</div>`:'<div class="first"><span>'+T('ไม่มีงานแก้ค้าง','No open fixes')+'</span></div>'}</div>
+ <div class="totals">${Object.entries(names).map(([k,label],i)=>btn('drill:'+k,`<span>${ic(['warn','work','list','done'][i])}${label}${ic('right')}</span><b>${num(pick(k).length)} <small>${T('จุด','points')}</small></b>`,'stat '+k)).join('')}</div>
  <div class="pair">${rank(true)}${rank(false)}</div>
- ${last?btn('go:logs',ic('clock')+`<div class="grow"><b>บันทึกล่าสุด · ห้อง ${esc(last.u)}</b><small>${esc(iN(itm(last.i)))} · ${esc(last.by)} · ${date(last.at)}</small></div>`+ic('right'),'room recent gap'):''}
- <div class="foot">ข้อมูล ${date(LOADED)} น.</div>`
+ ${last?btn('go:logs',ic('clock')+`<div class="grow"><b>${T('บันทึกล่าสุด · ห้อง','Latest note · Room')} ${esc(last.u)}</b><small>${esc(iN(itm(last.i)))} · ${esc(last.by)} · ${date(last.at)}</small></div>`+ic('right'),'room recent gap'):''}
+ <div class="foot">${T('ข้อมูล','Data as of')} ${date(LOADED)} ${T('น.','')}</div>`
 }
 
 let groups=[];
@@ -379,13 +384,13 @@ function roomsList(){
 }
 function roomsPage(){
  const counts={fix:ROWS.fix.length,todo:ROWS.todo.length,ok:ROWS.ok.length};
- return `${previous?btn('prior',ic('back')+(previous==='overview'?'ภาพรวม':previous==='floors'?'รายชั้น':'กลับ'),'quiet'):''}<div class="between"><div><h1>${CW()?'งานของฉัน':'งานของทีม'}</h1><div class="worktitle">${esc(scopeLine())}</div></div>${btn('print',ic('print')+'พิมพ์')}</div>${roView()}
+ return `${previous?btn('prior',ic('back')+(previous==='overview'?T('ภาพรวม','Overview'):previous==='floors'?T('รายชั้น','Floors'):T('กลับ','Back')),'quiet'):''}<div class="between"><div><h1>${CW()?T('งานของฉัน','My work'):T('งานของทีม','Team work')}</h1><div class="worktitle">${esc(scopeLine())}</div></div>${btn('print',ic('print')+T('พิมพ์','Print'))}</div>${roView()}
  <nav class="tabs">${Object.entries(labels).map(([k,v])=>btn('mode:'+k,v+`<span>${num(counts[k])}</span>`,mode===k?'sel':'')).join('')}</nav>
- <div class="options"><label class="search grow">${ic('search')}<input id="q" type="search" placeholder="ค้นหาเลขห้อง หรืองาน" value="${esc(q)}" aria-label="ค้นหาเลขห้องหรืองาน" enterkeyhint="search"></label>
- ${FLOORS.length>1?`<select data-set="fl" aria-label="ชั้น">${opt('','ทุกชั้น',fl)}${FLOORS.map(f=>opt(f,'ชั้น '+f,fl)).join('')}</select>`:''}
- ${CATS.length>1?`<select data-set="cat" aria-label="หมวด">${opt('','ทุกหมวด',cat)}${CATS.map(c=>opt(c,c,cat)).join('')}</select>`:''}</div>
- <div class="filters">${mode==='todo'?`<select data-set="stage" aria-label="ผลติดตั้ง">${opt('','ทุกจุด',stage)}${opt('wait','ยังไม่ติดตั้ง',stage)}${opt('none','ยังไม่ตรวจ',stage)}</select>`:''}<select data-set="item" id="item" aria-label="รายการ"></select></div>
- ${fl&&planOpts(+fl).length?btn('planfloor',ic('grid')+'แปลนชั้น '+esc(fl),'quiet'):''}<section id="result"></section><div class="foot">ข้อมูล ${date(LOADED)} น.</div>`
+ <div class="options"><label class="search grow">${ic('search')}<input id="q" type="search" placeholder="${T('ค้นหาเลขห้อง หรืองาน','Search room number or job')}" value="${esc(q)}" aria-label="${T('ค้นหาเลขห้องหรืองาน','Search room number or job')}" enterkeyhint="search"></label>
+ ${FLOORS.length>1?`<select data-set="fl" aria-label="${T('ชั้น','Floor')}">${opt('',T('ทุกชั้น','All floors'),fl)}${FLOORS.map(f=>opt(f,T('ชั้น','Floor')+' '+f,fl)).join('')}</select>`:''}
+ ${CATS.length>1?`<select data-set="cat" aria-label="${T('หมวด','Category')}">${opt('',T('ทุกหมวด','All categories'),cat)}${CATS.map(c=>opt(c,c,cat)).join('')}</select>`:''}</div>
+ <div class="filters">${mode==='todo'?`<select data-set="stage" aria-label="${T('ผลติดตั้ง','Install result')}">${opt('',T('ทุกจุด','All points'),stage)}${opt('wait',T('ยังไม่ติดตั้ง','Not installed'),stage)}${opt('none',T('ยังไม่ตรวจ','Not checked'),stage)}</select>`:''}<select data-set="item" id="item" aria-label="${T('รายการ','Item')}"></select></div>
+ ${fl&&planOpts(+fl).length?btn('planfloor',ic('grid')+T('แปลนชั้น','Floor plan')+' '+esc(fl),'quiet'):''}<section id="result"></section><div class="foot">${T('ข้อมูล','Data as of')} ${date(LOADED)} ${T('น.','')}</div>`
 }
 function bindRooms(){
  const box=$('#q');box.oninput=()=>{q=box.value;limit=30;results()};
@@ -395,23 +400,23 @@ function bindRooms(){
 }
 function results(){
  const {a,its}=roomsList(),filtered=q||fl||cat||stage||item,unit=unitFor(mode);
- $('#item').innerHTML=opt('','ทุกรายการ',item)+its.map(([i,n])=>opt(i,iN(itm(i))+' ('+num(n)+')',item)).join('');
+ $('#item').innerHTML=opt('',T('ทุกรายการ','All items'),item)+its.map(([i,n])=>opt(i,iN(itm(i))+' ('+num(n)+')',item)).join('');
  const html=groups.slice(0,limit).map(([k,xs])=>{
   const u=BY.get(k),ph=xs.flatMap(x=>x.ph),line=uniq(xs.map(x=>x.txt||iN(itm(x.i)))).slice(0,2).join(' · '),sel=MS?.has(k);
-  return btn('open:'+k,`${MS?`<span class="check">${sel?ic('done'):''}</span>`:thumb(ph[0],ph.length)}<div class="grow"><div class="between wrap"><h2>ห้อง ${esc(u.u)}</h2><span class="tag ${mode}">${xs.length} ${unit}</span></div><div class="line">${FLOORS.length>1?'ชั้น '+esc(u.f)+' · ':''}${esc(u.ty)} · ${esc(line)}</div></div>${MS?'':ic('right')}`,'room'+(sel?' sel':''),MS?`aria-pressed="${!!sel}"`:'')
+  return btn('open:'+k,`${MS?`<span class="check">${sel?ic('done'):''}</span>`:thumb(ph[0],ph.length)}<div class="grow"><div class="between wrap"><h2>${T('ห้อง','Room')} ${esc(u.u)}</h2><span class="tag ${mode}">${xs.length} ${unit}</span></div><div class="line">${FLOORS.length>1?T('ชั้น','Floor')+' '+esc(u.f)+' · ':''}${esc(u.ty)} · ${esc(line)}</div></div>${MS?'':ic('right')}`,'room'+(sel?' sel':''),MS?`aria-pressed="${!!sel}"`:'')
  }).join('');
  const multi=CW()&&item&&mode!=='ok'&&a.length;
- $('#result').innerHTML=`<div class="between results"><h3>${num(groups.length)} ห้อง · ${num(a.length)} ${unit}</h3>${filtered?btn('clear','ล้างตัวกรอง','quiet'):'<small>แตะห้องเพื่อดูงาน</small>'}</div>
- ${multi?`<div class="between listTools">${btn('multi',ic('multi')+(MS?'ยกเลิกเลือก':'เลือกหลายห้อง ลงเสร็จ'),MS?'soft':'')}${mode!=='ok'?btn('bulkpin',ic('pin')+'ตามทั้งชุด','quiet'):''}</div>`:''}
- ${mode==='todo'&&!item?'<p class="muted" style="margin-bottom:10px">เลือกรายการด้านบน เพื่อลงเสร็จหลายห้องพร้อมกัน</p>':''}
- ${html?`<div class="grid">${html}</div>`:`<div class="empty"><h3>${filtered?'ไม่พบงานที่ค้นหา':mode==='fix'?'ไม่มีงานแก้ค้าง':'ไม่มีรายการ'}</h3>${filtered?btn('clear','ดูทั้งหมด','quiet gap'):''}</div>`}
- ${groups.length>limit?btn('more','ดูอีก '+Math.min(30,groups.length-limit)+' ห้อง','gap wide'):''}`;
+ $('#result').innerHTML=`<div class="between results"><h3>${num(groups.length)} ${T('ห้อง ·','rooms ·')} ${num(a.length)} ${unit}</h3>${filtered?btn('clear',T('ล้างตัวกรอง','Clear filters'),'quiet'):'<small>'+T('แตะห้องเพื่อดูงาน','Tap a room to see its jobs')+'</small>'}</div>
+ ${multi?`<div class="between listTools">${btn('multi',ic('multi')+(MS?T('ยกเลิกเลือก','Cancel selection'):T('เลือกหลายห้อง ลงเสร็จ','Select rooms, mark done')),MS?'soft':'')}${mode!=='ok'?btn('bulkpin',ic('pin')+T('ตามทั้งชุด','Follow all'),'quiet'):''}</div>`:''}
+ ${mode==='todo'&&!item?'<p class="muted" style="margin-bottom:10px">'+T('เลือกรายการด้านบน เพื่อลงเสร็จหลายห้องพร้อมกัน','Pick an item above to mark many rooms done at once')+'</p>':''}
+ ${html?`<div class="grid">${html}</div>`:`<div class="empty"><h3>${filtered?T('ไม่พบงานที่ค้นหา','Nothing found'):mode==='fix'?T('ไม่มีงานแก้ค้าง','No open fixes'):T('ไม่มีรายการ','Nothing here')}</h3>${filtered?btn('clear',T('ดูทั้งหมด','Show all'),'quiet gap'):''}</div>`}
+ ${groups.length>limit?btn('more',T('ดูอีก','Show next')+' '+Math.min(30,groups.length-limit)+' '+T('ห้อง','rooms'),'gap wide'):''}`;
  lazy($('#result'));msBar()
 }
 function msBar(){
  $('.msbar')?.remove();if(!MS||view!=='rooms')return;
  const n=MS.size,el=document.createElement('div');el.className='msbar';
- el.innerHTML=btn('multi','ยกเลิก')+btn('msave',ic('done')+(n?`ลงเสร็จ ${n} ห้อง`:'แตะห้องเพื่อเลือก'),'primary',n?'':'disabled');
+ el.innerHTML=btn('multi',T('ยกเลิก','Cancel'))+btn('msave',ic('done')+(n?`${T('ลงเสร็จ','Mark done')} ${n} ${T('ห้อง','rooms')}`:T('แตะห้องเพื่อเลือก','Tap rooms to select')),'primary',n?'':'disabled');
  document.body.append(el)
 }
 
@@ -419,44 +424,44 @@ function floorPage(){
  const a=pick(floorMode),xs=floorCat?a.filter(x=>x.cat===floorCat):a,totals=new Map(tally(xs,x=>x.u.f)),max=Math.max(1,...totals.values());
  const cs=floorCat?[floorCat]:CATS,cells=new Map(tally(xs,x=>x.u.f+'|'+x.cat)),peak=Math.max(1,...cells.values());
  const order=[...FLOORS].sort((p,r)=>floorSort==='count'?(totals.get(r)||0)-(totals.get(p)||0)||p-r:p-r);
- const row=f=>`<tr><th>${btn('drill:'+floorMode+':'+f+':'+floorCat,'ชั้น '+esc(f))}</th>${cs.map(c=>{const n=cells.get(f+'|'+c)||0;return `<td>${n?btn('drill:'+floorMode+':'+f+':'+c,num(n),n>=peak*.65?'hot':n>=peak*.25?'mid':'cool',`aria-label="ชั้น ${esc(f)} ${esc(c)} ${n} จุด"`):'–'}</td>`}).join('')}</tr>`;
- return `<div class="between"><div><h1>งานรายชั้น</h1><small>${names[floorMode]} ${num(xs.length)} จุด</small></div>${btn('fold',ic(fold?'grid':'floors')+(fold?'ตาราง':'รายชั้น'))}</div>
+ const row=f=>`<tr><th>${btn('drill:'+floorMode+':'+f+':'+floorCat,T('ชั้น','Floor')+' '+esc(f))}</th>${cs.map(c=>{const n=cells.get(f+'|'+c)||0;return `<td>${n?btn('drill:'+floorMode+':'+f+':'+c,num(n),n>=peak*.65?'hot':n>=peak*.25?'mid':'cool',`aria-label="${T('ชั้น','Floor')} ${esc(f)} ${esc(c)} ${n} ${T('จุด','points')}"`):'–'}</td>`}).join('')}</tr>`;
+ return `<div class="between"><div><h1>${T('งานรายชั้น','Work by floor')}</h1><small>${names[floorMode]} ${num(xs.length)} ${T('จุด','points')}</small></div>${btn('fold',ic(fold?'grid':'floors')+(fold?T('ตาราง','Table'):T('รายชั้น','Floors')))}</div>
  <div class="parts gap">${Object.entries(names).map(([k,n])=>btn('fmode:'+k,n,k===floorMode?'primary':'')).join('')}</div>
- <div class="options gap"><select class="grow" data-set="floorCat" aria-label="หมวด">${opt('','ทุกหมวด',floorCat)}${CATS.map(c=>opt(c,c,floorCat)).join('')}</select>${btn('order',floorSort==='count'?'เรียงตามชั้น':'งานมากก่อน')}</div>
- ${fold?`<div class="floorgrid gap">${order.map(f=>{const n=totals.get(f)||0;return btn('drill:'+floorMode+':'+f+':'+floorCat,`<div class="between"><b>ชั้น ${esc(f)}</b>${ic('right')}</div><div>${num(n)} จุด</div><i class="meter"><i style="width:${100*n/max}%"></i></i>`,'tile '+(n?'':'blank'))}).join('')}</div>`
- :`<p class="muted gap">เลื่อนข้างเพื่อเทียบหมวด แตะยอดเพื่อดูห้อง</p><div class="matrix"><table><thead><tr><th>ชั้น</th>${cs.map(c=>`<th>${btn('drill:'+floorMode+'::'+c,esc(c))}</th>`).join('')}</tr></thead><tbody>${order.map(row).join('')}</tbody></table></div>`}`
+ <div class="options gap"><select class="grow" data-set="floorCat" aria-label="${T('หมวด','Category')}">${opt('',T('ทุกหมวด','All categories'),floorCat)}${CATS.map(c=>opt(c,c,floorCat)).join('')}</select>${btn('order',floorSort==='count'?T('เรียงตามชั้น','Sort by floor'):T('งานมากก่อน','Most work first'))}</div>
+ ${fold?`<div class="floorgrid gap">${order.map(f=>{const n=totals.get(f)||0;return btn('drill:'+floorMode+':'+f+':'+floorCat,`<div class="between"><b>${T('ชั้น','Floor')} ${esc(f)}</b>${ic('right')}</div><div>${num(n)} ${T('จุด','points')}</div><i class="meter"><i style="width:${100*n/max}%"></i></i>`,'tile '+(n?'':'blank'))}).join('')}</div>`
+ :`<p class="muted gap">${T('เลื่อนข้างเพื่อเทียบหมวด แตะยอดเพื่อดูห้อง','Scroll sideways to compare categories. Tap a number to see the rooms')}</p><div class="matrix"><table><thead><tr><th>${T('ชั้น','Floor')}</th>${cs.map(c=>`<th>${btn('drill:'+floorMode+'::'+c,esc(c))}</th>`).join('')}</tr></thead><tbody>${order.map(row).join('')}</tbody></table></div>`}`
 }
 
 function followPage(){
  const ps=pinned(),sets=tally(ps,x=>x.u.f+'|'+x.cat);
  trail=sets.map(([id])=>ps.filter(x=>x.u.f+'|'+x.cat===id));
  const byRoom=a=>{const g=new Map();for(const x of a){if(!g.has(x.u.k))g.set(x.u.k,[]);g.get(x.u.k).push(x)}return [...g]};
- return `<div class="between"><div><h1>ตามงาน</h1><small>${num(ps.length)} รายการ · ${num(new Set(ps.map(x=>x.u.k)).size)} ห้อง</small></div>${btn('go:rooms',ic('plus')+'เลือกงาน')}</div>
- ${ps.length?`<p class="muted gap">เก็บไว้ในเครื่องนี้ เฉพาะบัญชีนี้ จุดที่เสร็จแล้วจะหายไปเอง</p>${trail.map((a,i)=>`<section class="panel gap"><div class="between"><div><h3>ชั้น ${esc(a[0].u.f)} · ${esc(a[0].cat||'อื่นๆ')}</h3><small>${num(a.length)} รายการ</small></div>${btn('message:'+i,ic('copy')+'ข้อความ','soft')}</div>
+ return `<div class="between"><div><h1>${T('ตามงาน','Follow')}</h1><small>${num(ps.length)} ${T('รายการ ·','items ·')} ${num(new Set(ps.map(x=>x.u.k)).size)} ${T('ห้อง','rooms')}</small></div>${btn('go:rooms',ic('plus')+T('เลือกงาน','Pick jobs'))}</div>
+ ${ps.length?`<p class="muted gap">${T('เก็บไว้ในเครื่องนี้ เฉพาะบัญชีนี้ จุดที่เสร็จแล้วจะหายไปเอง','Kept on this phone for this account only. Done points drop off by themselves')}</p>${trail.map((a,i)=>`<section class="panel gap"><div class="between"><div><h3>${T('ชั้น','Floor')} ${esc(a[0].u.f)} · ${esc(a[0].cat||T('อื่นๆ','Other'))}</h3><small>${num(a.length)} ${T('รายการ','items')}</small></div>${btn('message:'+i,ic('copy')+T('ข้อความ','Message'),'soft')}</div>
  ${byRoom(a).map(([k,xs])=>btn('open:'+k,`<b>${esc(BY.get(k).u)}</b><span class="grow">${esc(iN(itm(xs[0].i)))}${xs.length>1?' +'+(xs.length-1):''}</span>${ic('right')}`,'saved')).join('')}
- <div class="between">${btn('unpin:'+i,'เอาชุดนี้ออก','quiet')}${btn('printset:'+i,ic('print')+'พิมพ์ชุดนี้')}</div></section>`).join('')}`
- :`<div class="empty gap">${ic('pin')}<h3>ยังไม่มีงานที่เก็บไว้</h3><p class="muted">แตะที่คั่นในห้อง หรือเลือกรายการในหน้ารายห้องแล้ว "ตามทั้งชุด"</p>${btn('go:rooms','เลือกห้อง','primary gap')}</div>`}`
+ <div class="between">${btn('unpin:'+i,T('เอาชุดนี้ออก','Remove this set'),'quiet')}${btn('printset:'+i,ic('print')+T('พิมพ์ชุดนี้','Print this set'))}</div></section>`).join('')}`
+ :`<div class="empty gap">${ic('pin')}<h3>${T('ยังไม่มีงานที่เก็บไว้','Nothing followed yet')}</h3><p class="muted">${T('แตะที่คั่นในห้อง หรือเลือกรายการในหน้ารายห้องแล้ว "ตามทั้งชุด"','Tap the bookmark in a room, or pick an item on Rooms and tap "Follow all"')}</p>${btn('go:rooms',T('เลือกห้อง','Pick rooms'),'primary gap')}</div>`}`
 }
 function pinRows(xs,toggle=true){
  const remove=toggle&&xs.every(x=>pins.has(pinOf(x)));
  for(const x of xs)remove?pins.delete(pinOf(x)):pins.add(pinOf(x));
  try{localStorage.setItem(pinKey(),JSON.stringify([...pins]))}catch{}
  if(sheet.open&&sheetKind==='room')openRoom(focus,true);
- render();say((remove?'เอาออกแล้ว ':'เก็บไว้ตามงานแล้ว ')+num(xs.length)+' รายการ')
+ render();say((remove?T('เอาออกแล้ว','Removed')+' ':T('เก็บไว้ตามงานแล้ว','Following')+' ')+num(xs.length)+' '+T('รายการ','items'))
 }
 function message(i){
  const a=trail[i],g=new Map();for(const x of a){if(!g.has(x.u.u))g.set(x.u.u,[]);g.get(x.u.u).push(x)}
- const s=`Grand Solaire · ชั้น ${a[0].u.f} · ${a[0].cat}\nรบกวนตามงาน ${a.length} รายการ\n`+[...g].map(([u,xs])=>`ห้อง ${u}\n`+xs.map(x=>'• '+iN(itm(x.i))+(x.txt?' — '+x.txt:'')+' ('+tagOf(x)+')').join('\n')).join('\n');
- show('msg','เตรียมข้อความ','คัดลอกไปส่งเองได้ ไม่มีการส่งอัตโนมัติ',`<textarea rows="11" id="msg" aria-label="ข้อความตามงาน">${esc(s)}</textarea>`,btn('close','กลับ')+btn('copy',ic('copy')+'คัดลอก','primary'))
+ const s=`${T('Grand Solaire · ชั้น','Grand Solaire · Floor')} ${a[0].u.f} · ${a[0].cat}${T('\nรบกวนตามงาน','\nPlease follow up')} ${a.length} ${T('รายการ\n','items\n')}`+[...g].map(([u,xs])=>`${T('ห้อง','Room')} ${u}\n`+xs.map(x=>'• '+iN(itm(x.i))+(x.txt?' — '+x.txt:'')+' ('+tagOf(x)+')').join('\n')).join('\n');
+ show('msg',T('เตรียมข้อความ','Message'),T('คัดลอกไปส่งเองได้ ไม่มีการส่งอัตโนมัติ','Copy it and send it yourself; nothing is sent automatically'),`<textarea rows="11" id="msg" aria-label="${T('ข้อความตามงาน','Follow-up message')}">${esc(s)}</textarea>`,btn('close',T('กลับ','Back'))+btn('copy',ic('copy')+T('คัดลอก','Copy'),'primary'))
 }
 
 function logPage(){
  const logs=LOGS.filter(v=>{const u=BY.get(v.k);return u&&(!logF||u.f===+logF)&&(!logC||iG(itm(v.i))===logC)});
- return `${btn('go:overview',ic('back')+'ภาพรวม','quiet')}<h1>บันทึกจากช่าง</h1><small>แจ้งเสร็จ ${num(logs.filter(v=>headOf(v.t)==='done').length)} ครั้ง · รวม ${num(logs.length)} บันทึก</small>
- <div class="flex gap"><select data-set="logF" aria-label="ชั้น">${opt('','ทุกชั้น',logF)}${FLOORS.map(f=>opt(f,'ชั้น '+f,logF)).join('')}</select>
- <select data-set="logC" aria-label="หมวด">${opt('','ทุกหมวด',logC)}${CATS.map(c=>opt(c,c,logC)).join('')}</select></div>
- <div class="grid gap">${logs.slice(0,logN).map(v=>{const h=headOf(v.t);return btn('open:'+v.k,`<div class="grow"><div class="between"><b>ห้อง ${esc(v.u)}</b><span class="tag ${h==='done'?'ok':h==='problem'?'fix':'todo'}">${h==='done'?'แจ้งเสร็จ':h==='problem'?'แจ้งปัญหา':'บันทึก'}</span></div><small>${date(v.at)} · ${esc(v.by)}</small><div class="line">${esc(iN(itm(v.i)))}${bodyOf(v.t)?' · '+esc(bodyOf(v.t)):''}</div></div>${v.ph?.length?thumb(v.ph[0],v.ph.length):''}`,'room log')}).join('')||'<p class="muted">ยังไม่มีบันทึก</p>'}</div>
- ${logs.length>logN?btn('logmore','ดูเพิ่ม','wide gap'):''}`
+ return `${btn('go:overview',ic('back')+T('ภาพรวม','Overview'),'quiet')}<h1>${T('บันทึกจากช่าง','Contractor notes')}</h1><small>${T('แจ้งเสร็จ','Reported done')} ${num(logs.filter(v=>headOf(v.t)==='done').length)} ${T('ครั้ง · รวม','times · total')} ${num(logs.length)} ${T('บันทึก','notes')}</small>
+ <div class="flex gap"><select data-set="logF" aria-label="${T('ชั้น','Floor')}">${opt('',T('ทุกชั้น','All floors'),logF)}${FLOORS.map(f=>opt(f,T('ชั้น','Floor')+' '+f,logF)).join('')}</select>
+ <select data-set="logC" aria-label="${T('หมวด','Category')}">${opt('',T('ทุกหมวด','All categories'),logC)}${CATS.map(c=>opt(c,c,logC)).join('')}</select></div>
+ <div class="grid gap">${logs.slice(0,logN).map(v=>{const h=headOf(v.t);return btn('open:'+v.k,`<div class="grow"><div class="between"><b>${T('ห้อง','Room')} ${esc(v.u)}</b><span class="tag ${h==='done'?'ok':h==='problem'?'fix':'todo'}">${h==='done'?T('แจ้งเสร็จ','Reported done'):h==='problem'?T('แจ้งปัญหา','Report a problem'):T('บันทึก','Note')}</span></div><small>${date(v.at)} · ${esc(v.by)}</small><div class="line">${esc(iN(itm(v.i)))}${bodyOf(v.t)?' · '+esc(bodyOf(v.t)):''}</div></div>${v.ph?.length?thumb(v.ph[0],v.ph.length):''}`,'room log')}).join('')||'<p class="muted">'+T('ยังไม่มีบันทึก','No notes yet')+'</p>'}</div>
+ ${logs.length>logN?btn('logmore',T('ดูเพิ่ม','Show more'),'wide gap'):''}`
 }
 
 // ---- a room: every team point, its fix notes from CS, contractor notes, and the actions
@@ -466,49 +471,49 @@ function openRoom(k,keep=false){
  focus=k;if(!keep)roomScope=view==='rooms'?(stage?'todo':mode):'';
  const all=Object.keys(u.st).map(i=>[...ROWS.fix,...ROWS.todo,...ROWS.ok].find(x=>x.u===u&&x.i===i)).filter(Boolean);
  const list=roomScope?all.filter(x=>x.k===roomScope):all,cnt=k=>all.filter(x=>x.k===k).length;
- const tabs=`<div class="roomTabs">${[['','ทั้งหมด',all.length],['fix','งานแก้',cnt('fix')],['todo','ติดตั้ง',cnt('todo')],['ok','เสร็จแล้ว',cnt('ok')]].map(([s,n,c])=>btn('scope:'+s,n+' '+c,roomScope===s?'primary':'')).join('')}</div>`;
+ const tabs=`<div class="roomTabs">${[['',T('ทั้งหมด','All'),all.length],['fix',T('งานแก้','Fixes'),cnt('fix')],['todo',T('ติดตั้ง','Install'),cnt('todo')],['ok',T('เสร็จแล้ว','Done'),cnt('ok')]].map(([s,n,c])=>btn('scope:'+s,n+' '+c,roomScope===s?'primary':'')).join('')}</div>`;
  const cards=list.map(x=>{
   const ns=NOTES.get(u.k+'|'+x.i)||[],crew=ns.filter(crewNote).slice(0,3),cs=x.open.length?x.open:[];
-  const pics=(arr,tag)=>arr.length?`<div class="photos">${arr.slice(0,8).map((p,j)=>btn('photo:'+tag+':'+j,thumb(p),'photoBtn',`aria-label="ดูรูป ${j+1}"`)).join('')}</div>`:'';
-  return `<article class="job" id="job-${esc(x.i)}"><div class="between"><small>${esc(x.g||'อื่นๆ')}</small><div class="flex"><span class="tag ${x.k}">${tagOf(x)}</span>${x.k!=='ok'?btn('pin:'+x.i,ic('pin'),pins.has(pinOf(x))?'quiet marked':'quiet unmarked',`aria-label="${pins.has(pinOf(x))?'เอาออกจากตามงาน':'เก็บไว้ตามงาน'}"`):''}</div></div>
-  <h3>${esc(iN(itm(x.i))||x.i)}</h3>${qHas(u.k,x.i)?'<p class="tip">รอส่ง · เก็บไว้ในเครื่อง จะส่งเองเมื่อมีสัญญาณ</p>':''}
-  ${cs.map(v=>`<div class="note"><small>ต้องแก้ · แจ้งโดย ${esc(v.cs||v.by)} · ${date(v.at)}</small>${v.t?`<p>${esc(v.t)}</p>`:''}${pics(v.ph||[],v.id)}</div>`).join('')}
-  ${crew.map(v=>{const h=headOf(v.t);return `<div class="note"><div class="between"><small>${h==='done'?'แจ้งเสร็จ':h==='problem'?'แจ้งปัญหา':'บันทึก'} · ${esc(v.by)} · ${date(v.at)}${v.ed?' · แก้ไขแล้ว':''}</small>${v.can?btn('edit:'+v.id,ic('edit')+'แก้','quiet'):''}</div>${bodyOf(v.t)?`<p>${esc(bodyOf(v.t))}</p>`:''}${pics(v.ph||[],v.id)}</div>`}).join('')}
-  ${CW()&&x.k!=='ok'?`<div class="jobacts">${btn('report:'+x.i,'แจ้งปัญหา','soft')}${btn('done:'+x.i,ic('done')+(x.k==='fix'?'แก้เสร็จแล้ว':'ติดตั้งแล้ว'),'primary')}</div>`:''}</article>`
+  const pics=(arr,tag)=>arr.length?`<div class="photos">${arr.slice(0,8).map((p,j)=>btn('photo:'+tag+':'+j,thumb(p),'photoBtn',`aria-label="${T('ดูรูป','View photo')} ${j+1}"`)).join('')}</div>`:'';
+  return `<article class="job" id="job-${esc(x.i)}"><div class="between"><small>${esc(x.g||T('อื่นๆ','Other'))}</small><div class="flex"><span class="tag ${x.k}">${tagOf(x)}</span>${x.k!=='ok'?btn('pin:'+x.i,ic('pin'),pins.has(pinOf(x))?'quiet marked':'quiet unmarked',`aria-label="${pins.has(pinOf(x))?T('เอาออกจากตามงาน','Stop following'):T('เก็บไว้ตามงาน','Follow')}"`):''}</div></div>
+  <h3>${esc(iN(itm(x.i))||x.i)}</h3>${qHas(u.k,x.i)?'<p class="tip">'+T('รอส่ง · เก็บไว้ในเครื่อง จะส่งเองเมื่อมีสัญญาณ','Waiting to send · kept on this phone, sends by itself when there is signal')+'</p>':''}
+  ${cs.map(v=>`<div class="note"><small>${T('ต้องแก้ · แจ้งโดย','To fix · reported by')} ${esc(v.cs||v.by)} · ${date(v.at)}</small>${v.t?`<p>${esc(v.t)}</p>`:''}${pics(v.ph||[],v.id)}</div>`).join('')}
+  ${crew.map(v=>{const h=headOf(v.t);return `<div class="note"><div class="between"><small>${h==='done'?T('แจ้งเสร็จ','Reported done'):h==='problem'?T('แจ้งปัญหา','Report a problem'):T('บันทึก','Note')} · ${esc(v.by)} · ${date(v.at)}${v.ed?' '+T('· แก้ไขแล้ว','· edited'):''}</small>${v.can?btn('edit:'+v.id,ic('edit')+T('แก้','Edit'),'quiet'):''}</div>${bodyOf(v.t)?`<p>${esc(bodyOf(v.t))}</p>`:''}${pics(v.ph||[],v.id)}</div>`}).join('')}
+  ${CW()&&x.k!=='ok'?`<div class="jobacts">${btn('report:'+x.i,T('แจ้งปัญหา','Report a problem'),'soft')}${btn('done:'+x.i,ic('done')+(x.k==='fix'?T('แก้เสร็จแล้ว','Fixed'):T('ติดตั้งแล้ว','Installed')),'primary')}</div>`:''}</article>`
  }).join('');
  const plans=planOpts(u.f,u.ty).map(o=>btn('planroom:'+o[0],ic('grid')+esc(o[1]),'quiet')).join('');
- show('room','ห้อง '+esc(u.u),'ชั้น '+esc(u.f)+' · แบบ '+esc(u.ty)+' · '+all.length+' จุด',(plans?`<div class="flex wrap" style="margin:-4px 0 8px">${plans}</div>`:'')+tabs+(cards||'<div class="empty"><h3>ไม่มีรายการในแท็บนี้</h3></div>'),btn('close','กลับ')+btn('printroom',ic('print')+'พิมพ์ห้องนี้','soft'),keep)
+ show('room',T('ห้อง','Room')+' '+esc(u.u),T('ชั้น','Floor')+' '+esc(u.f)+' '+T('· แบบ','· type')+' '+esc(u.ty)+' · '+all.length+' '+T('จุด','points'),(plans?`<div class="flex wrap" style="margin:-4px 0 8px">${plans}</div>`:'')+tabs+(cards||'<div class="empty"><h3>'+T('ไม่มีรายการในแท็บนี้','Nothing in this tab')+'</h3></div>'),btn('close',T('กลับ','Back'))+btn('printroom',ic('print')+T('พิมพ์ห้องนี้','Print this room'),'soft'),keep)
 }
 const noteById=id=>D.iss.find(v=>v.id===id);
 // Plans (owner 2026-12-21): the type plan of a room and the floor plan, the same files as CS (FPLAN groups in index.html).
 const FPLAN=[[1,1,'1'],[2,2,'2'],[3,3,'3'],[4,4,'4'],[5,5,'5'],[6,6,'6'],[7,7,'7'],[8,35,'8-35'],[36,36,'36'],[37,37,'37'],[38,42,'38-42'],[43,43,'43'],[45,45,'45'],[46,48,'46-48'],[49,49,'49'],[50,50,'50'],[51,55,'51-55'],[56,56,'56'],[57,61,'57-61'],[62,62,'62'],[63,63,'63'],[64,64,'64'],[65,65,'65'],[66,66,'66'],[67,67,'67']];
 const pname=(k,t)=>k+'-'+String(t).replace(/[^\w.-]/g,'_');
-function planOpts(f,ty){const o=[],fp=FPLAN.find(([a,b])=>f>=a&&f<=b);if(ty)o.push(['u','แปลนห้อง '+ty,pname('u',ty)]);if(fp)o.push(['f','แปลนชั้น '+f,pname('f',fp[2])]);return o}
+function planOpts(f,ty){const o=[],fp=FPLAN.find(([a,b])=>f>=a&&f<=b);if(ty)o.push(['u',T('แปลนห้อง','Room plan')+' '+ty,pname('u',ty)]);if(fp)o.push(['f',T('แปลนชั้น','Floor plan')+' '+f,pname('f',fp[2])]);return o}
 let PLAN=null;
 function viewPlan(k){
  const o=PLAN.opts.find(x=>x[0]===k)||PLAN.opts[0];PLAN.k=o[0];
- photo.innerHTML=`<div class="between"><div class="flex wrap">${PLAN.opts.map(x=>btn('plan:'+x[0],esc(x[1]),x===o?'soft':'quiet',x===o?'':'style="color:#fff"')).join('')}</div>${icon('hidephoto','close','ปิดแปลน')}</div><div class="planbox"><img alt="แปลน"></div><div class="caption"><small style="color:#ddd">แตะแปลนเพื่อซูม · เลื่อนดูได้</small></div>`;
- fetchUrl('plan/'+o[2]+'.webp').then(src=>{const el=$('#photo img');if(!el)return;if(src)el.src=src;else{el.remove();$('#photo .caption small').textContent='ยังไม่มีแปลนนี้ในเว็บ CS'}});
+ photo.innerHTML=`<div class="between"><div class="flex wrap">${PLAN.opts.map(x=>btn('plan:'+x[0],esc(x[1]),x===o?'soft':'quiet',x===o?'':'style="color:#fff"')).join('')}</div>${icon('hidephoto','close',T('ปิดแปลน','Close plan'))}</div><div class="planbox"><img alt="${T('แปลน','Plan')}"></div><div class="caption"><small style="color:#ddd">${T('แตะแปลนเพื่อซูม · เลื่อนดูได้','Tap the plan to zoom · scroll to move')}</small></div>`;
+ fetchUrl('plan/'+o[2]+'.webp').then(src=>{const el=$('#photo img');if(!el)return;if(src)el.src=src;else{el.remove();$('#photo .caption small').textContent=T('ยังไม่มีแปลนนี้ในเว็บ CS','This plan is not in CS yet')}});
  $('#photo .planbox').onclick=e=>{if(e.target.tagName==='IMG')e.currentTarget.classList.toggle('zoom')};
  if(!photo.open){photo.showModal();history.pushState({popup:true,image:true},'')}
 }
-function openPlan(f,ty,k){const opts=planOpts(f,ty);if(!opts.length)return say('ยังไม่มีแปลนของชั้นนี้');PLAN={opts};viewPlan(k||opts[0][0])}
+function openPlan(f,ty,k){const opts=planOpts(f,ty);if(!opts.length)return say(T('ยังไม่มีแปลนของชั้นนี้','No plan for this floor yet'));PLAN={opts};viewPlan(k||opts[0][0])}
 function viewPhoto(id,j){
  const v=noteById(id),list=v?.ph||[];if(!list[j])return;
- photo.innerHTML=`<div class="between"><b>ห้อง ${esc(v.u)} · ${esc(iN(itm(v.i)))}</b>${icon('hidephoto','close','ปิดรูป')}</div><img alt="รูปหน้างาน"><div class="caption">${v.t?esc(bodyOf(v.t)):''}${list.length>1?`<div class="between">${icon('photo:'+id+':'+((j+list.length-1)%list.length),'back','ก่อนหน้า')}${j+1} / ${list.length}${icon('photo:'+id+':'+((j+1)%list.length),'right','ถัดไป')}</div>`:''}</div>`;
- blobUrl(list[j]).then(src=>{const el=$('#photo img');if(el)src?el.src=src:say('เปิดรูปไม่ได้')});
+ photo.innerHTML=`<div class="between"><b>${T('ห้อง','Room')} ${esc(v.u)} · ${esc(iN(itm(v.i)))}</b>${icon('hidephoto','close',T('ปิดรูป','Close photo'))}</div><img alt="${T('รูปหน้างาน','Site photo')}"><div class="caption">${v.t?esc(bodyOf(v.t)):''}${list.length>1?`<div class="between">${icon('photo:'+id+':'+((j+list.length-1)%list.length),'back',T('ก่อนหน้า','Previous'))}${j+1} / ${list.length}${icon('photo:'+id+':'+((j+1)%list.length),'right',T('ถัดไป','Next'))}</div>`:''}</div>`;
+ blobUrl(list[j]).then(src=>{const el=$('#photo img');if(el)src?el.src=src:say(T('เปิดรูปไม่ได้','Cannot open the photo'))});
  if(!photo.open){photo.showModal();history.pushState({popup:true,image:true},'')}
 }
 // A form for "done" or "problem" on one point, or for changing one of the contractor's own notes.
 function form(f){
  FORM=f;const u=BY.get(f.k),x=itm(f.i),edit=!!f.id,problem=f.v==='p';
- const pics=f.ph.map((p,j)=>`<div class="thumb">${p.id?`<img alt="" data-ph="${esc(p.id)}">`:`<img alt="" src="${esc(p.url)}">`}${btn('rmpic:'+j,ic('close'),'rm','aria-label="เอารูปออก"')}</div>`).join('');
- show('form',(edit?'แก้บันทึก · ':problem?'แจ้งปัญหา · ':'ลงเสร็จ · ')+'ห้อง '+esc(u.u),esc(iN(x))+' · '+esc(catOf(f.i,u)),
- `${edit&&f.head?`<div class="seg">${btn('fv:1','แจ้งเสร็จ',f.v==='1'?'on':'')}${btn('fv:p','แจ้งปัญหา',f.v==='p'?'on':'')}</div>`:''}
- <label class="field">${problem?'ปัญหาที่พบ':'หมายเหตุ'} <small>${problem?'ใส่ข้อความหรือรูปอย่างน้อย 1 อย่าง':'เว้นได้'}</small><textarea id="t" maxlength="500" rows="4" placeholder="${problem?'เช่น ของยังไม่มา ผนังยังไม่พร้อม':'เช่น เปลี่ยนอะไหล่แล้ว'}">${esc(f.t)}</textarea></label>
- <div class="pics">${pics}${f.ph.length<8?`<label class="addpic">${ic('photo')}<span>เพิ่มรูป</span><input id="addpic" type="file" accept="image/*" multiple></label>`:''}</div>
- ${edit?btn('delnote','ลบบันทึกนี้','quiet',`style="color:var(--warm)"`):''}`,
- btn('cancelform','กลับ')+btn('send',ic('done')+(edit?'บันทึก':problem?'ส่งปัญหา':'ลงเสร็จ'),'primary'));
+ const pics=f.ph.map((p,j)=>`<div class="thumb">${p.id?`<img alt="" data-ph="${esc(p.id)}">`:`<img alt="" src="${esc(p.url)}">`}${btn('rmpic:'+j,ic('close'),'rm',T('aria-label="เอารูปออก"','aria-label="Remove photo"'))}</div>`).join('');
+ show('form',(edit?T('แก้บันทึก ·','Edit note ·')+' ':problem?T('แจ้งปัญหา ·','Report a problem ·')+' ':T('ลงเสร็จ ·','Mark done ·')+' ')+T('ห้อง','Room')+' '+esc(u.u),esc(iN(x))+' · '+esc(catOf(f.i,u)),
+ `${edit&&f.head?`<div class="seg">${btn('fv:1',T('แจ้งเสร็จ','Reported done'),f.v==='1'?'on':'')}${btn('fv:p',T('แจ้งปัญหา','Report a problem'),f.v==='p'?'on':'')}</div>`:''}
+ <label class="field">${problem?T('ปัญหาที่พบ','Problem found'):T('หมายเหตุ','Note')} <small>${problem?T('ใส่ข้อความหรือรูปอย่างน้อย 1 อย่าง','Add text or a photo'):T('เว้นได้','optional')}</small><textarea id="t" maxlength="500" rows="4" placeholder="${problem?T('เช่น ของยังไม่มา ผนังยังไม่พร้อม','e.g. parts not here, wall not ready'):T('เช่น เปลี่ยนอะไหล่แล้ว','e.g. part replaced')}">${esc(f.t)}</textarea></label>
+ <div class="pics">${pics}${f.ph.length<8?`<label class="addpic">${ic('photo')}<span>${T('เพิ่มรูป','Add photo')}</span><input id="addpic" type="file" accept="image/*" multiple></label>`:''}</div>
+ ${edit?btn('delnote',T('ลบบันทึกนี้','Delete this note'),'quiet',`style="color:var(--warm)"`):''}`,
+ btn('cancelform',T('กลับ','Back'))+btn('send',ic('done')+(edit?T('บันทึก','Save'):problem?T('ส่งปัญหา','Send problem'):T('ลงเสร็จ','Mark done')),'primary'));
  $('#t').oninput=e=>f.t=e.target.value;
  if($('#addpic'))$('#addpic').onchange=e=>{for(const file of [...e.target.files].slice(0,8-f.ph.length))f.ph.push({file,url:URL.createObjectURL(file)});form(f)}
 }
@@ -516,25 +521,25 @@ async function shrink(f){const b=await createImageBitmap(f).catch(()=>null);if(!
 async function send(){
  const f=FORM,b=$('[data-act=send]');if(!f||busy)return;
  f.t=$('#t').value.trim();
- if(f.v==='p'&&!f.t&&!f.ph.length)return say('ใส่ข้อความหรือรูปอย่างน้อย 1 อย่าง');
+ if(f.v==='p'&&!f.t&&!f.ph.length)return say(T('ใส่ข้อความหรือรูปอย่างน้อย 1 อย่าง','Add text or a photo'));
  busy=true;b.disabled=true;const u=BY.get(f.k);
  // No signal: a new done/problem waits on this phone and goes by itself later. Changing a note needs the signal.
  if(!f.id&&!navigator.onLine){busy=false;return queueForm(f)}
  try{
-  const ph=[];for(const p of f.ph){if(!p.id){b.textContent=`ส่งรูป ${ph.length+1}/${f.ph.length}…`;p.id=(await call('POST','photo',await shrink(p.file),true)).id}ph.push(p.id)}
+  const ph=[];for(const p of f.ph){if(!p.id){b.textContent=`${T('ส่งรูป','Sending photo')} ${ph.length+1}/${f.ph.length}…`;p.id=(await call('POST','photo',await shrink(p.file),true)).id}ph.push(p.id)}
   let r;
   if(f.id){r=await call('POST','fix',{id:f.id,t:f.t,ph,...(f.head&&f.v!==f.v0?{v:f.v}:{})});Object.assign(noteById(f.id),r.iss)}
   else{f.cid??=cidNew();r=await call('POST','set',{k:f.k,i:f.i,v:f.v,t:f.t,ph,cid:f.cid});if(r.iss&&!noteById(r.iss.id))D.iss.push(r.iss)}
   if(r.st)u.st[f.i]=r.st;tickets(r);
-  after('ห้อง '+u.u+' · '+(f.id?'บันทึกแล้ว':f.v==='1'?'ลงเสร็จแล้ว':'ส่งปัญหาแล้ว'))
- }catch(e){if(!e.status&&!f.id){busy=false;return queueForm(f)}b.disabled=false;b.innerHTML=ic('done')+'ลองส่งอีกครั้ง';say(e.status===403?'ทีมนี้ลงงานไม่ได้':e.status===409||e.status===503?'มีคนแก้พร้อมกัน ลองอีกครั้ง':'ส่งไม่สำเร็จ ตรวจสัญญาณแล้วกดส่งอีกครั้ง ข้อความและรูปยังอยู่')}
+  after(T('ห้อง','Room')+' '+u.u+' · '+(f.id?T('บันทึกแล้ว','saved'):f.v==='1'?T('ลงเสร็จแล้ว','marked done'):T('ส่งปัญหาแล้ว','problem sent')))
+ }catch(e){if(!e.status&&!f.id){busy=false;return queueForm(f)}b.disabled=false;b.innerHTML=ic('done')+T('ลองส่งอีกครั้ง','Send again');say(e.status===403?T('ทีมนี้ลงงานไม่ได้','This team cannot save work'):e.status===409||e.status===503?T('มีคนแก้พร้อมกัน ลองอีกครั้ง','Someone changed it at the same time. Try again'):T('ส่งไม่สำเร็จ ตรวจสัญญาณแล้วกดส่งอีกครั้ง ข้อความและรูปยังอยู่','Not sent. Check your signal and send again; your text and photos are kept'))}
  finally{busy=false}
 }
 async function delNote(){
- const f=FORM;if(!f?.id||busy||!confirm('ลบบันทึกนี้?'))return;
+ const f=FORM;if(!f?.id||busy||!confirm(T('ลบบันทึกนี้?','Delete this note?')))return;
  busy=true;const u=BY.get(f.k);
- try{const r=await call('POST','fix',{id:f.id,del:true});D.iss=D.iss.filter(v=>v.id!==f.id);if(r.st)u.st[f.i]=r.st;tickets(r);after(r.st==='w'?'ลบแล้ว · กลับเป็นยังไม่ติดตั้ง':'ลบแล้ว')}
- catch{say('ลบไม่สำเร็จ ลองอีกครั้ง')}finally{busy=false}
+ try{const r=await call('POST','fix',{id:f.id,del:true});D.iss=D.iss.filter(v=>v.id!==f.id);if(r.st)u.st[f.i]=r.st;tickets(r);after(r.st==='w'?T('ลบแล้ว · กลับเป็นยังไม่ติดตั้ง','Deleted · back to not installed'):T('ลบแล้ว','Deleted'))}
+ catch{say(T('ลบไม่สำเร็จ ลองอีกครั้ง','Could not delete. Try again'))}finally{busy=false}
 }
 // The server closes the point's CS tickets on done and reopens them when that note goes (owner "ปิดใบงานเองเลย").
 function tickets(r){for(const id of r.closed||[]){const v=noteById(id);if(v)v.st='closed'}for(const id of r.reopened||[]){const v=noteById(id);if(v)v.st='open'}}
@@ -555,13 +560,13 @@ const qHas=(k,i)=>Q.some(j=>j.k===k&&j.i===i&&j.tm===D.team.k);
 async function queueForm(f){
  try{const files=[];for(const p of f.ph)if(!p.id)files.push(await shrink(p.file));
   await qAdd({cid:f.cid||cidNew(),k:f.k,i:f.i,v:f.v,t:f.t,files,ph:f.ph.filter(p=>p.id).map(p=>p.id)});
-  FORM=null;openRoom(focus,true);say('ไม่มีสัญญาณ · เก็บไว้ในเครื่องแล้ว จะส่งเองเมื่อมีสัญญาณ')
- }catch{say('เก็บในเครื่องไม่ได้ ลองส่งอีกครั้งเมื่อมีสัญญาณ')}
+  FORM=null;openRoom(focus,true);say(T('ไม่มีสัญญาณ · เก็บไว้ในเครื่องแล้ว จะส่งเองเมื่อมีสัญญาณ','No signal · kept on this phone, sends by itself when there is signal'))
+ }catch{say(T('เก็บในเครื่องไม่ได้ ลองส่งอีกครั้งเมื่อมีสัญญาณ','Could not keep it on this phone. Send again when there is signal'))}
 }
 function qBar(){
  $('.qbar')?.remove();if(!Q.length||!$('main'))return;
  const el=document.createElement('div');el.className='tip qbar';el.setAttribute('role','status');
- el.innerHTML=`<span class="grow">รอส่ง ${Q.length} รายการ · ${navigator.onLine?'กำลังส่ง…':'ไม่มีสัญญาณ จะส่งเองเมื่อกลับมา'}</span>${btn('qflush','ส่งตอนนี้','soft')}`;
+ el.innerHTML=`<span class="grow">${T('รอส่ง','Waiting to send')} ${Q.length} ${T('รายการ ·','items ·')} ${navigator.onLine?T('กำลังส่ง…','sending…'):T('ไม่มีสัญญาณ จะส่งเองเมื่อกลับมา','no signal, sends when it is back')}</span>${btn('qflush',T('ส่งตอนนี้','Send now'),'soft')}`;
  $('main').prepend(el)
 }
 async function qFlush(){
@@ -574,7 +579,7 @@ async function qFlush(){
    await qDel(j.cid);sent++
   }catch(e){if(!e.status||e.status===401||e.status===409||e.status>=500)break;await qDel(j.cid);fail++}
  }}finally{qBusy=false}
- if(sent||fail){LASTJ='';if(D){index();if(sheet.open&&sheetKind==='room')openRoom(focus,true);else if(!sheet.open)render()}say(fail?`ส่งงานที่รอแล้ว ${sent} · ส่งไม่ได้ ${fail} รายการ (ทีมหรือสิทธิ์เปลี่ยน)`:`ส่งงานที่รอแล้ว ${sent} รายการ`)}
+ if(sent||fail){LASTJ='';if(D){index();if(sheet.open&&sheetKind==='room')openRoom(focus,true);else if(!sheet.open)render()}say(fail?`${T('ส่งงานที่รอแล้ว','Sent from queue:')} ${sent} ${T('· ส่งไม่ได้','· not sent:')} ${fail} ${T('รายการ (ทีมหรือสิทธิ์เปลี่ยน)','(team or rights changed)')}`:`${T('ส่งงานที่รอแล้ว','Sent from queue:')} ${sent} ${T('รายการ','items')}`)}
  qBar()
 }
 addEventListener('online',()=>{qBar();qFlush()});addEventListener('offline',qBar);
@@ -582,33 +587,34 @@ setInterval(qFlush,30000);
 async function multiSave(){
  if(!MS?.size||busy)return;const ks=[...MS],b=$('[data-act=msave]');busy=true;b.disabled=true;let ok=0,bad=0,wait=0;
  for(const k of ks){const u=BY.get(k),ids=Object.keys(u.st).filter(i=>bOf(i)===item&&u.st[i]!=='1');
-  for(const i of ids){b.textContent=`กำลังลง ${ok+bad+wait+1}…`;const cid=cidNew();
+  for(const i of ids){b.textContent=`${T('กำลังลง','Saving')} ${ok+bad+wait+1}…`;const cid=cidNew();
    try{if(!navigator.onLine)throw new Error('offline');const r=await call('POST','set',{k,i,v:'1',t:'',ph:[],cid});if(r.st)u.st[i]=r.st;if(r.iss)D.iss.push(r.iss);tickets(r);ok++}
    catch(e){if(e.status)bad++;else{await qAdd({cid,k,i,v:'1',t:'',files:[],ph:[]});wait++}}}}
- busy=false;MS=null;LASTJ='';index();render();say(wait?`ลงเสร็จ ${ok} จุด · รอส่ง ${wait} จุด (ไม่มีสัญญาณ)`:bad?`ลงเสร็จ ${ok} จุด · ไม่สำเร็จ ${bad} จุด ลองใหม่อีกครั้ง`:`ลงเสร็จ ${ok} จุดแล้ว`)
+ busy=false;MS=null;LASTJ='';index();render();say(wait?`${T('ลงเสร็จ','Done')} ${ok} ${T('จุด · รอส่ง','points · waiting')} ${wait} ${T('จุด (ไม่มีสัญญาณ)','points (no signal)')}`:bad?`${T('ลงเสร็จ','Done')} ${ok} ${T('จุด · ไม่สำเร็จ','points · failed')} ${bad} ${T('จุด ลองใหม่อีกครั้ง','points, try again')}`:`${T('ลงเสร็จ','Done')} ${ok} ${T('จุดแล้ว','points')}`)
 }
 function menu(){
- show('menu',esc(D.me.name),'บัญชีเว็บช่าง',`<div class="menu">${D.teams.length>1?`<h3>ทีมที่เปิดดู</h3>${D.teams.map(t=>btn('team:'+t.k,(t.k==='*'?'ทุกทีม':esc(t.n))+(t.k===D.team.k?' · เปิดอยู่':''),t.k===D.team.k?'on':'')).join('')}`:`<p class="muted">${esc(teamName())}</p>`}
- <h3 class="gap">ID ที่ใช้เข้า</h3><p class="muted">${esc(LOGIN)}</p>${btn('renameid',ic('edit')+'เปลี่ยน ID')}
- ${btn('logout',ic('out')+'ออกจากระบบ','gap')}</div><p class="muted gap">ลืมรหัสผ่าน หรือจะเปลี่ยนทีม ติดต่อ CS</p>`,btn('close','ปิด'))
+ show('menu',esc(D.me.name),T('บัญชีเว็บช่าง','Contractor account'),`<div class="menu">${D.teams.length>1?`<h3>${T('ทีมที่เปิดดู','Team shown')}</h3>${D.teams.map(t=>btn('team:'+t.k,(t.k==='*'?T('ทุกทีม','All teams'):esc(t.n))+(t.k===D.team.k?' '+T('· เปิดอยู่','· open'):''),t.k===D.team.k?'on':'')).join('')}`:`<p class="muted">${esc(teamName())}</p>`}
+ <h3 class="gap">${T('ID ที่ใช้เข้า','Sign-in ID')}</h3><p class="muted">${esc(LOGIN)}</p>${btn('renameid',ic('edit')+T('เปลี่ยน ID','Change ID'))}
+ <h3 class="gap">${T('ภาษา','Language')}</h3>${btn('lang',T('English','ภาษาไทย'))}
+ ${btn('logout',ic('out')+T('ออกจากระบบ','Sign out'),'gap')}</div><p class="muted gap">${T('ลืมรหัสผ่าน หรือจะเปลี่ยนทีม ติดต่อ CS','Forgot your password or need another team? Ask CS')}</p>`,btn('close',T('ปิด','Close')))
 }
 // The contractor changes their own ID; the server asks for the current password (owner 2026-12-21).
 function renameForm(err=''){
- show('rename','เปลี่ยน ID','ใช้รหัสผ่านเดิมยืนยัน',`<label class="field">ID ใหม่<input id="nid" maxlength="32" autocapitalize="none" spellcheck="false" value="${esc(LOGIN)}"></label>
- <label class="field">รหัสผ่านปัจจุบัน<input id="npw" type="password" maxlength="200" autocomplete="current-password"></label><p class="err" style="color:var(--warm)">${esc(err)}</p>
- <small>ใช้ a-z 0-9 จุด ขีดกลาง หรือขีดล่าง 2–32 ตัว</small>`,btn('menu','กลับ')+btn('saveid','บันทึก ID','primary'))
+ show('rename',T('เปลี่ยน ID','Change ID'),T('ใช้รหัสผ่านเดิมยืนยัน','Confirm with your current password'),`<label class="field">${T('ID ใหม่','New ID')}<input id="nid" maxlength="32" autocapitalize="none" spellcheck="false" value="${esc(LOGIN)}"></label>
+ <label class="field">${T('รหัสผ่านปัจจุบัน','Current password')}<input id="npw" type="password" maxlength="200" autocomplete="current-password"></label><p class="err" style="color:var(--warm)">${esc(err)}</p>
+ <small>${T('ใช้ a-z 0-9 จุด ขีดกลาง หรือขีดล่าง 2–32 ตัว','Use a-z 0-9 . - or _, 2–32 characters')}</small>`,btn('menu',T('กลับ','Back'))+btn('saveid',T('บันทึก ID','Save ID'),'primary'))
 }
 async function saveId(b){
  const login=$('#nid').value.trim().toLowerCase(),pw=$('#npw').value;
- if(!/^[a-z0-9._-]{2,32}$/.test(login))return renameForm('ID ใช้ a-z 0-9 จุด ขีดกลาง หรือขีดล่าง 2–32 ตัว');
+ if(!/^[a-z0-9._-]{2,32}$/.test(login))return renameForm(T('ID ใช้ a-z 0-9 จุด ขีดกลาง หรือขีดล่าง 2–32 ตัว','ID: use a-z 0-9 . - or _, 2–32 characters'));
  b.disabled=true;
- try{const r=await call('POST','rename',{login,pw});LOGIN=r.login;menu();say('เปลี่ยน ID เป็น '+esc(LOGIN)+' แล้ว')}
- catch(e){renameForm(e.status===403?'รหัสผ่านไม่ถูกต้อง':e.status===409?'ID นี้มีคนใช้แล้ว':'บันทึกไม่ได้ ลองอีกครั้ง')}
+ try{const r=await call('POST','rename',{login,pw});LOGIN=r.login;menu();say(T('เปลี่ยน ID เป็น','ID changed to')+' '+esc(LOGIN)+' '+T('แล้ว',''))}
+ catch(e){renameForm(e.status===403?T('รหัสผ่านไม่ถูกต้อง','Wrong password'):e.status===409?T('ID นี้มีคนใช้แล้ว','This ID is taken'):T('บันทึกไม่ได้ ลองอีกครั้ง','Could not save. Try again'))}
 }
 async function setTeam(k){
  if(busy||k===D.team.k)return close(sheet);
  try{localStorage.setItem(teamKey(),k)}catch{}
- D=null;close(sheet);app.querySelector('main').innerHTML='<p class="boot">กำลังเปิดทีม…</p>';
+ D=null;close(sheet);app.querySelector('main').innerHTML='<p class="boot">'+T('กำลังเปิดทีม…','Opening team…')+'</p>';
  await load(true);loadPins();previous='';render()
 }
 
@@ -618,8 +624,9 @@ async function act(b){
  switch(a){
  case 'close':return close(sheet);
  case 'hidephoto':return close(photo);
- case 'eye':{const i=$('#'+k);i.type=i.type==='text'?'password':'text';b.textContent=i.type==='text'?'ซ่อน':'แสดง';return}
+ case 'eye':{const i=$('#'+k);i.type=i.type==='text'?'password':'text';b.textContent=i.type==='text'?T('ซ่อน','Hide'):T('แสดง','Show');return}
  case 'logout':return logout();
+ case 'lang':return setLang(!EN);
  case 'night':{const n=document.documentElement.dataset.theme!=='dark';try{localStorage.setItem(themeKey,n?'1':'0')}catch{}palette();b.setAttribute('aria-pressed',String(n));return}
  case 'menu':return menu();
  case 'renameid':return renameForm();
@@ -638,7 +645,7 @@ async function act(b){
  case 'bulkpin':return pinRows(groups.flatMap(g=>g[1]),false);
  case 'unpin':return pinRows(trail[k]);
  case 'message':return message(+k);
- case 'copy':{const t=$('#msg');t.focus();t.select();try{await navigator.clipboard.writeText(t.value);say('คัดลอกแล้ว')}catch{say('เลือกข้อความแล้ว แตะคัดลอกได้เลย')}return}
+ case 'copy':{const t=$('#msg');t.focus();t.select();try{await navigator.clipboard.writeText(t.value);say(T('คัดลอกแล้ว','Copied'))}catch{say(T('เลือกข้อความแล้ว แตะคัดลอกได้เลย','Text selected, copy it now'))}return}
  case 'multi':MS=MS?null:new Set();return results();
  case 'msave':return multiSave();
  case 'done':case 'report':return form({k:focus,i:k,v:a==='done'?'1':'p',t:'',ph:[]});
@@ -667,79 +674,79 @@ async function act(b){
  case 'retry':return location.reload();
  }
 }
-document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b).catch(()=>say('ทำรายการไม่ได้ ลองอีกครั้ง'))});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b).catch(()=>say(T('ทำรายการไม่ได้ ลองอีกครั้ง','Something went wrong. Try again')))});
 
 // ---- print (owner 2026-12-21): one place to print, then pick what. No approval or signature boxes.
 let PK='room',PF=0,PR=new Set(),PI='',PG=true;try{PK=localStorage.getItem('gsPrK')||'room'}catch{}
 const prUnits=f=>D.units.filter(u=>u.f===f&&Object.keys(u.st).length);
-const prSt=c=>c==='1'?['ok','✓','เสร็จ']:c==='x'?['x','✗','ต้องแก้']:c==='w'?['w','○','ยังไม่ติดตั้ง']:['w','','ยังไม่ลง'];
-const prNow=()=>new Date().toLocaleString('th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});
-const prDay=t=>new Date(t).toLocaleDateString('th-TH',{day:'numeric',month:'short',year:'2-digit'});
+const prSt=c=>c==='1'?['ok','✓',T('เสร็จ','Done')]:c==='x'?['x','✗',T('ต้องแก้','To fix')]:c==='w'?['w','○',T('ยังไม่ติดตั้ง','Not installed')]:['w','',T('ยังไม่ลง','Not recorded')];
+const prNow=()=>new Date().toLocaleString(EN?'en-GB':'th-TH',{day:'numeric',month:'short',year:'2-digit',hour:'2-digit',minute:'2-digit'});
+const prDay=t=>new Date(t).toLocaleDateString(EN?'en-GB':'th-TH',{day:'numeric',month:'short',year:'2-digit'});
 const prNote=v=>v&&!/^สถานะ:/.test(v.t||'')&&(v.t||v.ph?.length);
-const prHd=(title,info,right,small)=>`<div class="hd"><img src="/gs-logo-gold.png" alt=""><div class="t"><div class="k">GRAND SOLAIRE PATTAYA · เว็บช่าง</div><h1>${title}</h1><div class="i">${info}</div></div><div class="u">${right}${small?`<small>${small}</small>`:''}</div></div>`;
-const prFt=(l,n,of)=>`<div class="ft"><span>${l}</span><span>${of>1?`หน้า ${n}/${of}`:''}</span></div>`;
+const prHd=(title,info,right,small)=>`<div class="hd"><img src="/gs-logo-gold.png" alt=""><div class="t"><div class="k">${T('GRAND SOLAIRE PATTAYA · เว็บช่าง','GRAND SOLAIRE PATTAYA · Contractor web')}</div><h1>${title}</h1><div class="i">${info}</div></div><div class="u">${right}${small?`<small>${small}</small>`:''}</div></div>`;
+const prFt=(l,n,of)=>`<div class="ft"><span>${l}</span><span>${of>1?`${T('หน้า','Page')} ${n}/${of}`:''}</span></div>`;
 function prRoom(u){
  const ids=Object.keys(u.st),iss=D.iss.filter(v=>v.k===u.k).sort((a,b)=>b.at-a.at),c={'1':0,x:0,w:0,'-':0};for(const i of ids)c[u.st[i]]=(c[u.st[i]]||0)+1;
  const fx=ids.filter(i=>u.st[i]==='x').map((i,n)=>{const v=iss.find(x=>x.i===i&&x.st==='open')||iss.find(x=>x.i===i&&prNote(x));
-  return `<tr><td class="c">${n+1}</td><td><b>${esc(iN(itm(i))||i)}</b><div class="mu">${esc(catOf(i,u))}</div></td><td>${v?.t?esc(v.t):'<span class="mu">ไม่มีรายละเอียด ดูรูป</span>'}</td><td>${v?.ph?.length?`<div class="th">${v.ph.slice(0,3).map(p=>`<img data-pp="${esc(p)}" alt="">`).join('')}</div>`:'<span class="mu">–</span>'}</td><td>${v?`${esc(v.cs||v.by)}<div class="mu">${prDay(v.at)}</div>`:''}</td></tr>`}).join('');
+  return `<tr><td class="c">${n+1}</td><td><b>${esc(iN(itm(i))||i)}</b><div class="mu">${esc(catOf(i,u))}</div></td><td>${v?.t?esc(v.t):'<span class="mu">'+T('ไม่มีรายละเอียด ดูรูป','No details, see photos')+'</span>'}</td><td>${v?.ph?.length?`<div class="th">${v.ph.slice(0,3).map(p=>`<img data-pp="${esc(p)}" alt="">`).join('')}</div>`:'<span class="mu">–</span>'}</td><td>${v?`${esc(v.cs||v.by)}<div class="mu">${prDay(v.at)}</div>`:''}</td></tr>`}).join('');
  const gs=[];for(const i of ids){const g=catOf(i,u);let G=gs.find(x=>x.g===g);if(!G)gs.push(G={g,a:[]});G.a.push(i)}
  const rows=gs.map(G=>`<tr class="g"><th colspan="4">${esc(G.g)}</th></tr>`+G.a.map(i=>{const[s,m,w]=prSt(u.st[i]),v=iss.find(x=>x.i===i&&prNote(x));
-  return `<tr><td>${esc(iN(itm(i))||i)}</td><td><span class="mk ${s}">${m}</span>${w}</td><td class="mu">${v?esc(bodyOf(v.t)||'แนบรูป'):'–'}</td><td class="mu">${v?prDay(v.at):''}</td></tr>`}).join('')).join('');
+  return `<tr><td>${esc(iN(itm(i))||i)}</td><td><span class="mk ${s}">${m}</span>${w}</td><td class="mu">${v?esc(bodyOf(v.t)||T('แนบรูป','Photo attached')):'–'}</td><td class="mu">${v?prDay(v.at):''}</td></tr>`}).join('')).join('');
  const nx=ids.length||1,pc=n=>(n/nx*100).toFixed(1)+'%',now=prNow();
- return `<div class="pg">${prHd('รายงานห้อง',`ชั้น ${esc(u.f)} · แบบ ${esc(u.ty)} · ${esc(teamName())} · ${ids.length} รายการของทีม`,esc(u.u),'ห้อง')}
- <div class="meta"><span>ข้อมูล ณ ${now}</span><span>พิมพ์โดย ${esc(D.me.name)}</span></div>
- <div class="sum"><span class="ok"><b>${c['1']}</b>เสร็จ</span><span class="x"><b>${c.x}</b>ต้องแก้</span><span><b>${c.w}</b>ยังไม่ติดตั้ง</span><span><b>${c['-']}</b>ยังไม่ลง</span><span class="bar"><i style="width:${pc(c['1'])};background:#087368"></i><i style="width:${pc(c.x)};background:#cc511c"></i><i style="width:${pc(c.w)};background:#d9ad45"></i></span></div>
- ${c.x?`<h2>งานต้องแก้ (${c.x})<small>รายละเอียดและรูปจาก CS</small></h2><table><colgroup><col style="width:22px"><col style="width:24%"><col><col style="width:150px"><col style="width:66px"></colgroup><thead><tr><th class="c">ที่</th><th>รายการ</th><th>ต้องแก้อะไร</th><th>รูป</th><th>แจ้งโดย</th></tr></thead><tbody>${fx}</tbody></table>`:''}
- <h2>ทุกรายการของทีม</h2><table><colgroup><col style="width:30%"><col style="width:19%"><col><col style="width:62px"></colgroup><thead><tr><th>รายการ</th><th>สถานะ</th><th>บันทึกล่าสุด</th><th>วันที่</th></tr></thead><tbody>${rows}</tbody></table>
- ${prFt(`รายงานห้อง ${esc(u.u)} · ${esc(teamName())} · ข้อมูล ณ ${now}`,1,1)}</div>`}
+ return `<div class="pg">${prHd(T('รายงานห้อง','Room report'),`${T('ชั้น','Floor')} ${esc(u.f)} ${T('· แบบ','· type')} ${esc(u.ty)} · ${esc(teamName())} · ${ids.length} ${T('รายการของทีม','team items')}`,esc(u.u),T('ห้อง','Room'))}
+ <div class="meta"><span>${T('ข้อมูล ณ','Data as of')} ${now}</span><span>${T('พิมพ์โดย','Printed by')} ${esc(D.me.name)}</span></div>
+ <div class="sum"><span class="ok"><b>${c['1']}</b>${T('เสร็จ','Done')}</span><span class="x"><b>${c.x}</b>${T('ต้องแก้','To fix')}</span><span><b>${c.w}</b>${T('ยังไม่ติดตั้ง','Not installed')}</span><span><b>${c['-']}</b>${T('ยังไม่ลง','Not recorded')}</span><span class="bar"><i style="width:${pc(c['1'])};background:#087368"></i><i style="width:${pc(c.x)};background:#cc511c"></i><i style="width:${pc(c.w)};background:#d9ad45"></i></span></div>
+ ${c.x?`<h2>${T('งานต้องแก้ (','To fix (')}${c.x})<small>${T('รายละเอียดและรูปจาก CS','Details and photos from CS')}</small></h2><table><colgroup><col style="width:22px"><col style="width:24%"><col><col style="width:150px"><col style="width:66px"></colgroup><thead><tr><th class="c">${T('ที่','No.')}</th><th>${T('รายการ','Item')}</th><th>${T('ต้องแก้อะไร','What to fix')}</th><th>${T('รูป','Photos')}</th><th>${T('แจ้งโดย','Reported by')}</th></tr></thead><tbody>${fx}</tbody></table>`:''}
+ <h2>${T('ทุกรายการของทีม','All team items')}</h2><table><colgroup><col style="width:30%"><col style="width:19%"><col><col style="width:62px"></colgroup><thead><tr><th>${T('รายการ','Item')}</th><th>${T('สถานะ','Status')}</th><th>${T('บันทึกล่าสุด','Latest note')}</th><th>${T('วันที่','Date')}</th></tr></thead><tbody>${rows}</tbody></table>
+ ${prFt(`${T('รายงานห้อง','Room report')} ${esc(u.u)} · ${esc(teamName())} ${T('· ข้อมูล ณ','· data as of')} ${now}`,1,1)}</div>`}
 function prFloor(f,cur){
  const us=prUnits(f),its=D.items.filter(x=>us.some(u=>Object.keys(u.st).some(i=>bOf(i)===String(x.i)))),cols=[];
  for(const x of its){const g=iG(x),C=cols.at(-1);if(C&&C.g===g)C.a.push(x);else cols.push({g,a:[x]})}
- const head=`<tr><th rowspan="2" class="rn">ห้อง</th>${cols.map(C=>`<th colspan="${C.a.length}" class="gg">${esc(C.g)}</th>`).join('')}<th rowspan="2" class="nt">ต้องแก้อะไร / หมายเหตุ</th></tr><tr>${its.map(x=>`<th class="v"><span>${esc(iN(x))}</span></th>`).join('')}</tr>`;
+ const head=`<tr><th rowspan="2" class="rn">${T('ห้อง','Room')}</th>${cols.map(C=>`<th colspan="${C.a.length}" class="gg">${esc(C.g)}</th>`).join('')}<th rowspan="2" class="nt">${T('ต้องแก้อะไร / หมายเหตุ','What to fix / notes')}</th></tr><tr>${its.map(x=>`<th class="v"><span>${esc(iN(x))}</span></th>`).join('')}</tr>`;
  const row=u=>{const op=cur?D.iss.filter(v=>v.k===u.k&&v.st==='open'&&v.t):[];
   return `<tr><td class="rn">${esc(u.u)}<small>${esc(u.ty)}</small></td>${its.map(x=>{const ids=Object.keys(u.st).filter(i=>bOf(i)===String(x.i));if(!ids.length)return '<td class="na">–</td>';
    const v=ids.map(i=>u.st[i]),s=v.includes('x')?'x':v.every(c=>c==='1')?'1':'';return `<td>${cur&&s?`<span class="cur ${s==='x'?'x':''}">${s==='x'?'✗':'✓'}</span>`:''}</td>`}).join('')}<td class="nt">${op.slice(0,2).map(v=>esc((iN(itm(v.i))||v.i)+': '+v.t)).join('; ')}</td></tr>`};
  const per=22,pages=[];for(let j=0;j<us.length;j+=per)pages.push(us.slice(j,j+per));const now=prNow();
- return pages.map((p,n)=>`<div class="pg ls">${prHd('ตารางตรวจทั้งชั้น',`${esc(teamName())} · ${its.length} รายการ · ${us.length} ห้อง${pages.length>1?` (${esc(p[0].u)}–${esc(p.at(-1).u)})`:''}`,'ชั้น '+esc(f))}
- <div class="fill"><span>วันที่ ......../......../............</span><span>ผู้ตรวจ ......................................</span><span>เขียนในช่อง: ✓ ผ่าน · ✗ ต้องแก้ · ○ ยังไม่ติดตั้ง · – ไม่มีในห้องนี้${cur?' · สีเทา = สถานะในระบบตอนพิมพ์':''}</span></div>
- <table class="ft2"><thead>${head}</thead><tbody>${p.map(row).join('')}</tbody></table>${prFt(`ตารางตรวจชั้น ${esc(f)} · ${esc(teamName())} · พิมพ์ ${now}`,n+1,pages.length)}</div>`).join('')}
+ return pages.map((p,n)=>`<div class="pg ls">${prHd(T('ตารางตรวจทั้งชั้น','Floor checklist'),`${esc(teamName())} · ${its.length} ${T('รายการ ·','items ·')} ${us.length} ${T('ห้อง','rooms')}${pages.length>1?` (${esc(p[0].u)}–${esc(p.at(-1).u)})`:''}`,T('ชั้น','Floor')+' '+esc(f))}
+ <div class="fill"><span>${T('วันที่ ......../......../............','Date ......../......../............')}</span><span>${T('ผู้ตรวจ ......................................','Checked by ......................................')}</span><span>${T('เขียนในช่อง: ✓ ผ่าน · ✗ ต้องแก้ · ○ ยังไม่ติดตั้ง · – ไม่มีในห้องนี้','Write in a box: ✓ pass · ✗ fix · ○ not installed · – not in this room')}${cur?' '+T('· สีเทา = สถานะในระบบตอนพิมพ์','· grey = status in the system when printed'):''}</span></div>
+ <table class="ft2"><thead>${head}</thead><tbody>${p.map(row).join('')}</tbody></table>${prFt(`${T('ตารางตรวจชั้น','Floor checklist')} ${esc(f)} · ${esc(teamName())} ${T('· พิมพ์','· printed')} ${now}`,n+1,pages.length)}</div>`).join('')}
 function prItem(id,f,cur){
  const x=itm(id),rows=[];for(const u of prUnits(f))for(const i of Object.keys(u.st).filter(i=>bOf(i)===id))rows.push([u,i]);
  const c={'1':0,x:0,w:0,'-':0};for(const[u,i]of rows)c[u.st[i]]++;
  const tr=([u,i],n)=>{const[s,m,w]=prSt(u.st[i]),v=cur&&D.iss.find(y=>y.k===u.k&&y.i===i&&y.st==='open'&&y.t),many=Object.keys(u.st).filter(k=>bOf(k)===id).length>1;
   return `<tr><td class="c mu">${n+1}</td><td><b>${esc(u.u)}</b> <span class="mu">${esc(u.ty)}${many?' · '+esc(catOf(i,u)):''}</span></td><td>${cur?`<span class="mk ${s}">${m}</span>${w}`:''}</td><td class="c"><span class="box"></span></td><td class="c"><span class="box"></span></td><td class="c"><span class="box"></span></td><td class="ln">${v?`<span class="mu">${esc(v.t)}</span>`:''}</td></tr>`};
  const per=36,pages=[];for(let j=0;j<rows.length;j+=per)pages.push(rows.slice(j,j+per));if(!pages.length)pages.push([]);const now=prNow();
- return pages.map((p,n)=>`<div class="pg">${prHd('ใบตรวจตามรายการ',`${esc(iN(x))} · ${esc(iG(x))} · ${esc(teamName())}`,'ชั้น '+esc(f),`${new Set(rows.map(r=>r[0].k)).size} ห้อง`)}
- <div class="fill"><span>วันที่ ......../......../............</span><span>ผู้ตรวจ ......................................</span>${cur?`<span class="mu">ในระบบตอนพิมพ์: เสร็จ ${c['1']} · ต้องแก้ ${c.x} · ยังไม่ติดตั้ง ${c.w} · ยังไม่ลง ${c['-']}</span>`:''}</div>
- <table><colgroup><col style="width:24px"><col style="width:120px"><col style="width:96px"><col style="width:40px"><col style="width:44px"><col style="width:58px"><col></colgroup><thead><tr><th class="c">ที่</th><th>ห้อง</th><th>${cur?'ในระบบตอนพิมพ์':''}</th><th class="c">ผ่าน</th><th class="c">ต้องแก้</th><th class="c">ยังไม่ติดตั้ง</th><th>ต้องแก้อะไร</th></tr></thead><tbody>${p.map((r,j)=>tr(r,n*per+j)).join('')}</tbody></table>
- ${prFt(`ใบตรวจ ${esc(iN(x))} (${esc(iG(x))}) · ชั้น ${esc(f)} · ${esc(teamName())} · พิมพ์ ${now}`,n+1,pages.length)}</div>`).join('')}
+ return pages.map((p,n)=>`<div class="pg">${prHd(T('ใบตรวจตามรายการ','Checklist by item'),`${esc(iN(x))} · ${esc(iG(x))} · ${esc(teamName())}`,T('ชั้น','Floor')+' '+esc(f),`${new Set(rows.map(r=>r[0].k)).size} ${T('ห้อง','rooms')}`)}
+ <div class="fill"><span>${T('วันที่ ......../......../............','Date ......../......../............')}</span><span>${T('ผู้ตรวจ ......................................','Checked by ......................................')}</span>${cur?`<span class="mu">${T('ในระบบตอนพิมพ์: เสร็จ','In the system when printed: done')} ${c['1']} ${T('· ต้องแก้','· fix')} ${c.x} ${T('· ยังไม่ติดตั้ง','· not installed')} ${c.w} ${T('· ยังไม่ลง','· not recorded')} ${c['-']}</span>`:''}</div>
+ <table><colgroup><col style="width:24px"><col style="width:120px"><col style="width:96px"><col style="width:40px"><col style="width:44px"><col style="width:58px"><col></colgroup><thead><tr><th class="c">${T('ที่','No.')}</th><th>${T('ห้อง','Room')}</th><th>${cur?T('ในระบบตอนพิมพ์','In the system'):''}</th><th class="c">${T('ผ่าน','Pass')}</th><th class="c">${T('ต้องแก้','Fix')}</th><th class="c">${T('ยังไม่ติดตั้ง','Not installed')}</th><th>${T('ต้องแก้อะไร','What to fix')}</th></tr></thead><tbody>${p.map((r,j)=>tr(r,n*per+j)).join('')}</tbody></table>
+ ${prFt(`${T('ใบตรวจ','Checklist')} ${esc(iN(x))} (${esc(iG(x))}${T(') · ชั้น',') · Floor')} ${esc(f)} · ${esc(teamName())} ${T('· พิมพ์','· printed')} ${now}`,n+1,pages.length)}</div>`).join('')}
 function printPick(){
  if(!D||busy)return;
- if(!FLOORS.length)return say('ยังไม่มีงานให้พิมพ์');
+ if(!FLOORS.length)return say(T('ยังไม่มีงานให้พิมพ์','Nothing to print yet'));
  const here=focus&&BY.get(focus);if(!FLOORS.includes(PF))PF=here?here.f:fl&&FLOORS.includes(+fl)?+fl:FLOORS[0];
  if(here&&!PR.size)PR.add(here.k);if(!ITEM.has(PI))PI=item||String(D.items[0]?.i||'');
  const us=prUnits(PF),n=PK==='room'?us.filter(u=>PR.has(u.k)).length:0;
- const kinds=[['room','รายงานรายห้อง','ห้องละ 1 หน้า: สถานะทุกรายการ งานต้องแก้พร้อมรูป'],['floor','ตารางตรวจทั้งชั้น','แนวนอน ห้องเรียงลง รายการเรียงขวาง ไว้ติ๊กหน้างาน'],['item','ใบตรวจตามรายการ','เลือก 1 งาน แล้วไล่ทุกห้องในชั้น']];
- show('print','พิมพ์',esc(teamName()),`<div class="pk" role="radiogroup">${kinds.map(([k,t,s])=>btn('pk:'+k,`<i></i><span><b>${t}</b>${PK===k?`<small>${s}</small>`:''}</span>`,PK===k?'on':'',`role="radio" aria-checked="${PK===k}"`)).join('')}</div>
- <label class="field">ชั้น<select id="prF">${FLOORS.map(f=>opt(f,'ชั้น '+f+' · '+prUnits(f).length+' ห้อง',PF)).join('')}</select></label>
- ${PK==='item'?`<label class="field">รายการ<select id="prI">${D.items.map(x=>opt(x.i,iN(x)+' · '+iG(x),PI)).join('')}</select></label>`:''}
- ${PK==='room'?`<div class="prh"><span>แตะเลือกห้อง · ขีดส้ม = มีงานแก้</span>${btn('prall','ทั้งชั้น','quiet')}${btn('prnone','ล้าง','quiet')}</div>
+ const kinds=[['room',T('รายงานรายห้อง','Room reports'),T('ห้องละ 1 หน้า: สถานะทุกรายการ งานต้องแก้พร้อมรูป','One page per room: every item status, fixes with photos')],['floor',T('ตารางตรวจทั้งชั้น','Floor checklist'),T('แนวนอน ห้องเรียงลง รายการเรียงขวาง ไว้ติ๊กหน้างาน','Landscape, rooms down, items across, to tick on site')],['item',T('ใบตรวจตามรายการ','Checklist by item'),T('เลือก 1 งาน แล้วไล่ทุกห้องในชั้น','Pick one job and go through every room on the floor')]];
+ show('print',T('พิมพ์','Print'),esc(teamName()),`<div class="pk" role="radiogroup">${kinds.map(([k,t,s])=>btn('pk:'+k,`<i></i><span><b>${t}</b>${PK===k?`<small>${s}</small>`:''}</span>`,PK===k?'on':'',`role="radio" aria-checked="${PK===k}"`)).join('')}</div>
+ <label class="field">${T('ชั้น','Floor')}<select id="prF">${FLOORS.map(f=>opt(f,T('ชั้น','Floor')+' '+f+' · '+prUnits(f).length+' '+T('ห้อง','rooms'),PF)).join('')}</select></label>
+ ${PK==='item'?`<label class="field">${T('รายการ','Item')}<select id="prI">${D.items.map(x=>opt(x.i,iN(x)+' · '+iG(x),PI)).join('')}</select></label>`:''}
+ ${PK==='room'?`<div class="prh"><span>${T('แตะเลือกห้อง · ขีดส้ม = มีงานแก้','Tap rooms to pick · orange line = has fixes')}</span>${btn('prall',T('ทั้งชั้น','Whole floor'),'quiet')}${btn('prnone',T('ล้าง','Clear'),'quiet')}</div>
  <div class="prc">${us.map(u=>{const v=Object.values(u.st),c=v.includes('x')?'x':v.every(s=>s==='1')?'k':'';return btn('pr:'+u.k,esc(u.u),c+(PR.has(u.k)?' on':''),`aria-pressed="${PR.has(u.k)}"`)}).join('')}</div>`
- :`<label class="toggle"><input type="checkbox" id="prG" ${PG?'checked':''}>ใส่สถานะในระบบเป็นสีเทา (ตรวจซ้ำ)</label>`}
- <p class="muted gap">ถ้าจะส่งเป็นไฟล์ เลือก "บันทึกเป็น PDF" ในหน้าพิมพ์</p>`,
- btn('close','กลับ')+btn('prgo',ic('print')+(PK==='room'?(n?`พิมพ์ ${n} ห้อง`:'เลือกห้องก่อน'):PK==='floor'?`พิมพ์ชั้น ${PF}`:`พิมพ์ชั้น ${PF}`),'primary',PK==='room'&&!n?'disabled id="prGo"':'id="prGo"'),true);
+ :`<label class="toggle"><input type="checkbox" id="prG" ${PG?'checked':''}>${T('ใส่สถานะในระบบเป็นสีเทา (ตรวจซ้ำ)','Show system status in grey (recheck)')}</label>`}
+ <p class="muted gap">${T('ถ้าจะส่งเป็นไฟล์ เลือก "บันทึกเป็น PDF','To send a file, choose "Save as PDF')}" ${T('ในหน้าพิมพ์','in the print window')}</p>`,
+ btn('close',T('กลับ','Back'))+btn('prgo',ic('print')+(PK==='room'?(n?`${T('พิมพ์','Print')} ${n} ${T('ห้อง','rooms')}`:T('เลือกห้องก่อน','Pick rooms first')):PK==='floor'?`${T('พิมพ์ชั้น','Print floor')} ${PF}`:`${T('พิมพ์ชั้น','Print floor')} ${PF}`),'primary',PK==='room'&&!n?'disabled id="prGo"':'id="prGo"'),true);
  $('#prF').onchange=e=>{PF=+e.target.value;PR.clear();printPick()};
  if($('#prI'))$('#prI').onchange=e=>{PI=e.target.value};
  if($('#prG'))$('#prG').onchange=e=>{PG=e.target.checked};
 }
 function prGo(){
  const ks=prUnits(PF).filter(u=>PR.has(u.k));
- if(PK==='room'&&ks.length>60)return say('ครั้งละไม่เกิน 60 ห้อง');
+ if(PK==='room'&&ks.length>60)return say(T('ครั้งละไม่เกิน 60 ห้อง','At most 60 rooms at a time'));
  close(sheet);doPrint(PK==='room'?ks.map(prRoom).join(''):PK==='floor'?prFloor(PF,PG):prItem(PI,PF,PG))
 }
 // Photos load through the signed-in API before the print dialog opens; a photo that fails is left out.
 async function doPrint(html){
- const p=$('#print');p.innerHTML=html;say('กำลังเตรียมหน้าพิมพ์…');
+ const p=$('#print');p.innerHTML=html;say(T('กำลังเตรียมหน้าพิมพ์…','Preparing pages…'));
  await Promise.all([...p.querySelectorAll('img[data-pp]')].map(el=>blobUrl(el.dataset.pp).then(u=>{if(u)el.src=u;else el.remove()})));
  await Promise.all([...p.querySelectorAll('img')].map(el=>el.complete?0:new Promise(r=>{el.onload=el.onerror=r})));
  hide();document.body.classList.add('printing');setTimeout(()=>{print();document.body.classList.remove('printing')},60)
@@ -782,7 +789,7 @@ async function boot(){
   app.innerHTML='';render();live();history.replaceState({root:true},'');qFlush()
  }catch(e){
   if(e.status===401)return signView();
-  app.innerHTML=`<section class="sign"><div class="empty" style="max-width:400px"><h2>${e.status===403?'ยังไม่มีทีมที่ใช้ได้':'เชื่อมต่อไม่ได้'}</h2><p class="muted gap">${e.status===403?'แจ้ง CS ให้ตรวจทีมของบัญชีนี้':'ตรวจสัญญาณแล้วลองอีกครั้ง'}</p><div class="flex gap" style="justify-content:center">${btn('retry','ลองอีกครั้ง','primary')}${e.status===403?btn('logout','ออกจากระบบ'):''}</div></div></section>`
+  app.innerHTML=`<section class="sign"><div class="empty" style="max-width:400px"><h2>${e.status===403?T('ยังไม่มีทีมที่ใช้ได้','No team yet'):T('เชื่อมต่อไม่ได้','Cannot connect')}</h2><p class="muted gap">${e.status===403?T('แจ้ง CS ให้ตรวจทีมของบัญชีนี้','Ask CS to check this account’s team'):T('ตรวจสัญญาณแล้วลองอีกครั้ง','Check your signal and try again')}</p><div class="flex gap" style="justify-content:center">${btn('retry',T('ลองอีกครั้ง','Try again'),'primary')}${e.status===403?btn('logout',T('ออกจากระบบ','Sign out')):''}</div></div></section>`
  }
 }
 boot();

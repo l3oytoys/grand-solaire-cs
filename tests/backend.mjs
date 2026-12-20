@@ -143,6 +143,10 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     const twice=await p.evaluate(async()=>{const b={k:"u812",i:"0",v:"p",t:"cid test",ph:[],cid:"cidtest00001"};const a=await call("POST","set",b),c=await call("POST","set",b);await call("POST","fix",{id:a.id,del:true});return [a.id,c.id,!!a.dup,c.dup]});
     assert.deepEqual(twice,["icidtest00001","icidtest00001",false,true],"a resend with the same cid is the same note");
     await p.click('#sheet [data-act="close"]');await p.click('.tools [data-act="menu"]');await p.click('#sheet [data-act="logout"]');await p.waitForSelector("#login");
+    // English (owner 2026-12-21 "สลับภาษาอังกฤษ"): kept per phone, Thai again with the same button.
+    await p.click('[data-act="lang"]');await p.waitForFunction(()=>document.querySelector("h1")?.textContent==="Sign in");
+    assert.equal(await p.getAttribute("#login","placeholder"),"Contractor ID");
+    await p.click('[data-act="lang"]');await p.waitForFunction(()=>document.querySelector("h1")?.textContent==="เข้าสู่ระบบ");
     assert.deepEqual(errors,[]);assert.deepEqual(line,[]);
     await p.close();await admin.ctx.close();
     // A web ID for a LINE contractor (same member), then the ID changed by the contractor and by CS (owner 2026-12-21).

@@ -121,7 +121,8 @@ Owner: the old /crew (LIFF controller + overview on top of the install page) did
 - Account sheet: team switch (`x-crew-tm`, kept in localStorage `gsCrewTm-<member>`), sign out. View-only teams show a notice and no buttons.
 - Photos load through the API as blob URLs, 4 at a time, when scrolled into view. Live: socket "sync" → pull at most every 20 s; no redraw when the data is unchanged or a form is open.
 - Speed: goi team data is ~1.9 MB (26 items × 2,528 rooms + 4,177 notes; SQL ~10 ms); the old page drew everything. The new page renders in ~0.4 s locally with that data.
-- Not carried over from the old /crew: photo drawing (owner: not needed). English is being added (owner 2026-12-21).
+- Not carried over from the old /crew: photo drawing (owner: not needed).
+- English (owner 2026-12-21 "สลับภาษาอังกฤษ"): button in the account menu and on the sign-in page, kept per phone in localStorage `gsCrewLang`; switching reloads. Every UI string is `T('ไทย','English')`; item and category names use the server's `ne`/`ge`; dates `en-GB`. Note headers from the server (`สถานะ: เสร็จ`, `แจ้งปัญหา`) are data and stay Thai in the regexes. People's notes and team names are not translated. Thai output was checked identical to the version before (every view, sheet and print).
 
 ## Offline saves and plans in /crew (owner 2026-12-21)
 - No signal: a new done/problem (and multi-room done) waits in IndexedDB `gsCrewQ`/`jobs` on the phone, per member, with its photos already shrunk. A bar at the top shows "รอส่ง N"; the point shows "รอส่ง". It sends by itself on `online`, every 30 s, on websocket open and on return to the tab. Changing or deleting a note needs signal.

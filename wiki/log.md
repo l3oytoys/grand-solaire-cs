@@ -126,3 +126,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-21: owner "ปิดใบงานเองเลย": a contractor done closes the point's open CS tickets; deleting the done note or switching it to a problem reopens them (crew.js closeOpen/reopen).
 - 2026-12-21: web IDs for LINE contractors (one button in CS, linked to the same member) and ID changes in CS and /crew.
 - 2026-12-21: /crew offline saves (IndexedDB queue, cid so a resend makes no second note) and room/floor plans. Full suite 4 PASS.
+- 2026-12-21: /crew English toggle (menu and sign-in page, per phone). Thai text unchanged. Full suite 4 PASS.
