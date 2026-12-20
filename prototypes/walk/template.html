@@ -1,0 +1,179 @@
+<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Grand Solaire · งานหน้างาน</title>
+<style>
+/*FONTS*/
+*{box-sizing:border-box}body{margin:0;--ink:#16223a;--sub:#617088;--line:#e0e5ef;--card:white;--base:#f4f6fb;--blue:#264fed;--soft:#ecf1ff;--shade:#f7f9fc;--border:1px solid var(--line);background:var(--base);color:var(--ink);font:15px/1.45 'DM Sans','IBM Plex Sans Thai',sans-serif}
+body.dark{--ink:#eff3ff;--sub:#aebad2;--card:#161f32;--base:#0f1523;--line:#2d3952;--blue:#96b2ff;--soft:#27385e;--shade:#1d283f}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--card);border:var(--border);border-radius:11px;min-width:0;padding:9px 12px}button,select{cursor:pointer;touch-action:manipulation}button{display:inline-flex;gap:8px;align-items:center;justify-content:center;font-weight:600;min-height:42px}button:active{transform:scale(.98)}button:hover,select:hover{border-color:var(--blue)}button:disabled{opacity:.4;cursor:default}button svg,.i{width:20px;height:20px;flex:none;vertical-align:middle}h1,h2,h3,p{margin:0}h1,h2,h3,.title{font-family:'DM Sans','Prompt',sans-serif;font-weight:500}h1{font-size:28px}h2{font-size:20px}h3{font-size:16px}small,.sub{color:var(--sub);font-size:13px;font-weight:400}small{display:block}strong{font-weight:650}.flex,.between,.bar{display:flex;align-items:center;gap:10px}.between{justify-content:space-between}.grow{flex:1;min-width:0}.wrap{flex-wrap:wrap}.icon{width:42px;padding:0}.plain{border-color:transparent;background:none;color:var(--sub)}.on,.picked{color:var(--blue);background:var(--soft);border-color:transparent}.primary{background:#2952ed;color:white;border-color:transparent}.gap{margin-top:16px}.sheet,.card{background:var(--card);border:var(--border);border-radius:18px}.card{padding:19px}.nav{position:fixed;left:0;top:0;bottom:0;width:222px;padding:28px 16px 20px;background:var(--card);border-right:var(--border);display:flex;flex-direction:column;gap:6px}.nav button{justify-content:flex-start;gap:12px;min-height:48px}.nav button.on{font-weight:700}.logo{margin:0 5px 39px;letter-spacing:-.5px;font-size:18px;line-height:1.2}.logo svg{width:36px}.logo small{font-size:10px;letter-spacing:2px;margin-top:5px}.navlabel{padding:0 14px 6px;color:var(--sub);font-size:12px}.note{font-size:12px;background:var(--shade);padding:14px;border-radius:13px;color:var(--sub);line-height:1.7}.note b{color:var(--ink);font-size:14px}.main{margin-left:222px;padding:25px clamp(18px,2.5vw,44px) 50px;max-width:1700px}header{margin-bottom:20px}.tag{background:var(--soft);color:var(--blue);border-radius:8px;font-size:12px;padding:4px 9px;font-weight:600}.layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(320px,31%);align-items:start;gap:20px}
+.hero{position:relative;overflow:hidden;border-radius:20px;background:linear-gradient(115deg,#1535b5,#2d59ee 60%,#6188ff);color:white;padding:23px 26px;isolation:isolate}.hero>svg{position:absolute;right:-2px;bottom:0;width:50%;height:100%;z-index:-1}.hero button,.hero select{background:#ffffff1a;color:white;border:1px solid #ffffff54;font-weight:600}.hero option{color:#16223a}.hero select{font-size:21px;padding:5px 12px}.hero .icon{width:37px;min-height:37px}.hero .value{font-size:42px;font-weight:600;letter-spacing:-1px;line-height:1.3}.hero p{color:#e5ebff;font-size:14px}.meter{display:flex;height:7px;overflow:hidden;border-radius:8px;background:var(--line);gap:2px}.hero .meter{width:53%;background:#ffffff30;height:6px;margin:10px 0 4px}.hero .meter i{background:#71f3cb}.heroInfo{margin-top:18px;display:flex;align-items:baseline;gap:12px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:14px 0 18px}.stats button{display:block;text-align:left;padding:14px 13px;border-radius:15px}.stats strong{display:block;font-size:27px;margin-top:6px;line-height:1.1}.stats .flex{font-size:14px;gap:6px}.stats .i{color:var(--tone);width:18px}.s0{--tone:#c68005}.sx{--tone:#e66238}.s1{--tone:#079971}.sn{--tone:#92a0b7}.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--tone);flex:none}.tools{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.tools select{max-width:100%;flex:1;width:0}.tools #item{flex:2}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:9px;margin-top:16px}.unit{position:relative;display:block;text-align:left;padding:11px;overflow:hidden;border-radius:13px}.unit strong{font-size:19px}.unit .dot{position:absolute;right:11px;top:17px}.unit small{margin-bottom:10px}.unit.active,.selected{border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue);background:var(--soft)}.unit .meter{height:5px}.meter i{background:var(--tone)}.unit .status{font-size:12px;color:var(--tone)}.muted{padding:26px 5px;text-align:center;color:var(--sub)}.rail{position:sticky;top:16px;overflow:auto;max-height:calc(100dvh - 32px);scrollbar-width:thin}.ring{width:66px;height:66px;background:conic-gradient(#13ae8b var(--pct),var(--line) 0);border-radius:50%;display:grid;place-items:center;flex:none}.ring b{background:var(--card);width:54px;height:54px;border-radius:50%;display:grid;place-items:center}.filters{display:flex;gap:6px;overflow:auto;scrollbar-width:none;padding:12px 0}.filters button{white-space:nowrap;font-size:13px;padding:6px 11px;border-radius:24px;min-height:36px}.row{border:0;border-top:var(--border);border-radius:0;display:flex;width:100%;align-items:center;text-align:left;justify-content:space-between;min-height:60px;padding:12px 0;gap:9px;overflow-wrap:anywhere}.row:hover{color:var(--blue)}.badge{font-size:12px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px;padding:5px 7px;border-radius:7px;background:color-mix(in srgb,var(--tone) 10%,var(--card))}.section{font-size:13px;font-weight:600;padding:8px 10px;background:var(--shade);color:var(--sub);border-radius:7px}.blue{color:var(--blue)}.wide{width:100%}.sp{height:16px}.row .i{width:16px;color:var(--sub)}dialog{color:var(--ink);background:var(--card);border:0;padding:22px;width:min(480px,96vw);border-radius:20px;max-height:91dvh;overscroll-behavior:contain}dialog::backdrop{background:#0a173e62;backdrop-filter:blur(3px)}body:has(dialog[open]){overflow:hidden}textarea{resize:vertical;width:100%;min-height:74px}.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}.actions button{min-height:54px}.actions .s1{background:#00876a;color:white}.sticky{position:sticky;bottom:0;background:var(--card);padding:10px 0;border-top:var(--border);z-index:2}#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#152442;color:white;z-index:12;padding:12px 18px;border-radius:15px;white-space:nowrap;box-shadow:0 10px 40px #0002}#toast button{min-height:28px;padding:3px 8px;margin-left:10px;background:transparent;border:0;color:#93ddff}.mob,#toast:empty{display:none}input[type=file]{width:100%;padding:8px;font-size:13px}img{max-width:100%;max-height:220px;border-radius:12px;object-fit:contain}.floorRow{display:grid;grid-template-columns:82px 1fr 70px;align-items:center;width:100%;gap:15px;text-align:left;margin-top:6px}.floorRow .meter{height:11px}.floorRow span:last-child{text-align:right}.list{max-width:960px;margin:0 auto}.drag{display:none}.paper{display:none}
+@media(max-width:1180px){.nav{width:170px;padding:20px 9px}.logo{font-size:15px;gap:5px}.main{margin-left:170px;padding:20px 16px}.layout{gap:14px}.card{padding:15px}.stats{gap:6px}.stats button{padding:12px 8px}.stats .flex{font-size:13px}}
+@media(max-width:1040px){.rail{display:none}.layout{display:block}.mob{display:inline-flex}.grid{grid-template-columns:repeat(auto-fill,minmax(91px,1fr))}}
+@media(max-width:750px){.nav{width:100%;top:auto;bottom:0;z-index:6;flex-direction:row;padding:7px 14px calc(7px + env(safe-area-inset-bottom));border-top:var(--border);gap:12px}.nav button{flex:1;flex-direction:column;justify-content:center;gap:3px;font-size:13px;min-height:52px;padding:4px}.nav>:not(button),.desk{display:none}.main{margin:0;padding:14px 13px 96px}header{margin-bottom:13px}h1{font-size:22px}h2{font-size:18px}.hero{padding:17px;border-radius:16px}.hero select{font-size:18px}.hero .value{font-size:34px}.heroInfo{margin-top:14px;gap:6px}.hero p{font-size:12px}.hero>svg{width:44%;opacity:.75}.stats{margin:10px 0 13px;grid-template-columns:1fr 1fr;gap:7px}.stats button{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:12px;min-height:54px}.stats strong{font-size:21px;margin:0}.stats .flex{font-size:14px}.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:12px}.unit{padding:8px}.unit strong{font-size:16px}.unit .dot{top:14px;right:7px;width:6px;height:6px}.unit small{margin-bottom:6px;font-size:12px}.tools{gap:6px}.tools select{font-size:14px;padding:9px 5px}.tools #item{flex:1.65}.card{padding:13px;border-radius:14px}.tools button{font-size:13px;padding:7px}.between{gap:6px}.sticky{bottom:68px}dialog{margin:auto 0 0;width:100%;max-width:100%;border-radius:21px 21px 0 0;padding:10px 17px calc(22px + env(safe-area-inset-bottom))}.drag{display:block;margin:1px auto 10px;width:52px;height:6px;background:var(--line);border-radius:6px;touch-action:none}#toast{bottom:92px}.bar{gap:5px}.nav .i{width:22px;height:22px}}
+@media(max-width:365px){.grid{grid-template-columns:repeat(3,1fr)}.stats .flex{font-size:12px}.stats button{padding:8px}.heroInfo{display:block}.hero>svg{width:41%}}
+@media print{body:has(dialog[open]){overflow:visible}body{background:white;color:black}.nav,.main,#toast,dialog{display:none!important}.paper{display:block;font-size:12px}.paper td,.paper th{border:1px solid #888;padding:4px;overflow-wrap:anywhere}.paper table{width:100%;border-collapse:collapse}.paper tr{break-inside:avoid}@page{size:A4;margin:12mm}}
+@media screen{.filters{flex-wrap:wrap;gap:5px}.filters button{flex:none;padding:5px 9px;min-height:32px}.filters .dot{margin-right:4px}.shot{display:block;position:relative;max-width:100%;width:fit-content;margin:auto}.shot img{display:block;max-height:32dvh}.pin{position:absolute;transform:translate(-50%,-50%);background:#ee4c30;border:2px solid white;color:white;display:grid;place-items:center;border-radius:30px;width:25px;height:25px;font-size:12px;font-weight:bold;box-shadow:0 2px 6px #0004}.shot:empty{display:none}.shot select{width:100%}.markline{margin:12px 0;display:flex;gap:6px;align-items:center}.markline select{flex:1;width:0}.markline b{color:#ee4c30}}
+</style>
+<body><nav class="nav"></nav><main class="main"></main><dialog></dialog><div id="toast"></div><div class="paper"></div>
+<script>
+const [U,N,T]=/*DATA*/, $=s=>document.querySelector(s), dlg=$('dialog'), fmt=n=>n.toLocaleString('en-US'), esc=s=>String(s??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+const path={summary:'M4 20V10h3v10zM11 20V4h3v16zM18 20V7h3v13z',grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',fix:'M14 6a5 5 0 0 0-6 6l-5 5a3 3 0 0 0 4 4l5-5a6 6 0 0 0 7-8l-4 4-3-3 4-4Z',next:'M9 5l7 7-7 7',prev:'M15 5l-7 7 7 7',close:'M5 5l14 14M19 5 5 19',n:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2',x:'M12 3 2 21h20L12 3ZM12 10v4m0 3v.2',0:'M3 7l9-5 9 5v10l-9 5-9-5ZM3 7l9 5 9-5M12 12v10M7 5l10 5',1:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M8 12l3 3 5-6',print:'M6 9V3h12v6M6 17H3V9h18v8h-3M6 14h12v7H6z',find:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',menu:'M5 12h.1M12 12h.1M19 12h.1',moon:'M20 14A9 9 0 0 1 10 3a9 9 0 1 0 10 11Z'}
+const I=k=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${k==='menu'?3.6:1.8}" stroke-linecap="round" stroke-linejoin="round"><path d="${path[k]}"/></svg>`
+const B=(act,title,c='',a='')=>`<button data-a="${act}" class="${c}" ${a}>${title}</button>`,icon=(k,a,t)=>B(a,I(k),'icon','aria-label="'+t+'" title="'+t+'"'),opt=(v,t,x)=>`<option value="${esc(v)}" ${v==x?'selected':''}>${esc(t)}</option>`
+const S=['n','0','x','1'],L={n:'ยังไม่ตรวจ',0:'ยังไม่ติดตั้ง',x:'ต้องแก้ไข',1:'เสร็จ'},tabs=['สรุป','ผังชั้น','งานแก้'],trades={el:'ไฟฟ้า',ti:'ปูน / กระเบื้อง',pa:'สี',fu:'เฟอร์นิเจอร์',al:'อะลูมิเนียม / กระจก',pl:'ประปา',ce:'ฝ้า',ac:'แอร์',do:'ประตู / ไม้',st:'หิน',ot:'อื่น ๆ'}
+const art=()=>{let out='';for(let [x,y,w,h] of [[55,105,72,14],[334,67,54,15],[114,54,94,20],[219,14,95,26]]){
+let a=x+w*.68,b=x+w;out+=`<path fill="#345ce5" d="M${x} 250V${y+17}L${a} ${y} ${b} ${y+10}V250Z"/><path fill="#1d46c7" d="M${a} ${y}L${b} ${y+10}V250H${a}Z"/>`
+for(let i=0;i<h;i++){let v=y+i*9;out+=`<path d="M${x-2} ${v+17}L${a} ${v} ${b+1} ${v+10}"/>`}
+for(let i=1;i<=8;i++)out+=`<path opacity=".65" d="M${x+(a-x)*i/8} ${y+17-17*i/8}V250"/>`
+}return `<svg viewBox="0 0 380 225" preserveAspectRatio="xMaxYMax meet" fill="none" stroke="#dbeaff" stroke-width=".9" opacity=".8"><circle cx="240" cy="144" r="126" fill="#fff" fill-opacity=".06" stroke-opacity=".35"/><path opacity=".7" d="M0 183H380M149 0V225M309 0V225M0 112H380M0 209H380M30 168V91H96V168M40 91L122 17H338M47 50H208L107 24 47 50M107 24V102M98 54V90M65 50V77"/><g transform="translate(0 12)">${out}</g></svg>`}
+const floors=[...new Set(U.map(u=>u[0]))].sort((a,b)=>a-b),ids=U.map((_,i)=>i),storage='gs-walk-v1'
+let edits={},page=1,f=10,type='',item=-1,status='',unit=U.findIndex(u=>u[2]=='1001'),job=-1,roomFilter='',multi=false,chosen=new Set(),log=[],timer,modal='',limit=45,fixTrade='',fixAll=false
+try{edits=JSON.parse(localStorage.getItem(storage))||{}}catch{}
+const key=(r,j)=>r+'_'+j,entry=(r,j)=>edits[key(r,j)],st=(r,j)=>entry(r,j)?.s??(U[r][3][j]==='-'?'n':U[r][3][j]),valid=U.map(u=>N.map((_,i)=>i).filter(i=>u[3][i]!=='n')),scope=()=>ids.filter(r=>U[r][0]===f&&(!type||U[r][1]===type)),jobs=r=>item<0?valid[r]:valid[r].includes(item)?[item]:[],pct=a=>a.total?Math.round(a[1]*100/a.total):0
+function counts(rs,all=false){let c={n:0,0:0,x:0,1:0,total:0};for(let r of rs)for(let j of all?valid[r]:jobs(r)){c[st(r,j)]++;c.total++}return c}
+const meter=c=>'<div class="meter">'+['1','x','0','n'].map(k=>c[k]?`<i class="s${k}" style="flex:${c[k]}"></i>`:'').join('')+'</div>'
+const badge=k=>`<span class="badge s${k}"><i class="dot"></i>${L[k]}</span>`
+function stats(c){return '<div class="stats">'+S.map(k=>B('filter:'+k,`<span class="flex">${I(k)}${L[k]}</span><strong>${fmt(c[k])}</strong>`,'s'+k+(status===k?' selected':''))).join('')+'</div>'}
+function floorControl(){return `<div class="flex">${icon('prev','floor:-1','ชั้นก่อนหน้า')}<select id="floor" aria-label="ชั้น">${floors.map(x=>opt(x,'ชั้น '+x,f)).join('')}</select>${icon('next','floor:1','ชั้นถัดไป')}</div>`}
+function hero(c,txt,top){return `<div class="hero">${art()}${top}<div class="heroInfo"><span class="value">${pct(c)}%</span><p>เสร็จ ${fmt(c[1])} / ${fmt(c.total)} รายการ</p></div><div class="meter"><i style="width:${pct(c)}%"></i></div><p>${txt}</p></div>`}
+function visible(){return scope().filter(r=>jobs(r).some(j=>!status||st(r,j)===status))}
+function building(){
+ const rs=scope(),c=counts(rs),vs=visible(),types=[...new Set(ids.filter(r=>U[r][0]===f).map(r=>U[r][1]))]
+ if(!vs.includes(unit)&&vs.length)unit=vs[0];
+ return `<div class="layout"><div>${hero(c,rs.filter(r=>jobs(r).length).length+' ห้อง · '+(type||types.length+' ไทป์')+(item>=0?' · ตรวจงานเดียว':''),floorControl())}${stats(c)}
+ <section class="card"><div class="between"><h2>${status?L[status]:'ห้องทั้งหมด'} <small style="display:inline">${vs.length} ห้อง</small></h2>${status?B('clear','ล้างตัวกรอง','plain blue'):B('batch',multi?'ยกเลิก':'เลือกหลายห้อง','on')}</div>
+ <div class="tools"><select id="type" aria-label="ไทป์">${opt('','ทุกไทป์',type)+types.map(t=>opt(t,t,type)).join('')}</select><select id="item" aria-label="งานที่ตรวจ">${opt(-1,'ทุกงานในห้อง',item)+N.map((n,i)=>rs.some(r=>valid[r].includes(i))?opt(i,n,item):'').join('')}</select></div>
+ ${status?B('batch',multi?'ยกเลิก':'เลือกหลายห้อง','on gap wide'):''}
+ ${multi?'<p class="sub gap">เลือกห้องที่ทำเสร็จจริงเท่านั้น ห้องที่มีงานแก้ต้องเปิดดูทีละห้อง</p>':''}
+ <div class="grid">${vs.map(r=>{let a=counts([r]),k=a.x?'x':a[0]?'0':a.n?'n':'1',u=U[r];return B('room:'+r,`<strong>${u[2]}</strong><i class="dot"></i><small>${u[1]}</small>${item<0?meter(a):'<span class="status">'+L[k]+'</span>'}`,'unit s'+k+((multi?chosen.has(r):unit===r)?' active':''),multi&&(a.x||a[1])?'disabled':'')}).join('')}</div>
+ ${!vs.length?'<p class="muted">ไม่มีห้องตามเงื่อนไขนี้</p>':''}
+ ${multi?'<div class="sticky">'+B('finishMany','เสร็จแล้ว '+chosen.size+' ห้อง','wide primary',chosen.size?'':'disabled')+'</div>':''}</section></div>
+ <aside class="rail card">${vs.length&&!multi?room(unit):'<p class="muted">'+(multi?'เลือกห้องจากผังชั้น':'ไม่มีห้องที่เลือก')+'</p>'}</aside></div>`
+}
+function room(r){const c=counts([r],true),u=U[r];let last='',arr=valid[r].filter(j=>!roomFilter||st(r,j)===roomFilter)
+ return `<div class="between"><div><small>ชั้น ${u[0]} · ${u[1]}</small><h2 style="font-size:26px">ห้อง ${u[2]}</h2><small>เสร็จ ${c[1]} จาก ${c.total} รายการ</small></div><div class="ring" style="--pct:${pct(c)}%"><b>${pct(c)}%</b></div></div>
+ <div class="flex gap">${B('nextRoom','ห้องถัดไป '+I('next'),'primary grow')+B('pins','แจ้งจากรูป','on')+icon('print','printRoom','พิมพ์ห้องนี้')}</div>
+ <div class="filters">${['',...S].map(k=>B('rf:'+k,k?'<i class="dot s'+k+'"></i>'+L[k]+' '+c[k]:'ทั้งหมด',roomFilter===k?'on':'')).join('')}</div>
+ ${arr.map(j=>{let [name,zone]=N[j].split(' · '),title=zone!==last?'<div class="section">'+esc(zone||'อื่น ๆ')+'</div>':'';last=zone;let e=entry(r,j);return title+B('job:'+r+':'+j,`<span class="grow">${esc(name)}${e?.reason?'<small>'+esc(e.reason)+'</small>':''}</span>${badge(st(r,j))}${I('next')}`,'row')}).join('')||'<p class="muted">ไม่มีรายการ</p>'}`
+}
+function overview(){
+ const c=counts(ids,true),arr=floors.map(x=>[x,counts(ids.filter(r=>U[r][0]===x),true)]).sort((a,b)=>b[1][status||"x"]-a[1][status||"x"])
+ return `<div class="layout"><div>${hero(c,fmt(U.length)+' ห้อง · '+floors.length+' ชั้น · ทุกไทป์','<h2>Grand Solaire</h2>')}${stats(c)}<section class="card"><h2>ความคืบหน้ารายชั้น</h2><p class="sub">เรียงตามจำนวนรายการ · ${L[status||'x']}</p>
+ ${arr.filter(([,a])=>!status||a[status]).map(([x,a])=>B('goto:'+x,`<span>ชั้น ${x}<small>${fmt(a[status||'x'])} รายการ</small></span>${meter(a)}<span>${pct(a)}% ›</span>`,'floorRow')).join('')}</section></div>
+ <section class="card"><h2>บันทึกล่าสุด</h2><small>เฉพาะที่ทดลองในเครื่องนี้</small>${recent()}</section></div>`
+}
+function recent(){return Object.entries(edits).sort((a,b)=>b[1].at-a[1].at).slice(0,10).map(([id,e])=>{let [r,j]=id.split('_');return B('job:'+r+':'+j,`<span class="grow">${U[r][2]} · ${esc(N[j])}<small>${esc(e.reason||e.note||'')}</small></span>${badge(e.s)}`,'row')}).join('')||'<p class="muted">ยังไม่มีการลงงานทดลอง</p>'}
+let pins=[],pickedPhoto='',openFrom='',rows=[]
+function repairs(){
+ rows=[]
+ for(const r of fixAll?ids:scope())for(const j of valid[r])if(st(r,j)==='x'&&(!fixTrade||(entry(r,j)?.trade||T[j])===fixTrade))rows.push([r,j])
+ return `<div class="list card"><div class="between"><h2>ต้องแก้ไข · ${fmt(rows.length)} รายการ</h2>${icon('print','printFix','พิมพ์รายการ')}</div><div class="tools"><select id="fixFloor" aria-label="ชั้นงานแก้">${opt('all','ทุกชั้น',fixAll?'all':f)+floors.map(x=>opt(x,'ชั้น '+x,fixAll?'all':f)).join('')}</select><select id="fixTrade" aria-label="หมวดงาน">${opt('','ทุกหมวดงาน',fixTrade)+Object.entries(trades).map(([k,v])=>opt(k,v,fixTrade)).join('')}</select></div><div class="sp"></div>${rows.slice(0,limit).map(([r,j])=>{let e=entry(r,j);return B('job:'+r+':'+j,`<span style="min-width:60px">${U[r][2]}<small>${U[r][1]}</small></span><span class="grow">${esc(N[j])}<small>${esc(trades[e?.trade||T[j]])} ${esc(e?.note||e?.reason)}</small></span>${I('next')}`,'row')}).join('')||'<p class="muted">ไม่มีรายการต้องแก้ไข</p>'}${limit<rows.length?B('more','ดูเพิ่ม','wide on'):''}</div>`
+}
+function render(){
+ $('.nav').innerHTML=`<div class="logo flex"><svg viewBox="0 0 40 44" fill="#345bf5"><path d="M2 12 20 2l18 10-18 10Z"/><path d="M2 18l18 10 18-10v6L20 34 2 24Z" opacity=".72"/><path d="M2 29l18 10 18-10v5L20 44 2 34Z" opacity=".47"/></svg><strong>Grand Solaire<small>FIELD WORK</small></strong></div><div class="navlabel">งานหน้างาน</div>`+tabs.map((t,i)=>B('page:'+i,I(['summary','grid','fix'][i])+t,page===i?'on':'plain')).join('')+`<div class="grow"></div><div class="note"><b>โหมดทดลอง</b><br>อ้างอิงข้อมูล 20 ธ.ค. 69<br>เก็บผลในเครื่องนี้เท่านั้น</div>`
+ $('.main').innerHTML=`<header class="between"><div><div class="mob sub">Grand Solaire · ทดลอง</div><div class="bar"><h1>${page===0?'สรุปงาน':tabs[page]}</h1><span class="tag desk">ต้นแบบ</span></div></div><div class="bar">${icon('find','search','ค้นหาห้อง')+icon('print','print','พิมพ์')+icon('menu','menu','ตัวเลือก')}</div></header>`+(page===0?overview():page===1?building():repairs())
+}
+function show(kind,title,content){
+ if(!dlg.open){history.pushState({sheet:1},'');dlg.showModal()}
+ modal=kind;dlg.innerHTML=`<div class="drag"></div><div class="between"><h2>${title}</h2>${icon('close','close','ปิด')}</div><div class="sp"></div>`+content;dlg.scrollTop=0
+ let g=$('.drag'),y;g.onpointerdown=e=>{y=e.clientY;g.setPointerCapture(e.pointerId)};g.onpointerup=e=>{if(e.clientY-y>45)closeSheet()}
+}
+function dismiss(){if(dlg.open){dlg.close();modal='';if(history.state?.sheet)history.back()}}
+function closeSheet(){if(['job','pins'].includes(modal)&&openFrom==='room')openRoom();else dismiss()}
+dlg.addEventListener('cancel',e=>{e.preventDefault();closeSheet()});dlg.onclick=e=>{if(e.target===dlg){let r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientY<r.top||e.clientY>r.bottom||e.clientX>r.right)closeSheet()}}
+window.onpopstate=()=>{if(dlg.open){dlg.close();modal=''}}
+function openRoom(){show('room','เช็กลิสต์',room(unit))}
+function toast(s,undo=false){clearTimeout(timer);$('#toast').innerHTML=s+(undo?B('undo','ย้อนกลับ'):'');timer=setTimeout(()=>$('#toast').innerHTML='',4800)}
+function openJob(r,j){
+ openFrom=modal;unit=r;job=j;let e=entry(r,j)||{};pickedPhoto=e.photo||''
+ show('job','ห้อง '+U[r][2]+' · '+U[r][1],`<div class="between"><h3>${esc(N[j])}</h3>${badge(st(r,j))}</div>
+ <label class="sub gap" style="display:block">หมวดงาน</label><select class="wide" id="trade">${Object.entries(trades).map(([k,n])=>opt(k,n,e.trade||T[j])).join('')}</select>
+ <textarea class="gap" id="comment" placeholder="ระบุจุดที่พบ หรือรายละเอียดเพิ่มเติม">${esc(e.note)}</textarea>
+ <label class="sub">รูปประกอบการทดลอง</label><input type="file" id="file" accept="image/*"><div class="shot"><img id="pic" ${pickedPhoto?'src="'+pickedPhoto+'"':''}>${e.pin?marker(e.pin,e.pin.number||1):''}</div>
+ <div class="actions">${B('save:1',I('1')+'เสร็จ','s1')+B('reason','ติดปัญหา','s0')+B('save:0','ยังไม่ติดตั้ง')+B('save:x',st(r,j)==='1'?'เปิดกลับมาแก้':'ต้องแก้ไข','sx')}</div>
+ <div id="reasonbox" hidden><select id="reason" class="wide">${['เลือกเหตุผล','ของยังไม่มา','วัสดุไม่พอ','ของเสียหาย','แบบไม่ตรง','รอทีมอื่น','เข้าห้องไม่ได้','รอตัดสินใจ','อื่น ๆ'].map((x,i)=>opt(i?x:'',x,e.reason)).join('')}</select>${B('save:block','บันทึกปัญหา','primary wide gap')}</div>
+ <div class="between">${B('save:n','คืนเป็นยังไม่ตรวจ','plain')+B('save:keep','เก็บรายละเอียด','on')}</div><small class="gap">ทดลองในเครื่องเท่านั้น · ไม่ส่งผลเข้า CS</small>`)
+}
+function marker(p,i){return '<span class="pin" style="left:'+p.x+'%;top:'+p.y+'%">'+i+'</span>'}
+function paintPins(){
+ document.querySelectorAll('.shot .pin').forEach(el=>el.remove())
+ pins.forEach((p,i)=>$('.shot').insertAdjacentHTML('beforeend',marker(p,i+1)))
+ $('#marks').innerHTML=pins.map((p,i)=>'<div class="markline"><b>'+(i+1)+'</b><select data-pin="'+i+'">'+opt(-1,'เลือกงาน',p.j)+valid[unit].map(j=>opt(j,N[j],p.j)).join('')+'</select>'+icon('close','unmark:'+i,'ลบตำแหน่ง')+'</div>').join('')
+ document.querySelectorAll('[data-pin]').forEach(el=>el.onchange=()=>{pins[+el.dataset.pin].j=+el.value;paintPins()})
+ $('[data-a=marksave]').disabled=!pins.length||pins.some(p=>p.j<0)
+}
+function persist(){try{localStorage.setItem(storage,JSON.stringify(edits));return true}catch{return false}}
+function record(changes){
+ log.push(changes.map(([r,j])=>[key(r,j),entry(r,j)]));if(log.length>20)log.shift()
+ changes.forEach(([r,j,e])=>edits[key(r,j)]={...entry(r,j),...e,at:Date.now()})
+ const ok=persist();dismiss();multi=false;chosen.clear();render();toast(ok?'บันทึกทดลองแล้ว':'เก็บได้เฉพาะหน้านี้',true)
+}
+function resetFilter(){type='';status='';item=-1;roomFilter='';multi=false;chosen.clear();limit=45}
+function chooseFloor(n){f=n;resetFilter();page=1;render();scrollTo(0,0)}
+function searchRooms(s){$('#found').innerHTML=ids.filter(r=>U[r][2].toLowerCase().includes(s.trim().toLowerCase())).slice(0,22).map(r=>B('find:'+r,'ห้อง '+U[r][2]+' · ชั้น '+U[r][0]+' · '+U[r][1]+I('next'),'row')).join('')||'<p class="muted">ไม่พบห้องนี้</p>'}
+function paper(mode){
+ let a=mode==='printFix'?rows:mode==='printRoom'?valid[unit].map(j=>[unit,j]):visible().flatMap(r=>jobs(r).filter(j=>!status||st(r,j)===status).map(j=>[r,j]))
+ $('.paper').innerHTML='<h2>Grand Solaire · '+(mode==='printFix'?'งานแก้':mode==='printRoom'?'ห้อง '+U[unit][2]:'ชั้น '+f)+'</h2><p>ต้นแบบ · '+a.length+' รายการ</p><table><thead><tr><th>ห้อง</th><th>ไทป์</th><th>รายการ</th><th>สถานะ</th><th>หมายเหตุ</th></tr></thead><tbody>'+a.map(([r,j])=>'<tr><td>'+U[r][2]+'</td><td>'+U[r][1]+'</td><td>'+esc(N[j])+'</td><td>'+L[st(r,j)]+'</td><td>'+esc(entry(r,j)?.reason||entry(r,j)?.note)+'</td></tr>').join('')+'</tbody></table>';window.print()
+}
+document.addEventListener('input',e=>{if(e.target.id==='query')searchRooms(e.target.value)})
+document.addEventListener('change',e=>{
+ let {id,value:v}=e.target
+ if(id==='file'){const file=e.target.files[0];if(!file)return;let a=new Image();a.onload=()=>{let c=document.createElement('canvas');c.width=Math.min(800,a.width);c.height=a.height*c.width/a.width;c.getContext('2d').drawImage(a,0,0,c.width,c.height);pickedPhoto=c.toDataURL('image/jpeg',.72);if($('#pic'))$('#pic').src=pickedPhoto;if(modal==='pins'){pins=[];paintPins()}else $('.shot .pin')?.remove();URL.revokeObjectURL(a.src)};a.src=URL.createObjectURL(file);return}
+ if(id==='floor')return chooseFloor(+v)
+ if(id==='type'){type=v;if(!scope().some(r=>valid[r].includes(item)))item=-1}
+ else if(id==='item')item=+v
+ else if(id==='fixFloor'){fixAll=v==='all';if(!fixAll)f=+v;resetFilter()}
+ else if(id==='fixTrade')fixTrade=v
+ else return
+ status='';roomFilter='';multi=false;chosen.clear();limit=45;render()
+})
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-a]');if(!b)return
+ const [a,v,j]=b.dataset.a.split(':'),r=+v
+ switch(a){
+ case 'menu':show('menu','ตัวเลือก',`<p class="sub">ต้นแบบใช้ข้อมูลชั้น ห้อง ไทป์ และผลตรวจ ณ 20 ธ.ค. 2569 การทดลองไม่เปลี่ยนข้อมูลจริง</p>`+B('theme',I('moon')+' สลับสว่าง / มืด','row gap')+B('recent','ประวัติการทดลอง','row')+B('reset','ล้างผลทดลองในเครื่อง','row'));return
+ case 'recent':return show('recent','ประวัติการทดลอง',recent())
+ case 'theme':document.body.classList.toggle('dark');dismiss();return
+ case 'reset':if(confirm('ล้างเฉพาะผลที่ทดลองในเครื่องนี้?')){edits={};persist();log=[];dismiss();render()}return
+ case 'page':resetFilter();page=r;fixAll=false;fixTrade='';scrollTo(0,0);break
+ case 'floor':return chooseFloor(floors[(floors.indexOf(f)+r+floors.length)%floors.length])
+ case 'goto':{let k=status;chooseFloor(r);status=k;roomFilter=k;break}
+ case 'filter':roomFilter=page===1&&status!==v?v:'';status=status===v?'':v;multi=false;chosen.clear();break
+ case 'clear':status='';roomFilter='';break
+ case 'batch':if(item===-1){show('pick','เลือกงานเดียวทั้งชั้น','<input id="jobq" class="wide" placeholder="ค้นหางาน">'+N.map((n,i)=>scope().some(r=>valid[r].includes(i))?B('pick:'+i,esc(n),'row jobpick'):'').join(''));$('#jobq').oninput=e=>document.querySelectorAll('.jobpick').forEach(x=>x.style.display=x.textContent.includes(e.target.value)?'':'none');return}
+ multi=!multi;chosen.clear();break
+ case 'pick':dismiss();item=r;status='';multi=true;chosen.clear();break
+ case 'finishMany':if(chosen.size&&confirm('บันทึก '+N[item]+' เสร็จ '+chosen.size+' ห้อง?'))record([...chosen].map(x=>[x,item,{s:'1',reason:''}]));return
+ case 'find':resetFilter();f=U[r][0];page=1;unit=r;render();openRoom();return
+ case 'room':if(multi){chosen.has(r)?chosen.delete(r):chosen.add(r);break}
+ unit=r;roomFilter=status;render();if(item>=0)return openJob(r,item);if(matchMedia('(max-width:1040px)').matches)return openRoom();$('.rail').scrollTop=0;return
+ case 'rf':roomFilter=v||'';if(dlg.open)return openRoom();break
+ case 'nextRoom':{let vs=visible();unit=vs[(vs.indexOf(unit)+1)%vs.length];roomFilter=status;render();if(dlg.open)return openRoom();$('.rail').scrollTop=0;return}
+ case 'pins':openFrom=modal;pickedPhoto='';pins=[]
+ show('pins','แจ้งจากรูป · '+U[unit][2],'<p class="sub">เลือกรูป แล้วแตะตำแหน่งที่ต้องแก้ เลือกงานให้แต่ละหมายเลข</p><input class="gap" type="file" id="file" accept="image/*"><div class="shot gap"><img id="pic"></div><div id="marks"></div>'+B('marksave','บันทึกงานแก้','primary wide gap','disabled'))
+ $('#pic').onclick=ev=>{if(!pickedPhoto)return;let r=ev.target.getBoundingClientRect();pins.push({x:(ev.clientX-r.left)*100/r.width,y:(ev.clientY-r.top)*100/r.height,j:-1});paintPins()};return
+ case 'unmark':pins.splice(r,1);paintPins();return
+ case 'marksave':if(!pins.length||pins.some(p=>p.j<0))return
+ if(new Set(pins.map(p=>p.j)).size!==pins.length){alert('เลือกงานที่ต่างกันในแต่ละตำแหน่ง');return}
+ record(pins.map((p,i)=>[unit,p.j,{s:'x',photo:pickedPhoto,pin:{...p,number:i+1},reason:'',note:entry(unit,p.j)?.note||'ตำแหน่งที่ '+(i+1)+' ในรูป'}]));return
+ case 'job':return openJob(r,+j)
+ case 'reason':$('#reasonbox').hidden=false;$('#reason').focus();return
+ case 'save':{let reason=v==='block'?$('#reason').value:v==='keep'?entry(unit,job)?.reason||'':''
+ if(v==='block'&&!reason){$('#reason').focus();return}
+ let s=v==='block'?(st(unit,job)==='x'?'x':'0'):v==='keep'?st(unit,job):v
+ record([[unit,job,{s,trade:$('#trade').value,reason,note:$('#comment').value,photo:pickedPhoto,pin:entry(unit,job)?.photo===pickedPhoto?entry(unit,job)?.pin:null}]])
+ if(openFrom==='room'&&visible().includes(unit))setTimeout(()=>{if(!dlg.open){openRoom();dlg.insertAdjacentHTML('afterbegin',B('undo','บันทึกแล้ว · ย้อนกลับ','on wide'))}},180)
+ return}
+ case 'undo':dismiss();if(log.length){for(let [k,x] of log.pop())if(x)edits[k]=x;else delete edits[k];persist();render();toast('ย้อนกลับแล้ว')}return
+ case 'close':return closeSheet()
+ case 'more':limit+=45;break
+ case 'search':show('search','ไปที่ห้อง','<input id="query" class="wide" placeholder="เลขห้อง เช่น 1033S"><div id="found"></div>');searchRooms('');$('#query').focus();return
+ case 'print':if(page===1){let n=visible().reduce((a,r)=>a+jobs(r).filter(j=>!status||st(r,j)===status).length,0)
+ show('paper','เลือกใบพิมพ์','<p class="sub">พิมพ์ตามไทป์ งาน และสถานะที่เลือก</p>'+B('floorPrint','ชั้น '+f+' · '+fmt(n)+' รายการ','row',n?'':'disabled')+B('onePrint','เช็กลิสต์ห้อง '+U[unit][2],'row',visible().length?'':'disabled')+'<small>เลือกงานเดียวในผังชั้นเพื่อพิมพ์เฉพาะงานนั้นทุกห้อง</small>');return}if(page===0){$('.paper').innerHTML='<h2>Grand Solaire · สรุปทุกชั้น · ทดลอง</h2><table><thead><tr><th>ชั้น</th>'+S.map(k=>'<th>'+L[k]+'</th>').join('')+'</tr></thead><tbody>'+floors.map(x=>{let c=counts(ids.filter(r=>U[r][0]===x),true);return '<tr><td>'+x+'</td>'+S.map(k=>'<td>'+c[k]+'</td>').join('')+'</tr>'}).join('')+'</tbody></table>';print();return}return paper(page===2?'printFix':'floor')
+ case 'floorPrint':dismiss();return paper('floor')
+ case 'onePrint':dismiss();return paper('printRoom')
+ case 'printFix':case 'printRoom':return paper(a)
+ }
+ render()
+})
+render()
+</script></body></html>
