@@ -32,3 +32,6 @@ The 2026-12-20 decision adds a separate [browser front end](crew-app.md) with CS
 - One shared app with a different look per role (owner 2026-12-19 "ต้องทำแอพเดียวแล้วใช้ร่วมกันเลย…หน้าตาของแต่ละคนแตกต่างกัน"; "ใน line liff น่าจะไม่เวิร์ค"): not decided.
 
 - Contractor app restyle in the GPT design (mockup 2026-12-19, scratchpad only): owner said keep the current look for now ("เอาตามเดิมก่อน อันนี้แค่ถาม").
+
+## Per-person rights (mockups 2026-12-20)
+Owner asked for mockups ("ทำ mockup สิทธิ์"). Three rights per person: ดู (view), ลงงาน (save work), ย้ายงานแก้ (move a CS fix item to another team; photos and history move with it, a reason is required). Labels หัวหน้างาน / ทีมงาน show only to CS admins; a label pre-ticks rights (หัวหน้างาน = all 3, ทีมงาน = ดู + ลงงาน), then adjust per person. CS admin screen: A = rights pills under each member in the team cards, B = one "คนและสิทธิ์" table at the top grouped by label. Contractor app: move button on "ต้องแก้" items, team picker sheet, receiving team sees "ย้ายมาจาก"; view-only users get no save controls. Waiting for the pick (A or B, and whether the move flow is right).
