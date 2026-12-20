@@ -91,6 +91,48 @@ body.guest{background:#ece7de;color:var(--ink);display:grid;place-items:center;p
  #webdialog{margin:auto auto 0;max-width:100%;border-radius:21px 21px 0 0;border:0;padding:4px 18px calc(18px + env(safe-area-inset-bottom))}.grab{display:grid;place-items:center;height:29px;touch-action:none}.grab:before{content:"";background:var(--line);height:5px;width:48px;border-radius:6px}
 }
 @media(max-width:359px){.headline{padding:0 10px}.account div{display:none}.act{font-size:13px;gap:5px}.tools .act{max-width:100%}.heroStats{font-size:12px}.tilegrid,.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Print (owner 2026-12-21, mockup mk13): one print button in the header opens the picker; the pages are formal, black on
+   white, with the gold rule and logo, so they print the same in black and white. */
+#print{display:none}.prBtn{width:40px;height:40px;border-radius:12px;border:1px solid var(--line)!important;justify-content:center;flex:none}
+.pk{display:grid;gap:8px;margin:4px 0 12px}.pk button{display:flex;gap:10px;align-items:flex-start;text-align:left;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--surface);color:inherit;font:inherit}
+.pk button.on{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 9%,var(--surface))}.pk i{flex:none;width:20px;height:20px;border-radius:50%;border:2px solid var(--line);margin-top:2px}.pk .on i{border:6px solid var(--gold)}
+.pk b{display:block}.pk small{color:var(--mute);font-size:12px}
+.prf{display:flex;gap:8px;align-items:center;margin:8px 0}.prf>span{font-weight:600;font-size:13px;color:var(--mute);width:42px;flex:none}.prf select{flex:1;min-width:0;height:42px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;padding:0 10px}
+.prh{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mute)}.prh span{flex:1}.prh button{border:0;background:none;color:var(--k);font:600 13px inherit;padding:4px}
+.prc{display:grid;grid-template-columns:repeat(auto-fill,minmax(58px,1fr));gap:5px;margin:4px 0 10px;max-height:34dvh;overflow:auto}
+.prc button{height:34px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:600 12px "DM Sans",sans-serif;position:relative;overflow:hidden}
+.prc button.x::after,.prc button.k::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--c-x)}.prc button.k::after{background:var(--ok)}
+.prc button.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.prg{display:flex;gap:10px;align-items:center;font-size:13px;margin:4px 0;cursor:pointer}.prg input{width:20px;height:20px;accent-color:var(--gold)}
+#prGo{width:100%;margin-top:6px}.prn{font-size:11.5px;color:var(--mute);text-align:center;margin:8px 0 0}
+@page{size:A4;margin:10mm 11mm}@page land{size:A4 landscape;margin:8mm 9mm}
+@media print{
+ body.printing>*:not(#print){display:none!important}body.printing{background:#fff!important;padding:0!important}
+ body.printing #print{display:block;color:#141210;font:10px/1.35 "DM Sans","Plex Thai",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #print .pg{break-after:page}#print .pg:last-child{break-after:auto}#print .pg.ls{page:land}
+ #print .hd{display:flex;align-items:flex-end;gap:10px;border-bottom:2px solid #a8885b;padding-bottom:5px}#print .hd img{width:40px;height:40px}#print .hd .t{flex:1}
+ #print .hd .k{font-size:8px;font-weight:600;letter-spacing:1.5px;color:#8a6a3d}#print .hd h1{margin:1px 0 0;font-size:16px;font-weight:700}#print .hd .i{color:#3d3a35}
+ #print .hd .u{font-size:30px;font-weight:700;line-height:1;text-align:right}#print .hd .u small{display:block;font-size:9px;font-weight:500;color:#3d3a35;margin-top:2px}
+ #print .meta{display:flex;justify-content:space-between;gap:12px;color:#3d3a35;margin:4px 0 8px;font-size:9px}
+ #print .sum{display:flex;gap:16px;align-items:center;border:1px solid #d9d1c2;border-radius:4px;padding:5px 9px;margin-bottom:8px}#print .sum b{font-size:14px;margin-right:3px}#print .sum .x b{color:#b4441a}#print .sum .ok b{color:#087368}
+ #print .bar{flex:1;height:6px;border-radius:3px;background:#eee8dd;display:flex;overflow:hidden}#print .bar i{display:block}
+ #print h2{font-size:11px;margin:8px 0 3px;display:flex;justify-content:space-between;align-items:baseline}#print h2 small{font-size:8.5px;font-weight:400;color:#3d3a35}
+ #print table{width:100%;border-collapse:collapse;table-layout:fixed}#print thead{display:table-header-group}#print tr{break-inside:avoid}
+ #print th{font-size:8.5px;font-weight:600;text-align:left;color:#3d3a35;border-bottom:1.2px solid #141210;padding:2px 4px}
+ #print td{border-bottom:1px solid #e4ddd0;padding:2px 4px;vertical-align:top;line-height:1.3;overflow-wrap:anywhere}
+ #print tr.g th{background:#f4efe6;color:#141210;border-bottom:0;font-size:9px}
+ #print .c{text-align:center}#print .mk{display:inline-block;width:13px;font-weight:700;text-align:center}#print .mk.x{color:#b4441a}#print .mk.ok{color:#087368}#print .mk.w{color:#8a6a3d}
+ #print .mu{color:#6b665e}#print .th{display:flex;gap:3px;flex-wrap:wrap}#print .th img{width:46px;height:34px;object-fit:cover;border-radius:2px;border:1px solid #d9d1c2}
+ #print .ft{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #bdb5a6;padding-top:3px;margin-top:8px;font-size:8px;color:#3d3a35}
+ #print .fill{display:flex;flex-wrap:wrap;gap:6px 22px;margin:5px 0 7px;font-size:9.5px}
+ #print .box{display:inline-block;width:11px;height:11px;border:1.2px solid #141210;border-radius:2px;vertical-align:middle}#print td.ln{border-bottom:1px dotted #6b665e}
+ #print .ft2 th,#print .ft2 td{border:1px solid #8a8378;padding:0;text-align:center;vertical-align:middle}#print .ft2 td{height:22px}
+ #print .ft2 th.gg{background:#f4efe6;font-size:7.5px;color:#141210;white-space:nowrap;overflow:hidden;padding:2px 0}
+ #print .ft2 th.v{height:80px;vertical-align:bottom;font-size:7.5px;font-weight:500;color:#141210}#print .ft2 th.v span{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;display:inline-block;padding:3px 0;max-height:78px;overflow:hidden}
+ #print .ft2 .rn{width:42px;text-align:left;padding:0 3px;font-weight:700;font-size:9.5px}#print .ft2 .rn small{display:block;font-weight:400;font-size:6.5px;color:#6b665e}
+ #print .ft2 .nt{width:150px;text-align:left;padding:1px 3px;font-size:7.5px;color:#8f8a80;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#print .ft2 th.nt{color:#141210;white-space:normal}
+ #print .ft2 td.na{background:#f1efea;color:#b7b1a6}#print .cur{color:#8f8a80;font-weight:700}#print .cur.x{color:#c98a6f}
+}
 </style>
 </head><body><header hidden id="hd"></header><main id="app"><div style="padding:25vh 0;text-align:center">กำลังเปิดเว็บช่าง…</div></main><div id="toast" role="status" hidden></div>
 <script>
@@ -107,7 +149,7 @@ const paths={
  hist:"M3 6v5h5M3 11a9 9 0 1 1 2 7M12 7v6l3 2",search:"M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
  list:"M10 6h11M10 12h11M10 18h11M3 5l1 1 2-2M3 11l1 1 2-2M3 17l1 1 2-2",
  plan:"M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16",logout:"M10 3H4v18h6M9 12h12m-4-4 4 4-4 4",
- check:"m4 12 5 5L20 6",multi:"M8 4h13v13H8ZM3 8v13h13M11 10l2 2 5-5",close:"m6 6 12 12M18 6 6 18"
+ check:"m4 12 5 5L20 6",print:"M6 9V3h12v6M3 9h18v8H3zM6 14h12v7H6z",multi:"M8 4h13v13H8ZM3 8v13h13M11 10l2 2 5-5",close:"m6 6 12 12M18 6 6 18"
 };
 const wi=(k,c="")=>`<svg class="gi ${c}" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[k]}"/></svg>`;
 const brand=`<div class="brand"><img class="logo" src="/gs-logo.png" alt="" width="44" height="44"><div><b>GRAND SOLAIRE</b><small>PATTAYA</small></div></div>`;
@@ -192,8 +234,8 @@ function webHead(){
  const active=V.v==="hist"||V.v==="fix"?V.v:"home",nf=new Set([...fixList().map(u=>u.k),...myOpen().map(x=>x.k)]).size;
  const tabs=[["home",T("งานติดตั้ง","Work")],["fix",T("งานแก้","Repairs")],["hist",T("ประวัติ","History")]];
  h.innerHTML=`<div class="headline">${brand}<nav class="navweb" ${MS?"hidden":""}>${tabs.map(([k,t])=>`<button data-nav="${k}" class="${active===k?"on":""}">${wi(k)}${t}${k==="fix"&&nf?`<em>${nf}</em>`:""}</button>`).join("")}</nav>
- <button class="account" id="webMenu"><div><b>${esc(ME.name)}</b><small>${esc(tmN(D.team))}</small></div><span class="badgeUser">${esc(ME.name.slice(0,1))}</span>${wi("down")}</button></div>`;
- $("webMenu").onclick=webMenu;
+ ${MS?"":`<button class="plain prBtn" id="webPrint" aria-label="${T("พิมพ์","Print")}" title="${T("พิมพ์","Print")}">${wi("print")}</button>`}<button class="account" id="webMenu"><div><b>${esc(ME.name)}</b><small>${esc(tmN(D.team))}</small></div><span class="badgeUser">${esc(ME.name.slice(0,1))}</span>${wi("down")}</button></div>`;
+ $("webMenu").onclick=webMenu;if($("webPrint"))$("webPrint").onclick=printPick;
  for(const b of h.querySelectorAll("[data-nav]"))b.onclick=()=>{
    if(!mayChangeItem())return;
    const v=b.dataset.nav;if(v==="home"){webFilter="all";TYF=""}go({v},V.v==="home"?"push":"replace")
@@ -266,6 +308,87 @@ function webFloor(){
  <div class="filterline">${filters.map(([k,t,fn])=>`<button data-wfilter="${k}" class="${k===webFilter?"on":""}">${t} <span>${all.filter(fn).length}</span></button>`).join("")}</div>
  <div class="tilegrid">${cells}</div>${!cells?`<p class="m">${T("ไม่มีห้องตรงกับตัวกรองนี้","No matching rooms")}</p>`:""}${MS?msBar():""}`
 }
+// Print (owner 2026-12-21: one place to print, then pick what): a room report per room (status of every team item, the
+// fixes with their photos), a whole-floor check table (landscape) or a check sheet for one job across a floor.
+// No approval or signature boxes. Pages are built into #print and the browser prints them; "Save as PDF" makes a file.
+let PK=localStorage.getItem("gsPrK")||"room",PF=0,PR=new Set(),PI="",PG=true;
+const prUnits=f=>D.units.filter(u=>u.f===f&&Object.keys(u.st).length).sort((a,b)=>a.u.localeCompare(b.u,undefined,{numeric:true}));
+const prSt=c=>c==="1"?["ok","✓",T("เสร็จ","Done")]:c==="x"?["x","✗",T("ต้องแก้","To fix")]:c==="w"?["w","○",T("ยังไม่ติดตั้ง","Not installed")]:["w","",T("ยังไม่ลง","Not entered")];
+const prNow=()=>new Date().toLocaleString(LOC(),{day:"numeric",month:"short",year:"2-digit",hour:"2-digit",minute:"2-digit"});
+const prDay=t=>new Date(t).toLocaleDateString(LOC(),{day:"numeric",month:"short",year:"2-digit"});
+const prNote=v=>v&&!/^สถานะ:/.test(v.t||"")&&(v.t||v.ph?.length);
+const prHd=(title,info,right,small)=>`<div class="hd"><img src="/gs-logo-gold.png" alt=""><div class="t"><div class="k">GRAND SOLAIRE PATTAYA · ${T("เว็บช่าง","CONTRACTORS")}</div><h1>${title}</h1><div class="i">${info}</div></div><div class="u">${right}${small?`<small>${small}</small>`:""}</div></div>`;
+const prFt=(l,n,of)=>`<div class="ft"><span>${l}</span><span>${of>1?T(`หน้า ${n}/${of}`,`Page ${n}/${of}`):""}</span></div>`;
+function prRoom(u){
+  const ids=Object.keys(u.st),iss=D.iss.filter(v=>v.k===u.k).sort((a,b)=>b.at-a.at),c={"1":0,x:0,w:0,"-":0};for(const i of ids)c[u.st[i]]=(c[u.st[i]]||0)+1;
+  const fx=ids.filter(i=>u.st[i]==="x").map((i,n)=>{const v=iss.find(x=>x.i===i&&x.st==="open")||iss.find(x=>x.i===i&&prNote(x));
+    return `<tr><td class="c">${n+1}</td><td><b>${esc(iN(itm(i))||i)}</b><div class="mu">${esc(catOf(i,u))}</div></td><td>${v?.t?esc(noteTx(v.t)):`<span class="mu">${T("ไม่มีรายละเอียด ดูรูป","No details; see the photos")}</span>`}</td><td>${v?.ph?.length?`<div class="th">${v.ph.slice(0,3).map(p=>`<img data-pp="${esc(p)}" alt="">`).join("")}</div>`:`<span class="mu">–</span>`}</td><td>${v?`${esc(v.cs||v.by)}<div class="mu">${prDay(v.at)}</div>`:""}</td></tr>`}).join("");
+  const groups=[];for(const i of ids){const g=catOf(i,u);let G=groups.find(x=>x.g===g);if(!G)groups.push(G={g,a:[]});G.a.push(i)}
+  const rows=groups.map(G=>`<tr class="g"><th colspan="4">${esc(G.g)}</th></tr>`+G.a.map(i=>{const[s,m,w]=prSt(u.st[i]),v=iss.find(x=>x.i===i&&prNote(x));
+    return `<tr><td>${esc(iN(itm(i))||i)}</td><td><span class="mk ${s}">${m}</span>${w}</td><td class="mu">${v?esc(noteTx(v.t)||T("แนบรูป","Photo")):"–"}</td><td class="mu">${v?prDay(v.at):""}</td></tr>`}).join("")).join("");
+  const nx=ids.length||1,pc=n=>(n/nx*100).toFixed(1)+"%",now=prNow();
+  return `<div class="pg">${prHd(T("รายงานห้อง","Room report"),`${T("ชั้น","Floor")} ${esc(u.f)} · ${T("แบบ","Type")} ${esc(u.ty)} · ${esc(tmN(D.team))} · ${ids.length} ${T("รายการของทีม","team items")}`,esc(u.u),T("ห้อง","Room"))}
+  <div class="meta"><span>${T("ข้อมูล ณ","Data as of")} ${now}</span><span>${T("พิมพ์โดย","Printed by")} ${esc(ME.name)}</span></div>
+  <div class="sum"><span class="ok"><b>${c["1"]}</b>${T("เสร็จ","done")}</span><span class="x"><b>${c.x}</b>${T("ต้องแก้","to fix")}</span><span><b>${c.w}</b>${T("ยังไม่ติดตั้ง","not installed")}</span><span><b>${c["-"]}</b>${T("ยังไม่ลง","not entered")}</span><span class="bar"><i style="width:${pc(c["1"])};background:#087368"></i><i style="width:${pc(c.x)};background:#cc511c"></i><i style="width:${pc(c.w)};background:#d9ad45"></i></span></div>
+  ${c.x?`<h2>${T("งานต้องแก้","To fix")} (${c.x})<small>${T("รายละเอียดและรูปจาก CS","Details and photos from CS")}</small></h2><table><colgroup><col style="width:22px"><col style="width:24%"><col><col style="width:150px"><col style="width:66px"></colgroup><thead><tr><th class="c">${T("ที่","No.")}</th><th>${T("รายการ","Item")}</th><th>${T("ต้องแก้อะไร","What to fix")}</th><th>${T("รูป","Photos")}</th><th>${T("แจ้งโดย","By")}</th></tr></thead><tbody>${fx}</tbody></table>`:""}
+  <h2>${T("ทุกรายการของทีม","Every team item")}</h2><table><colgroup><col style="width:30%"><col style="width:19%"><col><col style="width:62px"></colgroup><thead><tr><th>${T("รายการ","Item")}</th><th>${T("สถานะ","Status")}</th><th>${T("บันทึกล่าสุด","Latest note")}</th><th>${T("วันที่","Date")}</th></tr></thead><tbody>${rows}</tbody></table>
+  ${prFt(`${T("รายงานห้อง","Room report")} ${esc(u.u)} · ${esc(tmN(D.team))} · ${T("ข้อมูล ณ","as of")} ${now}`,1,1)}</div>`}
+function prFloor(f,cur){
+  const us=prUnits(f),its=D.items.filter(x=>us.some(u=>Object.keys(u.st).some(i=>bOf(i)===x.i))),cols=[];
+  for(const x of its){const g=iG(x);const C=cols.at(-1);if(C&&C.g===g)C.a.push(x);else cols.push({g,a:[x]})}
+  const head=`<tr><th rowspan="2" class="rn">${T("ห้อง","Room")}</th>${cols.map(C=>`<th colspan="${C.a.length}" class="gg">${esc(C.g)}</th>`).join("")}<th rowspan="2" class="nt">${T("ต้องแก้อะไร / หมายเหตุ","What to fix / notes")}</th></tr><tr>${its.map(x=>`<th class="v"><span>${esc(iN(x))}</span></th>`).join("")}</tr>`;
+  const row=u=>{const op=cur?D.iss.filter(v=>v.k===u.k&&v.st==="open"&&v.t):[];
+    return `<tr><td class="rn">${esc(u.u)}<small>${esc(u.ty)}</small></td>${its.map(x=>{const ids=Object.keys(u.st).filter(i=>bOf(i)===x.i);if(!ids.length)return `<td class="na">–</td>`;
+      const v=ids.map(i=>u.st[i]),s=v.includes("x")?"x":v.every(c=>c==="1")?"1":"";return `<td>${cur&&s?`<span class="cur ${s==="x"?"x":""}">${s==="x"?"✗":"✓"}</span>`:""}</td>`}).join("")}<td class="nt">${op.slice(0,2).map(v=>esc((iN(itm(v.i))||v.i)+": "+noteTx(v.t))).join("; ")}</td></tr>`};
+  const per=22,pages=[];for(let j=0;j<us.length;j+=per)pages.push(us.slice(j,j+per));const now=prNow();
+  return pages.map((p,n)=>`<div class="pg ls">${prHd(T("ตารางตรวจทั้งชั้น","Floor check table"),`${esc(tmN(D.team))} · ${its.length} ${T("รายการ","items")} · ${us.length} ${T("ห้อง","rooms")}${pages.length>1?` (${esc(p[0].u)}–${esc(p.at(-1).u)})`:""}`,T("ชั้น ","Floor ")+esc(f))}
+  <div class="fill"><span>${T("วันที่","Date")} ......../......../............</span><span>${T("ผู้ตรวจ","Inspector")} ......................................</span><span>${T("เขียนในช่อง: ✓ ผ่าน · ✗ ต้องแก้ · ○ ยังไม่ติดตั้ง · – ไม่มีในห้องนี้","Write: ✓ OK · ✗ fix · ○ not installed · – not in this room")}${cur?T(" · สีเทา = สถานะในระบบตอนพิมพ์"," · grey = status in the app when printed"):""}</span></div>
+  <table class="ft2"><thead>${head}</thead><tbody>${p.map(row).join("")}</tbody></table>${prFt(`${T("ตารางตรวจชั้น","Floor check")} ${esc(f)} · ${esc(tmN(D.team))} · ${T("พิมพ์","Printed")} ${now}`,n+1,pages.length)}</div>`).join("")}
+function prItem(id,f,cur){
+  const x=itm(id),rows=[];for(const u of prUnits(f))for(const i of Object.keys(u.st).filter(i=>bOf(i)===id))rows.push([u,i]);
+  const c={"1":0,x:0,w:0,"-":0};for(const[u,i]of rows)c[u.st[i]]++;
+  const tr=([u,i],n)=>{const[s,m,w]=prSt(u.st[i]),v=cur&&D.iss.find(y=>y.k===u.k&&y.i===i&&y.st==="open"&&y.t),many=Object.keys(u.st).filter(k=>bOf(k)===id).length>1;
+    return `<tr><td class="c mu">${n+1}</td><td><b>${esc(u.u)}</b> <span class="mu">${esc(u.ty)}${many?" · "+esc(catOf(i,u)):""}</span></td><td>${cur?`<span class="mk ${s}">${m}</span>${w}`:""}</td><td class="c"><span class="box"></span></td><td class="c"><span class="box"></span></td><td class="c"><span class="box"></span></td><td class="ln">${v?`<span class="mu">${esc(noteTx(v.t))}</span>`:""}</td></tr>`};
+  const per=36,pages=[];for(let j=0;j<rows.length;j+=per)pages.push(rows.slice(j,j+per));if(!pages.length)pages.push([]);const now=prNow();
+  return pages.map((p,n)=>`<div class="pg">${prHd(T("ใบตรวจตามรายการ","Check sheet by job"),`${esc(iN(x))} · ${esc(iG(x))} · ${esc(tmN(D.team))}`,T("ชั้น ","Floor ")+esc(f),`${new Set(rows.map(r=>r[0].k)).size} ${T("ห้อง","rooms")}`)}
+  <div class="fill"><span>${T("วันที่","Date")} ......../......../............</span><span>${T("ผู้ตรวจ","Inspector")} ......................................</span>${cur?`<span class="mu">${T("ในระบบตอนพิมพ์","In the app when printed")}: ${T("เสร็จ","done")} ${c["1"]} · ${T("ต้องแก้","to fix")} ${c.x} · ${T("ยังไม่ติดตั้ง","not installed")} ${c.w} · ${T("ยังไม่ลง","not entered")} ${c["-"]}</span>`:""}</div>
+  <table><colgroup><col style="width:24px"><col style="width:120px"><col style="width:96px"><col style="width:40px"><col style="width:44px"><col style="width:58px"><col></colgroup><thead><tr><th class="c">${T("ที่","No.")}</th><th>${T("ห้อง","Room")}</th><th>${cur?T("ในระบบตอนพิมพ์","In the app"):""}</th><th class="c">${T("ผ่าน","OK")}</th><th class="c">${T("ต้องแก้","Fix")}</th><th class="c">${T("ยังไม่ติดตั้ง","Not inst.")}</th><th>${T("ต้องแก้อะไร","What to fix")}</th></tr></thead><tbody>${p.map((r,j)=>tr(r,n*per+j)).join("")}</tbody></table>
+  ${prFt(`${T("ใบตรวจ","Check sheet")} ${esc(iN(x))} (${esc(iG(x))}) · ${T("ชั้น","Floor")} ${esc(f)} · ${esc(tmN(D.team))} · ${T("พิมพ์","Printed")} ${now}`,n+1,pages.length)}</div>`).join("")}
+function printPick(){
+  if(BUSY||$("webdialog")||!D)return;
+  const fls=[...new Set(D.units.filter(u=>Object.keys(u.st).length).map(u=>u.f))].sort((a,b)=>a-b);if(!fls.length)return toast(T("ยังไม่มีงานให้พิมพ์","Nothing to print yet"));
+  const here=V.k&&D.by.get(V.k);if(!fls.includes(PF))PF=here?here.f:fls.includes(V.f)?V.f:fls[0];
+  if(here&&!PR.size)PR.add(here.k);if(!D.items.some(x=>x.i===PI))PI=ITF||D.items[0]?.i||"";
+  const d=document.createElement("dialog");d.id="webdialog";document.body.append(d);
+  const draw=()=>{const us=prUnits(PF),sel=us.filter(u=>PR.has(u.k)),n=PK==="room"?sel.length:0;
+    const kinds=[["room",T("รายงานรายห้อง","Room report"),T("ห้องละ 1 หน้า: สถานะทุกรายการ งานต้องแก้พร้อมรูป","One page per room: every item's status, fixes with photos")],["floor",T("ตารางตรวจทั้งชั้น","Floor check table"),T("แนวนอน ห้องเรียงลง รายการเรียงขวาง ไว้ติ๊กหน้างาน","Landscape: rooms down, items across, to tick on site")],["item",T("ใบตรวจตามรายการ","Check sheet by job"),T("เลือก 1 งาน แล้วไล่ทุกห้องในชั้น","One job across every room on the floor")]];
+    d.innerHTML=`<div class="grab"></div><div class="profile"><div style="flex:1"><b style="font-size:18px">${T("พิมพ์","Print")}</b><div class="m">${esc(tmN(D.team))}</div></div><button class="plain" id="prX" aria-label="${T("ปิด","Close")}">${wi("close")}</button></div>
+    <div class="pk" role="radiogroup">${kinds.map(([k,t,s])=>`<button role="radio" aria-checked="${PK===k}" data-pk="${k}" class="${PK===k?"on":""}"><i></i><span><b>${t}</b>${PK===k?`<small>${s}</small>`:""}</span></button>`).join("")}</div>
+    <label class="prf"><span>${T("ชั้น","Floor")}</span><select id="prF">${fls.map(f=>`<option value="${f}"${f===PF?" selected":""}>${T("ชั้น ","Floor ")}${f} · ${prUnits(f).length} ${T("ห้อง","rooms")}</option>`).join("")}</select></label>
+    ${PK==="item"?`<label class="prf"><span>${T("งาน","Job")}</span><select id="prI">${D.items.map(x=>`<option value="${esc(x.i)}"${x.i===PI?" selected":""}>${esc(iN(x))} · ${esc(iG(x))}</option>`).join("")}</select></label>`:""}
+    ${PK==="room"?`<div class="prh"><span>${T("ห้อง · แตะเลือก · ขีดส้ม = มีงานแก้","Rooms · tap to pick · orange = to fix")}</span><button id="prAll">${T("ทั้งชั้น","All")}</button><button id="prNone">${T("ล้าง","None")}</button></div>
+    <div class="prc">${us.map(u=>{const v=Object.values(u.st),c=v.includes("x")?"x":v.every(s=>s==="1")?"k":"";return `<button data-pr="${esc(u.k)}" class="${c}${PR.has(u.k)?" on":""}" aria-pressed="${PR.has(u.k)}">${esc(u.u)}</button>`}).join("")}</div>`
+    :`<label class="prg"><input type="checkbox" id="prG"${PG?" checked":""}>${T("ใส่สถานะในระบบเป็นสีเทา (ตรวจซ้ำ)","Show the app's status in grey (re-check)")}</label>`}
+    <button class="webbtn" id="prGo"${PK==="room"&&!n?" disabled":""}>${wi("print")} ${PK==="room"?(n?T(`พิมพ์ ${n} ห้อง`,`Print ${n} rooms`):T("เลือกห้องก่อน","Pick rooms")):PK==="floor"?T(`พิมพ์ชั้น ${PF}`,`Print floor ${PF}`):T(`พิมพ์ ${iN(itm(PI))} ชั้น ${PF}`,`Print ${iN(itm(PI))}, floor ${PF}`)}</button>
+    <p class="prn">${T("เลือก \"บันทึกเป็น PDF\" ในหน้าพิมพ์ได้ ถ้าจะส่งเป็นไฟล์","Pick \"Save as PDF\" in the print dialog to send a file")}</p>`};
+  draw();d.showModal();d.onclose=()=>d.remove();
+  d.onclick=e=>{const b=e.target.closest("button");
+    if(!b){if(e.target===d){const r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right||e.clientY>r.bottom)d.close()}return}
+    if(b.id==="prX")return d.close();
+    if(b.dataset.pk){PK=b.dataset.pk;localStorage.setItem("gsPrK",PK);return draw()}
+    if(b.dataset.pr){const k=b.dataset.pr;PR.has(k)?PR.delete(k):PR.add(k);return draw()}
+    if(b.id==="prAll"){for(const u of prUnits(PF))PR.add(u.k);return draw()}
+    if(b.id==="prNone"){PR.clear();return draw()}
+    if(b.id==="prGo"){const ks=prUnits(PF).filter(u=>PR.has(u.k));if(PK==="room"&&ks.length>60)return toast(T("ครั้งละไม่เกิน 60 ห้อง","At most 60 rooms at a time"));d.close();
+      doPrint(PK==="room"?ks.map(prRoom).join(""):PK==="floor"?prFloor(PF,PG):prItem(PI,PF,PG))}};
+  d.onchange=e=>{const t=e.target;if(t.id==="prF"){PF=+t.value;PR.clear();draw()}if(t.id==="prI"){PI=t.value;draw()}if(t.id==="prG")PG=t.checked};
+  let y;const grab=d.querySelector(".grab");grab.onpointerdown=e=>{y=e.clientY;grab.setPointerCapture(e.pointerId)};grab.onpointerup=e=>{if(e.clientY-y>48)d.close()}}
+// Photos load through the signed-in API (blob URLs) before the print dialog opens; a photo that fails is left out.
+async function doPrint(html){let p=$("print");if(!p){p=document.createElement("div");p.id="print";document.body.append(p)}p.innerHTML=html;
+  await Promise.all([...p.querySelectorAll("img[data-pp]")].map(el=>img("blob/"+encodeURIComponent(el.dataset.pp)).then(u=>{if(u)el.src=u;else el.remove()})));
+  await Promise.all([...p.querySelectorAll("img")].map(el=>el.complete?0:new Promise(r=>{el.onload=el.onerror=r})));
+  document.body.classList.add("printing");setTimeout(()=>{print();document.body.classList.remove("printing")},60)}
+addEventListener("afterprint",()=>document.body.classList.remove("printing"));
 function webShow(){
  if(V.v!=="floor")MS=null;
  webHead();const app=$("app");app.className=V.v+(MS?" picking":"");

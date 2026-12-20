@@ -107,6 +107,21 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await doc("r2","u816")).data.b[0],"1");
     await p.reload();await p.fill("#q","816");await p.press("#q","Enter");
     await p.click('[data-rt="done"]');await p.waitForSelector('[data-it="0"] .p1');
+    // Print (owner 2026-12-21): one button in the header, then pick what. The room open now is picked; pages go to #print.
+    await p.evaluate(()=>{window.print=()=>{window.__pr=(window.__pr||0)+1}});
+    const printed=async n=>{await p.waitForFunction(n=>window.__pr===n,n);return p.locator("#print")};
+    await p.click("#webPrint");await p.click('[data-pk="room"]');await p.waitForSelector('[data-pr="u816"].on');
+    await p.click('[data-pr="u812"]');await p.click("#prGo");let pr=await printed(1);
+    assert.equal(await pr.locator(".pg").count(),2,"one page per picked room");
+    assert.match(await pr.locator(".pg").first().textContent(),/รายงานห้อง[\s\S]*812[\s\S]*งานต้องแก้ \(1\)/,"the room with a fix lists it");
+    assert.equal(await pr.locator(".pg").nth(1).locator("tbody tr:not(.g)").count(),2,"every team item of 816");
+    await p.click("#webPrint");await p.click('[data-pk="floor"]');await p.click("#prGo");pr=await printed(2);
+    const fr=await p.evaluate(()=>[...document.querySelectorAll("#print .pg.ls")].map(x=>[x.querySelectorAll("th.v").length,x.querySelectorAll("tbody tr").length]));
+    assert.ok(fr.length>=1&&fr.every(([c])=>c===2)&&fr.reduce((n,[,r])=>n+r,0)>=10,"floor table: the team's 2 items across, every room down: "+JSON.stringify(fr));
+    assert.match(await pr.locator(".pg.ls").first().textContent(),/✗/,"grey marks from the app");
+    await p.click("#webPrint");await p.click('[data-pk="item"]');await p.selectOption("#prI","1");await p.click("#prG");await p.click("#prGo");pr=await printed(3);
+    assert.match(await pr.locator(".pg").first().locator("h1").textContent(),/ใบตรวจตามรายการ/);
+    assert.equal(await pr.locator(".pg .mk").count(),0,"no app status when grey is off");
     await p.click("#webMenu");await p.click("#exit");await p.waitForSelector("#login");
     assert.deepEqual(errors,[]);assert.deepEqual(line,[]);
     await p.close();await admin.ctx.close();
