@@ -32,3 +32,6 @@ The 2026-12-20 decision adds a separate [browser front end](crew-app.md) with CS
 - One shared app with a different look per role (owner 2026-12-19 "ต้องทำแอพเดียวแล้วใช้ร่วมกันเลย…หน้าตาของแต่ละคนแตกต่างกัน"; "ใน line liff น่าจะไม่เวิร์ค"): not decided.
 
 - Contractor app restyle in the GPT design (mockup 2026-12-19, scratchpad only): owner said keep the current look for now ("เอาตามเดิมก่อน อันนี้แค่ถาม").
+
+## Per-person rights: what A does not cover yet (2026-12-20)
+Built and live: labels, view/save/move rights, moving a fix item to another team. Not built, ask first: per-person floor/system scope (the handoff lists "ดูชั้นไหน ระบบไหน"; today a person sees their teams' items), guarding two people moving the same item at once (today the latest move wins and both stay in history), moving items that are not "ต้องแก้".
