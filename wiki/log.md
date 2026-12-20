@@ -132,3 +132,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-21: owner explained site reality (POY/MOTI sides by floor, MOTI electrical whole building, team goi, materials by container, cabinet-waits-for-mirror). Decided: responsibility first, then crew app; fixes need due dates. crew-redesign §12.
 - 2026-12-21 · [Walk preview](../prototypes/walk/README.md) uses the project floor, unit and type structure. Tested local-only interactions and printing. No production deployment.
 - 2026-12-21: owner: no due dates yet (until customers start); responsibility = which team owns the floor; must handle a contractor walking away (our team takes over). GPT walk prototype does not meet the need.
+- 2026-12-21: owner: KOB/KAE are CS inspectors; POY/MOTI alternate every 2 floors to 59; no takeover button, just add the team that comes to install (e.g. goi); list of what the GPT prototype lacks (crew-redesign §13).
