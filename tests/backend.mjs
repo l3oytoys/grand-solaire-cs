@@ -92,37 +92,41 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.goto(base+"/crew");
     await p.fill("#login","crewtest");await p.fill("#pass",first);await p.click("#entry button[type=submit]");
     await p.fill("#newpass","new-crew-test");await p.fill("#repeat","new-crew-test");await p.click("#entry button[type=submit]");
-    await p.waitForSelector("#q");
-    assert.equal(await p.textContent('.ovc[data-ov="x"] .n'),"1ห้อง","overview counts rooms to fix");
-    await p.click('[data-ovf="8"]');await p.waitForSelector('[data-wfilter="fix"].on');
-    await p.goBack();await p.click('.ovc[data-ov="1"]');await p.waitForSelector('[data-fl="8"].dim');
-    await p.click('.ovc[data-ov="1"]');await p.waitForSelector('.ovc.on',{state:"detached"});
-    await p.click('[data-fl="8"]');await p.click("#multi");
-    await p.click('[data-k="u816"]');await p.click('[data-k="u817"]');
-    await p.click('[data-mi="0"]');
-    assert.equal(await p.locator(".cell.sel").count(),2);
-    await p.click("[data-ms]");
-    await p.click('[data-k="u816"]');await p.click('[data-it="0"]');
-    await p.click('[data-v="1"]');await p.click("#save");await p.waitForSelector("#save",{state:"detached"});
-    assert.equal((await doc("r2","u816")).data.b[0],"1");
-    await p.reload();await p.fill("#q","816");await p.press("#q","Enter");
-    await p.click('[data-rt="done"]');await p.waitForSelector('[data-it="0"] .p1');
-    // Print (owner 2026-12-21): one button in the header, then pick what. The room open now is picked; pages go to #print.
+    // The rebuilt /crew (owner 2026-12-21 "ให้สร้างใหม่เลย"): its own page in the GPT Easy design, overview apart from the room list.
+    await p.waitForSelector("main h1");
+    await p.click('[data-act="go:overview"]');
+    assert.match(await p.textContent(".stat.fix b"),/^1/,"overview counts the one point to fix");
+    await p.click('[data-act="drill:fix"]');await p.waitForSelector("#result .room");
+    assert.deepEqual(await p.$$eval("#result .room h2",x=>x.map(e=>e.textContent)),["ห้อง 812"],"the fix list has room 812 only");
+    // Print (owner 2026-12-21): one button in the header, then pick what. Pages go to #print.
     await p.evaluate(()=>{window.print=()=>{window.__pr=(window.__pr||0)+1}});
     const printed=async n=>{await p.waitForFunction(n=>window.__pr===n,n);return p.locator("#print")};
-    await p.click("#webPrint");await p.click('[data-pk="room"]');await p.waitForSelector('[data-pr="u816"].on');
-    await p.click('[data-pr="u812"]');await p.click("#prGo");let pr=await printed(1);
+    await p.click('.tools [data-act="print"]');await p.click('[data-act="pk:room"]');await p.selectOption("#prF","8");
+    await p.click('[data-act="pr:u816"]');await p.click('[data-act="pr:u812"]');await p.click("#prGo");let pr=await printed(1);
     assert.equal(await pr.locator(".pg").count(),2,"one page per picked room");
     assert.match(await pr.locator(".pg").first().textContent(),/รายงานห้อง[\s\S]*812[\s\S]*งานต้องแก้ \(1\)/,"the room with a fix lists it");
     assert.equal(await pr.locator(".pg").nth(1).locator("tbody tr:not(.g)").count(),2,"every team item of 816");
-    await p.click("#webPrint");await p.click('[data-pk="floor"]');await p.click("#prGo");pr=await printed(2);
+    await p.click('.tools [data-act="print"]');await p.click('[data-act="pk:floor"]');await p.click("#prGo");pr=await printed(2);
     const fr=await p.evaluate(()=>[...document.querySelectorAll("#print .pg.ls")].map(x=>[x.querySelectorAll("th.v").length,x.querySelectorAll("tbody tr").length]));
     assert.ok(fr.length>=1&&fr.every(([c])=>c===2)&&fr.reduce((n,[,r])=>n+r,0)>=10,"floor table: the team's 2 items across, every room down: "+JSON.stringify(fr));
     assert.match(await pr.locator(".pg.ls").first().textContent(),/✗/,"grey marks from the app");
-    await p.click("#webPrint");await p.click('[data-pk="item"]');await p.selectOption("#prI","1");await p.click("#prG");await p.click("#prGo");pr=await printed(3);
+    await p.click('.tools [data-act="print"]');await p.click('[data-act="pk:item"]');await p.selectOption("#prI","1");await p.click("#prG");await p.click("#prGo");pr=await printed(3);
     assert.match(await pr.locator(".pg").first().locator("h1").textContent(),/ใบตรวจตามรายการ/);
     assert.equal(await pr.locator(".pg .mk").count(),0,"no app status when grey is off");
-    await p.click("#webMenu");await p.click("#exit");await p.waitForSelector("#login");
+    // Several rooms done at once: pick an item, then the rooms.
+    await p.click('[data-act="mode:todo"]');await p.selectOption('select[data-set="fl"]',"8");await p.selectOption("#item","0");
+    await p.click('[data-act="multi"]');await p.click('[data-act="open:u816"]');await p.click('[data-act="open:u817"]');
+    assert.equal(await p.locator(".room.sel").count(),2);
+    await p.click('[data-act="msave"]');await p.waitForSelector(".msbar",{state:"detached"});
+    assert.equal((await doc("r2","u816")).data.b[0],"1");assert.equal((await doc("r2","u817")).data.b[0],"1");
+    // One point with a note: room 812's fix, then the contractor changes the note.
+    await p.click('[data-act="mode:fix"]');await p.fill("#q","812");await p.press("#q","Enter");
+    await p.click('[data-act="done:0"]');await p.fill("#t","เปลี่ยนแล้ว");await p.click('[data-act="send"]');
+    await p.waitForSelector('#sheet [data-act^="edit:"]');
+    assert.equal((await doc("r2","u812")).data.b[0],"1");
+    await p.click('#sheet [data-act^="edit:"]');await p.fill("#t","เปลี่ยนอะไหล่แล้ว");await p.click('[data-act="send"]');
+    await p.waitForSelector('#sheet .note p:text("เปลี่ยนอะไหล่แล้ว")');
+    await p.click('#sheet [data-act="close"]');await p.click('.tools [data-act="menu"]');await p.click('#sheet [data-act="logout"]');await p.waitForSelector("#login");
     assert.deepEqual(errors,[]);assert.deepEqual(line,[]);
     await p.close();await admin.ctx.close();
     await A("DELETE","/api/doc/settings/crews");await A("DELETE","/api/doc/r2/u812");

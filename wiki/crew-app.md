@@ -102,8 +102,8 @@ Replaced the per-person rights `rt {v,w,m}` and fix-item moves (both removed: no
 
 Start with [the handoff](handoff.md) and [the local demo](../prototypes/crew-preview/README.md). The demo moves between trades and allows an optional note. The owner picked A (built, section above): moves between teams with a required reason. A is now enforced on the server; the demo stays a local prototype.
 
-## /crew look B (Easy) (2026-12-20)
-Owner picked B. Only `public/crew.html` changed (LIFF keeps its look): cream/gold colours, light and dark variables, fonts DM Sans + IBM Plex Sans Thai served at `/fonts/*.woff2` (src/index.js `fonts`, wrangler rule `**/*.woff2` → Data; licences in `public/fonts/OFL.txt`). Home adds `webOverview()`:
+## /crew look B (Easy) (2026-12-20), replaced 2026-12-21
+Replaced by the rebuild below. Owner picked B. Only `public/crew.html` changed (LIFF keeps its look): cream/gold colours, light and dark variables, fonts DM Sans + IBM Plex Sans Thai served at `/fonts/*.woff2` (src/index.js `fonts`, wrangler rule `**/*.woff2` → Data; licences in `public/fonts/OFL.txt`). Home adds `webOverview()`:
 - Four cards count rooms by `stGroup` (uSt with partial "p" counted as "w"): งานแก้ x, ยังไม่ติดตั้ง w, ยังไม่ลงงาน g, เสร็จแล้ว 1.
 - งานแก้ opens the repairs tab. The others toggle `homeSt`: floor tiles then show that status per floor and dim floors with none. A floor opened from home starts on the matching floor filter (1 → ok, w/g → todo, none → all).
 - "งานแก้รายชั้น": top 5 floors by rooms to fix; a row opens that floor filtered to ต้องแก้.
@@ -112,3 +112,13 @@ Owner picked B. Only `public/crew.html` changed (LIFF keeps its look): cream/gol
 
 ## Print in /crew (2026-12-21)
 One print button in the top bar opens a picker: room report (chosen rooms, fixes with photos, every team item), floor check sheet (A4 landscape, 22 rooms a page, items as vertical columns, optional grey current marks) and item check sheet (36 rooms a page, boxes ผ่าน / ต้องแก้ / ยังไม่ติดตั้ง). No approval fields (owner).
+
+## /crew rebuilt as its own page (owner 2026-12-21 "ให้สร้างใหม่เลย")
+Owner: the old /crew (LIFF controller + overview on top of the install page) did not match the GPT design, was messy and slow. `public/crew.html` is now one standalone file in the Easy design (`prototypes/crew-preview/easy`); `src/index.js` serves it as is. It shares no code with `public/liff.html` (LINE untouched), only `/api/crew-web/*`.
+- Dock: ภาพรวม (hero, 4 status counts, fixes by floor and by category, latest contractor note) · รายห้อง (tabs งานแก้ x / ติดตั้ง w+- / เสร็จแล้ว 1, search, floor, category, stage, item; 30 rooms then "ดูอีก") · รายชั้น (tiles or floor × category table) · ตามงาน (pins per account and team in localStorage, copy-a-message). บันทึกช่าง from the overview.
+- One row per room point (unit key + item id); counts are points ("จุด"). A point a contractor wrote about shows as ยังไม่ติดตั้ง instead of ยังไม่ตรวจ (same as LIFF).
+- Room sheet: tabs, per point the CS open notes with photos and the last 3 contractor notes (own ones editable/deletable), buttons แจ้งปัญหา (`set v:"p"`, text or photo required) and ติดตั้งแล้ว / แก้เสร็จแล้ว (`set v:"1"`). Multi-room done: pick an item, "เลือกหลายห้อง", tap rooms, save.
+- Account sheet: team switch (`x-crew-tm`, kept in localStorage `gsCrewTm-<member>`), sign out. View-only teams show a notice and no buttons.
+- Photos load through the API as blob URLs, 4 at a time, when scrolled into view. Live: socket "sync" → pull at most every 20 s; no redraw when the data is unchanged or a form is open.
+- Speed: goi team data is ~1.9 MB (26 items × 2,528 rooms + 4,177 notes; SQL ~10 ms); the old page drew everything. The new page renders in ~0.4 s locally with that data.
+- Not carried over from the old /crew: English, offline queue, floor plan, photo drawing. Ask the owner before adding.

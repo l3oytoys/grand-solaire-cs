@@ -38,9 +38,7 @@ import { onRequestPost as translate } from "../functions/api/translate.js";
 import * as ai from "../functions/api/ai.js";
 import { onRequestPost as zip } from "../functions/api/zip.js";
 export { Hub } from "./hub.js";
-// Separate browser shell. Share the room editor, history, plans and offline queue with LIFF.
-const crewPage = crewHtml.replace("<!--styles-->", () => liffHtml.split("<style>")[1].split("</style>")[0])
-  .replace("/*controller*/", () => liffHtml.split("// shared crew start")[1].split("// shared crew end")[0].replace(/\/\/ line-only start[\s\S]*?\/\/ line-only end/g, ""));
+// /crew is its own page (public/crew.html, owner 2026-12-21 "ให้สร้างใหม่เลย"): it shares only the server API with LIFF.
 const hub = (env) => env.HUB.get(env.HUB.idFromName("all"));
 
 // Pages change only on deploy: the browser revalidates each time (no-cache) and gets a 304 while its ETag still matches.
@@ -80,7 +78,7 @@ export default {
       if (p === "/api/login" && m === "POST") return await login(request, env);
       if (p === "/api/logout" && m === "POST") return await logout(request, env);
       const poke = () => ctx.waitUntil(hub(env).fetch("https://hub/poke", {method:"POST"}).catch(() => {}));
-      if (p === "/crew" || p === "/crew/") return page(request, crewPage, "text/html; charset=utf-8", {
+      if (p === "/crew" || p === "/crew/") return page(request, crewHtml, "text/html; charset=utf-8", {
         "content-security-policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' wss://" + url.host + "; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
         "referrer-policy": "no-referrer"
       });

@@ -45,3 +45,5 @@
 14. **D1 allows at most 100 bound values per query; the local dev D1 does not enforce it.** A long `IN (?,?,…)` or one
     `json_extract(data,?)` per id passed every test and failed live once systems teams had ~30 items (×9 repeats)
     (2026-12-19). Chunk id lists (`inChunks` in crew.js) or read the JSON whole and filter in JS.
+15. **Enter in a field that opens a `<dialog>` with showModal() also presses the dialog's first button.** /crew search
+    Enter opened the room sheet and the same key closed it at once (2026-12-21). Call `e.preventDefault()` first.
