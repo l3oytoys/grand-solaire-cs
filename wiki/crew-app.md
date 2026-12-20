@@ -86,6 +86,10 @@ messages (LINE pushes cost money). More teams later.
 
 - Crew web and LINE use strings on the wire. CS stores original checklist IDs 0–28 as numbers. Convert them on insert and edit, including zero. Keep repeated slots such as `0~2` and custom keys as strings. The crew response still uses string IDs.
 - Older notes may have an original ID stored as text. CS normalizes it on snapshot load and resolves numeric strings in the name lookup for history. No migration is needed. Keep the removed-item fallback for actual missing custom items.
+## /crew as its own app (owner 2026-12-21, "ทำแอป crew เลย")
+- `/crew.webmanifest` (src/index.js `crewManifest`): id, start_url and scope `/crew`, standalone, short_name "GS ช่าง"; icons `/crew-192.png`, `/crew-512.png` (also maskable), `/crew-touch.png` for iPhone (cream tile, gold logo; CS keeps the black `apple-touch-icon.png`). crew.html links them plus apple-mobile-web-app tags. CS has no manifest; the CS service worker (`/sw.js`, scope `/`) passes /crew through.
+- Install: iPhone Safari → แชร์ → เพิ่มไปยังหน้าจอโฮม; Android Chrome → ติดตั้งแอป. A home-screen app on iPhone keeps its own login (separate from Safari).
+
 ## Team page and work per team (owner "ทำตามนี้เลย" on the GPT-style mockup, 2026-12-20)
 
 Replaced the per-person rights `rt {v,w,m}` and fix-item moves (both removed: no `rightsOf`, `/api/crew/move`, `moves()`, `mv`; live data had no `rt` and no `mv` notes when removed).

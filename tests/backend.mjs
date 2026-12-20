@@ -67,6 +67,12 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     const font=await fetch(base+"/fonts/dmsans.woff2");
     assert.deepEqual([font.status,font.headers.get("content-type")],[200,"font/woff2"]);
     assert.notEqual((await fetch(base+"/fonts/constructor")).status,200,"only listed fonts");
+    // /crew installs as its own app: a manifest scoped to /crew, its icons, and the page links them (owner 2026-12-21).
+    const mf=await fetch(base+"/crew.webmanifest");assert.equal(mf.headers.get("content-type"),"application/manifest+json");
+    const mj=await mf.json();assert.deepEqual([mj.id,mj.start_url,mj.scope,mj.display,mj.short_name],["/crew","/crew","/crew","standalone","GS ช่าง"]);
+    for(const i of [...mj.icons.map(x=>x.src),"/crew-touch.png"]){const r=await fetch(base+i);assert.equal(r.status,200,i);assert.equal(r.headers.get("content-type"),"image/png")}
+    const ch=await (await fetch(base+"/crew")).text();assert.ok(ch.includes('rel="manifest" href="/crew.webmanifest"')&&ch.includes('href="/crew-touch.png"'),"crew page links its manifest and icon");
+    assert.ok(!(await (await fetch(base+"/")).text()).includes("crew.webmanifest"),"CS stays without the crew manifest");
     const admin=await login(ALICE,{phone:true}),cs=admin.page;
     cs.setDefaultTimeout(6500);
     await cs.click("#who");await cs.click("#m-crew");await cs.click("#wcManage");

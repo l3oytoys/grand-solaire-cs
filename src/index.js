@@ -14,6 +14,13 @@ import fTh6 from "../public/fonts/ibmplexsansthai-600.woff2";
 import fTh7 from "../public/fonts/ibmplexsansthai-700.woff2";
 const fonts = { "dmsans.woff2": fDm, "plexthai-400.woff2": fTh4, "plexthai-600.woff2": fTh6, "plexthai-700.woff2": fTh7 };
 import touch from "../public/apple-touch-icon.png";
+// /crew installs as its own app ("GS ช่าง"), next to CS on the same site: its manifest is scoped to /crew (owner 2026-12-21).
+import crew192 from "../public/crew-192.png";
+import crew512 from "../public/crew-512.png";
+import crewTouch from "../public/crew-touch.png";
+const crewIcons = { "/crew-192.png": crew192, "/crew-512.png": crew512, "/crew-touch.png": crewTouch };
+const crewManifest = JSON.stringify({ id: "/crew", name: "GS ช่าง · Grand Solaire", short_name: "GS ช่าง", lang: "th", start_url: "/crew", scope: "/crew", display: "standalone", background_color: "#f7f5f1", theme_color: "#f7f5f1",
+  icons: [{ src: "/crew-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/crew-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/crew-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] });
 import sw from "../public/sw.txt";
 const img = (b, t) => new Response(b, { headers: { "content-type": t, "cache-control": "public, max-age=604800" } });
 import { onRequestGet as sync } from "../functions/api/sync.js";
@@ -66,6 +73,8 @@ export default {
       if (p === "/favicon.png" || p === "/favicon.ico") return img(fav, "image/png");
       if (p.startsWith("/fonts/") && Object.hasOwn(fonts, p.slice(7))) return img(fonts[p.slice(7)], "font/woff2");
       if (p === "/apple-touch-icon.png") return img(touch, "image/png");
+      if (Object.hasOwn(crewIcons, p)) return img(crewIcons[p], "image/png");
+      if (p === "/crew.webmanifest") return new Response(crewManifest, { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=3600" } });
       if (p === "/sw.js") return page(request, sw, "text/javascript; charset=utf-8");
       if (p === "/api/ver") return new Response(JSON.stringify({ v: app().v }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
       if (p === "/api/login" && m === "POST") return await login(request, env);

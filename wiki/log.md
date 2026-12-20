@@ -118,3 +118,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-20: CS item popup: the phone swipe between items is removed; ‹ › buttons (#shPrev/#shNext) are back on phones (owner "เอาปุ่ม ถัดไป ก่อนหน้า กลับมา swipe ไม่ถูกใจ").
 - 2026-12-20: contractor team page (GPT-style, owner "ทำตามนี้เลย"): CS tabs people / teams and items / waiting, a per-person editor (label, floors, per team hidden/view/work, view every team, admin); server work per team (tms/ro/all) replaces rt rights; fix-item moves removed. Review fixes: wcBack tab, fix ownership check for LINE too, Telegram buttons keep ro right.
 - 2026-12-21: owner decision: stop LINE for contractors, use /crew installed as an app (see open-items). Live check: CS login fine; crew_accounts empty.
+- 2026-12-21: /crew installs as its own app "GS ช่าง": manifest scoped to /crew, cream/gold icons, apple-mobile-web-app tags.
