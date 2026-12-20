@@ -1,5 +1,7 @@
 # Project wiki: Grand Solaire CS (read this first)
 
+**เริ่มงานต่อที่ [บันทึกส่งต่องาน](handoff.md)** ดูสถานะระบบจริง ต้นแบบ ผลทดสอบ และคำถามที่ยังรอเจ้าของงาน อัปเดตหน้านี้ร่วมกับ [ประวัติงาน](log.md) เมื่อจบแต่ละช่วงงาน
+
 An LLM-maintained wiki: the project's knowledge as small pages, so work stays correct after a context reset or
 compaction. Code is the truth: when a page and the code disagree, trust the code and fix the page.
 

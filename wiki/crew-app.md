@@ -87,3 +87,7 @@ messages (LINE pushes cost money). More teams later.
 - Crew web and LINE use strings on the wire. CS stores original checklist IDs 0–28 as numbers. Convert them on insert and edit, including zero. Keep repeated slots such as `0~2` and custom keys as strings. The crew response still uses string IDs.
 - Older notes may have an original ID stored as text. CS normalizes it on snapshot load and resolves numeric strings in the name lookup for history. No migration is needed. Keep the removed-item fallback for actual missing custom items.
 - Design preview only. The owner wants two labels in admin settings (หัวหน้างาน, ทีมงาน), hidden from the field UI. An admin can assign viewing, work and correction rights to individuals. A correction moves the same defect between trades while retaining photos and change history. Keep these preview controls out of the CS bug-fix release.
+
+## Prototype and next decisions (2026-12-20)
+
+Start with [the handoff](handoff.md) and [the local demo](../prototypes/crew-preview/README.md). The demo moves between trades and allows an optional note. The [A/B proposal](open-items.md#per-person-rights-mockups-2026-12-20) moves between teams with a required reason. Neither is a production authorization model. Confirm the choice before integrating.
