@@ -1,0 +1,698 @@
+diff --git a/functions/api/crew-web.js b/functions/api/crew-web.js
+index 6d7b128..a8cfc66 100644
+--- a/functions/api/crew-web.js
++++ b/functions/api/crew-web.js
+@@ -107,7 +107,7 @@ export async function browserCrew(request, env, path, units, poke, wait, hub) {
+     return s.meta.changes ? reply({ok:true},t) : invalid();
+   }
+   if (a.must) return json({error:"password"},403);
+-  if (!/^(data|set|fix|move|photo|live|blob\/[^/]+|plan\/[^/]+)$/.test(path)) return json({error:"path"},404);
++  if (!/^(data|set|fix|photo|live|blob\/[^/]+|plan\/[^/]+)$/.test(path)) return json({error:"path"},404);
+   // A tab opened by a different account must never submit under the new cookie.
+   if (path!=="live" && request.headers.get("x-crew-id")!==a.member) return invalid();
+   return crew(request,env,"/api/crew/"+path,units,poke,wait,hub,{id:a.member,name:member.n,pic:"",web:true});
+diff --git a/functions/api/crew.js b/functions/api/crew.js
+index 9805942..869eaef 100644
+--- a/functions/api/crew.js
++++ b/functions/api/crew.js
+@@ -131,7 +131,7 @@ async function teamOf(env, member) {
+ // Everything the app needs on open: who I am, my membership, the teams I may ask to join.
+ async function me(env, u) {
+   const m = await get(env, "crew", u.id), { list } = await teamOf(env, m?.d);
+-  return json({ me: u, member: m ? { tm: m.d.tm, ok: !!m.d.ok, off: !!m.d.ok && !rightsOf(m.d).v } : null, teams: list.map((t) => ({ k: t.k, n: t.n })) });
++  return json({ me: u, member: m ? { tm: m.d.tm, ok: !!m.d.ok } : null, teams: list.map((t) => ({ k: t.k, n: t.n })) });
+ }
+ 
+ // A contractor only asks; the admin picks the team when approving (in the CS app, or with a button in Telegram).
+@@ -158,23 +158,22 @@ export const floorsOf = (m) => {
+   return s.split(",").map((p) => /^(\d+)(?:-(\d+))?$/.exec(p.replace(/\s+/g, ""))).filter(Boolean).map((x) => [+x[1], +(x[2] ?? x[1])].sort((a, b) => a - b));
+ };
+ const onFloor = (mb, f) => !mb.fl || mb.fl.some(([a, b]) => +f >= a && +f <= b);
+-// Rights per person (owner 2026-12-20, mockup A): v view, w save work, m move a CS fix item to another team.
+-// The label (role "lead" = หัวหน้างาน, otherwise ทีมงาน) only sets the defaults; rt overrides each one. Shown to CS admins only.
+-export const rightsOf = (m) => {
+-  const d = m?.role === "lead" ? { v: 1, w: 1, m: 1 } : { v: 1, w: 1, m: 0 }, o = m?.rt && typeof m.rt === "object" ? m.rt : {};
+-  const v = o.v ?? d.v ? 1 : 0;
+-  return { v, w: v && (o.w ?? d.w) ? 1 : 0, m: v && (o.m ?? d.m) ? 1 : 0 };
+-};
++// Work per person and team (owner 2026-12-20, the GPT team page): tms are the teams a person has, ro those of them they
++// may only view, and all (หัวหน้างาน by default) lets them view every team. They save work only in a team they have
++// and that is not in ro; an app admin (adm) saves in every team. The label (role "lead") is shown to CS admins only.
++const roOf = (m) => new Set(Array.isArray(m.ro) ? m.ro.map(String) : []);
+ const teamsOf = (m) => [...new Set([m.tm, ...(Array.isArray(m.tms) ? m.tms : [])].filter(Boolean).map(String))];
+ async function member(env, u, quick, want) {
+   let hit = quick && MB.get(u.id);
+   if (!hit || hit.exp <= Date.now()) {
+     const [m, s] = await Promise.all([get(env, "crew", u.id), get(env, "settings", "crews")]);
+-    if (!m?.d?.ok || !rightsOf(m.d).v) return null;
+-    const list = Array.isArray(s?.d?.list) ? s.d.list : [];
+-    // An app admin (adm, set in the CS app) works in every team.
+-    const mine = m.d.adm ? list.filter((t) => t && t.k) : teamsOf(m.d).map((k) => list.find((t) => t && t.k === k)).filter(Boolean);
+-    hit = { m: m.d, teams: mine, list: list.filter((t) => t && t.k), exp: Date.now() + 30000 };
++    if (!m?.d?.ok) return null;
++    const list = (Array.isArray(s?.d?.list) ? s.d.list : []).filter((t) => t && t.k), own = teamsOf(m.d), ro = roOf(m.d);
++    const does = (k) => !!m.d.adm || (own.includes(k) && !ro.has(k));
++    // Teams the person works in come first, so the app opens on one of them; then the ones they only view.
++    const seen = m.d.adm || m.d.all ? list : own.map((k) => list.find((t) => t.k === k)).filter(Boolean);
++    const mine = [...seen.filter((t) => does(t.k)), ...seen.filter((t) => !does(t.k))];
++    hit = { m: m.d, teams: mine, w: new Set(mine.filter((t) => does(t.k)).map((t) => t.k)), exp: Date.now() + 30000 };
+     if (MB.size > 500) MB.clear();
+     MB.set(u.id, hit);
+   }
+@@ -184,32 +183,21 @@ async function member(env, u, quick, want) {
+   if (!team) return null;
+   const items = (team.items || []).map(String), trs = Array.isArray(team.trs) ? team.trs.map(String) : [];
+   if (trs.length && !quick) for (const i of await tradeItems(env, trs)) if (!items.includes(i)) items.push(i);
+-  const tks = team.k === "*" ? hit.teams.map((t) => t.k) : [team.k];
+-  return { m: hit.m, adm: !!hit.m.adm, can: rightsOf(hit.m), fl: floorsOf(hit.m), team, teams: all ? [all, ...hit.teams] : hit.teams, list: hit.list, tks, items };
++  return { m: hit.m, adm: !!hit.m.adm, can: { w: team.k === "*" || hit.w.has(team.k) ? 1 : 0 }, fl: floorsOf(hit.m), team, teams: all ? [all, ...hit.teams] : hit.teams, items };
+ }
+ 
+-// Moved fix items (owner 2026-12-20): a person with the "move" right hands one room's fix item to another team with a
+-// note carrying mv {from, fn, to, tn}. The latest such note on a room's item names the team that has it now; photos and
+-// history stay on the item, so the new team sees them all. Deleting that note gives the item back.
+-async function moves(env) {
+-  const r = await env.DB.prepare("SELECT data FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.mv.to') IS NOT NULL").all(), M = new Map();
+-  for (const row of r.results || []) { const v = JSON.parse(row.data), key = v.k + "|" + String(v.i), c = M.get(key); if (!c || v.at > c.at) M.set(key, { to: String(v.mv.to), at: v.at }); }
+-  return M;
+-}
+-// Whether this team has a room's item now: moved items follow their latest move, the rest follow the team's items.
+-const owns = (mb, M, k, i) => { const mv = M.get(k + "|" + String(i)); return mv ? mb.tks.includes(mv.to) : mb.items.includes(baseId(String(i))); };
++// Whether this person's open team has a room's item.
++const owns = (mb, i) => mb.items.includes(baseId(String(i)));
+ 
+ async function data(env, u, unitsText, mb) {
+-  const M = await moves(env), inP = [...M].filter(([, mv]) => mb.tks.includes(mv.to)).map(([key]) => { const j = key.indexOf("|"); return { k: key.slice(0, j), i: key.slice(j + 1) }; });
+-  const inB = [...new Set(inP.map((p) => baseId(p.i)))].filter((i) => !mb.items.includes(i) && /^[\w-]{1,64}$/.test(i));
+-  const anyB = [...mb.items, ...inP.map((p) => p.i)].some((i) => /^\d+$/.test(i)), safe = mb.items.filter((i) => /^[\w-]{1,64}$/.test(i));
++  const anyB = mb.items.some((i) => /^\d+$/.test(i)), safe = mb.items.filter((i) => /^[\w-]{1,64}$/.test(i));
+   // Every id a team item can have: the custom item itself, and the repeats (i~2…) of any item, which live in r2.e.
+-  const cust = [...safe.filter((i) => !/^\d+$/.test(i)), ...safe.flatMap((i) => Array.from({ length: MAXREP - 1 }, (_, r) => `${i}~${r + 2}`))], allIds = [...new Set([...mb.items, ...cust.filter((i) => i.includes("~")), ...inP.map((p) => p.i)])];
++  const cust = [...safe.filter((i) => !/^\d+$/.test(i)), ...safe.flatMap((i) => Array.from({ length: MAXREP - 1 }, (_, r) => `${i}~${r + 2}`))], allIds = [...new Set([...mb.items, ...cust.filter((i) => i.includes("~"))])];
+   const [units, items, r2rows, issRows, tyiDoc, plansDoc, gsetDoc, staff] = await Promise.all([
+     unitList(env, unitsText),
+-    inChunks([...mb.items, ...inB], (ids) => env.DB.prepare(`SELECT id,data FROM docs WHERE col='items_extra' AND del=0 AND id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()),
++    inChunks(mb.items, (ids) => env.DB.prepare(`SELECT id,data FROM docs WHERE col='items_extra' AND del=0 AND id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()),
+     // Only each room's statuses (b, e), and only the team's items' notes: the rest of the history never leaves D1.
+-    env.DB.prepare(`SELECT id,${anyB ? "json_extract(data,'$.b')" : "''"} b,${cust.length || inP.some((p) => !/^\d+$/.test(p.i)) ? "json_extract(data,'$.e')" : "NULL"} e FROM docs WHERE col='r2' AND del=0`).raw(),
++    env.DB.prepare(`SELECT id,${anyB ? "json_extract(data,'$.b')" : "''"} b,${cust.length ? "json_extract(data,'$.e')" : "NULL"} e FROM docs WHERE col='r2' AND del=0`).raw(),
+     inChunks(allIds, (ids) => env.DB.prepare(`SELECT id,data FROM docs WHERE col='issues' AND del=0 AND CAST(json_extract(data,'$.i') AS TEXT) IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()),
+     get(env, "settings", "typeitems"), get(env, "settings", "plans"), get(env, "settings", "groups"),
+     // CS staff display names, so a contractor sees who checked (id and name only).
+@@ -217,26 +205,24 @@ async function data(env, u, unitsText, mb) {
+   const names = Object.fromEntries((staff.results || []).map((x) => [x.id, x.name || x.id]));
+   const its0 = Object.fromEntries(items.map((r) => [r.id, JSON.parse(r.data)]));
+   // Each row is [id, b, e]: only the statuses of the team's items go on to the phone.
+-  const ce = new Set([...cust, ...inP.map((p) => p.i)]), r2 = Object.fromEntries(r2rows.map(([id, b, e]) => { let o = {}; try { o = e ? JSON.parse(e) : {}; } catch {} return [id, { b: b || "", e: Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([i]) => ce.has(i))) }]; }));
++  const ce = new Set(cust), r2 = Object.fromEntries(r2rows.map(([id, b, e]) => { let o = {}; try { o = e ? JSON.parse(e) : {}; } catch {} return [id, { b: b || "", e: Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([i]) => ce.has(i))) }]; }));
+   const C = cats(gsetDoc?.d || {}, tyiDoc?.d || {}, its0);
+   // Items in the unit page's order (category order), each with its category name.
+-  const its = [...mb.items, ...inB].map((i) => ({ i, ...(inB.includes(i) ? { mv: 1 } : {}), n: itemName(String(i), its0, gsetDoc?.d || {}), ne: itemName(String(i), its0, gsetDoc?.d || {}, true), g: C.name(C.grp(i)), ge: C.name(C.grp(i), true), o: C.pos(C.grp(i)) })).sort((a, b) => a.o - b.o).map(({ o, ...x }) => x);
++  const its = mb.items.map((i) => ({ i, n: itemName(String(i), its0, gsetDoc?.d || {}), ne: itemName(String(i), its0, gsetDoc?.d || {}, true), g: C.name(C.grp(i)), ge: C.name(C.grp(i), true), o: C.pos(C.grp(i)) })).sort((a, b) => a.o - b.o).map(({ o, ...x }) => x);
+   const list = [];
+   for (const x of units.values()) {
+     if (!onFloor(mb, x.f)) continue;
+-    // A team item moved to another team leaves this list; an item moved to this team joins it for that room only.
+-    const st = {}; for (const it of its) if (!it.mv) for (const id of C.ids(it.i, x)) if (owns(mb, M, x.k, id)) st[id] = statusOf(r2[x.k], x, id);
+-    for (const p of inP) if (p.k === x.k) st[p.i] = statusOf(r2[x.k], x, p.i);
++    const st = {}; for (const it of its) for (const id of C.ids(it.i, x)) st[id] = statusOf(r2[x.k], x, id);
+     if (Object.keys(st).length) list.push({ k: x.k, u: x.u, f: x.f, ty: x.type, st });
+   }
+   const keys = new Set(list.map((x) => x.k));
+-  const iss = issRows.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && owns(mb, M, v.k, v.i)).map(([id, v]) => ({ ...issOut(id, v, u, mb.adm, mb.can.w), ...(v.crew ? {} : { cs: names[v.by] || String(v.by || "CS") }) }));
++  const iss = issRows.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && owns(mb, v.i)).map(([id, v]) => ({ ...issOut(id, v, u, mb.adm, mb.can.w), ...(v.crew ? {} : { cs: names[v.by] || String(v.by || "CS") }) }));
+   const plans = plansDoc?.d || {};
+-  return json({ me: u, adm: mb.adm, can: mb.can, tl: mb.list.map((t) => ({ k: t.k, n: t.n })), team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, units: list, iss, plans });
++  return json({ me: u, adm: mb.adm, can: mb.can, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, units: list, iss, plans });
+ }
+ 
+ // can: this user may edit or delete it (their own entry, or any contractor's entry for an app admin).
+-const issOut = (id, v, u, adm, w = 1) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", me: v.crew?.id === u.id, can: !!w && (v.crew?.id === u.id || (!!adm && !!v.crew)), ed: !!v.edited, ...(v.mv ? { mv: { f: String(v.mv.fn || ""), t: String(v.mv.tn || ""), to: String(v.mv.to || "") } } : {}) });
++const issOut = (id, v, u, adm, w = 1) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", me: v.crew?.id === u.id, can: !!w && (v.crew?.id === u.id || (!!adm && !!v.crew)), ed: !!v.edited });
+ // Photo ids a contractor may attach: freshly uploaded ones, or ones the note already has. At most 8.
+ const photoIds = (l, keep) => Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === "string" && (keep.includes(x) || /^(t_[A-Za-z0-9_.-]{10,420}|p[0-9a-z]{6,40})$/.test(x))))].slice(0, 8) : [];
+ // POST {k, i, v: "1" (installed) | "p" (problem), t, ph}: v "1" sets the item done; both add a status note the CS app shows as NEW.
+@@ -244,7 +230,7 @@ async function setItem(request, env, u, unitsText, mb) {
+   const b = await request.json().catch(() => ({}));
+   const i = String(b.i ?? ""), v = b.v === "1" ? "1" : b.v === "p" ? "p" : "", t = String(b.t || "").trim().slice(0, 500);
+   const ph = photoIds(b.ph, []);
+-  if (!v || (v === "p" && !t && !ph.length) || !owns(mb, await moves(env), String(b.k || ""), i)) return json({ error: "bad" }, 400);
++  if (!v || (v === "p" && !t && !ph.length) || !owns(mb, i)) return json({ error: "bad" }, 400);
+   const x = (await unitList(env, unitsText)).get(String(b.k || ""));
+   if (!x || !onFloor(mb, x.f)) return json({ error: "unit" }, 404);
+   if (i.includes("~")) { const [g, ty] = await Promise.all([get(env, "settings", "groups"), get(env, "settings", "typeitems")]), c = await get(env, "items_extra", baseId(i)); if (!cats(g?.d || {}, ty?.d || {}, { [baseId(i)]: c?.d }).ids(baseId(i), x).includes(i)) return json({ error: "bad" }, 400); }
+@@ -302,7 +288,7 @@ async function fixNote(request, env, u, mb, unitsText) {
+   if (!/^i[0-9a-z]{4,40}$/.test(id)) return json({ error: "bad" }, 400);
+   const cur = await get(env, "issues", id), v = cur?.d;
+   if (!v || !v.crew || (v.crew.id !== u.id && !mb.adm)) return json({ error: "not yours" }, 403);
+-  if (u.web && !mb.adm && !owns(mb, await moves(env), v.k, v.i)) return json({error:"team"},403);
++  if (u.web && !mb.adm && !owns(mb, v.i)) return json({error:"team"},403);
+   if (mb.fl && !onFloor(mb, (await unitList(env, unitsText)).get(v.k)?.f)) return json({ error: "floor" }, 403);
+   const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.adm ? "admin" : mb.team.n})`, now = Date.now();
+   if (b.del) {
+@@ -325,29 +311,6 @@ async function fixNote(request, env, u, mb, unitsText) {
+   return json({ ok: true, iss: issOut(id, nv, u, mb.adm), st });
+ }
+ 
+-// POST {k, i, to, t}: hand a room's fix item ("x") to another team, with a reason. Needs the "move" right and the item.
+-async function moveFix(request, env, u, unitsText, mb) {
+-  if (!mb.can.m) return json({ error: "rights" }, 403);
+-  const b = await request.json().catch(() => ({})), k = String(b.k || ""), i = String(b.i ?? ""), t = String(b.t || "").trim().slice(0, 500);
+-  const to = mb.list.find((x) => x.k === String(b.to || "")), x = (await unitList(env, unitsText)).get(k);
+-  if (!t || !to || !x || !onFloor(mb, x.f)) return json({ error: "bad" }, 400);
+-  const M = await moves(env), cur = M.get(k + "|" + i);
+-  if (!owns(mb, M, k, i)) return json({ error: "team" }, 403);
+-  const from = (cur && mb.list.find((y) => y.k === cur.to)) || (mb.team.k !== "*" ? mb.team : mb.teams.find((y) => y.k !== "*" && (y.items || []).map(String).includes(baseId(i)))) || mb.team;
+-  if (from.k === to.k) return json({ error: "same team" }, 400);
+-  // The phone says which team it saw holding the item: if someone moved it since, this move is refused.
+-  if (b.cur && String(b.cur) !== from.k) return json({ error: "moved" }, 409);
+-  if (statusOf((await get(env, "r2", k))?.d, x, i) !== "x") return json({ error: "not a fix item" }, 400);
+-  // Two moves of one item at the same moment: a lock row per room item, written only from the version read here,
+-  // lets one through and refuses the other (in _config, so CS pages never receive it).
+-  const lk = "mv|" + k + "|" + i, lock = await get(env, "_config", lk);
+-  if (!await put(env, "_config", lk, { to: to.k }, lock ? lock.at : 0, "crew move")) return json({ error: "moved" }, 409);
+-  const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.team.n})`, now = Date.now(), id = "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
+-  const note = { k, u: x.u, i: csItem(i), st: "note", t: `ย้ายงานแก้: ${from.n} → ${to.n}\n${t}`, mv: { from: from.k, fn: from.n, to: to.k, tn: to.n }, team: x.team, tr: "", due: "", ph: [], ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
+-  await put(env, "issues", id, note, 0, who);
+-  return json({ ok: true, id });
+-}
+-
+ // /api/crew/*: answers the contractor app. `poke` tells open CS pages to pull.
+ export async function crew(request, env, p, unitsText, poke, wait = () => {}, hub = null, webUser = null) {
+   const u = webUser || await lineUser(request, env);
+@@ -367,7 +330,6 @@ export async function crew(request, env, p, unitsText, poke, wait = () => {}, hu
+   if (p === "/api/crew/data" && m === "GET") return data(env, u, unitsText, mb);
+   if (m === "POST" && /^\/api\/crew\/(set|fix|photo)$/.test(p) && !mb.can.w) return json({ error: "view only" }, 403);
+   if (p === "/api/crew/set" && m === "POST") { const r = await setItem(request, env, u, unitsText, mb); if (r.ok) poke(); return r; }
+-  if (p === "/api/crew/move" && m === "POST") { const r = await moveFix(request, env, u, unitsText, mb); if (r.status === 200) poke(); return r; }
+   if (p === "/api/crew/fix" && m === "POST") { const r = await fixNote(request, env, u, mb, unitsText); poke(); return r; }
+   if (p === "/api/crew/photo" && m === "POST") return upload({ request, env, user: { id: u.web ? u.id : "LINE", name: `${u.name} · ${mb.team.n}` } });
+   if (p.startsWith("/api/crew/blob/") && m === "GET") {
+@@ -377,9 +339,8 @@ export async function crew(request, env, p, unitsText, poke, wait = () => {}, hu
+       const refs = await env.DB.prepare(
+         "SELECT json_extract(data,'$.k') k, json_extract(data,'$.i') i FROM docs WHERE col='issues' AND del=0 AND instr(data,?)>0 AND (EXISTS(SELECT 1 FROM json_each(docs.data,'$.ph') WHERE value=?) OR EXISTS(SELECT 1 FROM json_each(docs.data,'$.ph2') WHERE value=?))"
+       ).bind(id,id,id).all();
+-      const M = await moves(env);
+       const U = mb.fl ? await unitList(env, unitsText) : null;
+-      if (!refs.results.some(r=>owns(mb, M, r.k, r.i) && (!U || onFloor(mb, U.get(r.k)?.f)))) return json({error:"photo"},404);
++      if (!refs.results.some(r=>owns(mb, r.i) && (!U || onFloor(mb, U.get(r.k)?.f)))) return json({error:"photo"},404);
+     }
+     return blob({request,env,params:{id}});
+   }
+diff --git a/public/crew.html b/public/crew.html
+index b15e0d7..0e98c62 100644
+--- a/public/crew.html
++++ b/public/crew.html
+@@ -260,7 +260,7 @@ function webFloor(){
+  }).join("");
+  return `<div class="plate"><button class="act" data-tab="home">${wi("left")}${T("เลือกชั้น","Floors")}</button><button class="act" data-plan="f">${wi("plan")}${T("แปลนชั้น","Plan")}</button></div>
+  <div class="floorBlock"><div class="plate"><h2>${T("ชั้น","Floor")} ${esc(V.f)}</h2><span>${T("เสร็จ","Done")} <b>${n} / ${rooms.length}</b> ${T("ห้อง","rooms")}</span></div><div class="widebar"><i style="width:${n*100/(rooms.length||1)}%"></i></div></div>
+- <div class="tools">${jobButton()}<button class="act primary" id="multi">${wi("multi")}${MS?T("ยกเลิก","Cancel"):T("เลือกหลายห้อง","Select rooms")}</button></div>
++ <div class="tools">${jobButton()}${CW()?`<button class="act primary" id="multi">${wi("multi")}${MS?T("ยกเลิก","Cancel"):T("เลือกหลายห้อง","Select rooms")}</button>`:""}</div>
+  ${types.length>1?`<div class="chips"><button data-ty="" class="${!TYF?"on":""}">${T("ทุกแบบ","All types")}</button>${types.map(t=>`<button data-ty="${esc(t)}" class="${t===TYF?"on":""}">${esc(t)}</button>`).join("")}</div>`:""}
+  <div class="filterline">${filters.map(([k,t,fn])=>`<button data-wfilter="${k}" class="${k===webFilter?"on":""}">${t} <span>${all.filter(fn).length}</span></button>`).join("")}</div>
+  <div class="tilegrid">${cells}</div>${!cells?`<p class="m">${T("ไม่มีห้องตรงกับตัวกรองนี้","No matching rooms")}</p>`:""}${MS?msBar():""}`
+diff --git a/public/index.html b/public/index.html
+index ef34942..a25a072 100644
+--- a/public/index.html
++++ b/public/index.html
+@@ -246,13 +246,22 @@ body.vdash .filters,body.vdash #sum,body.vdash #tot{display:none}
+ .crewBar{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 10px;padding:10px 12px;border-radius:12px;border:1px solid #fecdd3;background:#fff0f3;color:#9f1239;font:inherit;text-align:left;cursor:pointer}.crewBar span{margin-left:auto;font-size:13px;color:var(--ink)}
+ .crb{display:inline-flex;align-items:center;gap:4px;font-size:12px;padding:1px 8px 1px 2px;border-radius:999px;background:#06c75518;border:1px solid #06c75566;color:var(--ink)}.crb img{width:18px;height:18px;border-radius:50%;object-fit:cover}
+ .crtl{margin:6px 0 0;padding:6px 8px;border-radius:8px;background:var(--s-);font-size:12px;line-height:1.5}.crtl span{color:var(--mute)}.crtr{font-size:13px;color:var(--mute);margin:6px 0 8px}.crtr div{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:4px}.crtr label{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-size:14px;min-height:36px}.crtr input{width:18px;height:18px;min-height:0;accent-color:var(--s1)}.crw{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line)}.crw img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--line)}.crw .sp{margin-left:auto;display:flex;gap:6px}
+-.crp{display:grid;grid-template-columns:36px 1fr 44px;gap:4px 10px}.crp>img{grid-row:span 2;align-self:start;margin-top:4px}.crn{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-width:0;font-weight:600}.crn>span{overflow:hidden;text-overflow:ellipsis}
+-.crRole{font:inherit;font-size:12px;font-weight:700;border-radius:999px;padding:0 10px;min-height:28px;border:1px solid var(--line);background:none;color:var(--mute)}.crRole.ld{background:#a8875a22;color:#8a6a3a;border-color:#a8875a66}
+-.crMore{grid-row:span 2;min-width:44px;min-height:44px;border:0;background:none;font-size:20px;color:var(--mute);border-radius:10px}
+-.crRt{display:flex;flex-wrap:wrap;gap:6px}.crRt button{font:inherit;font-size:13px;font-weight:600;min-height:36px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:none;color:var(--mute)}.crRt .crFl.on{background:#a8875a22;border-color:#a8875a66;color:#8a6a3a}.crRt button.on{background:#0b8f881a;border-color:#0b8f8866;color:#0b7f78}
+-.crp .crX{display:none;grid-column:2/-1;margin:4px 0 0;flex-wrap:wrap}.crp.open .crX{display:flex}
+-:root[data-theme=dark] .crRt button.on{color:#4fd1c5}:root[data-theme=dark] .crRole.ld{color:#d9b886}:root[data-theme=dark] .crRt .crFl.on{color:#d9b886}
+-@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .crRt button.on{color:#4fd1c5}:root:not([data-theme=light]) .crRole.ld,:root:not([data-theme=light]) .crRt .crFl.on{color:#d9b886}}
++.crTabs{display:flex;gap:6px;margin:10px 0}.crTabs button{flex:1;font:inherit;font-weight:600;font-size:14px;min-height:42px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px}.crTabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}.crTabs em{font-style:normal;background:var(--sx);color:#fff;border-radius:9px;padding:0 6px;margin-left:4px;font-size:12px}
++.crBar{display:flex;gap:8px;margin:4px 0 6px}.crBar input{flex:1;min-width:0;min-height:44px}.crBar .pri{white-space:nowrap;min-height:44px}
++.crPc{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;color:var(--ink);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;background:var(--bg);cursor:pointer}.crPc[hidden]{display:none}
++.crPc .g{flex:1;min-width:0}.crPc b{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;font-size:15.5px}.crPc small{display:block;color:var(--mute);font-size:13px;line-height:1.45}.crPc .crVia{font-size:11.5px}.crWarn{color:var(--sx)!important;font-weight:600}
++.crAv{width:40px;height:40px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--card);border:1px solid var(--line);font-weight:700;color:var(--swk)}
++.crEd{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);display:grid;place-items:center;flex:none;font-size:17px}
++.crLb{font-size:11.5px;font-weight:600;border-radius:7px;padding:1px 7px;border:1px solid var(--line);color:var(--mute)}.crLb.ld{background:#a8875a22;color:#8a6a3a;border-color:transparent}.crLb.ad{border:0;padding:0;color:var(--swk)}
++.crTm{margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px}
++.crF{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}.crF input{display:block;width:100%;margin-top:6px}.crHint{margin:4px 0 0}
++.crSeg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.crSeg button{flex:1;font:inherit;font-weight:600;font-size:14px;min-height:42px;border:0;background:var(--bg);color:var(--ink)}.crSeg button+button{border-left:1px solid var(--line)}.crSeg button.on{background:var(--ink);color:var(--bg)}.crSeg button:disabled{opacity:.55}
++.crRg{display:flex;align-items:center;gap:8px;margin:8px 0}.crRg select{flex:1;min-width:0}.crRg .crX{min-width:44px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink)}
++.crTg{display:flex;align-items:center;gap:12px;width:100%;text-align:left;font:inherit;font-weight:600;color:var(--ink);background:none;border:0;padding:8px 0;margin:8px 0;min-height:48px}.crTg i{width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;flex:none;transition:background .15s}.crTg i:after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;top:3px;left:3px;box-shadow:0 1px 2px #0003;transition:left .15s}.crTg.on i{background:var(--s1)}.crTg.on i:after{left:21px}.crTg small{display:block;font-weight:400;color:var(--mute);font-size:13px}.crTg:disabled{opacity:.6}
++.crTl{border:1px solid var(--line);border-radius:12px;padding:2px 12px}.crTl .r{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0}.crTl .r+.r{border-top:1px solid var(--line)}.crTl .crSeg{flex:none;width:min(240px,62%)}.crTl .crSeg button{font-size:13px;min-height:38px}
++.crFt{display:flex;gap:8px;align-items:center;margin-top:18px;position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px}.crFt .crRm{margin-right:auto;color:var(--sx);background:none;border:0;font:inherit;font-weight:600;min-height:44px;padding:0}
++:root[data-theme=dark] .crLb.ld{color:#d9b886}
++@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .crLb.ld{color:#d9b886}}
+ .cub{font-size:12px;padding:1px 8px;border-radius:999px;background:#0891b21f;border:1px solid #0891b2;color:var(--ink)}
+ .rmL{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:4px 0}.rmL button{min-height:34px;padding:0 10px;font-size:14px}
+ 
+@@ -2790,58 +2799,88 @@ function crewSheet(){const nw=crewNew();
+   const a=$("crewAll");if(a)a.onclick=()=>{const s=crewSeen(),t=Date.now();for(const[,v]of nw)s[v.k]=t;LS.set("gsCrewSeen",JSON.stringify(s));closeSheet();render()}}
+ const crewTeams=()=>Array.isArray(STORE.settings?.crews?.list)?STORE.settings.crews.list:[];
+ const crewPend=()=>ADM()?Object.values(STORE.crew||{}).filter(m=>m&&!m.ok).length:0;
+-// Same rule as rightsOf in functions/api/crew.js: the label (หัวหน้างาน "lead" / ทีมงาน) gives defaults, rt overrides; no view = nothing.
+-function crewRights(m){const d=m?.role==="lead"?{v:1,w:1,m:1}:{v:1,w:1,m:0},o=m?.rt&&typeof m.rt==="object"?m.rt:{},v=(o.v??d.v)?1:0;return{v,w:v&&(o.w??d.w)?1:0,m:v&&(o.m??d.m)?1:0}}
+-function crewAdmSheet(){const tl=crewTeams(),mem=Object.entries(STORE.crew||{}).filter(([,m])=>m),its=ordItems();
+-  // Items with the same name in two categories (grout in the bathroom, grout on the balcony) show their category.
+-  // What a ticked system brings in: its visible items, category by category in the unit page order (entrance to balcony).
+-  const trList=k=>{const rows=[];let n=0;GRP().forEach((g,gi)=>{const a=groupItems(gi,null).filter(i=>trOf(i)===k);n+=a.length;if(a.length)rows.push(`<div><span>${esc(P(g))}</span> ${esc(a.map(iName).join(" · "))}</div>`)});
+-    if(!rows.length)rows.push(`<div>${T("ยังไม่มีหัวข้อของระบบนี้ ตั้งได้ตอนแก้รายการ ช่องผู้รับเหมา","No items of this trade yet")}</div>`);
+-    return `<div class="crtl" data-crtl="${k}"><b>${esc(trName(k))} ${n} ${T("หัวข้อ","items")}</b>${rows.join("")}</div>`};
+-  const iLab=i=>{const g=GALL().find(x=>x[3]===itemGrp(pI(i)));return iName(i)+(g?" · "+P(g):"")};
+-  const tName=k=>tl.find(t=>t.k===k)?.n||k,
+-    // A contractor who picked the wrong team (or whose team was deleted) is moved here, before or after approval.
+-    tmSel=(id,m)=>`<select data-crtm="${esc(id)}" aria-label="${T("ทีม","Team")}">${tl.some(t=>t.k===m.tm)?"":`<option value="">${T("เลือกทีม","Pick a team")}</option>`}${tl.map(t=>`<option value="${esc(t.k)}"${t.k===m.tm?" selected":""}>${esc(t.n)}</option>`).join("")}</select>`,
+-    // A contractor can be in several teams: tm is the first, tms all of them (older docs have only tm).
+-    tms=m=>[...new Set([m.tm,...(Array.isArray(m.tms)?m.tms:[])].filter(Boolean))].filter(k=>tl.some(t=>t.k===k)),
+-    orph=mem.filter(([,m])=>m.ok&&!tms(m).length),av=m=>/^https:\/\//.test(m.pic||"")?`<img src="${esc(m.pic)}" alt="" referrerpolicy="no-referrer">`:`<img alt="">`;
+-  openSheet(`<div class="uh"><h2 id="shT">${T("ทีมช่าง","Contractor teams")}</h2>${xBtn}</div>
+-  <button class="pri" id="wcManage" style="width:100%;min-height:46px;margin:10px 0">${T("บัญชีเว็บช่าง · สร้าง ID / รีเซ็ตรหัส","Web accounts · Add / reset")}</button>
+-  <p class="note">${T("ช่างที่ใช้ LINE พิมพ์ #ติดตั้ง ในกลุ่ม LINE ที่มีบอท แล้วเปิดแอปช่าง เห็นเฉพาะหัวข้อของทีมตัวเอง (ไม่เห็นข้อมูลลูกค้า) กด \"ติดตั้งแล้ว\" = เสร็จในเว็บทันที","Contractors type #ติดตั้ง in a LINE group with the bot and open the contractor app. They see only their team's items (no customer data); \"Installed\" marks the item done here at once.")}</p>
+-  ${tl.map((t,ti)=>`<div class="card" style="margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><b>${esc(t.n)}</b>
+-    <div style="margin:6px 0">${(t.items||[]).map(i=>`<span class="cub" style="display:inline-block;margin:0 4px 4px 0">${esc(iLab(i))} <button class="lnk" data-crdi="${ti}|${esc(String(i))}" aria-label="${T("เอาออก","Remove")}">✕</button></span>`).join("")||`<span class="note">${T("ยังไม่มีหัวข้อ","No items yet")}</span>`}</div>
+-    <select data-crai="${ti}"><option value="">${T("+ เพิ่มหัวข้อให้ทีมนี้","+ Add an item")}</option>${its.filter(i=>!(t.items||[]).map(String).includes(String(i))).map(i=>`<option value="${esc(String(i))}">${esc(iLab(i))}</option>`).join("")}</select>
+-    <div class="crtr">🛠 ${T("งานระบบ: ได้ทุกหัวข้อของระบบนี้ทุกห้องทุกหมวด","Systems: every item of the trade, in every room")}<div>${["el","pl","ac"].map(k=>`<label><input type="checkbox" data-crtr="${ti}|${k}"${(t.trs||[]).includes(k)?" checked":""}> ${esc(trName(k))}</label>`).join("")}</div>${["el","pl","ac"].filter(k=>(t.trs||[]).includes(k)).map(trList).join("")}</div>
+-    ${mem.filter(([,m])=>m.ok&&tms(m).includes(t.k)).map(([id,m])=>{const mine=tms(m),rt=crewRights(m),ld=m.role==="lead";return`<div class="crw crp">${av(m)}<div class="crn"><span>${esc(m.n)}${m.web?" · "+T("เว็บ","Web"):""}</span><button class="crRole${ld?" ld":""}" data-crrole="${esc(id)}" title="${T("ป้ายนี้เห็นเฉพาะแอดมิน แตะเพื่อสลับ (ตั้งสิทธิ์ตามป้ายใหม่)","Admins only. Tap to switch; rights reset to the label's defaults")}">${ld?T("หัวหน้างาน","Lead"):T("ทีมงาน","Crew")} ⇄</button>${mine.length>1?`<div class="note" style="margin:0;width:100%">${T("อยู่","In")} ${mine.length} ${T("ทีม","teams")}: ${esc(mine.map(tName).join(", "))}</div>`:""}</div><button class="crMore" data-crmore aria-label="${T("เพิ่มเติม","More")}" aria-expanded="false">⋯</button>
+-      <div class="crRt">${[["v",T("ดู","View")],["w",T("ลงงาน","Save work")],["m",T("ย้ายงานแก้","Move fixes")]].map(([k,l])=>`<button data-crrt="${esc(id)}|${k}" class="${rt[k]?"on":""}" aria-pressed="${!!rt[k]}">${rt[k]?"✓ ":""}${l}</button>`).join("")}<button class="crFl${m.fl?" on":""}" data-crfl="${esc(id)}">🏢 ${m.fl?T("ชั้น","Floors")+" "+esc(m.fl):T("ทุกชั้น","All floors")}</button></div><div class="sp crX"><button class="lnk" data-cradm="${esc(id)}" title="${T("แอดมินแอปช่าง: เห็นทุกทีม แก้/ลบรายการของช่างทุกคนได้","App admin: sees every team, can edit or delete any contractor's entry")}">${m.adm?T("★ แอดมิน","★ Admin"):T("☆ ตั้งเป็นแอดมิน","☆ Make admin")}</button>${mine.length>1?`<button class="lnk" data-crout="${esc(id)}|${esc(t.k)}">${T("ออกจากทีมนี้","Leave this team")}</button>`:tl.length>1?tmSel(id,m):""}<button class="lnk" data-crdel="${esc(id)}">${T("เอาออก","Remove")}</button></div></div>`}).join("")}
+-    ${tl.length>1&&mem.some(([,m])=>m.ok&&tms(m).length&&!tms(m).includes(t.k))?`<select data-crin="${esc(t.k)}"><option value="">${T("+ เพิ่มช่างจากทีมอื่นเข้าทีมนี้","+ Add a contractor from another team")}</option>${mem.filter(([,m])=>m.ok&&tms(m).length&&!tms(m).includes(t.k)).map(([id,m])=>`<option value="${esc(id)}">${esc(m.n)} (${esc(tms(m).map(tName).join(", "))})</option>`).join("")}</select>`:""}</div>`).join("")}
+-  ${orph.length?`<h3 style="margin-top:12px">${T("ไม่มีทีม","No team")}</h3>${orph.map(([id,m])=>`<div class="crw">${av(m)}<div>${esc(m.n)}${m.web?" · "+T("เว็บ","Web"):""}</div><div class="sp">${tmSel(id,m)}<button class="lnk" data-crdel="${esc(id)}">${T("เอาออก","Remove")}</button></div></div>`).join("")}`:""}
+-  <button class="btn" id="crAdd">${T("+ เพิ่มทีมช่าง","+ Add a team")}</button>
+-  <h3 style="margin-top:16px">${T("คำขอเข้าแอปช่างใน Telegram","Join requests in Telegram")}</h3><div id="crTg"><p class="note">…</p></div>
+-  <h3 style="margin-top:16px">${T("รออนุมัติ","Waiting for approval")} (${mem.filter(([,m])=>!m.ok).length})</h3>
+-  ${mem.filter(([,m])=>!m.ok).map(([id,m])=>`<div class="crw">${av(m)}<div>${esc(m.n)}${m.web?" · "+T("เว็บ","Web"):""}<div class="note" style="margin:0">${tl.some(t=>t.k===m.tm)?`${T("ขอเข้า","Asks to join")} ${esc(tName(m.tm))}`:T("ขอเข้า · เลือกทีมก่อนอนุมัติ","Asks to join · pick a team, then approve")} · ${fmt(m.at)}</div></div><div class="sp">${tl.length>1||!tl.some(t=>t.k===m.tm)?tmSel(id,m):""}<button class="btn" data-crok="${esc(id)}">${T("อนุมัติ","Approve")}</button><button class="lnk" data-crdel="${esc(id)}">${T("ปฏิเสธ","Decline")}</button></div></div>`).join("")||`<p class="note">${T("ไม่มีคำขอ","No requests")}</p>`}`);
+-  $("wcManage").onclick=crewAccountsSheet;
+-  const sh=$("sheet"),saveT=l=>qDoc("settings","crews","PUT",{list:l}).then(crewAdmSheet);
++// Contractor teams, person by person (owner 2026-12-20, the GPT team page): each person has a label, floors, and per team
++// "ไม่แสดง / ดูได้ / ทำงานนี้". Saved as tms (teams they have), ro (of those, view only), all (view every team), fl, adm.
++// The server reads the same fields (member() in functions/api/crew.js). หัวหน้างาน turns "view every team" on by default.
++let CRTAB="p",CRY=0,CRQ="";
++const crTms=m=>[...new Set([m.tm,...(Array.isArray(m.tms)?m.tms:[])].filter(Boolean))].filter(k=>crewTeams().some(t=>t.k===k));
++const crAcc=(m,k)=>m.adm?"do":crTms(m).includes(k)?((Array.isArray(m.ro)?m.ro:[]).includes(k)?"see":"do"):m.all?"see":"off";
++const crFlTxt=fl=>fl?T("ชั้น ","Floors ")+String(fl).replace(/-/g,"–").replace(/,/g,", "):T("ทุกชั้น","All floors");
++const crAv=m=>/^https:\/\//.test(m.pic||"")?`<img class="crAv" src="${esc(m.pic)}" alt="" referrerpolicy="no-referrer">`:`<span class="crAv">${esc((String(m.n||"?").replace(/^(ช่าง|พี่|น้อง)/,"").replace(/^[เแโใไ]/,"")||"?").slice(0,1))}</span>`;
++function crewAdmSheet(tab){
++  const sh=$("sheet"),same=!sh.hidden&&sh.dataset.crs===(tab||CRTAB);if(tab)CRTAB=tab;
++  const y=same?sh.scrollTop:CRTAB==="p"?CRY:0,tl=crewTeams(),mem=Object.entries(STORE.crew||{}).filter(([,m])=>m),its=ordItems();
++  const ok=mem.filter(([,m])=>m.ok).sort((a,b)=>String(a[1].n||"").localeCompare(String(b[1].n||""),"th")),wait=mem.filter(([,m])=>!m.ok),tName=k=>tl.find(t=>t.k===k)?.n||k;
++  const tabs=`<div class="crTabs" role="tablist">${[["p",T("คน","People")+" "+ok.length],["t",T("ทีมและหัวข้อ","Teams & items")],["w",T("รออนุมัติ","Waiting")+(wait.length?`<em>${wait.length}</em>`:"")]].map(([k,l])=>`<button role="tab" data-crtab="${k}" aria-selected="${CRTAB===k}" class="${CRTAB===k?"on":""}">${l}</button>`).join("")}</div>`;
++  let body="";
++  if(CRTAB==="p")body=`<div class="crBar"><input id="crQ" type="search" placeholder="${T("ค้นหาชื่อช่าง","Find a contractor")}" value="${esc(CRQ)}" autocomplete="off"><button class="pri" id="wcManage">${T("+ เพิ่มคน","+ Add")}</button></div>
++    <p class="note" style="margin:0 0 6px">${T("เพิ่มคน = สร้าง ID เว็บช่าง · ช่าง LINE พิมพ์ #ติดตั้ง ในกลุ่มที่มีบอท แล้วรออนุมัติ","Add = a web account · LINE contractors type #ติดตั้ง in a group with the bot, then wait for approval")}</p>
++    ${ok.map(([id,m])=>{const acc=tl.map(t=>[t,crAcc(m,t.k)]),dos=acc.filter(([,a])=>a==="do").map(([t])=>t.n),sees=acc.filter(([,a])=>a==="see").map(([t])=>t.n),none=!m.adm&&!dos.length&&!sees.length;
++      return `<button class="crPc" data-cred="${esc(id)}" data-q="${esc(String(m.n||"").toLowerCase())}">${crAv(m)}<span class="g"><b>${esc(m.n||"?")}<span class="crLb${m.role==="lead"?" ld":""}">${m.role==="lead"?T("หัวหน้างาน","Lead"):T("ทีมงาน","Crew")}</span>${m.adm?`<span class="crLb ad">★ ${T("แอดมิน","Admin")}</span>`:""}</b>
++      <small>${esc(crFlTxt(m.fl))}${m.adm?" · "+T("ทำได้ทุกทีม","works in every team"):dos.length?" · "+T("ทำ ","Does ")+esc(dos.join(", ")):""}</small>${!m.adm&&sees.length?`<small>${T("ดู ","Views ")}${m.all?T("ทุกทีม","every team"):esc(sees.join(", "))}</small>`:""}${none?`<small class="crWarn">${T("ยังไม่มีทีม · เปิดแอปไม่ได้","No team · cannot open the app")}</small>`:""}<small class="crVia">${m.web?T("เว็บช่าง","Web"):"LINE"}</small></span><span class="crEd" aria-hidden="true">✎</span></button>`}).join("")||`<p class="note">${T("ยังไม่มีช่าง","No contractors yet")}</p>`}<p class="note" id="crNone" hidden>${T("ไม่พบชื่อนี้","No match")}</p>`;
++  if(CRTAB==="t"){
++    const trList=k=>{const rows=[];let n=0;GRP().forEach((g,gi)=>{const a=groupItems(gi,null).filter(i=>trOf(i)===k);n+=a.length;if(a.length)rows.push(`<div><span>${esc(P(g))}</span> ${esc(a.map(iName).join(" · "))}</div>`)});
++      if(!rows.length)rows.push(`<div>${T("ยังไม่มีหัวข้อของระบบนี้ ตั้งได้ตอนแก้รายการ ช่องผู้รับเหมา","No items of this trade yet")}</div>`);
++      return `<div class="crtl" data-crtl="${k}"><b>${esc(trName(k))} ${n} ${T("หัวข้อ","items")}</b>${rows.join("")}</div>`};
++    const iLab=i=>{const g=GALL().find(x=>x[3]===itemGrp(pI(i)));return iName(i)+(g?" · "+P(g):"")};
++    body=tl.map((t,ti)=>{const who=ok.filter(([,m])=>crAcc(m,t.k)!=="off").map(([,m])=>m.n);return `<div class="card crTm"><b>${esc(t.n)}</b>
++      <div style="margin:6px 0">${(t.items||[]).map(i=>`<span class="cub" style="display:inline-block;margin:0 4px 4px 0">${esc(iLab(i))} <button class="lnk" data-crdi="${ti}|${esc(String(i))}" aria-label="${T("เอาออก","Remove")}">✕</button></span>`).join("")||`<span class="note">${T("ยังไม่มีหัวข้อ","No items yet")}</span>`}</div>
++      <select data-crai="${ti}"><option value="">${T("+ เพิ่มหัวข้อให้ทีมนี้","+ Add an item")}</option>${its.filter(i=>!(t.items||[]).map(String).includes(String(i))).map(i=>`<option value="${esc(String(i))}">${esc(iLab(i))}</option>`).join("")}</select>
++      <div class="crtr">🛠 ${T("งานระบบ: ได้ทุกหัวข้อของระบบนี้ทุกห้องทุกหมวด","Systems: every item of the trade, in every room")}<div>${["el","pl","ac"].map(k=>`<label><input type="checkbox" data-crtr="${ti}|${k}"${(t.trs||[]).includes(k)?" checked":""}> ${esc(trName(k))}</label>`).join("")}</div>${["el","pl","ac"].filter(k=>(t.trs||[]).includes(k)).map(trList).join("")}</div>
++      <p class="note" style="margin:6px 0 0">${T("ช่างที่เห็นทีมนี้","Who sees this team")}: ${who.length?esc(who.join(", ")):"–"}</p></div>`}).join("")+`<button class="btn" id="crAdd">${T("+ เพิ่มทีมช่าง","+ Add a team")}</button>`;}
++  if(CRTAB==="w")body=`${wait.map(([id,m])=>`<div class="crw">${crAv(m)}<div>${esc(m.n)}${m.web?" · "+T("เว็บ","Web"):""}<div class="note" style="margin:0">${tl.some(t=>t.k===m.tm)?`${T("ขอเข้า","Asks to join")} ${esc(tName(m.tm))}`:T("ขอเข้า · เลือกทีมก่อนอนุมัติ","Asks to join · pick a team, then approve")} · ${fmt(m.at)}</div></div><div class="sp">${tl.length>1||!tl.some(t=>t.k===m.tm)?`<select data-crtm="${esc(id)}" aria-label="${T("ทีม","Team")}">${tl.some(t=>t.k===m.tm)?"":`<option value="">${T("เลือกทีม","Pick a team")}</option>`}${tl.map(t=>`<option value="${esc(t.k)}"${t.k===m.tm?" selected":""}>${esc(t.n)}</option>`).join("")}</select>`:""}<button class="btn" data-crok="${esc(id)}">${T("อนุมัติ","Approve")}</button><button class="lnk" data-crdel="${esc(id)}">${T("ปฏิเสธ","Decline")}</button></div></div>`).join("")||`<p class="note">${T("ไม่มีคำขอ","No requests")}</p>`}
++    <h3 style="margin-top:16px">${T("คำขอเข้าแอปช่างใน Telegram","Join requests in Telegram")}</h3><div id="crTg"><p class="note">…</p></div>`;
++  openSheet(`<div class="uh"><h2 id="shT">${T("ทีมช่าง","Contractor teams")}</h2>${xBtn}</div>${tabs}${body}`);
++  sh.dataset.crs=CRTAB;sh.scrollTop=y;
++  sh.querySelectorAll("[data-crtab]").forEach(b=>b.onclick=()=>{if(CRTAB==="p")CRY=sh.scrollTop;crewAdmSheet(b.dataset.crtab)});
++  const q=$("crQ");if(q){const f=()=>{CRQ=q.value;const s=CRQ.trim().toLowerCase();let n=0;sh.querySelectorAll("[data-cred]").forEach(b=>{const v=!s||b.dataset.q.includes(s);b.hidden=!v;n+=v});$("crNone").hidden=!!n||!ok.length};q.oninput=f;f()}
++  const wm=$("wcManage");if(wm)wm.onclick=crewAccountsSheet;
++  sh.querySelectorAll("[data-cred]").forEach(b=>b.onclick=()=>{CRY=sh.scrollTop;crewEdit(b.dataset.cred)});
++  const saveT=l=>qDoc("settings","crews","PUT",{list:l}).then(()=>crewAdmSheet());
+   sh.querySelectorAll("[data-crai]").forEach(e=>e.onchange=()=>{if(!e.value)return;const l=JSON.parse(JSON.stringify(tl)),t=l[+e.dataset.crai];t.items=[...(t.items||[]),e.value];saveT(l)});
+   sh.querySelectorAll("[data-crtr]").forEach(e=>e.onchange=()=>{const[ti,k]=e.dataset.crtr.split("|"),l=JSON.parse(JSON.stringify(tl)),t=l[+ti],x=new Set(t.trs||[]);e.checked?x.add(k):x.delete(k);t.trs=[...x];saveT(l)});
+   sh.querySelectorAll("[data-crdi]").forEach(b=>b.onclick=()=>{const[ti,i]=b.dataset.crdi.split("|"),l=JSON.parse(JSON.stringify(tl));l[+ti].items=(l[+ti].items||[]).filter(x=>String(x)!==i);saveT(l)});
+-  sh.querySelectorAll("[data-crtm]").forEach(e=>e.onchange=()=>{if(e.value)qDoc("crew",e.dataset.crtm,"PATCH",{tm:e.value,tms:[e.value]}).then(crewAdmSheet)});
+-  sh.querySelectorAll("[data-crin]").forEach(e=>e.onchange=()=>{const m=STORE.crew?.[e.value];if(m)qDoc("crew",e.value,"PATCH",{tms:[...tms(m),e.dataset.crin]}).then(crewAdmSheet)});
+-  sh.querySelectorAll("[data-crmore]").forEach(b=>b.onclick=()=>{const w=b.closest(".crw"),o=!w.classList.contains("open");w.classList.toggle("open",o);b.setAttribute("aria-expanded",o)});
+-  // The label only sets the defaults: switching it clears the per-person rights.
+-  sh.querySelectorAll("[data-crrole]").forEach(b=>b.onclick=()=>{const id=b.dataset.crrole,m=STORE.crew?.[id];if(m)qDoc("crew",id,"PATCH",{role:m.role==="lead"?"":"lead",rt:null}).then(crewAdmSheet)});
+-  sh.querySelectorAll("[data-crrt]").forEach(b=>b.onclick=()=>{const[id,k]=b.dataset.crrt.split("|"),m=STORE.crew?.[id];if(!m)return;const rt=crewRights(m);rt[k]=rt[k]?0:1;if(k!=="v"&&rt[k])rt.v=1;qDoc("crew",id,"PATCH",{rt}).then(crewAdmSheet)});
+-  // Floors per person: "5-12, 20" (saved as "5-12,20"); empty = every floor. The server shows and accepts only those rooms.
+-  sh.querySelectorAll("[data-crfl]").forEach(b=>b.onclick=()=>{const id=b.dataset.crfl,m=STORE.crew?.[id];if(!m)return;
+-    const v=prompt(T("ชั้นที่คนนี้เห็นและลงงานได้ เช่น 5-12, 20 (เว้นว่าง = ทุกชั้น)","Floors this person sees and works on, e.g. 5-12, 20 (empty = all floors)"),m.fl||"");if(v==null)return;
+-    const fl=v.replace(/\s+/g,"");if(fl&&!/^\d+(-\d+)?(,\d+(-\d+)?)*$/.test(fl))return warn(T("พิมพ์เป็นเลขชั้น เช่น 5-12, 20","Type floor numbers, e.g. 5-12, 20"));
+-    qDoc("crew",id,"PATCH",{fl}).then(crewAdmSheet)});
+-  sh.querySelectorAll("[data-cradm]").forEach(b=>b.onclick=()=>{const id=b.dataset.cradm,m=STORE.crew?.[id];if(m)qDoc("crew",id,"PATCH",{adm:!m.adm}).then(crewAdmSheet)});
+-  sh.querySelectorAll("[data-crout]").forEach(b=>b.onclick=()=>{const[id,k]=b.dataset.crout.split("|"),m=STORE.crew?.[id];if(!m)return;const l=tms(m).filter(x=>x!==k);if(l.length)qDoc("crew",id,"PATCH",{tm:l.includes(m.tm)?m.tm:l[0],tms:l}).then(crewAdmSheet)});
+-  sh.querySelectorAll("[data-crok]").forEach(b=>b.onclick=()=>{if(!tl.some(t=>t.k===STORE.crew?.[b.dataset.crok]?.tm))return warn(T("เลือกทีมก่อนอนุมัติ","Pick a team first"));qDoc("crew",b.dataset.crok,"PATCH",{ok:true}).then(crewAdmSheet)});
+-  sh.querySelectorAll("[data-crdel]").forEach(b=>b.onclick=()=>{if(confirm(T("เอาช่างคนนี้ออกจากแอปช่าง?","Remove this contractor from the app?")))qDoc("crew",b.dataset.crdel,"DELETE").then(crewAdmSheet)});
+-  crTg();
+-  $("crAdd").onclick=()=>{const n=(prompt(T("ชื่อทีมช่าง เช่น ทีม goi","Team name, e.g. Team goi"))||"").trim().slice(0,40);if(!n)return;saveT([...tl,{k:"t"+Date.now().toString(36),n,items:[]}])}}
++  sh.querySelectorAll("[data-crtm]").forEach(e=>e.onchange=()=>{if(e.value)qDoc("crew",e.dataset.crtm,"PATCH",{tm:e.value,tms:[e.value]}).then(()=>crewAdmSheet())});
++  sh.querySelectorAll("[data-crok]").forEach(b=>b.onclick=()=>{if(!tl.some(t=>t.k===STORE.crew?.[b.dataset.crok]?.tm))return warn(T("เลือกทีมก่อนอนุมัติ","Pick a team first"));qDoc("crew",b.dataset.crok,"PATCH",{ok:true}).then(()=>crewAdmSheet())});
++  sh.querySelectorAll("[data-crdel]").forEach(b=>b.onclick=()=>{if(confirm(T("ปฏิเสธคำขอนี้?","Decline this request?")))qDoc("crew",b.dataset.crdel,"DELETE").then(()=>crewAdmSheet())});
++  if(CRTAB==="w")crTg();
++  const ca=$("crAdd");if(ca)ca.onclick=()=>{const n=(prompt(T("ชื่อทีมช่าง เช่น ทีม goi","Team name, e.g. Team goi"))||"").trim().slice(0,40);if(!n)return;saveT([...tl,{k:"t"+Date.now().toString(36),n,items:[]}])}}
++// One person's settings. Nothing is saved until "บันทึก"; the list then comes back where it was.
++function crewEdit(id){const m0=STORE.crew?.[id];if(!m0)return crewAdmSheet("p");
++  const tl=crewTeams(),fls=[...new Set(U.map(u=>u.f))].sort((a,b)=>a-b);
++  const E={n:String(m0.n||""),role:m0.role==="lead"?"lead":"",all:!!m0.all,adm:!!m0.adm,acc:Object.fromEntries(tl.map(t=>[t.k,crTms(m0).includes(t.k)?((Array.isArray(m0.ro)?m0.ro:[]).includes(t.k)?"see":"do"):"off"])),
++    rg:(String(m0.fl||"").match(/\d+(-\d+)?/g)||[]).map(p=>{const[a,b=a]=p.split("-").map(Number);return[Math.min(a,b),Math.max(a,b)]})};
++  const fsel=(j,s,v)=>`<select data-crrg="${j}|${s}" aria-label="${s?T("ถึง","To"):T("เริ่มที่","From")}">${fls.map(f=>`<option value="${f}"${f===v?" selected":""}>${T("ชั้น ","Floor ")}${f}</option>`).join("")}</select>`;
++  const draw=()=>{const sh=$("sheet"),y=sh.hidden?0:sh.scrollTop,hint=E.adm?T("แอดมินทำได้ทุกทีม ตั้งรายทีมไม่ได้","An admin works in every team"):E.role==="lead"?T("หัวหน้างาน: ดูได้ทุกทีมเป็นค่าเริ่มต้น เลือก “ทำงานนี้” ทีมที่ลงงานเองด้วย","Lead: views every team by default; pick “Does this” where they save work"):T("ทีมงาน: ลงงานได้เฉพาะทีมที่เลือก “ทำงานนี้”","Crew: saves work only where “Does this” is picked");
++    openSheet(`<div class="uh"><h2 id="shT">${T("ตั้งค่างาน","Work settings")} · ${esc(E.n||"?")}</h2>${xBtn}</div>
++    <label class="crF">${T("ชื่อเรียก","Name")}<input id="crN" maxlength="40" value="${esc(E.n)}"></label>
++    <div class="crF">${T("หน้าที่","Role")}</div><div class="crSeg" role="radiogroup">${[["lead",T("หัวหน้างาน","Lead")],["",T("ทีมงาน","Crew")]].map(([k,l])=>`<button role="radio" aria-checked="${E.role===k}" data-crrl="${k}" class="${E.role===k?"on":""}">${l}</button>`).join("")}</div><p class="note crHint">${hint}</p>
++    <div class="crF">${T("ชั้นที่ทำ","Floors")}</div><div class="crSeg">${[[0,T("ทุกชั้น","All floors")],[1,T("เลือกชั้น","Pick floors")]].map(([k,l])=>`<button data-crfa="${k}" aria-pressed="${!!E.rg.length===!!k}" class="${!!E.rg.length===!!k?"on":""}">${l}</button>`).join("")}</div>
++    ${E.rg.map(([a,b],j)=>`<div class="crRg">${fsel(j,0,a)}<span>–</span>${fsel(j,1,b)}${E.rg.length>1?`<button class="crX" data-crrx="${j}" aria-label="${T("ลบช่วงนี้","Remove")}">✕</button>`:""}</div>`).join("")}${E.rg.length?`<button class="lnk" id="crRgAdd">${T("+ เพิ่มอีกช่วง","+ Another range")}</button>`:""}
++    <button class="crTg${E.all||E.adm?" on":""}" id="crAll" role="switch" aria-checked="${E.all||E.adm}"${E.adm?" disabled":""}><i></i><span>${T("ดูทุกทีมในชั้นที่เลือก","View every team on these floors")}<small>${T("ลงงานได้เฉพาะทีมที่เลือก “ทำงานนี้”","Saves work only where “Does this” is picked")}</small></span></button>
++    <div class="crF">${T("งานของแต่ละทีม","Each team")}</div><div class="crTl">${tl.map(t=>{const a=E.adm?"do":E.all&&E.acc[t.k]==="off"?"see":E.acc[t.k];return `<div class="r"><b>${esc(t.n)}</b><div class="crSeg">${[["off",E.all?null:T("ไม่แสดง","Hidden")],["see",T("ดูได้","View")],["do",T("ทำงานนี้","Does this")]].filter(([,l])=>l).map(([k,l])=>`<button data-crac="${esc(t.k)}|${k}" aria-pressed="${a===k}" class="${a===k?"on":""}"${E.adm?" disabled":""}>${l}</button>`).join("")}</div></div>`}).join("")||`<p class="note">${T("ยังไม่มีทีม เพิ่มได้ที่แท็บ ทีมและหัวข้อ","No teams yet: add one under Teams & items")}</p>`}</div>
++    <button class="crTg${E.adm?" on":""}" id="crAdm" role="switch" aria-checked="${E.adm}"><i></i><span>★ ${T("แอดมินแอปช่าง","Contractor app admin")}<small>${T("เห็นทุกทีม แก้หรือลบรายการของช่างทุกคนได้","Sees every team; edits or deletes anyone's entries")}</small></span></button>
++    <div class="crFt"><button class="crRm" id="crDel">${T("เอาออกจากแอปช่าง","Remove from the app")}</button><button class="btn" id="crBack">${T("ยกเลิก","Cancel")}</button><button class="pri" id="crSave">${T("บันทึก","Save")}</button></div>`);
++    sh.scrollTop=y;const sh2=$("sheet");
++    $("crN").oninput=e=>{E.n=e.target.value};
++    sh2.querySelectorAll("[data-crrl]").forEach(b=>b.onclick=()=>{if(E.role===b.dataset.crrl)return;E.role=b.dataset.crrl;E.all=E.role==="lead";draw()});
++    sh2.querySelectorAll("[data-crfa]").forEach(b=>b.onclick=()=>{const want=b.dataset.crfa==="1";if(want===!!E.rg.length)return;if(want&&!fls.length)return;E.rg=want?[[fls[0],fls.at(-1)]]:[];draw()});
++    sh2.querySelectorAll("[data-crrg]").forEach(s=>s.onchange=()=>{const[j,k]=s.dataset.crrg.split("|").map(Number);E.rg[j][k]=+s.value});
++    sh2.querySelectorAll("[data-crrx]").forEach(b=>b.onclick=()=>{E.rg.splice(+b.dataset.crrx,1);draw()});
++    const ra=$("crRgAdd");if(ra)ra.onclick=()=>{E.rg.push([fls[0],fls.at(-1)]);draw()};
++    $("crAll").onclick=()=>{if(E.adm)return;E.all=!E.all;draw()};
++    $("crAdm").onclick=()=>{E.adm=!E.adm;draw()};
++    sh2.querySelectorAll("[data-crac]").forEach(b=>b.onclick=()=>{const[k,a]=b.dataset.crac.split("|");E.acc[k]=a;draw()});
++    $("crBack").onclick=()=>crewAdmSheet("p");
++    $("crDel").onclick=()=>{if(confirm(T(`เอา ${E.n||"ช่างคนนี้"} ออกจากแอปช่าง? เปิดแอปไม่ได้อีกจนกว่าจะขอเข้าใหม่`,`Remove ${E.n||"this contractor"} from the app?`)))qDoc("crew",id,"DELETE").then(()=>crewAdmSheet("p"))};
++    $("crSave").onclick=()=>{const n=E.n.trim().slice(0,40);if(!n)return warn(T("กรอกชื่อเรียกก่อน","Enter a name"));
++      if(E.rg.some(([a,b])=>a>b))return warn(T("ชั้นเริ่มต้องไม่เกินชั้นสุดท้าย","The first floor must not be above the last"));
++      const keys=tl.map(t=>t.k),dos=keys.filter(k=>E.acc[k]==="do"),sees=E.all?[]:keys.filter(k=>E.acc[k]==="see");
++      if(!E.adm&&!E.all&&!dos.length&&!sees.length)return warn(T("เลือกอย่างน้อย 1 ทีม ให้ดูได้หรือทำงานนี้","Pick at least one team to view or work in"));
++      if(!E.adm&&E.role!=="lead"&&!dos.length)return warn(T("ทีมงานต้องมี “ทำงานนี้” อย่างน้อย 1 ทีม","Crew needs at least one “Does this” team"));
++      const tms=[...dos,...sees],fl=[...E.rg].sort((a,b)=>a[0]-b[0]).map(([a,b])=>a===b?String(a):a+"-"+b).join(",");
++      qDoc("crew",id,"PATCH",{n,role:E.role,fl,tm:tms[0]||"",tms,ro:sees,all:E.all?1:0,adm:E.adm,rt:null}).then(()=>{crewAdmSheet("p");toastSaved("✓ "+T("บันทึกแล้ว","Saved"))})}};
++  draw()}
+ // Which Telegram chats get join requests: an admin's own chat, linked with a one-time link to the bot (functions/api/crewtg.js).
+ // With none linked, requests go to the photo group.
+ function crTg(){api("GET","tgadm").then(d=>{const box=$("crTg");if(!box)return;
+diff --git a/public/liff.html b/public/liff.html
+index 678e38a..953c5c7 100644
+--- a/public/liff.html
++++ b/public/liff.html
+@@ -93,8 +93,6 @@ button:active:not(:disabled),.cell:active{transform:scale(.96)}
+ @keyframes up{from{transform:translateY(100%)}}@keyframes fd{from{background:#0000}}
+ .isel{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 8px;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);font:inherit;font-size:15px;color:var(--ink);text-align:left}.isel b{flex:1;font-weight:600}.isel small{color:var(--mute)}
+ #ed.ip .bx{max-height:80vh;overflow:auto}#ed.ip h4{margin:12px 0 6px;font-size:13px;color:var(--mute)}#ed.ip .g{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#ed.ip h4+.g{margin-top:0}#ed.ip .g button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:14px;color:var(--ink)}#ed.ip .g .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+-.mvb{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin:8px 0 4px;padding:0 12px;border:1px dashed var(--line);border-radius:12px;background:var(--bg);font:inherit;font-size:14px;color:var(--ink);text-align:left}.mvb small{margin-left:auto;color:var(--mute)}
+-#ed.ip .g .mvt{border-radius:12px;text-align:left;min-height:48px}
+ .ro{background:#e8710a14;border:1px solid #e8710a44;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
+ #ed .gr{width:40px;height:4px;border-radius:2px;background:#d5dadb;margin:0 auto 10px}
+ .del{width:100%;min-height:46px;border-radius:14px;border:1.5px solid #e5484d66;background:var(--bg);color:#d93d42;font-weight:700;margin-top:8px}.del.sure{background:#e5484d;border-color:#e5484d;color:#fff}
+@@ -192,7 +190,7 @@ async function boot(){
+     try{await load();show();live();qFlush();return}catch(e){if(e.status!==403){if(D)return toast(T("เน็ตไม่ดี แสดงข้อมูลล่าสุด","Weak signal: showing the last data"));throw e}}
+     D=null;localStorage.removeItem("gsCrewD");
+     const r=await api("GET","me");ME=r.me;head();
+-    if(!r.member)return joinView();if(!r.member.ok)return pending();if(r.member.off)return msg(T("บัญชีนี้ปิดการดูอยู่","This account is switched off"),T("ติดต่อแอดมิน","Contact an admin"));
++    if(!r.member)return joinView();if(!r.member.ok)return pending();
+     await load();show();live();
+   }catch(e){D=null;msg(T("เปิดแอปไม่สำเร็จ","Could not open the app"),e.status===401?T("เข้าสู่ระบบ LINE ไม่สำเร็จ ลองปิดแล้วเปิดใหม่","LINE sign-in failed. Close and open again"):T("ลองใหม่อีกครั้ง","Please try again"))}
+ }
+@@ -252,10 +250,8 @@ const keep=()=>{if(WEB)return;try{localStorage.setItem("gsCrewD",JSON.stringify(
+ // The job filter (ITF) narrows every room count and color to one item; "" = all jobs.
+ const sv=u=>Object.entries(u.st).filter(([i])=>!ITF||bOf(i)===ITF).map(([,c])=>c),has=u=>sv(u).length>0;
+ // Job filter: one button names the picked job; it opens a sheet of all jobs grouped by category (owner 2026-12-19: the chip row was too long).
+-// Items another team moved to this one (mv) show only in those rooms: not in the job filter or the multi-room save.
+-const JI=()=>D.items.filter(x=>!x.mv);
+-const itChips=()=>{if(JI().length<2)return"";const x=D.items.find(y=>y.i===ITF);return `<button class="isel" id="itSel">🔧 <b>${T("งาน","Job")}: ${x?esc(iN(x)):T("ทุกงาน","All jobs")}</b><small>${JI().length} ${T("งาน","jobs")} ▾</small></button>`};
+-function itPick(){if($("ed"))return;const gs=[];for(const x of JI()){const g=iG(x);let G=gs.find(y=>y.g===g);if(!G)gs.push(G={g,a:[]});G.a.push(x)}
++const itChips=()=>{if(D.items.length<2)return"";const x=D.items.find(y=>y.i===ITF);return `<button class="isel" id="itSel">🔧 <b>${T("งาน","Job")}: ${x?esc(iN(x)):T("ทุกงาน","All jobs")}</b><small>${D.items.length} ${T("งาน","jobs")} ▾</small></button>`};
++function itPick(){if($("ed"))return;const gs=[];for(const x of D.items){const g=iG(x);let G=gs.find(y=>y.g===g);if(!G)gs.push(G={g,a:[]});G.a.push(x)}
+   const b=x=>`<button data-itf="${esc(x.i)}" class="${x.i===ITF?"on":""}">${esc(iN(x))}</button>`;
+   const el=document.createElement("div");el.id="ed";el.className="ip";
+   el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">${T("เลือกงาน","Pick a job")}</b><div class="g"><button data-itf="" class="${ITF?"":"on"}">${T("ทุกงาน","All jobs")}</button></div>${gs.map(G=>`${G.g?`<h4>${esc(G.g)}</h4>`:""}<div class="g">${G.a.map(b).join("")}</div>`).join("")}<button class="cnl" id="edc">${T("ยกเลิก","Cancel")}</button></div>`;
+@@ -294,13 +290,13 @@ function floorView(){
+ }
+ // Several rooms at once: tap rooms, pick items, tap twice to mark them all installed (CS fixes are left alone).
+ function msTodo(){const l=[];for(const k of MS){const u=D.by.get(k);if(u)for(const i of Object.keys(u.st))if(MI.has(bOf(i))&&u.st[i]!=="1"&&u.st[i]!=="x")l.push([u,i])}return l}
+-function msBar(){const n=msTodo().length,bi=[...new Map(JI().map(x=>[x.i,x])).values()];
++function msBar(){const n=msTodo().length,bi=[...new Map(D.items.map(x=>[x.i,x])).values()];
+   return`<div id="msbar">${bi.length>1?`<div class="chips">${bi.map(x=>`<button data-mi="${esc(x.i)}" class="${MI.has(x.i)?"on":""}">${esc(iN(x))}${iG(x)?` <small>(${esc(iG(x))})</small>`:""}</button>`).join("")}</div>`:""}
+     <div class="m" style="margin-bottom:6px">${T(`เลือก ${MS.size} ห้อง · แตะห้องเพื่อเลือกเพิ่มหรือเอาออก`,`${MS.size} rooms picked · tap a room to add or remove it`)}</div>
+     <button class="go" id="msgo"${n&&!BUSY?"":" disabled"}>${BUSY?T("กำลังบันทึก…","Saving…"):T(`✓ ติดตั้งแล้ว ${MS.size} ห้อง (${n} รายการ)`,`✓ Installed: ${MS.size} rooms (${n} items)`)}</button><button class="cnl" data-ms>${T("ยกเลิก","Cancel")}</button></div>`}
+ // Holding a room number on the floor starts choosing several rooms, with that room picked.
+ function msStart(k){const u=D.by.get(k);if(!u)return;if(uSt(u)==="1")return toast(T(`${u.u} ติดตั้งครบแล้ว`,`${u.u} is all installed`));
+-  MS=new Set([k]);MI=new Set(ITF?[ITF]:WEB&&JI().length>1?[]:JI().map(x=>x.i));navigator.vibrate?.(15);show()}
++  MS=new Set([k]);MI=new Set(ITF?[ITF]:WEB&&D.items.length>1?[]:D.items.map(x=>x.i));navigator.vibrate?.(15);show()}
+ async function msSave(btn){const l=msTodo(),n=l.length;if(!n)return;
+   if(!btn.classList.contains("sure")){btn.classList.add("sure");btn.textContent=T(`แตะอีกครั้งเพื่อยืนยัน ${n} รายการ`,`Tap again to confirm ${n} items`);navigator.vibrate?.(10);return}
+   BUSY=true;btn.disabled=true;let ok=0,q=0,bad=0;
+@@ -328,28 +324,8 @@ let FL=null;
+ function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${v.cs?`${T("ผู้ตรวจ","Inspector")} ${esc(v.cs)}`:esc(v.by)}</b>${v.ed?`<span class="ed">${T("แก้ไขแล้ว","edited")}</span>`:""}<small>${esc(when(v.at))}${v.q?" · ⏳ "+T("รอส่ง","waiting"):""}</small>${esc(noteTx(v.t))}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
+ // Which jobs the room shows: "todo" (not done, the default), "done" or "all".
+ let RT="todo";
+-// Rights from the CS admin (owner 2026-12-20): without "save work" the app only shows. Old cached data has no can.
++// A team this person may only view (set per person in the CS app): the app only shows. Old cached data has no can.
+ const CW=()=>!D?.can||!!D.can.w;
+-// The latest move of a room's item, if any (a note with mv; the server decides who has the item from the same notes).
+-const lastMv=(k,i)=>D.iss.filter(v=>v.mv&&v.k===k&&v.i===String(i)).sort((a,b)=>b.at-a.at)[0]?.mv;
+-// "Move fixes" right (owner 2026-12-20, mockup): pick the team, give a reason; the item leaves this team's list.
+-function mvPick(k,i){if($("ed")||BUSY)return;const u=D.by.get(k),cur=lastMv(k,i)?.to||D.team.k,tl=(D.tl||[]).filter(t=>t.k!==cur);
+-  if(!tl.length)return toast(T("ยังไม่มีทีมอื่น","No other team yet"));let to="";
+-  const el=document.createElement("div");el.id="ed";el.className="ip";
+-  el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">${T("ย้ายงานแก้ไปทีมอื่น","Move this fix to another team")}</b><div class="m" style="margin:2px 0 10px">${T("ห้อง","Room")} ${esc(u?.u||"")} · ${esc(iLab(i,u))}</div>
+-    <div class="g" style="flex-direction:column">${tl.map(t=>`<button class="mvt" data-to="${esc(t.k)}">${esc(t.n)}</button>`).join("")}</div>
+-    <textarea id="mvt" placeholder="${T("ทำไมถึงย้าย (ต้องใส่)","Why move it? (required)")}" style="margin-top:10px"></textarea>
+-    <div class="m" style="margin:6px 0 8px">${T("รูปและประวัติทั้งหมดของงานนี้ย้ายไปด้วย · CS เห็นว่าใครย้าย","All photos and history of this item go too · CS sees who moved it")}</div>
+-    <button class="go" id="mvgo" disabled>${T("ย้าย","Move")}</button><button class="cnl" id="edc">${T("ยกเลิก","Cancel")}</button></div>`;
+-  document.body.append(el);history.pushState({V,d:(history.state?.d||0)+1,p:V,pv:1},"");
+-  const ok=()=>{const b=$("mvgo"),tn=tl.find(t=>t.k===to)?.n;b.disabled=!to||!$("mvt").value.trim();b.textContent=tn?T(`ย้ายไป ${tn}`,`Move to ${tn}`):T("ย้าย","Move")};
+-  $("mvt").oninput=ok;
+-  el.onclick=async e=>{const t=e.target.closest("button")||e.target;if(t===el||t.id==="edc")return history.back();
+-    if(t.dataset.to){to=t.dataset.to;el.querySelectorAll("[data-to]").forEach(b=>b.classList.toggle("on",b===t));ok();return}
+-    if(t.id==="mvgo"&&!t.disabled){t.disabled=true;const tn=tl.find(x=>x.k===to)?.n;
+-      try{await api("POST","move",{k,i,to,cur:lastMv(k,i)?.to||(D.team.k==="*"?"":D.team.k),t:$("mvt").value.trim()});FORM=null;history.back();await load();show();toast(T(`ย้ายไป ${tn} แล้ว`,`Moved to ${tn}`))}
+-      catch(e){if(e.status===409){history.back();await load().catch(()=>{});show();return toast(T("งานนี้มีคนย้ายไปแล้ว ดูข้อมูลล่าสุด","Someone already moved this item. Showing the latest"))}
+-        t.disabled=false;toast(T("ย้ายไม่สำเร็จ ลองอีกครั้ง","Could not move. Try again"))}}}}
+ function mayChangeItem(){
+   if(BUSY)return false;
+   if(!FORM)return true;
+@@ -364,9 +340,7 @@ function roomView(){
+   // Owner picked mockup B (2026-12-19): tabs "not done / done / all", "not done" first; one box per category, short rows, no repeated category tag.
+   const card=i=>{const it=itm(i),c=u.st[i],on=FORM?.i===i,h=itemHist(u.k,i);
+     return `<div class="card${on?" on":""}"><div class="row" data-it="${esc(i)}"><b>${esc(iN(it)||i)}</b>${nNotes(u.k,i)?`<span class="cmt">💬 ${nNotes(u.k,i)}</span>`:""}<span class="pill ${ST[c][1]}">${stT(c)}</span></div>
+-    ${(mv=>mv?.to===D.team.k?`<div class="ro">↔ ${T("ย้ายมาจาก","Moved here from")} <b>${esc(mv.f)}</b> · ${T("รูปและประวัติเดิมอยู่ด้านล่าง","earlier photos and history are below")}</div>`:"")(lastMv(u.k,i))}
+-    ${on&&c==="x"&&D.can?.m?`<button class="mvb" data-mv="${esc(i)}">↔ ${T("ไม่ใช่งานทีมเรา · ย้ายไปทีมอื่น","Not our job · move to another team")}<small>${T("รูป+ประวัติไปด้วย","photos + history go too")}</small></button>`:""}
+-    ${on&&!CW()?`<div class="ro">👁 ${T("ดูอย่างเดียว · บัญชีนี้ยังลงงานไม่ได้ ติดต่อแอดมิน","View only · this account cannot save work. Contact an admin")}</div>`:""}${on&&CW()?`<div class="seg"><button data-v="p" class="${FORM.v==="p"?"onp":""}">${T("ลงบันทึก/แจ้งปัญหา","Note / problem")}</button><button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>
++    ${on&&!CW()?`<div class="ro">👁 ${T("ดูอย่างเดียว · ทีมนี้คุณดูได้แต่ลงงานไม่ได้","View only · you can see this team but not save work")}</div>`:""}${on&&CW()?`<div class="seg"><button data-v="p" class="${FORM.v==="p"?"onp":""}">${T("ลงบันทึก/แจ้งปัญหา","Note / problem")}</button><button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>
+       <div class="shots">${FORM.ph.map((p,j)=>`<div class="shot"><img src="${esc(p.url)}" data-fi="${j}" alt=""><button data-rm="${j}" aria-label="${T("ลบรูป","Remove photo")}">✕</button></div>`).join("")}
+         <label class="add"><b>📷</b>${T("ถ่ายรูป","Camera")}<input type="file" accept="image/*" capture="environment" data-file></label><label class="add"><b>🖼️</b>${T("คลังภาพ","Gallery")}<input type="file" accept="image/*" multiple data-file></label></div>
+       <textarea id="t" placeholder="${FORM.v==="p"?T("ปัญหาคืออะไร (ต้องใส่)","What is the problem? (required)"):T("หมายเหตุ (ไม่ใส่ก็ได้)","Note (optional)")}">${esc(FORM.t)}</textarea>${(q=>q.length?`<div class="qt"><small>${T("แตะเพื่อเติมข้อความ (จากที่เคยกรอก)","Tap to add text (typed before)")}</small>${q.map(x=>`<button data-qt="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:"")(qtTexts(bOf(i)))}
+@@ -544,7 +518,6 @@ document.addEventListener("click",e=>{
+   if(t.dataset.k){openRoom(t.dataset.k);return}
+   if(t.dataset.ty!=null){TYF=t.dataset.ty;show();return}
+   if(t.id==="itSel"){itPick();return}
+-  if(t.dataset.mv){mvPick(V.k,t.dataset.mv);return}
+   if(t.dataset.hf){HF=t.dataset.hf;histRedraw();return}
+   if(t.dataset.hclr!=null){HQ=HD="";$("hq").value=$("hdt").value="";histRedraw();return}
+   if(t.dataset.back){if(WEB&&!mayChangeItem())return;if(WEB)FORM=null;up({v:"floor",f:V.f});return}
+diff --git a/tests/backend.mjs b/tests/backend.mjs
+index dbfb266..3f6b443 100644
+--- a/tests/backend.mjs
++++ b/tests/backend.mjs
+@@ -168,21 +168,32 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
+     assert.equal((await doc("r2", "u504")).data.e.cab1, "w", "custom item still intact");
+     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p", t: "ขาดมือจับ" })).status, 200);
+     assert.equal((await st0("u501")).cab1, "1", "a done item stays done");
+-    // Rights (owner 2026-12-20): the label sets defaults (ทีมงาน view + save, หัวหน้างาน all three), rt overrides;
+-    // without "save work" the server refuses saves and photos, without "view" there is no access at all.
+-    assert.deepEqual((await S("GET", "/api/crew/data")).body.can, { v: 1, w: 1, m: 0 }, "ทีมงาน: view and save");
++    // Work per team (owner 2026-12-20, GPT team page): a team in ro is view only, all=1 views every team, the label alone changes nothing.
++    assert.deepEqual((await S("GET", "/api/crew/data")).body.can, { w: 1 }, "a team they have: save");
+     await A("PATCH", "/api/doc/crew/Ugoi1", { role: "lead" });
+-    assert.deepEqual((await S("GET", "/api/crew/data")).body.can, { v: 1, w: 1, m: 1 }, "หัวหน้างาน: all three");
+-    await A("PATCH", "/api/doc/crew/Ugoi1", { rt: { v: 1, w: 0, m: 0 } });
++    assert.deepEqual((await S("GET", "/api/crew/data")).body.can, { w: 1 }, "the label is only a label");
++    await A("PATCH", "/api/doc/crew/Ugoi1", { ro: ["goi"] });
+     const ro = (await S("GET", "/api/crew/data")).body;
+     assert.equal(ro.can.w, 0); assert.ok(ro.iss.length && ro.iss.every((v) => !v.can), "no entry is editable");
+     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p", t: "x" })).status, 403, "view only cannot save");
+     assert.equal((await S("POST", "/api/crew/fix", { id: ro.iss[0].id, t: "x" })).status, 403, "view only cannot edit");
+     assert.equal((await S("POST", "/api/crew/photo")).status, 403, "view only cannot upload");
+-    await A("PATCH", "/api/doc/crew/Ugoi1", { rt: { v: 0, w: 1, m: 1 } });
+-    assert.equal((await S("GET", "/api/crew/data")).status, 403, "no view, no access");
+-    assert.equal((await S("GET", "/api/crew/me")).body.member.off, true, "the app says the account is off");
+-    await A("PATCH", "/api/doc/crew/Ugoi1", { role: "", rt: null });
++    assert.equal((await S("POST", "/api/crew/move", { k: "u501", i: "cab1", to: "goi", t: "x" })).status, 404, "moving fixes is gone");
++    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "tb", n: "ทีม B", items: ["26"] }, { k: "goi", n: "ทีม goi", items: ["cab1"] }] });
++    const TM = async (tm, m = "GET", b) => { const r = await fetch(base + "/api/crew/" + (m === "GET" ? "data" : "set"), { method: m, headers: { authorization: "Bearer test:Ugoi1:Somchai", "x-crew-tm": tm, "content-type": "application/json" }, body: b && JSON.stringify(b) }); return { status: r.status, body: await r.json().catch(() => null) }; };
++    assert.equal((await TM("tb")).body.team.k, "goi", "a team they do not have falls back to theirs");
++    await A("PATCH", "/api/doc/crew/Ugoi1", { ro: [], all: 1 });
++    let tv = await TM("");
++    assert.deepEqual([tv.body.team.k, tv.body.teams.map((t) => t.k), tv.body.can.w], ["goi", ["goi", "tb"], 1], "opens on the team they work in, then the ones they view");
++    tv = await TM("tb");
++    assert.deepEqual([tv.body.team.k, tv.body.can.w, tv.body.items.map((x) => x.i)], ["tb", 0, ["26"]], "every team: view only where they do not work");
++    assert.equal((await TM("tb", "POST", { k: "u501", i: "26", v: "p", t: "x" })).status, 403, "no save in a viewed team");
++    await A("PATCH", "/api/doc/crew/Ugoi1", { tm: "", tms: [] });
++    assert.deepEqual([(await TM("")).body.team.k, (await TM("")).body.can.w], ["tb", 0], "views every team, works in none");
++    await A("PATCH", "/api/doc/crew/Ugoi1", { all: 0 });
++    assert.equal((await S("GET", "/api/crew/data")).status, 403, "no team: no access");
++    await A("PATCH", "/api/doc/crew/Ugoi1", { tm: "goi", tms: ["goi"], role: "" });
++    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"] }] });
+     // Floors per person: only rooms on those floors come, and saves elsewhere are refused; unreadable text gives none.
+     await A("PATCH", "/api/doc/crew/Ugoi1", { fl: "6-7" });
+     const fd = (await S("GET", "/api/crew/data")).body;
+@@ -255,43 +266,6 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
+     assert.equal((await S("GET", "/api/crew/data")).status, 403, "a removed member sees nothing");
+   });
+ 
+-  await check("contractor app: a lead moves a fix item to another team; the new team gets the room's item with its history, the old team loses it", async () => {
+-    const L = (tok) => async (m, p, b) => { const x = await fetch(base + p, { method: m, headers: { authorization: "Bearer " + tok, "content-type": "application/json" }, body: b == null ? undefined : JSON.stringify(b) }); return { status: x.status, body: await x.json().catch(() => null) }; };
+-    const G = L("test:Umv1:Lead"), P = L("test:Umv2:Pipe");
+-    await A("PUT", "/api/doc/items_extra/cab1", { g: "0", th: "ตู้อ่าง", en: "Cabinet", tr: "fu" });
+-    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "mg", n: "ทีม M", items: ["cab1"] }, { k: "mp", n: "ทีม P", items: ["26"] }] });
+-    await A("PUT", "/api/doc/crew/Umv1", { n: "Lead", pic: "", tm: "mg", ok: true, at: 1, role: "lead" });
+-    await A("PUT", "/api/doc/crew/Umv2", { n: "Pipe", pic: "", tm: "mp", ok: true, at: 1 });
+-    const r2 = await doc("r2", "u505");
+-    if (r2) await A("PATCH", "/api/doc/r2/u505", { e: { ...(r2.data.e || {}), cab1: "x" } }); else await A("PUT", "/api/doc/r2/u505", { b: "-".repeat(29), e: { cab1: "x" }, c: false, d: "" });
+-    await A("PUT", "/api/doc/issues/imv0", { k: "u505", u: "505", i: "cab1", st: "open", t: "ขอบรั่ว", ph: [], ph2: [], by: ALICE.id, at: Date.now() - 1000 });
+-    const has = async (S, k, i) => (await S("GET", "/api/crew/data")).body.units.find((x) => x.k === k)?.st[i];
+-    assert.equal(await has(G, "u505", "cab1"), "x"); assert.equal(await has(P, "u505", "cab1"), undefined, "not team P's item yet");
+-    assert.equal((await G("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mp" })).status, 400, "a reason is required");
+-    assert.equal((await P("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mg", t: "x" })).status, 403, "ทีมงาน has no move right");
+-    assert.equal((await G("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mg", t: "x" })).status, 400, "not to its own team");
+-    assert.equal((await G("POST", "/api/crew/move", { k: "u506", i: "cab1", to: "mp", t: "x" })).status, 400, "only a fix item moves");
+-    assert.equal((await G("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mp", cur: "mp", t: "x" })).status, 409, "the phone saw another team holding it");
+-    // Two moves at the same moment: one goes through, the other is refused, and only one move note is written.
+-    const two = await Promise.all([G("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mp", cur: "mg", t: "ท่อรั่วใต้ซิงค์" }), G("POST", "/api/crew/move", { k: "u505", i: "cab1", to: "mp", cur: "mg", t: "ท่อรั่วใต้ซิงค์" })]);
+-    // (Locally requests run one after another, so the second is refused as no longer this team's: 403; at the same instant the lock answers 409.)
+-    const sts = two.map((x) => x.status).sort(); assert.equal(sts[0], 200); assert.ok([403, 409].includes(sts[1]), "one move at a time: " + sts);
+-    assert.equal((await P("GET", "/api/crew/data")).body.iss.filter((v) => v.mv).length, 1, "one move note");
+-    assert.equal(await has(G, "u505", "cab1"), undefined, "team M no longer has it");
+-    const d = (await P("GET", "/api/crew/data")).body;
+-    assert.equal(d.units.find((x) => x.k === "u505").st.cab1, "x", "team P has it, still to fix");
+-    assert.equal(d.units.find((x) => x.k === "u504")?.st.cab1, undefined, "only in that room");
+-    assert.deepEqual(d.items.find((x) => x.i === "cab1")?.mv, 1, "the item comes as a moved one");
+-    assert.ok(d.iss.some((v) => v.id === "imv0"), "the CS note came along");
+-    const mvn = d.iss.find((v) => v.mv); assert.deepEqual(mvn.mv, { f: "ทีม M", t: "ทีม P", to: "mp" }); assert.match(mvn.t, /^ย้ายงานแก้: ทีม M → ทีม P\nท่อรั่วใต้ซิงค์/);
+-    assert.equal((await G("POST", "/api/crew/set", { k: "u505", i: "cab1", v: "1" })).status, 400, "the old team cannot save it");
+-    assert.equal((await P("POST", "/api/crew/set", { k: "u505", i: "cab1", v: "1" })).status, 200, "the new team saves it");
+-    assert.equal((await doc("r2", "u505")).data.e.cab1, "1");
+-    await A("DELETE", "/api/doc/issues/" + mvn.id);
+-    assert.equal(await has(G, "u505", "cab1"), "1", "deleting the move note gives it back");
+-    await A("DELETE", "/api/doc/crew/Umv1"); await A("DELETE", "/api/doc/crew/Umv2"); await A("DELETE", "/api/doc/issues/imv0");
+-  });
+-
+   await check("PATCH after DELETE is 404 and leaves no edit row after the delete", async () => {
+     const id = "pd" + Date.now();
+     assert.equal((await A("PUT", `/api/doc/issues/${id}`, { st: "open", t: "x" })).status, 200);
+diff --git a/tests/frontend.mjs b/tests/frontend.mjs
+index 09d1ae4..94ea0eb 100644
+--- a/tests/frontend.mjs
++++ b/tests/frontend.mjs
+@@ -1337,9 +1337,11 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
+     await fresh(page);
+     // He only asks; the admin picks team goi, then approves.
+     await page.click("#who"); await page.click("#m-crew");
+-    // The Telegram part of the sheet loads on its own; with no bot set up it says so.
++    // Tabs (owner 2026-12-20, GPT team page): people, teams and items, waiting. The waiting tab loads the Telegram part on its own.
++    await page.click('#sheet [data-crtab="w"]');
+     await page.waitForSelector("#crTg >> text=ยังไม่ได้ตั้งบอท Telegram");
+     // A systems team: ticking a trade stores it on the team (the contractor app then gets that trade's items), unticking removes it.
++    await page.click('#sheet [data-crtab="t"]');
+     await page.check('#sheet [data-crtr="1|el"]');
+     assert.ok(await until(async () => (await docs("settings")).find((x) => x.id === "crews")?.data.list[1].trs?.includes("el")), "trade saved on team b");
+     await page.waitForSelector('#sheet [data-crtr="1|el"]:checked');
+@@ -1348,35 +1350,49 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
+     assert.match(trl, /^ไฟฟ้า \d+ หัวข้อ/); assert.match(trl, /ห้องน้ำ เครื่องทำน้ำอุ่น/);
+     await page.uncheck('#sheet [data-crtr="1|el"]');
+     assert.ok(await until(async () => !(await docs("settings")).find((x) => x.id === "crews")?.data.list[1].trs?.length), "trade removed");
+-    await page.waitForSelector("#crTg >> text=ยังไม่ได้ตั้งบอท Telegram");
++    await page.click('#sheet [data-crtab="w"]');
+     await page.selectOption('#sheet [data-crtm="Ufe1"]', "goi");
+     assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.tm === "goi"), "moved to team goi");
+     await page.click('#sheet [data-crok="Ufe1"]');
+     assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.ok), "approved");
+-    // One contractor can be in several teams: add him to team b from that team's card.
+-    await page.selectOption('#sheet [data-crin="tb"]', "Ufe1");
+-    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.tms?.join() === "goi,tb"), "in two teams");
+-    // Mockup A (owner 2026-12-20): the team controls sit behind ⋯; rights pills and the admin-only label are on the row.
+-    await page.click('#sheet [data-crout="Ufe1|tb"] >> xpath=ancestor::div[contains(@class,"crw")]//button[@data-crmore]');
+-    await page.waitForSelector('#sheet [data-crout="Ufe1|tb"]');
+-    await page.click('#sheet [data-crrt="Ufe1|w"]');
+-    assert.ok(await until(async () => JSON.stringify((await docs("crew")).find((x) => x.id === "Ufe1")?.data.rt) === '{"v":1,"w":0,"m":0}'), "save work switched off");
+-    await page.waitForSelector('#sheet [data-crrt="Ufe1|w"]:not(.on)');
++    // People: one card per person, filtered as you type.
++    await page.click('#sheet [data-crtab="p"]');
++    await page.waitForSelector('#sheet [data-cred="Ufe1"] >> text=ทำ ทีม goi');
++    await page.fill("#crQ", "zzz"); await page.waitForSelector('#sheet [data-cred="Ufe1"]', { state: "hidden" }); await page.waitForSelector("#crNone:not([hidden])");
++    await page.fill("#crQ", "som"); await page.waitForSelector('#sheet [data-cred="Ufe1"]:not([hidden])');
++    const crew = async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data;
++    // Per team: works in goi, add team b; saved as tms, nothing view-only.
++    await page.click('#sheet [data-cred="Ufe1"]'); await page.waitForSelector('#sheet [data-crac="goi|do"].on');
++    await page.click('#sheet [data-crac="tb|do"]'); await page.click("#crSave");
++    assert.ok(await until(async () => { const m = await crew(); return m?.tms?.join() === "goi,tb" && !m.ro.length && m.all === 0; }), "works in two teams");
++    await page.waitForSelector('#sheet [data-cred="Ufe1"] >> text=ทำ ทีม goi, ทีม b');
++    // ทีมงาน must work in at least one team; หัวหน้างาน views every team by default and may work in none.
++    await page.click('#sheet [data-cred="Ufe1"]');
++    await page.click('#sheet [data-crac="goi|see"]'); await page.click('#sheet [data-crac="tb|off"]'); await page.click("#crSave");
++    await page.waitForSelector("#warn >> text=ทีมงานต้องมี");
++    await page.click('#sheet [data-crrl="lead"]'); await page.waitForSelector("#crAll.on");
++    await page.waitForSelector('#sheet [data-crac="tb|see"].on');
++    assert.equal(await page.locator('#sheet [data-crac="tb|off"]').count(), 0, "viewing every team: no hidden option");
++    await page.click("#crSave");
++    assert.ok(await until(async () => { const m = await crew(); return m?.role === "lead" && m.all === 1 && !m.tms.length && m.tm === ""; }), "lead views every team, works in none");
++    await page.waitForSelector('#sheet [data-cred="Ufe1"] >> text=ดู ทุกทีม');
+     await lp.reload(); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
+     await lp.waitForSelector(".card.on .ro"); assert.equal(await lp.locator("#save").count(), 0, "view only: no save button");
+-    // Floors per person: a prompt; well-formed text is saved without spaces, anything else is refused.
+-    page.once("dialog", (d) => d.accept("5-6, 9")); await page.click('#sheet [data-crfl="Ufe1"]');
+-    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.fl === "5-6,9"), "floors saved");
+-    await page.waitForSelector('#sheet [data-crfl="Ufe1"].crFl.on >> text=ชั้น 5-6,9');
+-    page.once("dialog", (d) => d.accept("ชั้นห้า")); await page.click('#sheet [data-crfl="Ufe1"]');
+-    await page.waitForSelector("#warn >> text=พิมพ์เป็นเลขชั้น");
+-    page.once("dialog", (d) => d.accept("")); await page.click('#sheet [data-crfl="Ufe1"]');
+-    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.fl === ""), "floors cleared");
+-    await page.click('#sheet [data-crrole="Ufe1"]');
+-    assert.ok(await until(async () => { const m = (await docs("crew")).find((x) => x.id === "Ufe1")?.data; return m?.role === "lead" && m.rt === null; }), "label set, rights back to its defaults");
+-    await page.waitForSelector('#sheet [data-crrt="Ufe1|m"].on');
+-    await page.click('#sheet [data-crrole="Ufe1"]');
+-    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.role === ""), "back to ทีมงาน");
++    // Floors: ranges picked from the building's floors; a range that runs backwards is refused.
++    await page.click('#sheet [data-cred="Ufe1"]');
++    await page.click('#sheet [data-crfa="1"]'); await page.selectOption('#sheet [data-crrg="0|0"]', "5"); await page.selectOption('#sheet [data-crrg="0|1"]', "6");
++    await page.click("#crRgAdd"); await page.selectOption('#sheet [data-crrg="1|0"]', "9"); await page.selectOption('#sheet [data-crrg="1|1"]', "9");
++    await page.click("#crSave");
++    assert.ok(await until(async () => (await crew())?.fl === "5-6,9"), "floors saved");
++    await page.waitForSelector('#sheet [data-cred="Ufe1"] >> text=ชั้น 5–6, 9');
++    await page.click('#sheet [data-cred="Ufe1"]'); await page.waitForSelector('#sheet [data-crrg="1|0"]');
++    await page.selectOption('#sheet [data-crrg="0|0"]', "7"); await page.click("#crSave");
++    await page.waitForSelector("#warn >> text=ชั้นเริ่มต้องไม่เกิน");
++    // Back to ทีมงาน in goi and b, every floor; switching the label turns "view every team" off again.
++    await page.click('#sheet [data-crfa="0"]'); await page.click('#sheet [data-crrl=""]'); await page.waitForSelector("#crAll:not(.on)");
++    await page.click('#sheet [data-crac="goi|do"]'); await page.click('#sheet [data-crac="tb|do"]'); await page.click("#crSave");
++    assert.ok(await until(async () => { const m = await crew(); return m?.role === "" && m.fl === "" && m.all === 0 && m.tms.join() === "goi,tb" && m.tm === "goi"; }), "back to ทีมงาน in goi and b");
++    await page.waitForSelector('#sheet [data-cred="Ufe1"] >> text=ทุกชั้น · ทำ ทีม goi, ทีม b');
+     await page.click("#shX");
+     await lp.reload(); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
+     await lp.setInputFiles("input[data-file][multiple]", PNG);
+@@ -1523,31 +1539,6 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
+     await ctx.close();
+   });
+ 
+-  await check("contractor app: a lead moves a fix item to another team from the room; the other team sees where it came from", async () => {
+-    await A("PUT", "/api/doc/items_extra/cabx", { g: "0", th: "ตู้อ่าง", en: "Cabinet", tr: "fu" });
+-    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cabx"] }, { k: "pp", n: "ทีม ประปา", items: ["26"] }] });
+-    await A("PUT", "/api/doc/crew/Umf1", { n: "Lead", pic: "", tm: "goi", ok: true, at: 1, role: "lead" });
+-    await A("PUT", "/api/doc/crew/Umf2", { n: "Pipe", pic: "", tm: "pp", ok: true, at: 1 });
+-    const r2 = (await docs("r2")).find((x) => x.id === "u507");
+-    if (r2) await A("PATCH", "/api/doc/r2/u507", { e: { ...(r2.data.e || {}), cabx: "x" } }); else await A("PUT", "/api/doc/r2/u507", { b: "-".repeat(29), e: { cabx: "x" }, c: false, d: "" });
+-    const ctx = await browser.newContext(pwDevice), lp = await ctx.newPage(), errs = [];
+-    lp.on("pageerror", (e) => errs.push(e.message));
+-    await lp.goto(base + "/liff?t=test:Umf1:Lead"); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u507"]');
+-    await lp.click("[data-mv]"); await lp.waitForSelector('#ed.ip [data-to="pp"]');
+-    assert.equal(await lp.locator('#ed.ip [data-to="goi"]').count(), 0, "not its own team");
+-    await lp.click('#ed.ip [data-to="pp"]'); assert.ok(await lp.isDisabled("#mvgo"), "a reason is required");
+-    await lp.fill("#mvt", "ท่อรั่ว"); assert.match(await lp.textContent("#mvgo"), /ย้ายไป ทีม ประปา/);
+-    await lp.click("#mvgo"); await lp.waitForSelector("text=ย้ายไป ทีม ประปา แล้ว"); await lp.waitForSelector("#ed", { state: "detached" });
+-    assert.ok(await until(async () => (await docs("issues")).some((x) => x.data.mv?.to === "pp" && x.data.k === "u507")), "move note saved");
+-    const lp2 = await ctx.newPage(); lp2.on("pageerror", (e) => errs.push(e.message));
+-    await lp2.goto(base + "/liff?t=test:Umf2:Pipe"); await lp2.click('[data-fl="5"]'); await lp2.click('[data-k="u507"]');
+-    await lp2.click('[data-it="cabx"]'); await lp2.waitForSelector(".card.on .ro >> text=ย้ายมาจาก");
+-    assert.equal(await lp2.locator("[data-mv]").count(), 0, "ทีมงาน has no move button");
+-    assert.equal(await lp2.locator("#itSel").count(), 0, "a moved item does not add a job filter");
+-    assert.deepEqual(errs, [], "contractor app errors");
+-    await ctx.close(); await A("DELETE", "/api/doc/crew/Umf1"); await A("DELETE", "/api/doc/crew/Umf2");
+-  });
+-
+   await check("CS names legacy crew string IDs, numeric IDs and repeated items in NEW", async () => {
+     const { page } = a;
+     for (const [n, i] of ["0", 0, "0~2", "cabsent"].entries()) {
