@@ -1487,6 +1487,15 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click('.cell[data-k]'); await lp.waitForSelector('.rtab [data-rt="todo"].on');
     assert.match(await lp.textContent(".rtab"), /^Not done \d+Done \d+All \d+$/, "room tabs in English");
     await lp.click('[data-rt="all"]'); await lp.waitForSelector(".card .row");
+    await lp.locator("#app [data-it]").first().click();
+    await lp.fill("#t", "ท่อน้ำซึม");
+    lp.once("dialog", d => d.dismiss());
+    await lp.click('[data-rt="done"]');
+    assert.equal(await lp.inputValue("#t"), "ท่อน้ำซึม", "cancel tab switch keeps draft");
+    lp.once("dialog", d => d.dismiss());
+    await lp.locator("#app [data-it]").nth(1).click();
+    assert.equal(await lp.inputValue("#t"), "ท่อน้ำซึม", "cancel item change keeps draft");
+    lp.once("dialog", d => d.accept());
     const nAll = await lp.locator("#app [data-it]").count(); await lp.click('[data-rt="done"]');
     const nDone = await lp.locator("#app [data-it]").count(); await lp.click('[data-rt="todo"]');
     assert.equal(nDone + (await lp.locator("#app [data-it]").count()), nAll, "not done + done = all");

@@ -317,6 +317,12 @@ let FL=null;
 function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${v.cs?`${T("ผู้ตรวจ","Inspector")} ${esc(v.cs)}`:esc(v.by)}</b>${v.ed?`<span class="ed">${T("แก้ไขแล้ว","edited")}</span>`:""}<small>${esc(when(v.at))}${v.q?" · ⏳ "+T("รอส่ง","waiting"):""}</small>${esc(noteTx(v.t))}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
 // Which jobs the room shows: "todo" (not done, the default), "done" or "all".
 let RT="todo";
+function mayChangeItem(){
+  if(BUSY)return false;
+  if(!FORM)return true;
+  const text=($("t")?.value??FORM.t??"").trim();
+  return (!text&&!FORM.ph.length)||confirm(T("ยังไม่ได้บันทึก ต้องการทิ้งข้อความและรูปที่เลือกไว้ไหม","Discard the unsaved text and photos?"));
+}
 function roomView(){
   const u=D.by.get(V.k);if(!u){V={v:"home"};return show()}
   const ix=i=>D.items.findIndex(x=>x.i===bOf(i)),gi=i=>D.items.findIndex(x=>x.g===itm(i)?.g);
@@ -505,8 +511,8 @@ document.addEventListener("click",e=>{
   if(t.dataset.hclr!=null){HQ=HD="";$("hq").value=$("hdt").value="";histRedraw();return}
   if(t.dataset.back){up({v:"floor",f:V.f});return}
   if(t.dataset.plan){plan(t.dataset.plan);return}
-  if(t.dataset.rt){RT=t.dataset.rt;FORM=null;show();return}
-  if(t.dataset.it){if(FORM?.i!==t.dataset.it)FORM={i:t.dataset.it,v:"",ph:[],t:""};show();return}
+  if(t.dataset.rt){if(t.dataset.rt===RT||!mayChangeItem())return;RT=t.dataset.rt;FORM=null;show();return}
+  if(t.dataset.it){if(FORM?.i===t.dataset.it||!mayChangeItem())return;FORM={i:t.dataset.it,v:"",ph:[],t:""};show();return}
   if(t.dataset.v){FORM.t=$("t")?.value||FORM.t;FORM.v=t.dataset.v;show();return}
   if(t.dataset.rm){FORM.t=$("t")?.value||FORM.t;FORM.ph.splice(+t.dataset.rm,1);show();return}
   if(t.dataset.qt!=null){const a=$("t"),v=a.value.trim();a.value=v?v+", "+t.dataset.qt:t.dataset.qt;FORM.t=a.value;return}

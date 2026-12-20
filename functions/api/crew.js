@@ -206,43 +206,41 @@ async function setItem(request, env, u, unitsText, mb) {
   if (!x) return json({ error: "unit" }, 404);
   if (i.includes("~")) { const [g, ty] = await Promise.all([get(env, "settings", "groups"), get(env, "settings", "typeitems")]), c = await get(env, "items_extra", baseId(i)); if (!cats(g?.d || {}, ty?.d || {}, { [baseId(i)]: c?.d }).ids(baseId(i), x).includes(i)) return json({ error: "bad" }, 400); }
   const who = `${u.name} (LINE ${mb.team.n})`, now = Date.now(), itemsP = get(env, "items_extra", baseId(i));
+  let changed = null;
   if (v === "1") {
-    let ok = 0;
-    for (let n = 0; n < 5 && !ok; n++) {
-      const cur = await get(env, "r2", x.k), d = cur ? cur.d : { b: x.s0, e: {}, c: false, d: "" };
-      ok = await put(env, "r2", x.k, { ...d, e: { ...(d.e && typeof d.e === "object" ? d.e : {}), [i]: "1" }, by: who, at: now }, cur ? cur.at : 0, who);
-    }
-    if (!ok) return json({ error: "busy" }, 503);
-  }
-  if (v === "p") await toW(env, x, i, who, now);
+    if (!await setR2(env, x.k, i, null, "1", who, now, x.s0)) return json({ error: "busy" }, 503);
+    changed = "1";
+  } else if (await toW(env, x, i, who, now)) changed = "w";
   const items = await itemsP, id = "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
   const note = { k: x.k, u: x.u, i, st: "note", t: (v === "1" ? "สถานะ: เสร็จ" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
   if (v === "1") note.ev = "1";
   await put(env, "issues", id, note, 0, who);
   // The app updates itself from this answer instead of loading everything again.
-  return json({ ok: true, id, iss: issOut(id, note, u), st: v === "1" ? "1" : null });
+  return json({ ok: true, id, iss: issOut(id, note, u), st: changed });
 }
 
 // A problem logged on an item CS has not checked yet ("-") makes it not installed ("w") in CS too
 // (owner 2026-12-19 "เวลาช่างเข้าลงบันทึกถ้ายังไม่ตรวจ ให้ขึ้นไปเลยว่ายังไม่ติดตั้ง"). Any other status stays as it is.
 async function toW(env, x, i, who, now) {
-  const bi = /^\d+$/.test(i) ? +i : -1;
-  for (let n = 0; n < 5; n++) {
-    const r = await get(env, "r2", x.k), d = r ? r.d : { b: x.s0, e: {}, c: false, d: "" }, e = d.e && typeof d.e === "object" ? d.e : {}, b = String(d.b || x.s0);
-    if (bi >= 0 ? b[bi] !== "-" : (e[i] || "-") !== "-") return false;
-    const nd = bi >= 0 ? { ...d, b: b.slice(0, bi) + "w" + b.slice(bi + 1) } : { ...d, e: { ...e, [i]: "w" } };
-    if (await put(env, "r2", x.k, { ...nd, by: who, at: now }, r ? r.at : 0, who)) return true;
-  }
-  return false;
+  return setR2(env, x.k, i, "-", "w", who, now, x.s0);
 }
-// Puts one item of a room to `to` in r2.e, but only while it still reads `from` (null: any value). Returns true if set.
+// Use the same storage as statusOf and CS. Only the 29 original items use b.
+// Custom items and every repeated room (including "0~2") live in e.
 async function setR2(env, k, i, from, to, who, now, seed) {
+  const bi = /^\d+$/.test(i) ? Number(i) : -1;
+  if (bi >= N) return false;
   for (let n = 0; n < 5; n++) {
     const r = await get(env, "r2", k);
     if (!r && !seed) return false;
-    const d = r ? r.d : { b: seed, e: {}, c: false, d: "" }, e = d.e && typeof d.e === "object" ? d.e : {};
-    if (from !== null && e[i] !== from) return false;
-    if (await put(env, "r2", k, { ...d, e: { ...e, [i]: to }, by: who, at: now }, r ? r.at : 0, who)) return true;
+    const d = r ? r.d : { b: seed, e: {}, c: false, d: "" };
+    const e = d.e && typeof d.e === "object" ? d.e : {};
+    const b = d.b || seed;
+    if (bi >= 0 && (typeof b !== "string" || b.length !== N)) return false;
+    const current = bi >= 0 ? b[bi] : (e[i] || "-");
+    if (from !== null && current !== from) return false;
+    const next = bi >= 0 ? { ...d, b: b.slice(0, bi) + to + b.slice(bi + 1) }
+                         : { ...d, e: { ...e, [i]: to } };
+    if (await put(env, "r2", k, { ...next, by: who, at: now }, r ? r.at : 0, who)) return true;
   }
   return false;
 }

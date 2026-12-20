@@ -47,13 +47,26 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.deepEqual(sys, ["cab1", "0", "1", "2", "3", "26"], "own item, then the plumbing items (basin, toilet, shower, bidet, kitchen tap); the hidden kitchen sink is left out");
     assert.equal((await S("POST", "/api/crew/set", { k: "u502", i: "26", v: "1" })).status, 200, "a trade item can be saved");
     // A problem on an item CS has not checked yet turns it "not installed" in CS too; a done item stays done.
+    assert.equal((await doc("r2", "u502")).data.b[26], "1", "CS must read installed on a built-in item");
     const st0 = async (k) => (await S("GET", "/api/crew/data")).body.units.find((x) => x.k === k).st;
     await A("PUT", "/api/doc/r2/u504", { b: "-".repeat(29), e: {}, c: false, d: "" });
-    assert.equal((await S("POST", "/api/crew/set", { k: "u504", i: "0", v: "p", t: "รอของ" })).status, 200);
+    const problem = await S("POST", "/api/crew/set", { k: "u504", i: "0", v: "p", t: "รอของ" });
+    assert.deepEqual([problem.status, problem.body.st], [200, "w"], "problem response updates LIFF without a reload");
     assert.equal((await st0("u504"))["0"], "w", "built-in item");
     assert.equal((await doc("r2", "u504")).data.b, "w" + "-".repeat(28));
     assert.equal((await S("POST", "/api/crew/set", { k: "u504", i: "cab1", v: "p", t: "รอของ" })).status, 200);
     assert.equal((await doc("r2", "u504")).data.e.cab1, "w", "custom item");
+    const basin = await S("POST", "/api/crew/set", { k: "u504", i: "0", v: "1" });
+    assert.equal((await st0("u504"))["0"], "1", "installed survives a LIFF reload");
+    assert.equal((await doc("r2", "u504")).data.b, "1" + "-".repeat(28), "neighbours are unchanged");
+    for (const [v, expected] of [["p", "w"], ["1", "1"]]) {
+      const change = await S("POST", "/api/crew/fix", { id: basin.body.id, v, t: "test" });
+      assert.equal(change.body.st, expected);
+      assert.equal((await st0("u504"))["0"], expected);
+    }
+    await S("POST", "/api/crew/fix", { id: basin.body.id, del: true });
+    assert.equal((await st0("u504"))["0"], "w", "last built-in done note deleted");
+    assert.equal((await doc("r2", "u504")).data.e.cab1, "w", "custom item still intact");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p", t: "ขาดมือจับ" })).status, 200);
     assert.equal((await st0("u501")).cab1, "1", "a done item stays done");
     // An app admin with several teams also has "ทุกทีม" (k "*"): every team's items together.
