@@ -121,3 +121,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-21: /crew installs as its own app "GS ช่าง": manifest scoped to /crew, cream/gold icons, apple-mobile-web-app tags.
 - 2026-12-21: /crew print: one button in the top bar picks room report, floor check sheet (landscape, items as columns) or item check sheet; grey current status optional.
 - 2026-12-21: owner: current /crew is not the GPT design, overview stacked on the install page, very slow. Decision "ให้สร้างใหม่เลย": rebuild /crew as its own page from the Easy prototype, LINE left as is.
+- 2026-12-21 · [Crew gap review](crew-gap-review.md) against 8b8bdc3. Read-only D1 team coverage check, isolated phone filter reproduction and SQLite save test. Recheck open tickets, overlapping or missing team scope and room counts on the rebuild. Docs only, no production writes or deploy.
