@@ -1,5 +1,7 @@
 import html from "../public/index.html";
 import loginHtml from "../public/login.html";
+import crewHtml from "../public/crew.html";
+import { browserCrew, crewAccounts } from "../functions/api/crew-web.js";
 import liffHtml from "../public/liff.html";
 import { tgHook, tgAdm } from "../functions/api/crewtg.js";
 import units from "../public/units.json";
@@ -24,6 +26,9 @@ import { onRequestPost as translate } from "../functions/api/translate.js";
 import * as ai from "../functions/api/ai.js";
 import { onRequestPost as zip } from "../functions/api/zip.js";
 export { Hub } from "./hub.js";
+// Separate browser shell. Share the room editor, history, plans and offline queue with LIFF.
+const crewPage = crewHtml.replace("<!--styles-->", () => liffHtml.split("<style>")[1].split("</style>")[0])
+  .replace("/*controller*/", () => liffHtml.split("// shared crew start")[1].split("// shared crew end")[0].replace(/\/\/ line-only start[\s\S]*?\/\/ line-only end/g, ""));
 const hub = (env) => env.HUB.get(env.HUB.idFromName("all"));
 
 // Pages change only on deploy: the browser revalidates each time (no-cache) and gets a 304 while its ETag still matches.
@@ -59,6 +64,12 @@ export default {
       if (p === "/api/ver") return new Response(JSON.stringify({ v: app().v }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
       if (p === "/api/login" && m === "POST") return await login(request, env);
       if (p === "/api/logout" && m === "POST") return await logout(request, env);
+      const poke = () => ctx.waitUntil(hub(env).fetch("https://hub/poke", {method:"POST"}).catch(() => {}));
+      if (p === "/crew" || p === "/crew/") return page(request, crewPage, "text/html; charset=utf-8", {
+        "content-security-policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' wss://" + url.host + "; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+        "referrer-policy": "no-referrer"
+      });
+      if (p.startsWith("/api/crew-web/")) return await browserCrew(request,env,p.slice("/api/crew-web/".length),units,poke,pr=>ctx.waitUntil(pr),r=>hub(env).fetch(r));
       // The contractor app signs in with LINE, not with a CS account (see functions/api/crew.js).
       if (p === "/liff") return page(request, liffHtml.replace("__CFG__", JSON.stringify({ liff: env.LIFF_ID || "", test: env.CREW_TEST === "1" })), "text/html; charset=utf-8");
       if (p.startsWith("/api/crew/")) return await crew(request, env, p, units, () => ctx.waitUntil(hub(env).fetch("https://hub/poke", { method: "POST" }).catch(() => {})), (pr) => ctx.waitUntil(pr), (req) => hub(env).fetch(req));
@@ -87,6 +98,7 @@ export default {
       if (user.ro && m !== "GET" && p !== "/api/password" && p !== "/api/docno" && p !== "/api/tr" && p !== "/api/zip") return json({ error: "read only" }, 403);
       if (p === "/api/me" && m === "GET") return me({ user });
       if (p === "/api/password" && m === "POST") return await changePassword({ request, env, user });
+      if (p === "/api/crew-accounts") return await crewAccounts(request,env,user,poke);
       if (p === "/api/users" || p.startsWith("/api/users/")) {
         if (!user.admin) return json({ error: "admin only" }, 403);
         if (p === "/api/users" && m === "GET") return await users.onRequestGet({ env });

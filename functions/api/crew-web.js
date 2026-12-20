@@ -1,0 +1,114 @@
+// Separate login, cookie, credentials and sessions. Only team membership is shared with LINE.
+import { json } from "./_shared.js";
+import { hashPassword, verifyPassword, ID_RE, PW_MAX } from "./auth.js";
+import { crew } from "./crew.js";
+
+const COOKIE = "__Host-gscrew", age = 30 * 86400;
+const hex = a => [...new Uint8Array(a)].map(b => b.toString(16).padStart(2, "0")).join("");
+const random = n => hex(crypto.getRandomValues(new Uint8Array(n)));
+const digest = v => crypto.subtle.digest("SHA-256", new TextEncoder().encode(v)).then(hex);
+const string = v => typeof v === "string" ? v : "";
+const dummy = "pbkdf2$100000$" + btoa("\0".repeat(16)) + "$" + btoa("\0".repeat(32));
+const invalid = () => json({ error: "invalid" }, 401);
+const reply = (body, token = "", temporary = false) => {
+  const r = json(body);
+  r.headers.set("set-cookie", `${COOKIE}=${token}; Secure; HttpOnly; Path=/; SameSite=Lax; Max-Age=${token ? temporary ? 900 : age : 0}`);
+  return r;
+};
+function sameSite(request) {
+  const origin = request.headers.get("origin");
+  return (!origin || origin === new URL(request.url).origin) && request.headers.get("sec-fetch-site") !== "cross-site";
+}
+const bodyOf = async r => (await r.json().catch(() => null)) || {};
+const isPassword = pw => pw.trim().length >= 8 && pw.length <= PW_MAX;
+const accounts = "SELECT a.*,d.data FROM crew_accounts a JOIN docs d ON d.col='crew' AND d.id=a.member AND d.del=0";
+
+// Only reached from the CS admin router. Never include login secrets in synced docs or audit.
+export async function crewAccounts(request, env, admin, poke) {
+  if (!admin.admin || !sameSite(request)) return json({ error: "forbidden" }, 403);
+  const db = env.DB, sql = q => db.prepare(q);
+  if (request.method === "GET") {
+    const rows = await sql("SELECT login,member,must FROM crew_accounts a JOIN docs d ON d.col='crew' AND d.id=a.member AND d.del=0 ORDER BY login").all();
+    return json({ accounts: rows.results });
+  }
+  if (request.method !== "POST" || !request.headers.get("content-type")?.startsWith("application/json")) return json({error:"bad"},400);
+  const b = await bodyOf(request), login = string(b.login).trim().toLowerCase(), pw = string(b.pw);
+  if (!ID_RE.test(login) || !isPassword(pw) || pw.toLowerCase() === login) return json({error:"input"},400);
+  const now = Date.now();
+  if (b.reset) {
+    const a = await sql(accounts + " WHERE login=? AND member=?").bind(login, string(b.member)).first();
+    if (!a) return json({error:"missing"},404);
+    const [r] = await db.batch([
+      sql("UPDATE crew_accounts SET pw=?,must=1,fails=0,locked=0,epoch=epoch+1 WHERE member=? AND epoch=?").bind(await hashPassword(pw),a.member,a.epoch),
+      sql("INSERT INTO audit(col,id,op,data,at,who) SELECT 'crew_accounts',?,'reset','{}',?,? WHERE changes()>0").bind(a.member,now,admin.who),
+      sql("DELETE FROM crew_sessions WHERE member=? AND epoch<=?").bind(a.member,a.epoch)
+    ]);
+    return r.meta.changes ? json({ok:true}) : json({error:"busy"},409);
+  }
+  const name = string(b.name).trim(), tm = string(b.tm);
+  const cfg = await sql("SELECT data FROM docs WHERE col='settings' AND id='crews' AND del=0").first();
+  if (!name || name.length>40 || /[\x00-\x1f]/.test(name) || !tm || !cfg || !JSON.parse(cfg.data).list?.some(t=>t.k===tm)) return json({error:"team"},400);
+  const id = "web_" + random(12), data = JSON.stringify({n:name, pic:"", web:true, tm, ok:true, at:now});
+  // A removed login may be reissued with a new member id. Old sessions and history never transfer.
+  const [created] = await db.batch([
+    sql("INSERT INTO crew_accounts(login,member,pw) VALUES (?,?,?) ON CONFLICT(login) DO UPDATE SET member=excluded.member,pw=excluded.pw,must=1,fails=0,locked=0,epoch=epoch+1 WHERE NOT EXISTS (SELECT 1 FROM docs WHERE col='crew' AND id=crew_accounts.member AND del=0)").bind(login,id,await hashPassword(pw)),
+    sql("INSERT INTO docs(col,id,data,at) SELECT 'crew',?,?,? WHERE changes()>0").bind(id,data,now),
+    sql("INSERT INTO audit(col,id,op,data,at,who) SELECT 'crew',?,'set',?,?,? WHERE changes()>0").bind(id,data,now,admin.who)
+  ]);
+  if (!created.meta.changes) return json({error:"duplicate"},409);
+  poke();
+  return json({ok:true,member:id});
+}
+
+async function login(request, db) {
+  const b = await bodyOf(request), id = string(b.login).trim().toLowerCase(), pw = string(b.pw);
+  if (!ID_RE.test(id) || !pw || pw.length>PW_MAX) return invalid();
+  const now = Date.now();
+  const row = await db.prepare(`UPDATE crew_accounts SET
+    fails=CASE WHEN locked>0 THEN 1 ELSE fails+1 END,
+    locked=CASE WHEN locked>0 THEN 0 WHEN fails>=4 THEN ? ELSE 0 END
+    WHERE login=? AND locked<=? AND EXISTS(SELECT 1 FROM docs WHERE col='crew' AND id=crew_accounts.member AND del=0)
+    RETURNING member,pw,must,epoch`).bind(now+900000,id,now).first();
+  if (!await verifyPassword(pw, row?.pw || dummy) || !row) return invalid();
+  const t = random(32), h = await digest(t), exp = now + (row.must ? 900 : age)*1000;
+  const [,r] = await db.batch([
+    db.prepare("UPDATE crew_accounts SET fails=0,locked=0 WHERE member=? AND epoch=?").bind(row.member,row.epoch),
+    db.prepare("INSERT INTO crew_sessions(h,member,epoch,exp) SELECT ?,?,?,? WHERE changes()>0").bind(h,row.member,row.epoch,exp),
+    db.prepare("DELETE FROM crew_sessions WHERE exp<=?").bind(now)
+  ]);
+  return r.meta.changes ? reply({must:!!row.must},t,row.must) : invalid();
+}
+
+export async function browserCrew(request, env, path, units, poke, wait, hub) {
+  const db = env.DB, post = request.method==="POST";
+  if (!sameSite(request) || (post && request.headers.get("x-crew-web")!=="1")) return json({error:"origin"},403);
+  if (path==="login" && post) return login(request,db);
+  const token = (request.headers.get("cookie")||"").split(";").map(s=>s.trim()).find(s=>s.startsWith(COOKIE+"="))?.slice(COOKIE.length+1);
+  if (!token || !/^[a-f0-9]{64}$/.test(token)) return invalid();
+  const h = await digest(token);
+  if (path==="logout" && post) {
+    await db.prepare("DELETE FROM crew_sessions WHERE h=?").bind(h).run();
+    return reply({ok:true});
+  }
+  const a = await db.prepare(accounts + " JOIN crew_sessions s ON s.member=a.member AND s.epoch=a.epoch WHERE s.h=? AND s.exp>?").bind(h,Date.now()).first();
+  if (!a) return invalid();
+  const member = JSON.parse(a.data);
+  if(!member.ok) return json({error:"inactive"},403);
+  if (path==="session" && request.method==="GET") return json({must:!!a.must,name:member.n,id:a.member});
+  if (path==="password" && post) {
+    const b = await bodyOf(request), pw = string(b.pw);
+    if (!a.must || !isPassword(pw) || pw.toLowerCase()===a.login || await verifyPassword(pw,a.pw)) return json({error:"choose"},400);
+    const t = random(32), nh = await digest(t);
+    const [,s] = await db.batch([
+      db.prepare("UPDATE crew_accounts SET pw=?,must=0,epoch=epoch+1,fails=0,locked=0 WHERE member=? AND epoch=? AND must=1 AND EXISTS(SELECT 1 FROM crew_sessions WHERE h=? AND exp>?)").bind(await hashPassword(pw),a.member,a.epoch,h,Date.now()),
+      db.prepare("INSERT INTO crew_sessions(h,member,epoch,exp) SELECT ?,?,?,? WHERE changes()>0").bind(nh,a.member,a.epoch+1,Date.now()+age*1000),
+      db.prepare("DELETE FROM crew_sessions WHERE member=? AND epoch<=?").bind(a.member,a.epoch)
+    ]);
+    return s.meta.changes ? reply({ok:true},t) : invalid();
+  }
+  if (a.must) return json({error:"password"},403);
+  if (!/^(data|set|fix|photo|live|blob\/[^/]+|plan\/[^/]+)$/.test(path)) return json({error:"path"},404);
+  // A tab opened by a different account must never submit under the new cookie.
+  if (path!=="live" && request.headers.get("x-crew-id")!==a.member) return invalid();
+  return crew(request,env,"/api/crew/"+path,units,poke,wait,hub,{id:a.member,name:member.n,pic:"",web:true});
+}

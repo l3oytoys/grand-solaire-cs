@@ -3,10 +3,99 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { suite, check, run, root, ALICE, BOB, who } from "./harness.mjs";
 
-suite("backend: doc writes, audit, login, caching, scripts", async ({ base, persist, session }) => {
+suite("backend: doc writes, audit, login, caching, scripts", async ({ base, persist, session, browser, login }) => {
   const A = await session(ALICE), B = await session(BOB);
   const audit = async (id) => (await A("GET", "/api/audit?after=0")).body.rows.filter((r) => r.id === id);
   const doc = async (col, id) => (await A("GET", "/api/sync?since=0")).body.docs.find((d) => d.col === col && d.id === id);
+
+  await check("browser crew: CS issues a temporary login, change before work, independent sessions, reset and revoke", async () => {
+    const path="/api/crew-accounts", config={list:[{k:"plumb",n:"ประปา",items:["0"]}]};
+    const b={login:"plumb-7",pw:"Temp-72516",name:"ช่างทดสอบ",tm:"plumb"};
+    const create=(s,x)=>s("POST",path,x,{"content-type":"application/json"});
+    await A("PUT","/api/doc/units_extra/u3808-3809",{u:"3808-3809",of:["u3808","u3809"],f:38});
+    await A("PUT","/api/doc/settings/crews",config);
+    assert.equal((await create(B,b)).status,403);
+    assert.equal((await create(A,{...b,tm:"unknown"})).status,400);
+    const a=await create(A,b),member=a.body.member;
+    assert.equal(a.status,200);
+    assert.equal((await create(A,b)).status,409);
+    assert.deepEqual((await A("GET",path)).body.accounts,[{member,login:b.login,must:1}]);
+    assert.equal((await A("GET","/api/crew-web/data")).status,401);
+    let cookie="";
+    const call=async(p,body,code,headers={})=>{
+      const r=await fetch(base+"/api/crew-web/"+p,{method:body?"POST":"GET",headers:{"content-type":"application/json","x-crew-web":"1","x-crew-tm":"plumb","x-crew-id":member,cookie,...headers},body:body?JSON.stringify(body):undefined});
+      const data=await r.json();assert.equal(r.status,code,p+" "+(data.error||""));
+      if(r.headers.get("set-cookie"))cookie=r.headers.get("set-cookie").split(";")[0];
+      return data;
+    };
+    await call("login",b,403,{origin:"https://outside.invalid"});
+    assert.equal((await call("login",b,200)).must,true);
+    const first=cookie;
+    await call("data",null,403);await call("set",{k:"u801",i:"0",v:"1"},403);
+    await call("password",{pw:b.pw},400);
+    const pw="Only-for-test-23";
+    await call("password",{pw},200);
+    assert.notEqual(cookie,first);
+    await call("data",null,401,{cookie:first});
+    await call("data",null,401,{"x-crew-id":"different"});
+    const work = await call("data",null,200);
+    assert.deepEqual(work.items.map(x=>x.i),["0"]);
+    assert.deepEqual(work.units.filter(u=>u.u.replace(/\s/g,"")==="3808-3809").map(u=>[u.k,u.u]),[["u3808-3809","3808-3809"]]);
+    assert.equal((await fetch(base+"/api/sync",{headers:{cookie}})).status,401);
+    await call("set",{k:"u801",i:"1",v:"1"},400);
+    await call("set",{k:"u801",i:"0",v:"1"},403,{"x-crew-tm":"other"});
+    await call("set",{k:"u801",i:"0",v:"1"},200);
+    assert.equal((await doc("r2","u801")).data.b[0],"1");
+    const prior=cookie;
+    await call("logout",{},200);
+    await call("data",null,401,{cookie:prior});await call("login",b,401);
+    assert.equal((await call("login",{...b,pw},200)).must,false);
+    assert.equal((await create(A,{...b,reset:true,member})).status,200);
+    await call("data",null,401);await call("login",{...b,pw},401);
+    assert.equal((await call("login",b,200)).must,true);
+    await A("DELETE","/api/doc/crew/"+member);
+    await call("session",null,401);
+    await call("login",b,401);
+    const d=JSON.stringify((await A("GET","/api/sync?since=0")).body);
+    assert(!d.includes("pbkdf2$")&&!d.includes(b.pw)&&!d.includes(pw));
+    await A("DELETE","/api/doc/settings/crews");
+  });
+
+  await check("browser crew: CS creates ID, mobile changes password, opens a room and saves, then signs out", async () => {
+    await A("PUT","/api/doc/settings/crews",{list:[{k:"supply",n:"ทีมประปา",items:["0","1"]}]});
+    const admin=await login(ALICE,{phone:true}),cs=admin.page;
+    cs.setDefaultTimeout(6500);
+    await cs.click("#who");await cs.click("#m-crew");await cs.click("#wcManage");
+    await cs.fill("#wcLogin","crewtest");await cs.fill("#wcName","ช่างทดสอบ");
+    await cs.selectOption("#wcTeam","supply");
+    const first=await cs.inputValue("#wcPw");
+    await cs.click("#wcF button[type=submit]");await cs.waitForSelector("#wcCopy");
+    assert((await cs.innerText("#wcText")).includes(first));
+    await cs.click("#wcDone");await cs.waitForSelector("[data-wreset]");
+    const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+    const errors=[],line=[];
+    p.on("pageerror",e=>errors.push(e.message));
+    p.on("request",r=>{if(r.url().includes("line-scdn")||r.url().includes("api.line.me"))line.push(r.url())});
+    p.setDefaultTimeout(6500);
+    await p.goto(base+"/crew");
+    await p.fill("#login","crewtest");await p.fill("#pass",first);await p.click("#entry button[type=submit]");
+    await p.fill("#newpass","new-crew-test");await p.fill("#repeat","new-crew-test");await p.click("#entry button[type=submit]");
+    await p.waitForSelector("#q");
+    await p.click('[data-fl="8"]');await p.click("#multi");
+    await p.click('[data-k="u816"]');await p.click('[data-k="u817"]');
+    await p.click('[data-mi="0"]');
+    assert.equal(await p.locator(".cell.sel").count(),2);
+    await p.click("[data-ms]");
+    await p.click('[data-k="u816"]');await p.click('[data-it="0"]');
+    await p.click('[data-v="1"]');await p.click("#save");await p.waitForSelector("#save",{state:"detached"});
+    assert.equal((await doc("r2","u816")).data.b[0],"1");
+    await p.reload();await p.fill("#q","816");await p.press("#q","Enter");
+    await p.click('[data-rt="done"]');await p.waitForSelector('[data-it="0"] .p1');
+    await p.click("#webMenu");await p.click("#exit");await p.waitForSelector("#login");
+    assert.deepEqual(errors,[]);assert.deepEqual(line,[]);
+    await p.close();await admin.ctx.close();
+    await A("DELETE","/api/doc/settings/crews");
+  });
 
   await check("contractor app (LINE): join, admin approves, sees only its team's items and no customer data, 'installed' sets done with a crew note", async () => {
     const L = (tok) => async (m, p, b) => { const x = await fetch(base + p, { method: m, headers: { authorization: "Bearer " + tok, "content-type": "application/json" }, body: b == null ? undefined : JSON.stringify(b) }); return { status: x.status, body: await x.json().catch(() => null) }; };

@@ -2776,7 +2776,7 @@ function menuSheet(){
   <button class="mi" id="m-inbox"><span>${icon("image")}</span>${T("คัดรูป / โยนรูป (AI)","Photo inbox (AI)")}${inboxTotal()?` (${inboxTotal()})`:""}</button>${it("m-ship","🚚","ของเข้า (ตู้คอนเทนเนอร์)","Deliveries (containers)")}${it("m-jobs","🛠","ใบงานส่งช่าง","Send to contractors")}${it("m-plan","📐","แปลน (ชั้น / Type)","Plans (floor / type)")}${it("m-byitem","▦","ดูตามรายการ ทั้งชั้น","One item, whole floor")}${it("m-print","🖨","พิมพ์","Print")}${it("m-xlsx","📊","ส่งออก Excel","Export Excel")}</div></div>
   <h4 class="mh">${T("ประวัติ","History")}</h4><div class="mgrid">${it("m-log","📜","ใครทำอะไร (log)","Who did what (log)")}</div>
   ${ADM()?`<h4 class="mh">${T("ตั้งค่า (ผู้ดูแล)","Settings (admin)")}</h4><div class="mgrid">${it("m-types","🏠","Type","Unit types")}
-  ${it("m-rooms","🏗","จัดการห้อง","Rooms")}${it("m-trade","⚙️","ช่างประจำรายการ","Contractor per item")}<button class="mi" id="m-deps"><span>${icon("jobs")}</span>${T("รายการพ่วงกัน","Linked items")}</button><button class="mi" id="m-crew"><span>${icon("users")}</span>${T("ทีมช่าง LINE","LINE contractor teams")}${crewPend()?` (${crewPend()})`:""}</button><button class="mi" id="m-cfg"><span>${icon("clock")}</span>${T("เลขเอกสาร / กำหนดแก้","Doc numbers / fix deadline")}</button></div>`:""}
+  ${it("m-rooms","🏗","จัดการห้อง","Rooms")}${it("m-trade","⚙️","ช่างประจำรายการ","Contractor per item")}<button class="mi" id="m-deps"><span>${icon("jobs")}</span>${T("รายการพ่วงกัน","Linked items")}</button><button class="mi" id="m-crew"><span>${icon("users")}</span>${T("ทีมช่าง","Contractor teams")}${crewPend()?` (${crewPend()})`:""}</button><button class="mi" id="m-cfg"><span>${icon("clock")}</span>${T("เลขเอกสาร / กำหนดแก้","Doc numbers / fix deadline")}</button></div>`:""}
   <h4 class="mh">${T("บัญชี","Account")}</h4><div class="mgrid">${it("m-pw","🔑","เปลี่ยนรหัสผ่าน","Change password")}${ADM()?it("m-users","👥","ผู้ใช้งาน","Users"):""}${it("m-logout","🚪","ออกจากระบบ","Sign out")}</div>
   ${ME?.admin?`<h4 class="mh">${T("มุมมอง","View")}</h4><div class="mgrid"><button class="mi mSw" id="m-viewu" role="switch" aria-checked="${VU()}"><span>${icon("users")}</span><b class="mSwT">${T("ดูแบบผู้ใช้ทั่วไป","View as user")}<small>${T("เห็นเหมือนทีมเห็น: ซ่อนเมนูผู้ดูแลและของใหม่ที่ยังทดลอง","See what the team sees: hides admin tools and features in testing")}</small></b><i class="sw" aria-hidden="true"></i></button></div>`:""}
   <h4 class="mh mlang">${T("ภาษา","Language")}</h4><div class="mgrid mlang"><button class="mi" id="m-lang"><span>${icon("lang")}</span>${T("English","ภาษาไทย")}</button></div><div style="height:8px"></div>`);
@@ -2820,19 +2820,21 @@ function crewAdmSheet(){const tl=crewTeams(),mem=Object.entries(STORE.crew||{}).
     // A contractor can be in several teams: tm is the first, tms all of them (older docs have only tm).
     tms=m=>[...new Set([m.tm,...(Array.isArray(m.tms)?m.tms:[])].filter(Boolean))].filter(k=>tl.some(t=>t.k===k)),
     orph=mem.filter(([,m])=>m.ok&&!tms(m).length),av=m=>/^https:\/\//.test(m.pic||"")?`<img src="${esc(m.pic)}" alt="" referrerpolicy="no-referrer">`:`<img alt="">`;
-  openSheet(`<div class="uh"><h2 id="shT">${T("ทีมช่าง LINE","LINE contractor teams")}</h2>${xBtn}</div>
-  <p class="note">${T("ช่างพิมพ์ #ติดตั้ง ในกลุ่ม LINE ที่มีบอท แล้วเปิดแอปช่าง เห็นเฉพาะหัวข้อของทีมตัวเอง (ไม่เห็นข้อมูลลูกค้า) กด \"ติดตั้งแล้ว\" = เสร็จในเว็บทันที","Contractors type #ติดตั้ง in a LINE group with the bot and open the contractor app. They see only their team's items (no customer data); \"Installed\" marks the item done here at once.")}</p>
+  openSheet(`<div class="uh"><h2 id="shT">${T("ทีมช่าง","Contractor teams")}</h2>${xBtn}</div>
+  <button class="pri" id="wcManage" style="width:100%;min-height:46px;margin:10px 0">${T("บัญชีเว็บช่าง · สร้าง ID / รีเซ็ตรหัส","Web accounts · Add / reset")}</button>
+  <p class="note">${T("ช่างที่ใช้ LINE พิมพ์ #ติดตั้ง ในกลุ่ม LINE ที่มีบอท แล้วเปิดแอปช่าง เห็นเฉพาะหัวข้อของทีมตัวเอง (ไม่เห็นข้อมูลลูกค้า) กด \"ติดตั้งแล้ว\" = เสร็จในเว็บทันที","Contractors type #ติดตั้ง in a LINE group with the bot and open the contractor app. They see only their team's items (no customer data); \"Installed\" marks the item done here at once.")}</p>
   ${tl.map((t,ti)=>`<div class="card" style="margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px"><b>${esc(t.n)}</b>
     <div style="margin:6px 0">${(t.items||[]).map(i=>`<span class="cub" style="display:inline-block;margin:0 4px 4px 0">${esc(iLab(i))} <button class="lnk" data-crdi="${ti}|${esc(String(i))}" aria-label="${T("เอาออก","Remove")}">✕</button></span>`).join("")||`<span class="note">${T("ยังไม่มีหัวข้อ","No items yet")}</span>`}</div>
     <select data-crai="${ti}"><option value="">${T("+ เพิ่มหัวข้อให้ทีมนี้","+ Add an item")}</option>${its.filter(i=>!(t.items||[]).map(String).includes(String(i))).map(i=>`<option value="${esc(String(i))}">${esc(iLab(i))}</option>`).join("")}</select>
     <div class="crtr">🛠 ${T("งานระบบ: ได้ทุกหัวข้อของระบบนี้ทุกห้องทุกหมวด","Systems: every item of the trade, in every room")}<div>${["el","pl","ac"].map(k=>`<label><input type="checkbox" data-crtr="${ti}|${k}"${(t.trs||[]).includes(k)?" checked":""}> ${esc(trName(k))}</label>`).join("")}</div>${["el","pl","ac"].filter(k=>(t.trs||[]).includes(k)).map(trList).join("")}</div>
-    ${mem.filter(([,m])=>m.ok&&tms(m).includes(t.k)).map(([id,m])=>{const mine=tms(m);return`<div class="crw">${av(m)}<div>${esc(m.n)}${mine.length>1?`<div class="note" style="margin:0">${T("อยู่","In")} ${mine.length} ${T("ทีม","teams")}: ${esc(mine.map(tName).join(", "))}</div>`:""}</div><div class="sp"><button class="lnk" data-cradm="${esc(id)}" title="${T("แอดมินแอปช่าง: เห็นทุกทีม แก้/ลบรายการของช่างทุกคนได้","App admin: sees every team, can edit or delete any contractor's entry")}">${m.adm?T("★ แอดมิน","★ Admin"):T("☆ ตั้งเป็นแอดมิน","☆ Make admin")}</button>${mine.length>1?`<button class="lnk" data-crout="${esc(id)}|${esc(t.k)}">${T("ออกจากทีมนี้","Leave this team")}</button>`:tl.length>1?tmSel(id,m):""}<button class="lnk" data-crdel="${esc(id)}">${T("เอาออก","Remove")}</button></div></div>`}).join("")}
+    ${mem.filter(([,m])=>m.ok&&tms(m).includes(t.k)).map(([id,m])=>{const mine=tms(m);return`<div class="crw">${av(m)}<div>${esc(m.n)}${m.web?" · "+T("เว็บ","Web"):""}${mine.length>1?`<div class="note" style="margin:0">${T("อยู่","In")} ${mine.length} ${T("ทีม","teams")}: ${esc(mine.map(tName).join(", "))}</div>`:""}</div><div class="sp"><button class="lnk" data-cradm="${esc(id)}" title="${T("แอดมินแอปช่าง: เห็นทุกทีม แก้/ลบรายการของช่างทุกคนได้","App admin: sees every team, can edit or delete any contractor's entry")}">${m.adm?T("★ แอดมิน","★ Admin"):T("☆ ตั้งเป็นแอดมิน","☆ Make admin")}</button>${mine.length>1?`<button class="lnk" data-crout="${esc(id)}|${esc(t.k)}">${T("ออกจากทีมนี้","Leave this team")}</button>`:tl.length>1?tmSel(id,m):""}<button class="lnk" data-crdel="${esc(id)}">${T("เอาออก","Remove")}</button></div></div>`}).join("")}
     ${tl.length>1&&mem.some(([,m])=>m.ok&&tms(m).length&&!tms(m).includes(t.k))?`<select data-crin="${esc(t.k)}"><option value="">${T("+ เพิ่มช่างจากทีมอื่นเข้าทีมนี้","+ Add a contractor from another team")}</option>${mem.filter(([,m])=>m.ok&&tms(m).length&&!tms(m).includes(t.k)).map(([id,m])=>`<option value="${esc(id)}">${esc(m.n)} (${esc(tms(m).map(tName).join(", "))})</option>`).join("")}</select>`:""}</div>`).join("")}
-  ${orph.length?`<h3 style="margin-top:12px">${T("ไม่มีทีม","No team")}</h3>${orph.map(([id,m])=>`<div class="crw">${av(m)}<div>${esc(m.n)}</div><div class="sp">${tmSel(id,m)}<button class="lnk" data-crdel="${esc(id)}">${T("เอาออก","Remove")}</button></div></div>`).join("")}`:""}
+  ${orph.length?`<h3 style="margin-top:12px">${T("ไม่มีทีม","No team")}</h3>${orph.map(([id,m])=>`<div class="crw">${av(m)}<div>${esc(m.n)}${m.web?" · "+T("เว็บ","Web"):""}</div><div class="sp">${tmSel(id,m)}<button class="lnk" data-crdel="${esc(id)}">${T("เอาออก","Remove")}</button></div></div>`).join("")}`:""}
   <button class="btn" id="crAdd">${T("+ เพิ่มทีมช่าง","+ Add a team")}</button>
   <h3 style="margin-top:16px">${T("คำขอเข้าแอปช่างใน Telegram","Join requests in Telegram")}</h3><div id="crTg"><p class="note">…</p></div>
   <h3 style="margin-top:16px">${T("รออนุมัติ","Waiting for approval")} (${mem.filter(([,m])=>!m.ok).length})</h3>
-  ${mem.filter(([,m])=>!m.ok).map(([id,m])=>`<div class="crw">${av(m)}<div>${esc(m.n)}<div class="note" style="margin:0">${tl.some(t=>t.k===m.tm)?`${T("ขอเข้า","Asks to join")} ${esc(tName(m.tm))}`:T("ขอเข้า · เลือกทีมก่อนอนุมัติ","Asks to join · pick a team, then approve")} · ${fmt(m.at)}</div></div><div class="sp">${tl.length>1||!tl.some(t=>t.k===m.tm)?tmSel(id,m):""}<button class="btn" data-crok="${esc(id)}">${T("อนุมัติ","Approve")}</button><button class="lnk" data-crdel="${esc(id)}">${T("ปฏิเสธ","Decline")}</button></div></div>`).join("")||`<p class="note">${T("ไม่มีคำขอ","No requests")}</p>`}`);
+  ${mem.filter(([,m])=>!m.ok).map(([id,m])=>`<div class="crw">${av(m)}<div>${esc(m.n)}${m.web?" · "+T("เว็บ","Web"):""}<div class="note" style="margin:0">${tl.some(t=>t.k===m.tm)?`${T("ขอเข้า","Asks to join")} ${esc(tName(m.tm))}`:T("ขอเข้า · เลือกทีมก่อนอนุมัติ","Asks to join · pick a team, then approve")} · ${fmt(m.at)}</div></div><div class="sp">${tl.length>1||!tl.some(t=>t.k===m.tm)?tmSel(id,m):""}<button class="btn" data-crok="${esc(id)}">${T("อนุมัติ","Approve")}</button><button class="lnk" data-crdel="${esc(id)}">${T("ปฏิเสธ","Decline")}</button></div></div>`).join("")||`<p class="note">${T("ไม่มีคำขอ","No requests")}</p>`}`);
+  $("wcManage").onclick=crewAccountsSheet;
   const sh=$("sheet"),saveT=l=>qDoc("settings","crews","PUT",{list:l}).then(crewAdmSheet);
   sh.querySelectorAll("[data-crai]").forEach(e=>e.onchange=()=>{if(!e.value)return;const l=JSON.parse(JSON.stringify(tl)),t=l[+e.dataset.crai];t.items=[...(t.items||[]),e.value];saveT(l)});
   sh.querySelectorAll("[data-crtr]").forEach(e=>e.onchange=()=>{const[ti,k]=e.dataset.crtr.split("|"),l=JSON.parse(JSON.stringify(tl)),t=l[+ti],x=new Set(t.trs||[]);e.checked?x.add(k):x.delete(k);t.trs=[...x];saveT(l)});
@@ -3515,6 +3517,67 @@ let USERS=[],USQ="",USF="",USOPEN=new Set();
 const uRole=u=>u.admin?"admin":u.ro?"ro":"edit";
 const UROLE={admin:["⚙️","ผู้ดูแล","Admin"],edit:["✏️","แก้ไขได้","Can edit"],ro:["👁","ดูอย่างเดียว","View only"]};
 const roleName=r=>`${UROLE[r][0]} ${T(UROLE[r][1],UROLE[r][2])}`;
+// Passwords stay in this sheet until copied. Account APIs never return them.
+async function crewAccountsSheet(){
+  if(!ADM())return;
+  const teams=crewTeams(),url=location.origin+"/crew";
+  openSheet(`<div class="uh"><h2 id="shT">${T("บัญชีเว็บช่าง","Contractor web accounts")}</h2>${xBtn}</div>
+  <div class="row"><button class="btn" id="wcBack">‹ ${T("ทีมช่าง","Teams")}</button><a class="lnk" href="/crew" target="_blank" rel="noopener">${T("เปิดเว็บช่าง","Open contractor site")} ↗</a></div>
+  <p class="note">${T("สร้าง ID ให้ช่าง แล้วส่งลิงก์และรหัสทางแชตส่วนตัว ช่างจะตั้งรหัสใหม่ก่อนเริ่มงาน","Share the login privately. The contractor sets a new password before starting work.")}</p>
+  <div id="wcForm"></div><div id="wcResult" class="lgr" hidden></div>
+  <h3 style="margin-top:18px">${T("บัญชีที่สร้างแล้ว","Existing accounts")}</h3>
+  <input type="search" id="wcFind" placeholder="${T("ค้นหาชื่อ หรือ ID","Search name or ID")}" style="width:100%;padding:10px;margin:8px 0">
+  <div id="wcRows">…</div>`);
+  $("wcBack").onclick=crewAdmSheet;
+  const box=$("wcForm"),result=$("wcResult"),rows=$("wcRows"),search=$("wcFind");
+  let list=[];
+  function form(old){
+    result.hidden=true;result.replaceChildren();
+    if(!old&&!teams.length){box.textContent=T("เพิ่มทีมในเมนูทีมช่างก่อน","Create a team first");return}
+    box.innerHTML=`<form class="form uscard" id="wcF" autocomplete="off">
+      <h3>${old?T("ตั้งรหัสใหม่ให้","Reset password for")+" "+esc(old.login):T("สร้างบัญชีช่าง","Add contractor")}</h3>
+      ${old?`<p class="note">${T("เครื่องที่ใช้ ID นี้จะออกจากระบบทันที","All sessions for this ID will end.")}</p>`:`<div class="two">
+      <label>ID <input required id="wcLogin" minlength="2" maxlength="32" placeholder="เช่น pump01" autocapitalize="none" spellcheck="false"></label>
+      <label>${T("ชื่อช่าง","Display name")}<input required id="wcName" maxlength="40"></label></div>
+      <label>${T("ทีม","Team")}<select required id="wcTeam"><option value="">${T("เลือกทีม","Choose team")}</option>${teams.map(t=>`<option value="${esc(t.k)}">${esc(t.n)}</option>`).join("")}</select></label>`}
+      <label>${T("รหัสชั่วคราว · อย่างน้อย 8 ตัว","Temporary password · 8+ characters")}<input required id="wcPw" minlength="8" maxlength="200" autocomplete="off" autocapitalize="none" spellcheck="false"></label>
+      <div class="row"><button type="submit" class="pri">${old?T("ตั้งรหัสใหม่","Reset password"):T("สร้างบัญชี","Create account")}</button>
+      <button type="button" class="btn" id="wcRandom">${T("สุ่มรหัส","Generate")}</button>${old?`<button type="button" id="wcCancel" class="lnk">${T("ยกเลิก","Cancel")}</button>`:""}</div>
+      <p role="alert" class="note" id="wcErr"></p></form>`;
+    const pw=$("wcPw"),err=$("wcErr");
+    $("wcRandom").onclick=()=>{pw.value=tempPw()+tempPw().slice(0,4)};
+    $("wcRandom").click();
+    if(old){$("wcCancel").onclick=()=>form();box.scrollIntoView({block:"nearest"})}
+    $("wcF").onsubmit=async e=>{
+      e.preventDefault();
+      const data=old?{login:old.login,pw:pw.value,member:old.member,reset:true}:{login:$("wcLogin").value.trim().toLowerCase(),name:$("wcName").value.trim(),tm:$("wcTeam").value,pw:pw.value};
+      if(!/^[a-z0-9._-]{2,32}$/.test(data.login)){err.textContent=T("ID ใช้ a-z 0-9 จุด ขีดกลาง หรือขีดล่าง 2–32 ตัว","Use 2–32 letters a-z, numbers, . _ -");return}
+      const btn=e.target.querySelector("button[type=submit]");btn.disabled=true;
+      try{
+        await api("POST","crew-accounts",data);
+        if(!box.isConnected)return;
+        const message=`Grand Solaire · ${T("เว็บช่าง","Contractor")}\n${url}\nID  ${data.login}\n${T("รหัสชั่วคราว","Temporary password")}  ${data.pw}\n${T("เปิดลิงก์แล้วเปลี่ยนรหัสก่อนเริ่มงาน","Open the link and set your password before starting work.")}`;
+        box.replaceChildren();result.hidden=false;
+        result.innerHTML=`<b>✓ ${T("พร้อมส่งให้ช่างทางแชตส่วนตัว","Ready to share privately")}</b><p style="white-space:pre-wrap;overflow-wrap:anywhere" id="wcText">${esc(message)}</p>
+        <div class="row"><button class="pri" id="wcCopy">${T("คัดลอกลิงก์และรหัส","Copy login message")}</button><button class="btn" id="wcDone">${T("ปิดข้อมูล","Hide login")}</button></div>`;
+        $("wcCopy").onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(message);b.textContent=T("คัดลอกแล้ว","Copied")}catch{getSelection().selectAllChildren($("wcText"))}};
+        $("wcDone").onclick=()=>form();
+        await pull().catch(()=>{});await reload();
+      }catch(e){btn.disabled=false;err.textContent=e.status===409?T("ID ซ้ำหรือข้อมูลเปลี่ยน ลองอีกครั้ง","ID taken or data changed"):T("บันทึกไม่ได้ ตรวจชื่อ ทีม และรหัสผ่าน","Could not save. Check name, team and password.")}
+    };
+  }
+  function paint(){
+    const q=search.value.trim().toLowerCase();
+    rows.innerHTML=list.map((a,i)=>{
+      const m=STORE.crew?.[a.member],name=m?.n||"",team=teams.find(x=>x.k===m?.tm)?.n||"";
+      if(![a.login,name,team].join(" ").toLowerCase().includes(q))return "";
+      return `<div class="crw"><div><b>${esc(name)} · ${esc(a.login)}</b><div class="note">${esc(team)} · ${a.must?T("รอเปลี่ยนรหัส","Temporary password"):T("ตั้งรหัสแล้ว","Password set")}</div></div><button class="btn" data-wreset="${i}">${T("รีเซ็ตรหัส","Reset")}</button></div>`;
+    }).join("")||`<p class="note">${T("ไม่พบบัญชี","No accounts")}</p>`;
+    rows.querySelectorAll("[data-wreset]").forEach(b=>b.onclick=()=>form(list[+b.dataset.wreset]));
+  }
+  async function reload(){try{list=(await api("GET","crew-accounts")).accounts;paint()}catch{rows.textContent=T("โหลดบัญชีไม่ได้","Cannot load accounts")}}
+  search.oninput=paint;form();await reload();
+}
 async function usersSheet(){
   USQ="";USF="";USOPEN=new Set();
   openSheet(`<div class="uh"><h2 id="shT">${T("ผู้ใช้งาน","Users")}</h2>${xBtn}</div>

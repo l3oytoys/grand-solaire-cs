@@ -1,6 +1,17 @@
-# Contractor app (LINE LIFF)
+# Contractor web app and LINE LIFF
 
 > Source of truth for agents. Verify against code before acting (grep the names). Update this page when it changes; add a line to [log](log.md).
+
+## Browser access (2026-12-20)
+
+- The owner chose a separate browser entry at [the contractor site](https://cs.aehome.workers.dev/crew). Keep LINE at `/liff` working. A new web account has a separate identity, even if the same contractor already uses LINE.
+- CS admins use the account menu → ทีมช่าง → บัญชีเว็บช่าง. Enter an ID, display name and team, use a generated or chosen temporary password, then copy the one-time login message and **share privately**. Only the public link belongs on a poster. The same sheet can reset a password. The prior sessions stop working. Removing the web member in ทีมช่าง disables access. Never store passwords in the wiki or audit.
+- Web accounts sign in at `/crew`. First sign-in or reset requires a new password of at least 8 characters different from ID and temporary password. A temporary session lasts 15 minutes. Five failed logins lock the ID for 15 minutes. Signed-in sessions last 30 days. The web app uses separate tables, an HttpOnly cookie and a distinct member ID per account. Existing CS login IDs and sessions cannot access the contractor API.
+- `functions/api/crew-web.js` owns `/api/crew-accounts` (admin only), browser auth and session validation for `/api/crew-web/*`. The member profile alone is in docs/crew. The password hash, lock state, password-change flag and session hashes are in crew_accounts and crew_sessions. The server uses the verified member to call the crew.js functions shared with LINE.
+- `public/crew.html` has the login, password change, account menu, home and floor views. `src/index.js` assembles it with the shared CSS and controller between the markers in `public/liff.html`, excluding LINE boot and SDK. Keep those markers in place. Web offline uploads use an IndexedDB queue per member and require the same account to send them. After opening a room, save the outstanding items before automatically moving to another room. The multi-room button asks which items to save for teams with multiple jobs.
+- Use CS room keys, room labels and ordering for both channels. Whitespace around a hyphen in a combined room number must collapse to a single hyphen in its ID. A copy of D1 showed 15 duplicate entries before this fix and 2,528 distinct rooms after it. Tests in tests/backend.mjs include a phone workflow from CS admin creation to saving and signing out.
+
+## LINE access
 
 Owner decisions (2026-12-16): contractors (first: our own team **goi**, item **ตู้อ่าง**) open a LIFF page from a LINE
 group command, see floors → rooms with unit types → their team's items, and enter work with photos. "ติดตั้งแล้ว" marks

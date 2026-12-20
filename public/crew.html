@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d2736"><title>Grand Solaire · เว็บช่าง</title>
+<link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style><!--styles--></style>
+<style>
+:root{--bg:#f2f5f6;--surface:#fff;--ink:#142e3e;--mute:#52697a;--line:#dce4e8;--k:#006c61;--card:#f5f8fa;--mint:#d8f6ec;--gold:#eab561;--navy:#0c293c;--warn:#ae4215;--soft:#fff1d9;--shadow:0 4px 16px #122f4210}
+:root[data-theme=dark]{--bg:#091721;--surface:#132938;--card:#1a3445;--ink:#edf8ff;--mute:#aec6d3;--line:#2b4658;--k:#60e1be;--mint:#124037;--soft:#473220;--warn:#ffba82;--navy:#0a2434;color-scheme:dark}
+body{font-size:16px;font-variant-numeric:tabular-nums;min-height:100dvh;line-height:1.48}
+button,a,label,input,select,textarea{touch-action:manipulation}
+button{font-weight:650;transition:transform .12s;min-height:44px}
+button:active{transform:scale(.975)}button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #039c89;outline-offset:2px}
+input,textarea,select{font-size:16px!important}svg.gi{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle;flex:none}
+header#hd{background:var(--navy);color:#fff;border:0;padding:0;display:block;box-shadow:0 1px 0 #fff1}
+.headline,.brand,.inline,.account,.navweb,.ctitle,.plate,.searchBox,.act,.heroStats,.webbtn,.profile,.filterline{display:flex;align-items:center;gap:10px}
+.headline{max-width:1112px;margin:auto;justify-content:space-between;height:70px;padding:0 22px}
+.brand{color:white;white-space:nowrap}.brand svg{width:37px;height:43px;color:#f2c681}.brand b{font:600 15px/1.25 Georgia,serif;letter-spacing:1.05px;display:block}.brand small{display:block;color:#b8d1db;font:600 11px/1.6 system-ui;letter-spacing:2.6px}
+button.account,button.plain{border:0;background:transparent;color:inherit;display:flex;align-items:center;gap:7px;padding:2px}
+.account{min-width:0;text-align:right}.account div{min-width:0}.account b,.account small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:160px}.account small{color:#a6c2ce}.badgeUser{background:#1d4759;border:1px solid #ffffff40;display:grid;place-items:center;border-radius:50%;height:39px;width:39px;flex:none;color:#f5d49d}
+main#app{max-width:1112px;padding:24px 22px 110px}
+body.guest{background:#e6edef;color:var(--ink);display:grid;place-items:center;padding:24px;min-height:100svh}
+[data-theme=dark] body.guest{background:#06141f}
+.guest #app{padding:0;max-width:980px;width:100%}
+.sign{display:grid;grid-template-columns:1fr 1fr;background:var(--surface);border-radius:26px;overflow:hidden;box-shadow:0 20px 65px #0d293c25}
+.art{background:linear-gradient(137deg,#102b40 15%,#124858 90%);color:white;padding:40px;min-height:600px;position:relative;isolation:isolate;overflow:hidden}
+.art h1{font-size:36px;line-height:1.28;letter-spacing:-.6px;margin:60px 0 4px}.art p{margin:0;color:#d3e6ed}.tower{position:absolute;z-index:-1;right:0;bottom:0;width:100%;max-height:74%;pointer-events:none}
+.entry{padding:38px clamp(22px,4vw,60px);align-self:center}.entry h2{font-size:29px;letter-spacing:-.5px;margin:8px 0}.entry p{color:var(--mute);font-size:14px;margin:0 0 20px}.entry label{display:block;font-size:15px;font-weight:650;margin:16px 0 6px}
+.slot{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;color:var(--mute);padding:0 14px}
+.slot:focus-within,.searchBox:focus-within{border-color:var(--k);box-shadow:0 0 0 3px #0086741c}
+.slot input,.searchBox input{min-width:0;width:100%;border:none;background:transparent;color:var(--ink);height:53px;outline:0;box-shadow:none;margin:0;padding:0}
+.slot input:focus-visible,.searchBox input:focus-visible{outline:none}
+.webbtn,button.go{justify-content:center;background:#006c61;color:white;border:0;border-radius:12px;min-height:50px;font-size:16px;padding:10px 14px;width:100%}
+.entry .webbtn{margin-top:22px;min-height:54px}.entry .tip{font-size:13px;color:var(--mute);text-align:center;margin:17px 0 0}.entry .err{color:var(--warn);margin:12px 0 0}.entry .err:empty{display:none}
+.entry .tiny{color:var(--k);margin-left:auto;min-height:36px;font-size:14px}
+.navweb{gap:6px}.navweb button{display:flex;align-items:center;justify-content:center;gap:8px;padding:9px 17px;color:#ccdfe7;background:none;border:0;border-radius:11px;font-size:15px}.navweb button.on{background:#ffffff19;color:#fff}.navweb em{font:700 12px system-ui;color:#192e39;background:#ffd18c;border-radius:14px;padding:2px 6px}
+.hero{overflow:hidden;isolation:isolate;position:relative;background:linear-gradient(110deg,#102e43,#10505b);border-radius:20px;color:white;padding:26px 30px;box-shadow:var(--shadow)}
+.hero .tower{width:45%;max-height:none;opacity:.85;bottom:-30%}.hero .sub{color:#bad9df;font-size:15px;letter-spacing:.1px}.hero h1{font-size:30px;line-height:1.35;letter-spacing:-.45px;margin:3px 0 20px;max-width:75%;overflow-wrap:anywhere}
+.heroStats{gap:22px;color:#c5dce5;font-size:14px}.heroStats b{font-size:24px;color:#fff;margin-right:4px}.heroStats span+span{border-left:1px solid #ffffff38;padding-left:22px}.heroStats span:last-child b{color:#89f1d8}
+.toolbox{display:grid;grid-template-columns:1.35fr 1fr;gap:14px;margin:18px 0}
+.searchBox,.act,button.isel{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:13px;box-shadow:0 1px 3px #122f4206;padding:0 15px;font-size:15px;font-weight:650;min-height:48px;margin:0}
+.searchBox{color:var(--mute)}.searchBox input{font-weight:500}.act svg{color:var(--k)}.act.primary{background:var(--mint);color:var(--k);border-color:transparent}
+.act span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.act .last{margin-left:auto}
+#qr:not(:empty){margin:0 0 16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px;box-shadow:var(--shadow)}
+.ctitle{justify-content:space-between;margin:22px 0 12px}.ctitle h2{margin:0;font-size:21px}.ctitle small{font-size:14px;color:var(--mute);font-weight:500}
+.tilegrid,.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(106px,1fr));gap:11px}
+.tilegrid .cell,.grid .cell{padding:14px 5px 12px;border-radius:14px;min-width:0;background:var(--surface);border:1px solid var(--line);color:var(--ink);box-shadow:0 2px 3px #17324005}
+.cell b,.cell.g b{font-size:21px;color:inherit;line-height:1.3;overflow-wrap:anywhere}
+.cell small{font-size:13px;line-height:1.45;letter-spacing:.25px}.cell i{font-style:normal;font-size:12px}.cell .mini{margin:8px 9px 0;background:var(--line);height:4px}.cell .mini i{background:var(--k)}
+.cell.x{border-color:#df9254;background:var(--soft);color:var(--warn)}.cell.k,.cell.p{background:var(--mint);color:var(--k);border-color:#43ab9266}.tilegrid .cell.sel{background:#006e61;color:#fff;border-color:#0a5e53}.cell.sel small{color:#fff}.cell.dim{opacity:.48}
+.ctitle .plain,.webLink{color:var(--k);font-size:15px}.plate{justify-content:space-between;flex-wrap:wrap;gap:8px}.plate h2{margin:0}.filterline{overflow-x:auto;margin-bottom:14px;scrollbar-width:none;padding:1px 0}.filterline button{flex:none;border:1px solid var(--line);background:var(--surface);padding:8px 15px;border-radius:12px;font-size:14px}.filterline .on{background:var(--ink);color:var(--bg)}
+.floorBlock{background:var(--surface);border:1px solid var(--line);padding:16px;border-radius:15px;margin:12px 0}.widebar{height:7px;border-radius:10px;background:var(--line);overflow:hidden;margin-top:10px}.widebar i{height:100%;display:block;background:var(--k)}.tools{margin:12px 0;display:flex;gap:8px;flex-wrap:wrap}.tools .act:first-child{flex:1;min-width:0}
+#app .grpb,#app .card,#app .rtab,#app .isel,#app .back,#app .pb,#app .srch{background:var(--surface);border-color:var(--line)}
+#app .grpb .card{padding:12px 14px}#app .card .row{min-height:40px}#app .grpb .row b{font-size:17px}#app .bar{flex-wrap:wrap}
+#app .back,#app .pb,#app .rtab button{min-height:44px}#app .rtab button.on{background:var(--navy);color:#fff}#app .grpb .card.on{background:var(--surface);box-shadow:inset 4px 0 var(--k)}
+#app .seg button{min-height:48px}.card textarea{background:var(--card);color:var(--ink)}.dhw{margin-top:18px}#msbar{background:var(--surface)}
+#webdialog{border:1px solid var(--line);color:var(--ink);background:var(--surface);border-radius:20px;width:min(430px,100%);padding:20px;max-height:85dvh}
+#webdialog::backdrop{background:#081e30a6}body:has(#webdialog[open]){overflow:hidden}.profile{margin-bottom:18px}.opt{width:100%;border:1px solid var(--line);border-radius:12px;display:flex;align-items:center;gap:10px;padding:11px;background:var(--surface);margin:6px 0;text-align:left}.opt.on{color:var(--k);background:var(--mint)}.grab{display:none}#webdialog .inline button{flex:1;justify-content:center}.opt.exit{margin-top:20px;color:var(--warn)}
+#webdialog h3{font-size:14px;color:var(--mute);margin:18px 0 6px}
+.resume{background:var(--mint);color:var(--k);box-shadow:none;display:flex;align-items:center;gap:10px;text-align:left;padding:11px 16px;width:100%;border-radius:12px;border:0;margin:12px 0}
+.resume small{margin-left:auto}.resume strong{font-size:17px}
+#app.room,#app.hist,#app.fix{max-width:760px}
+#app.picking{padding-bottom:300px}
+@media(hover:hover){.act:hover,.cell:hover,.opt:hover{border-color:var(--k);box-shadow:var(--shadow)}}
+@media(max-width:800px){
+ .headline{height:64px;padding:0 16px}.brand b{font-size:13px}.brand small{font-size:10px}.brand svg{width:31px;height:36px}.account b,.account small{font-size:13px;max-width:100px}.badgeUser{width:35px;height:35px}.account .gi{display:none}
+ .navweb{position:fixed;z-index:6;bottom:0;left:0;right:0;background:var(--surface);color:var(--ink);border-top:1px solid var(--line);padding:5px 6px calc(5px + env(safe-area-inset-bottom));gap:4px;box-shadow:0 -6px 22px #1028390b}
+ .navweb button{flex:1;position:relative;flex-direction:column;gap:3px;padding:6px 4px;color:var(--mute);font-size:13px}.navweb button.on{color:var(--k);background:var(--mint)}.navweb em{position:absolute;left:55%;top:3px}
+ main#app{padding:16px 15px 112px}.guest main#app{padding:0}.guest .sign{display:block;border-radius:0;min-height:100svh}.guest .art{min-height:212px;padding:25px 24px}.art .tower{width:65%;max-height:100%}.art h1{font-size:27px;margin:37px 0 2px}.art p{font-size:13px;max-width:60%}body.guest{display:block;padding:0;background:var(--surface)}.entry{padding:20px 24px 38px}.entry h2{font-size:25px}
+ .hero{padding:17px 18px;border-radius:16px}.hero .tower{bottom:-2%;width:53%;opacity:.72}.hero .sub{font-size:13px}.hero h1{font-size:24px;margin-bottom:12px}.heroStats{gap:12px;font-size:13px}.heroStats b{display:block;font-size:21px}.heroStats span+span{padding-left:12px}
+ .toolbox{grid-template-columns:1fr;gap:9px;margin:12px 0}.toolbox>*{min-width:0}.searchBox input{height:48px}.tilegrid,.grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}.cell b,.cell.g b{font-size:19px}.cell small{font-size:12px}.cell .mini{margin:6px 5px 0}.tilegrid .cell,.grid .cell{padding:12px 2px}.ctitle{margin:15px 0 10px}.ctitle h2{font-size:19px}.act{padding:0 11px;font-size:14px}
+ .filterline{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}.filterline button{padding:6px 0;font-size:13px}.filterline button span{display:block}
+ #webdialog{margin:auto auto 0;max-width:100%;border-radius:21px 21px 0 0;border:0;padding:4px 18px calc(18px + env(safe-area-inset-bottom))}.grab{display:grid;place-items:center;height:29px;touch-action:none}.grab:before{content:"";background:var(--line);height:5px;width:48px;border-radius:6px}
+}
+@media(max-width:359px){.headline{padding:0 10px}.account div{display:none}.act{font-size:13px;gap:5px}.tools .act{max-width:100%}.heroStats{font-size:12px}.tilegrid,.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head><body><header hidden id="hd"></header><main id="app"><div style="padding:25vh 0;text-align:center">กำลังเปิดเว็บช่าง…</div></main><div id="toast" role="status" hidden></div>
+<script>
+const CFG={web:true};
+/*controller*/
+// Web-only shell. The shared editor calls webApi instead of requesting a LINE token.
+const paths={
+ user:"M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21a8 7 0 0 1 16 0",
+ lock:"M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3",
+ eye:"M2 12Q12-3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0",
+ right:"M4 12h16m-7-7 7 7-7 7",down:"m6 9 6 6 6-6",left:"m14 5-7 7 7 7",
+ home:"M4 21V4h11v17M15 10h5v11M2 21h20M8 8h3M8 12h3M8 16h3",
+ fix:"M14 7 18 3a6 6 0 0 0-7.6 7.5L3 18a2.2 2.2 0 0 0 3 3l7.5-7.5A6 6 0 0 0 21 6l-4 4Z",
+ hist:"M3 6v5h5M3 11a9 9 0 1 1 2 7M12 7v6l3 2",search:"M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6",
+ list:"M10 6h11M10 12h11M10 18h11M3 5l1 1 2-2M3 11l1 1 2-2M3 17l1 1 2-2",
+ plan:"M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16",logout:"M10 3H4v18h6M9 12h12m-4-4 4 4-4 4",
+ check:"m4 12 5 5L20 6",multi:"M8 4h13v13H8ZM3 8v13h13M11 10l2 2 5-5",close:"m6 6 12 12M18 6 6 18"
+};
+const wi=(k,c="")=>`<svg class="gi ${c}" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[k]}"/></svg>`;
+const brand=`<div class="brand"><svg aria-hidden="true" viewBox="0 0 40 48" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 42V20l9-5v27m5 0V6l9-4v40m5 0V14l6 4v24M0 46h40M4 25l8-4m6-9 8-4m-8 10 8-4m-8 10 8-4m5 1 6 3"/></svg><div><b>GRAND SOLAIRE</b><small>PATTAYA</small></div></div>`;
+// Facade lines are a decorative architectural illustration.
+function tower(){
+ const block=(x,y,w,h,rows)=>`<g transform="translate(${x} ${y})"><path fill="#164357" stroke="#70a7ae" d="M0 10 ${w*.66} 0 ${w} 12V${h}H0Z"/><path fill="#103347" d="M${w*.66} 0 ${w} 12V${h}H${w*.66}Z"/><path fill="none" stroke="#82bdc1" stroke-width="1.3" d="M0 10 ${w*.66} 0 ${w} 12M${w*.66} 0V${h}"/>
+ ${Array.from({length:rows},(_,i)=>`<path stroke="${i%6===0?"#efca89":"#78aab1"}" opacity="${i%6===0?.85:.55}" stroke-width="1.4" fill="none" d="M0 ${16+i*h/rows}l${w*.66} -10 ${w*.34} 12"/>`).join("")}
+ ${[.08,.23,.39,.56,.76,.9].map(f=>`<path stroke="#a6cbd0" opacity=".5" d="M${w*f} 13V${h}"/>`).join("")}</g>`;
+ return `<svg class="tower" aria-hidden="true" viewBox="0 0 470 380"><circle cx="353" cy="177" r="133" stroke="#5d989e" fill="none" opacity=".48"/><circle cx="353" cy="177" r="160" stroke="#5d989e" fill="none" opacity=".22"/><circle cx="397" cy="113" r="35" fill="#f3c680"/>
+ <path stroke="#83b3ba" stroke-width="1.2" fill="none" opacity=".5" d="M0 369h80v-28h20v-41h24v35h18v-79h22v30h16v-85h33v65h34v-69h18M400 240h29v-50h20v83h20"/>
+ ${block(277,32,99,370,39)}${block(239,93,81,304,31)}${block(343,155,69,240,24)}${block(183,233,118,160,14)}${block(303,275,154,128,10)}</svg>`
+}
+async function webRequest(method,path,body,raw=false,team=""){
+ const r=await fetch("/api/crew-web/"+path,{method,cache:"no-store",credentials:"same-origin",
+   headers:{"x-crew-web":"1","x-crew-id":TOKEN,"x-crew-tm":team,...(body&&!raw?{"content-type":"application/json"}:{})},
+   body:body==null?undefined:raw?body:JSON.stringify(body)});
+ if(!r.ok)throw Object.assign(new Error(String(r.status)),{status:r.status});
+ return r.headers.get("content-type")?.includes("json")?r.json():r
+}
+let leaving=false;
+async function webApi(m,p,b,raw,tm){
+ try{return await webRequest(m,p,b,raw,tm||(p==="data"?localStorage.getItem("gsWebTm-"+TOKEN):D?.team.k)||"")}
+ catch(e){if((e.status===401||e.status===403&&p==="data"&&D)&&TOKEN&&!leaving){leaving=true;location.replace("/crew")}throw e}
+}
+async function webLogout(){
+ if(BUSY||!mayChangeItem())return;
+ if(Q.length&&!confirm(T("มีรายการรอส่ง ต้องเข้าด้วย ID เดิมเพื่อส่งต่อ ออกจากระบบไหม","Pending jobs need this account to sync. Sign out?")))return;
+ try{await webRequest("POST","logout",{})}catch(e){if(e.status!==401)return toast(T("ออกจากระบบไม่ได้ ตรวจสัญญาณแล้วลองอีกครั้ง","Check your connection and retry"))}
+ leaving=true;TOKEN="";live.ws?.close();location.replace("/crew")
+}
+function signView(change=false,name="",error=""){
+ document.body.className="guest";
+ const field=(id,title,type,placeholder,auto)=>`<label for="${id}">${title}</label><div class="slot">${wi(type==="text"?"user":"lock")}<input type="${type}" placeholder="${placeholder}" name="${id}" id="${id}" required maxlength="${type==="text"?32:200}" ${change?'minlength="8"':''} autocomplete="${auto}" autocapitalize="none" spellcheck="false">${type==="password"?`<button type="button" data-eye="${id}" class="plain" aria-label="${T("แสดงรหัส","Show password")}">${wi("eye")}</button>`:""}</div>`;
+ $("app").innerHTML=`<section class="sign"><div class="art">${brand}<h1>${T("เว็บช่าง","Contractor portal")}</h1><p>${T("งานติดตั้งและงานแก้ไข","Installation and repairs")}</p>${tower()}</div>
+ <form class="entry" id="entry" method="post" action="/crew"><button class="plain tiny" type="button" id="lng">${EN?"ไทย":"English"}</button>
+ <h2>${change?T("ตั้งรหัสผ่านใหม่","Set your password"):T("เข้าสู่ระบบ","Sign in")}</h2>
+ <p>${change?esc(name)+" · "+T("ตั้งรหัสของคุณเองก่อนเปิดงานครั้งแรก","Choose a personal password to continue"):T("ใช้ ID และรหัสผ่านที่ได้รับจาก CS","Use the ID and password issued by CS")}</p>
+ ${change?field("newpass",T("รหัสผ่านใหม่","New password"),"password",T("อย่างน้อย 8 ตัว","At least 8 characters"),"new-password")+field("repeat",T("ยืนยันรหัสผ่าน","Confirm password"),"password",T("กรอกอีกครั้ง","Repeat password"),"new-password"):field("login","ID","text",T("กรอก ID ช่าง","Contractor ID"),"username")+field("pass",T("รหัสผ่าน","Password"),"password",T("กรอกรหัสผ่าน","Password"),"current-password")}
+ <p id="err" role="alert" class="err">${esc(error)}</p>
+ <button class="webbtn" type="submit">${change?T("ตั้งรหัสและเปิดงาน","Save and view work"):T("เข้าสู่ระบบ","Sign in")} ${wi("right")}</button>
+ ${change?`<button type="button" class="plain tiny" id="quit">${T("ใช้บัญชีอื่น","Switch account")}</button>`:`<p class="tip">${T("ลืมรหัสผ่าน? ติดต่อ CS เพื่อขอรหัสใหม่","Forgot your password? Ask CS to reset it.")}</p>`}</form></section>`;
+ $("lng").onclick=()=>{setLang(!EN);signView(change,name)};
+ if(change)$("quit").onclick=webLogout;
+ for(const b of document.querySelectorAll("[data-eye]"))b.onclick=()=>{const i=$(b.dataset.eye);i.type=i.type==="text"?"password":"text";b.setAttribute("aria-pressed",String(i.type==="text"))};
+ $("entry").onsubmit=async e=>{
+  e.preventDefault();const err=$("err"),btn=e.target.querySelector("[type=submit]");
+  if(change&&$("newpass").value!==$("repeat").value){err.textContent=T("รหัสผ่านไม่ตรงกัน","Passwords do not match");return}
+  err.textContent="";btn.disabled=true;
+  try{
+    if(change)await webRequest("POST","password",{pw:$("newpass").value});
+    else await webRequest("POST","login",{login:$("login").value,pw:$("pass").value});
+    await webBoot()
+  }catch(e){
+    if(change&&e.status===401)return signView(false,"",T("หมดเวลา กรุณาเข้าสู่ระบบอีกครั้ง","Please sign in again"));
+    err.textContent=e.status===400?T("ใช้รหัสอย่างน้อย 8 ตัว ที่ต่างจาก ID และรหัสเดิม","Choose 8+ characters different from the ID and temporary password"):e.status===401?T("ID หรือรหัสไม่ถูกต้อง ถ้าผิด 5 ครั้ง ให้รอ 15 นาที","Check ID and password. Wait 15 minutes after five attempts."):T("เชื่อมต่อไม่ได้ ลองใหม่อีกครั้ง","Please check the connection and try again");btn.disabled=false
+  }
+ }
+}
+// Return focus to the job when closing the picker or the photo editor.
+document.addEventListener("keydown",e=>{
+ if(e.key==="Escape"&&!$("webdialog")&&($("ed")||$("lv")||$("pv")))history.back()
+});
+async function webBoot(){
+ history.replaceState({V,d:0},"");
+ try{
+  const s=await webRequest("GET","session");
+  if(s.must)return signView(true,s.name);
+  TOKEN=s.id;TOKOK();
+  ITF=localStorage.getItem("webJob-"+TOKEN)||"";
+  await qLoad();await load();document.body.className="";show();qBar();live();qFlush()
+ }catch(e){
+   if(e.status===401)return signView();
+   document.body.className="guest";$("app").innerHTML=`<div class="sign"><div class="art">${brand}${tower()}</div><div class="entry"><h2>${e.status===403?T("ยังไม่มีทีมที่ใช้ได้","Team unavailable"):T("เชื่อมต่อไม่ได้","Connection unavailable")}</h2><p>${e.status===403?T("แจ้ง CS ให้ตรวจสิทธิ์ทีมของคุณ","Ask CS to check your team"):T("ตรวจสัญญาณอินเทอร์เน็ตแล้วลองใหม่","Check your network")}</p><button id="recheck" class="webbtn">${T("ลองใหม่","Try again")}</button><button class="plain tiny" id="quit">${T("ออกจากระบบ","Sign out")}</button></div></div>`;
+   $("recheck").onclick=()=>location.reload();$("quit").onclick=webLogout
+ }
+}
+let webFilter="all",viewedFloor=0;
+const webKey=()=> "lastRoom-"+TOKEN+"-"+D.team.k;
+function webHead(){
+ const h=$("hd");h.hidden=false;h.onclick=null;
+ const active=V.v==="hist"||V.v==="fix"?V.v:"home",nf=new Set([...fixList().map(u=>u.k),...myOpen().map(x=>x.k)]).size;
+ const tabs=[["home",T("งานติดตั้ง","Work")],["fix",T("งานแก้","Repairs")],["hist",T("ประวัติ","History")]];
+ h.innerHTML=`<div class="headline">${brand}<nav class="navweb" ${MS?"hidden":""}>${tabs.map(([k,t])=>`<button data-nav="${k}" class="${active===k?"on":""}">${wi(k)}${t}${k==="fix"&&nf?`<em>${nf}</em>`:""}</button>`).join("")}</nav>
+ <button class="account" id="webMenu"><div><b>${esc(ME.name)}</b><small>${esc(tmN(D.team))}</small></div><span class="badgeUser">${esc(ME.name.slice(0,1))}</span>${wi("down")}</button></div>`;
+ $("webMenu").onclick=webMenu;
+ for(const b of h.querySelectorAll("[data-nav]"))b.onclick=()=>{
+   if(!mayChangeItem())return;
+   const v=b.dataset.nav;if(v==="home"){webFilter="all";TYF=""}go({v},V.v==="home"?"push":"replace")
+ }
+}
+function webMenu(){
+ if(BUSY||$("webdialog"))return;
+ const d=document.createElement("dialog");d.id="webdialog";
+ const opt=(k,choices,sel)=>choices.map(([v,t])=>`<button class="opt ${v===sel?"on":""}" data-${k}="${esc(v)}">${v===sel?wi("check"):""}${esc(t)}</button>`).join("");
+ d.innerHTML=`<div class="grab"></div><div class="profile"><span class="badgeUser">${esc(ME.name[0])}</span><div style="flex:1"><b>${esc(ME.name)}</b><div class="m">${esc(tmN(D.team))}</div></div><button class="plain" id="closeweb" aria-label="${T("ปิด","Close")}">${wi("close")}</button></div>
+ ${D.teams.length>1?`<h3>${T("เลือกทีม","Team")}</h3>${opt("team",D.teams.map(t=>[t.k,tmN(t)]),D.team.k)}`:""}
+ <h3>${T("ภาษา","Language")}</h3><div class="inline">${opt("lang",[["th","ไทย"],["en","English"]],EN?"en":"th")}</div>
+ <h3>${T("หน้าจอ","Appearance")}</h3><div class="inline">${opt("theme",[["light",T("สว่าง","Light")],["dark",T("มืด","Dark")],["auto",T("อัตโนมัติ","Auto")]],localStorage.getItem("gsCrewTheme")||"auto")}</div>
+ <button class="opt exit" id="exit">${wi("logout")} ${T("ออกจากระบบ","Sign out")}</button>`;
+ document.body.append(d);d.showModal();d.onclose=()=>d.remove();
+ let y;const grab=d.querySelector(".grab");
+ grab.onpointerdown=e=>{y=e.clientY;grab.setPointerCapture(e.pointerId)};
+ grab.onpointerup=e=>{if(e.clientY-y>48)d.close()};
+ d.onclick=e=>{
+  const b=e.target.closest("button");
+  if(!b){const r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientX<r.left||e.clientX>r.right||e.clientY>r.bottom)d.close();return}
+  d.close();const {team,lang,theme:m}=b.dataset;
+  if(b.id==="exit")return webLogout();
+  if(team&&team!==D.team.k&&mayChangeItem()){MS=null;ITF="";localStorage.removeItem("webJob-"+TOKEN);switchTeam(team)}
+  if(lang){if(FORM&&$("t"))FORM.t=$("t").value;setLang(lang==="en")}
+  if(m){localStorage.setItem("gsCrewTheme",m);theme(m)}
+ }
+}
+const jobButton=()=>!D.items.length?"":`<button id="itSel" class="act" ${MS?"disabled":""}>${wi("list")}<span>${ITF?esc(iN(itm(ITF))+" · "+iG(itm(ITF))):T("ทุกงานของทีม","All team jobs")+" ("+D.items.length+")"}</span>${wi("down","last")}</button>`;
+function webHome(){
+ const floors=new Map(),list=D.units.filter(has);
+ for(const u of list){const a=floors.get(u.f)||[];a.push(u);floors.set(u.f,a)}
+ const total=list.reduce((n,u)=>n+(uSt(u)==="1"),0),last=D.by.get(localStorage.getItem(webKey()));
+ const tiles=[...floors].sort(([a],[b])=>a-b).map(([f,rooms])=>{
+   const n=rooms.filter(u=>uSt(u)==="1").length,fix=rooms.some(u=>uSt(u)==="x");
+   return `<button class="cell ${fix?"x":n===rooms.length?"k":""}" data-fl="${esc(f)}"><b>${esc(f)}</b><small>${fix?T("มีงานแก้","To fix"):n+"/"+rooms.length}</small><div class="mini"><i style="width:${100*n/rooms.length}%"></i></div></button>`
+ }).join("");
+ return `<div class="hero">${tower()}<div class="sub">${T("งานติดตั้ง","Installation")} · Grand Solaire</div><h1>${esc(tmN(D.team))}</h1><div class="heroStats"><span><b>${floors.size}</b>${T("ชั้น","floors")}</span><span><b>${list.length.toLocaleString("en")}</b>${T("ห้อง","rooms")}</span><span><b>${total.toLocaleString("en")}</b>${T("ห้องเสร็จ","done")}</span></div></div>
+ <div class="toolbox"><label class="searchBox">${wi("search")}<input id="q" type="search" placeholder="${T("ค้นหาเลขห้อง เช่น 816","Find a room, e.g. 816")}" autocomplete="off" autocapitalize="characters"></label>${jobButton()}</div><div class="grid" id="qr"></div>
+ ${last&&has(last)?`<button class="resume" data-k="${esc(last.k)}">${wi("hist")} ${T("ห้องล่าสุด","Last room")} <strong>${esc(last.u)}</strong><small>${T("ชั้น","Floor")} ${esc(last.f)}</small> ${wi("right")}</button>`:""}
+ <div class="ctitle"><h2>${T("เลือกชั้น","Choose floor")}</h2><small>${T("ห้องเสร็จ / ทั้งหมด","Done / total rooms")}</small></div><div class="tilegrid">${tiles}</div>${tiles?"":T("ยังไม่มีงานในทีมนี้ ติดต่อ CS","No jobs assigned. Contact CS.")}`
+}
+function webFloor(){
+ if(viewedFloor!==V.f){webFilter="all";viewedFloor=V.f}
+ const rooms=D.units.filter(u=>u.f===V.f&&has(u)),n=rooms.filter(u=>uSt(u)==="1").length,types=[...new Set(rooms.map(u=>u.ty).filter(Boolean))].sort();
+ if(!types.includes(TYF))TYF="";
+ const all=rooms.filter(u=>!TYF||u.ty===TYF);
+ const filters=[["all",T("ทั้งหมด","All"),()=>true],["todo",T("ยังไม่เสร็จ","To do"),u=>uSt(u)!=="1"],["fix",T("ต้องแก้","Repair"),u=>uSt(u)==="x"],["ok",T("เสร็จ","Done"),u=>uSt(u)==="1"]];
+ const visible=all.filter(filters.find(x=>x[0]===webFilter)[2]);
+ const cells=visible.map(u=>{
+  const s=uSt(u),label=s==="x"?T("ต้องแก้","Repair"):s==="1"?T("✓ เสร็จ","✓ Done"):sv(u).length>1?done(u)+"/"+sv(u).length:s==="g"?T("ยังไม่ลง","No entry"):T("ยังไม่เสร็จ","To do");
+  return `<button class="cell ${s==="1"?"k":s} ${MS?.has(u.k)?"sel":""}" data-k="${esc(u.k)}" ${MS&&s==="1"?'disabled':""}><b>${MS?.has(u.k)?"✓ ":""}${esc(u.u)}</b><small>${esc(u.ty)}</small><i>${label}</i>${bdg(u.k)}</button>`
+ }).join("");
+ return `<div class="plate"><button class="act" data-tab="home">${wi("left")}${T("เลือกชั้น","Floors")}</button><button class="act" data-plan="f">${wi("plan")}${T("แปลนชั้น","Plan")}</button></div>
+ <div class="floorBlock"><div class="plate"><h2>${T("ชั้น","Floor")} ${esc(V.f)}</h2><span>${T("เสร็จ","Done")} <b>${n} / ${rooms.length}</b> ${T("ห้อง","rooms")}</span></div><div class="widebar"><i style="width:${n*100/(rooms.length||1)}%"></i></div></div>
+ <div class="tools">${jobButton()}<button class="act primary" id="multi">${wi("multi")}${MS?T("ยกเลิก","Cancel"):T("เลือกหลายห้อง","Select rooms")}</button></div>
+ ${types.length>1?`<div class="chips"><button data-ty="" class="${!TYF?"on":""}">${T("ทุกแบบ","All types")}</button>${types.map(t=>`<button data-ty="${esc(t)}" class="${t===TYF?"on":""}">${esc(t)}</button>`).join("")}</div>`:""}
+ <div class="filterline">${filters.map(([k,t,fn])=>`<button data-wfilter="${k}" class="${k===webFilter?"on":""}">${t} <span>${all.filter(fn).length}</span></button>`).join("")}</div>
+ <div class="tilegrid">${cells}</div>${!cells?`<p class="m">${T("ไม่มีห้องตรงกับตัวกรองนี้","No matching rooms")}</p>`:""}${MS?msBar():""}`
+}
+function webShow(){
+ if(V.v!=="floor")MS=null;
+ webHead();const app=$("app");app.className=V.v+(MS?" picking":"");
+ if(V.v==="room"){
+  const u=D.by.get(V.k);if(!u)return go({v:"home"});
+  localStorage.setItem(webKey(),V.k);roomView();
+  const title=app.querySelector(".bar b");
+  if(title)title.textContent=T("ห้อง ","Room ")+u.u;
+  return
+ }
+ app.innerHTML=V.v==="home"?webHome():V.v==="floor"?webFloor():V.v==="fix"?`<h2>${T("งานแก้","Repairs")}</h2>`+fixView():`<h2>${T("ประวัติลงงาน","History")}</h2>`+histView();
+ if($("multi"))$("multi").onclick=()=>{MS=MS?null:new Set();MI=new Set(ITF?[ITF]:D.items.length===1?[D.items[0].i]:[]);show()};
+ for(const b of app.querySelectorAll("[data-wfilter]"))b.onclick=()=>{webFilter=b.dataset.wfilter;show()};
+ fillImgs()
+}
+document.addEventListener("keydown",e=>{
+ if(e.target.id==="q"&&e.key==="Enter"){
+  const u=D.units.find(u=>u.u.toUpperCase()===e.target.value.trim().toUpperCase()&&has(u));if(u)openRoom(u.k)
+ }
+});
+addEventListener("pageshow",e=>{if(e.persisted)location.reload()});
+webBoot();
+</script></body></html>

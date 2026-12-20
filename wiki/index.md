@@ -17,7 +17,7 @@ Rules that always apply (details in [owner](owner.md) and [ship](ship.md)):
 | [traps](traps.md) | mistakes already made; read before editing `index.html` or tests |
 | [ui-devices](ui-devices.md) | phone/tablet/desktop sheets, popups, scroll lock, category order |
 | [photo-inbox](photo-inbox.md) | floor photo walk → AI room cut → room checking; R2 staging; AI cost |
-| [crew-app](crew-app.md) | contractor LINE LIFF app: team goi, NEW badge for CS, office-v2 bot |
+| [crew-app](crew-app.md) | contractor browser accounts, LINE LIFF, team assignments, NEW badge and office-v2 bot |
 | [features](features.md) | what was built and why (history) |
 | [data-facts](data-facts.md) | live data facts: floors, numbering, counts |
 | [verify-live](verify-live.md) | checking on the live site with Playwright |

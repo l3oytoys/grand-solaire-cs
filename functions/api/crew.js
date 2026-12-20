@@ -47,7 +47,13 @@ async function put(env, col, id, data, base, who) {
   return w.meta.changes ? w.results[0].at : 0;
 }
 
-const key = (u) => "u" + String(u).replace(/[^0-9A-Za-z_-]/g, "_");
+// Match key() and rebuild() in CS, including spaces around combined room numbers.
+const key = (u) => "u" + String(u).replace(/[^0-9A-Za-z]+/g, "-");
+const collator = new Intl.Collator(undefined, { numeric: true });
+function roomOrder(a,b) {
+  const rank = u => /S$/i.test(u.u) ? (u.type.toUpperCase()==="S-A" ? -1 : 1) : 0;
+  return a.f-b.f || (parseInt(a.u,10)||0)-(parseInt(b.u,10)||0) || rank(a)-rank(b) || collator.compare(a.u,b.u);
+}
 // The unit list as the CS app builds it (units.json, then units_extra and unit_meta), cut down to number, floor, type and the seed statuses.
 // Rebuilt at most once a minute per isolate: units.json is large and unit changes are rare.
 let UL = null;
@@ -62,13 +68,16 @@ async function unitList0(env, unitsText) {
   for (const [k, x] of Object.entries(extra)) if (!out.has(k) && x && x.u) out.set(k, { k, u: String(x.u), f: x.f, type: x.type || "", team: x.team || "", s0: EMPTY, added: true });
   for (const u of out.values()) {
     const m = meta[u.k], x = extra[u.k];
+    if (x && Array.isArray(x.of) && typeof x.u === "string" && x.u) u.u = x.u.slice(0,30);
+    if (m && typeof m.fu === "string") u.fu = /BR$/.test(m.fu);
+    if (u.added && x?.fu) u.fu = /BR$/.test(x.fu);
     if (m && typeof m.type === "string") u.type = m.type;
     if (m && typeof m.team === "string") u.team = m.team;
     if (u.added && x && typeof x.type === "string" && x.type) u.type = x.type;
     if (/^\d+-S$/.test(u.u)) u.u = u.u.replace("-S", "S");
     if (m && m.gone) out.delete(u.k);
   }
-  return out;
+  return new Map([...out].sort((a,b)=>roomOrder(a[1],b[1])));
 }
 // Categories as the CS app has them (GROUPS, GALL, itemGrp, countOf, tyOk in index.html; keep in step): each item
 // belongs to a category, and a category such as the bathroom repeats per unit type (item "cabx~2" = Bathroom 2).
@@ -205,7 +214,7 @@ async function setItem(request, env, u, unitsText, mb) {
   const x = (await unitList(env, unitsText)).get(String(b.k || ""));
   if (!x) return json({ error: "unit" }, 404);
   if (i.includes("~")) { const [g, ty] = await Promise.all([get(env, "settings", "groups"), get(env, "settings", "typeitems")]), c = await get(env, "items_extra", baseId(i)); if (!cats(g?.d || {}, ty?.d || {}, { [baseId(i)]: c?.d }).ids(baseId(i), x).includes(i)) return json({ error: "bad" }, 400); }
-  const who = `${u.name} (LINE ${mb.team.n})`, now = Date.now(), itemsP = get(env, "items_extra", baseId(i));
+  const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.team.n})`, now = Date.now(), itemsP = get(env, "items_extra", baseId(i));
   let changed = null;
   if (v === "1") {
     if (!await setR2(env, x.k, i, null, "1", who, now, x.s0)) return json({ error: "busy" }, 503);
@@ -259,7 +268,8 @@ async function fixNote(request, env, u, mb, unitsText) {
   if (!/^i[0-9a-z]{4,40}$/.test(id)) return json({ error: "bad" }, 400);
   const cur = await get(env, "issues", id), v = cur?.d;
   if (!v || !v.crew || (v.crew.id !== u.id && !mb.adm)) return json({ error: "not yours" }, 403);
-  const who = `${u.name} (LINE ${mb.adm ? "admin" : mb.team.n})`, now = Date.now();
+  if (u.web && !mb.adm && !mb.items.includes(baseId(v.i))) return json({error:"team"},403);
+  const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.adm ? "admin" : mb.team.n})`, now = Date.now();
   if (b.del) {
     const [w] = await env.DB.batch([
       env.DB.prepare("UPDATE docs SET data='{}', del=1, at=MAX(?, at+1) WHERE col='issues' AND id=? AND at=? AND del=0").bind(now, id, cur.at),
@@ -281,14 +291,15 @@ async function fixNote(request, env, u, mb, unitsText) {
 }
 
 // /api/crew/*: answers the contractor app. `poke` tells open CS pages to pull.
-export async function crew(request, env, p, unitsText, poke, wait = () => {}, hub = null) {
-  const u = await lineUser(request, env);
+export async function crew(request, env, p, unitsText, poke, wait = () => {}, hub = null, webUser = null) {
+  const u = webUser || await lineUser(request, env);
   if (!u) return json({ error: "line" }, 401);
   const m = request.method;
   if (p === "/api/crew/me" && m === "GET") return me(env, u);
   if (p === "/api/crew/join" && m === "POST") { const r = await join(request, env, u, wait); poke(); return r; }
-  const mb = await member(env, u, /^\/api\/crew\/(blob|plan)\//.test(p), request.headers.get("x-crew-tm") || "");
+  const mb = await member(env, u, !u.web && /^\/api\/crew\/(blob|plan)\//.test(p), request.headers.get("x-crew-tm") || "");
   if (!mb) return json({ error: "not approved" }, 403);
+  if (u.web && m === "POST" && request.headers.get("x-crew-tm") !== mb.team.k) return json({ error: "team" }, 403);
   // Live updates: the same hub as the CS app; every saved change sends "sync" and the app pulls.
   if (p === "/api/crew/live") {
     if (request.headers.get("upgrade") !== "websocket" || !hub) return json({ error: "websocket only" }, 426);
@@ -298,8 +309,18 @@ export async function crew(request, env, p, unitsText, poke, wait = () => {}, hu
   if (p === "/api/crew/data" && m === "GET") return data(env, u, unitsText, mb);
   if (p === "/api/crew/set" && m === "POST") { const r = await setItem(request, env, u, unitsText, mb); if (r.ok) poke(); return r; }
   if (p === "/api/crew/fix" && m === "POST") { const r = await fixNote(request, env, u, mb, unitsText); poke(); return r; }
-  if (p === "/api/crew/photo" && m === "POST") return upload({ request, env, user: { id: "LINE", name: `${u.name} · ${mb.team.n}` } });
-  if (p.startsWith("/api/crew/blob/") && m === "GET") return blob({ request, env, params: { id: p.slice(15) } });
+  if (p === "/api/crew/photo" && m === "POST") return upload({ request, env, user: { id: u.web ? u.id : "LINE", name: `${u.name} · ${mb.team.n}` } });
+  if (p.startsWith("/api/crew/blob/") && m === "GET") {
+    const id = p.slice(15);
+    if (u.web) {
+      // Only serve attachments belonging to issues visible to this team.
+      const refs = await env.DB.prepare(
+        "SELECT json_extract(data,'$.i') i FROM docs WHERE col='issues' AND del=0 AND instr(data,?)>0 AND (EXISTS(SELECT 1 FROM json_each(docs.data,'$.ph') WHERE value=?) OR EXISTS(SELECT 1 FROM json_each(docs.data,'$.ph2') WHERE value=?))"
+      ).bind(id,id,id).all();
+      if (!refs.results.some(r=>mb.items.includes(baseId(r.i)))) return json({error:"photo"},404);
+    }
+    return blob({request,env,params:{id}});
+  }
   if (p.startsWith("/api/crew/plan/") && m === "GET") {
     const k = p.slice(15); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 });
     const o = await env.PHOTOS.get("plans/" + k);
