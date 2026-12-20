@@ -20,7 +20,7 @@ input,textarea,select{font-size:16px!important}svg.gi{width:21px;height:21px;fil
 header#hd{background:var(--bg);color:var(--ink);border:0;border-bottom:1px solid var(--line);padding:0;display:block}
 .headline,.brand,.inline,.account,.navweb,.ctitle,.plate,.searchBox,.act,.heroStats,.webbtn,.profile,.filterline{display:flex;align-items:center;gap:10px}
 .headline{max-width:1112px;margin:auto;justify-content:space-between;height:70px;padding:0 22px}
-.brand{color:var(--ink);white-space:nowrap}.brand svg{width:37px;height:43px;color:var(--gold)}.brand b{font:600 19px/1.2 "DM Sans",sans-serif;letter-spacing:-.01em;display:block}.brand small{display:block;color:var(--mute);font:600 11px/1.6 "DM Sans",sans-serif;letter-spacing:1.6px}.art .brand{color:#fff}.art .brand small{color:#e3d5be}
+.brand{color:var(--ink);white-space:nowrap}.brand .logo{width:44px;height:44px;border-radius:11px;background:#141210;flex:none}.brand b{font:600 19px/1.2 "DM Sans",sans-serif;letter-spacing:-.01em;display:block}.brand small{display:block;color:var(--mute);font:600 11px/1.6 "DM Sans",sans-serif;letter-spacing:1.6px}.art .brand{color:#fff}.art .brand small{color:#e3d5be}
 button.account,button.plain{border:0;background:transparent;color:inherit;display:flex;align-items:center;gap:7px;padding:2px}
 .account{min-width:0;text-align:right}.account div{min-width:0}.account b,.account small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:160px}.account small{color:var(--mute)}.badgeUser{background:var(--mint);border:1px solid var(--hb);display:grid;place-items:center;border-radius:50%;height:39px;width:39px;flex:none;color:var(--k)}
 main#app{max-width:1112px;padding:24px 22px 110px}
@@ -80,7 +80,7 @@ body.guest{background:#ece7de;color:var(--ink);display:grid;place-items:center;p
 @media(max-width:800px){.ov{grid-template-columns:1fr 1fr;gap:9px;margin:12px 0 0}.ovc{padding:12px 14px}.ovc .n{font-size:26px}}
 @media(hover:hover){.act:hover,.cell:hover,.opt:hover{border-color:var(--k);box-shadow:var(--shadow)}}
 @media(max-width:800px){
- .headline{height:64px;padding:0 16px}.brand b{font-size:13px}.brand small{font-size:10px}.brand svg{width:31px;height:36px}.account b,.account small{font-size:13px;max-width:100px}.badgeUser{width:35px;height:35px}.account .gi{display:none}
+ .headline{height:64px;padding:0 16px}.brand b{font-size:13px}.brand small{font-size:10px}.brand .logo{width:38px;height:38px;border-radius:10px}.account b,.account small{font-size:13px;max-width:100px}.badgeUser{width:35px;height:35px}.account .gi{display:none}
  .navweb{position:fixed;z-index:6;bottom:0;left:0;right:0;background:var(--surface);color:var(--ink);border-top:1px solid var(--line);padding:5px 6px calc(5px + env(safe-area-inset-bottom));gap:4px;box-shadow:0 -6px 22px #1028390b}
  .navweb button{flex:1;position:relative;flex-direction:column;gap:3px;padding:6px 4px;color:var(--mute);font-size:13px}.navweb button.on{color:var(--k);background:var(--mint)}.navweb em{position:absolute;left:55%;top:3px}
  main#app{padding:16px 15px 112px}.guest main#app{padding:0}.guest .sign{display:block;border-radius:0;min-height:100svh}.guest .art{min-height:212px;padding:25px 24px}.art .tower{width:65%;max-height:100%}.art h1{font-size:27px;margin:37px 0 2px}.art p{font-size:13px;max-width:60%}body.guest{display:block;padding:0;background:var(--surface)}.entry{padding:20px 24px 38px}.entry h2{font-size:25px}
@@ -109,7 +109,7 @@ const paths={
  check:"m4 12 5 5L20 6",multi:"M8 4h13v13H8ZM3 8v13h13M11 10l2 2 5-5",close:"m6 6 12 12M18 6 6 18"
 };
 const wi=(k,c="")=>`<svg class="gi ${c}" aria-hidden="true" viewBox="0 0 24 24"><path d="${paths[k]}"/></svg>`;
-const brand=`<div class="brand"><svg aria-hidden="true" viewBox="0 0 40 48" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 42V20l9-5v27m5 0V6l9-4v40m5 0V14l6 4v24M0 46h40M4 25l8-4m6-9 8-4m-8 10 8-4m-8 10 8-4m5 1 6 3"/></svg><div><b>GRAND SOLAIRE</b><small>PATTAYA</small></div></div>`;
+const brand=`<div class="brand"><img class="logo" src="/gs-logo.png" alt="" width="44" height="44"><div><b>GRAND SOLAIRE</b><small>PATTAYA</small></div></div>`;
 // Facade lines are a decorative architectural illustration.
 function tower(){
  const block=(x,y,w,h,rows)=>`<g transform="translate(${x} ${y})"><path fill="#164357" stroke="#70a7ae" d="M0 10 ${w*.66} 0 ${w} 12V${h}H0Z"/><path fill="#103347" d="M${w*.66} 0 ${w} 12V${h}H${w*.66}Z"/><path fill="none" stroke="#82bdc1" stroke-width="1.3" d="M0 10 ${w*.66} 0 ${w} 12M${w*.66} 0V${h}"/>

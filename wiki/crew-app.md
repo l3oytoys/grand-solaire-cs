@@ -106,4 +106,5 @@ Owner picked B. Only `public/crew.html` changed (LIFF keeps its look): cream/gol
 - Four cards count rooms by `stGroup` (uSt with partial "p" counted as "w"): งานแก้ x, ยังไม่ติดตั้ง w, ยังไม่ลงงาน g, เสร็จแล้ว 1.
 - งานแก้ opens the repairs tab. The others toggle `homeSt`: floor tiles then show that status per floor and dim floors with none. A floor opened from home starts on the matching floor filter (1 → ok, w/g → todo, none → all).
 - "งานแก้รายชั้น": top 5 floors by rooms to fix; a row opens that floor filtered to ต้องแก้.
+- Logo: the real `/gs-logo.png` on a dark rounded tile (owner asked to use our asset, not the drawn icon).
 - Print is not built yet: owner wants two kinds (report and site checklist); mockups sent (scratch mk11), waiting for the pick.

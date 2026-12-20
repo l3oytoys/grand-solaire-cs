@@ -113,3 +113,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-20 กันย้ายงานซ้อน: `cur` + lock `_config/mv|k|i` → 409; LIFF reloads with toast. Asked owner which Easy parts to bring into /crew.
 - 2026-12-20 ส่ง mockup Easy บน /crew ให้เจ้าของเลือก: A หน้าตาครีม/ทองอย่างเดียว, B หน้าตาครีม/ทอง + การ์ดภาพรวม + งานแก้รายชั้น + พิมพ์ A4 (scratch mk10, ข้อมูลทดสอบ)
 - 2026-12-20 /crew แบบ B ขึ้นระบบ: หน้าตา Easy + การ์ดภาพรวม + งานแก้รายชั้น; ส่ง mockup พิมพ์ (รายงาน, ใบตรวจหน้างาน A ตาราง / B กล่องต่อห้อง) รอเลือก
+- 2026-12-20 /crew ใช้โลโก้จริง /gs-logo.png บนกรอบเข้ม แทนรูปตึกที่วาด
