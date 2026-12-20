@@ -129,3 +129,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-21: /crew English toggle (menu and sign-in page, per phone). Thai text unchanged. Full suite 4 PASS.
 - 2026-12-21: owner: /crew still confusing in real use (no % with unchecked, "ยังไม่ตรวจ" opens the install tab, "points", how to correct, accounts). Wrote [crew-redesign](crew-redesign.md): pain points, causes, one status vocabulary with CS, 3-tab structure, flows F1–F9, 5 questions. No code change.
 - 2026-12-21: owner plan (12 groups): group 03 paused, CS changes one part at a time; usage facts added to crew-redesign §11.
+- 2026-12-21 · [Walk preview](../prototypes/walk/README.md) uses the project floor, unit and type structure. Tested local-only interactions and printing. No production deployment.
