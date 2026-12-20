@@ -33,6 +33,14 @@ export async function crewAccounts(request, env, admin, poke) {
   }
   if (request.method !== "POST" || !request.headers.get("content-type")?.startsWith("application/json")) return json({error:"bad"},400);
   const b = await bodyOf(request), login = string(b.login).trim().toLowerCase(), pw = string(b.pw);
+  // Change an ID (owner 2026-12-21 "ต้องแก้ id ให้ได้ด้วย ทั้ง cs และ crew"): sessions stay, the password stays.
+  if (b.rename) {
+    if (!ID_RE.test(login)) return json({error:"input"},400);
+    const member = string(b.member), old = await sql("SELECT login FROM crew_accounts WHERE member=?").bind(member).first();
+    if (!old) return json({error:"missing"},404);
+    if (!await renameLogin(db, member, login, Date.now(), admin.who)) return json({error:"duplicate"},409);
+    poke();return json({ok:true});
+  }
   if (!ID_RE.test(login) || !isPassword(pw) || pw.toLowerCase() === login) return json({error:"input"},400);
   const now = Date.now();
   if (b.reset) {
@@ -44,6 +52,22 @@ export async function crewAccounts(request, env, admin, poke) {
       sql("DELETE FROM crew_sessions WHERE member=? AND epoch<=?").bind(a.member,a.epoch)
     ]);
     return r.meta.changes ? json({ok:true}) : json({error:"busy"},409);
+  }
+  // A web ID for a contractor who already joined through LINE (owner 2026-12-21, before stopping LINE): the same member,
+  // so team, floors, rights and their notes carry over. One ID per member.
+  if (b.link) {
+    const member = string(b.member);
+    if (!/^U[0-9A-Za-z]{2,40}$/.test(member)) return json({error:"input"},400);
+    let r;
+    try {
+      [, r] = await db.batch([
+        sql("DELETE FROM crew_accounts WHERE login=? AND NOT EXISTS(SELECT 1 FROM docs WHERE col='crew' AND id=crew_accounts.member AND del=0)").bind(login),
+        sql("INSERT INTO crew_accounts(login,member,pw) SELECT ?,?,? WHERE EXISTS(SELECT 1 FROM docs WHERE col='crew' AND id=? AND del=0) AND NOT EXISTS(SELECT 1 FROM crew_accounts WHERE member=?)").bind(login,member,await hashPassword(pw),member,member),
+        sql("INSERT INTO audit(col,id,op,data,at,who) SELECT 'crew_accounts',?,'link',?,?,? WHERE changes()>0").bind(member,JSON.stringify({login}),now,admin.who)
+      ]);
+    } catch { return json({error:"duplicate"},409); }
+    if (!r.meta.changes) return json({error:"duplicate"},409);
+    poke();return json({ok:true,member});
   }
   const name = string(b.name).trim(), tm = string(b.tm);
   const cfg = await sql("SELECT data FROM docs WHERE col='settings' AND id='crews' AND del=0").first();
@@ -58,6 +82,18 @@ export async function crewAccounts(request, env, admin, poke) {
   if (!created.meta.changes) return json({error:"duplicate"},409);
   poke();
   return json({ok:true,member:id});
+}
+
+// A login taken only by an account whose member was removed may be reused, as when creating an account.
+async function renameLogin(db, member, login, now, who) {
+  try {
+    const [, r] = await db.batch([
+      db.prepare("DELETE FROM crew_accounts WHERE login=? AND member<>? AND NOT EXISTS(SELECT 1 FROM docs WHERE col='crew' AND id=crew_accounts.member AND del=0)").bind(login, member),
+      db.prepare("UPDATE crew_accounts SET login=? WHERE member=?").bind(login, member),
+      db.prepare("INSERT INTO audit(col,id,op,data,at,who) SELECT 'crew_accounts',?,'rename',?,?,? WHERE changes()>0").bind(member, JSON.stringify({ login }), now, who)
+    ]);
+    return r.meta.changes > 0;
+  } catch { return false; }
 }
 
 async function login(request, db) {
@@ -94,7 +130,7 @@ export async function browserCrew(request, env, path, units, poke, wait, hub) {
   if (!a) return invalid();
   const member = JSON.parse(a.data);
   if(!member.ok) return json({error:"inactive"},403);
-  if (path==="session" && request.method==="GET") return json({must:!!a.must,name:member.n,id:a.member});
+  if (path==="session" && request.method==="GET") return json({must:!!a.must,name:member.n,id:a.member,login:a.login});
   if (path==="password" && post) {
     const b = await bodyOf(request), pw = string(b.pw);
     if (!a.must || !isPassword(pw) || pw.toLowerCase()===a.login || await verifyPassword(pw,a.pw)) return json({error:"choose"},400);
@@ -107,6 +143,14 @@ export async function browserCrew(request, env, path, units, poke, wait, hub) {
     return s.meta.changes ? reply({ok:true},t) : invalid();
   }
   if (a.must) return json({error:"password"},403);
+  // The contractor changes their own ID with their current password.
+  if (path==="rename" && post) {
+    const b = await bodyOf(request), login = string(b.login).trim().toLowerCase();
+    if (!ID_RE.test(login)) return json({error:"input"},400);
+    if (!await verifyPassword(string(b.pw).slice(0,PW_MAX), a.pw)) return json({error:"password"},403);
+    if (login===a.login) return json({ok:true,login});
+    return await renameLogin(db, a.member, login, Date.now(), "crew:"+a.member) ? json({ok:true,login}) : json({error:"duplicate"},409);
+  }
   if (!/^(data|set|fix|photo|live|blob\/[^/]+|plan\/[^/]+)$/.test(path)) return json({error:"path"},404);
   // A tab opened by a different account must never submit under the new cookie.
   if (path!=="live" && request.headers.get("x-crew-id")!==a.member) return invalid();

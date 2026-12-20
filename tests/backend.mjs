@@ -74,6 +74,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     for(const i of [...mj.icons.map(x=>x.src),"/crew-touch.png"]){const r=await fetch(base+i);assert.equal(r.status,200,i);assert.equal(r.headers.get("content-type"),"image/png")}
     const ch=await (await fetch(base+"/crew")).text();assert.ok(ch.includes('rel="manifest" href="/crew.webmanifest"')&&ch.includes('href="/crew-touch.png"'),"crew page links its manifest and icon");
     assert.ok(!(await (await fetch(base+"/")).text()).includes("crew.webmanifest"),"CS stays without the crew manifest");
+    await A("PUT","/api/doc/crew/Uline1",{n:"Line One",tm:"supply",ok:true,at:Date.now()});
     const admin=await login(ALICE,{phone:true}),cs=admin.page;
     cs.setDefaultTimeout(6500);
     await cs.click("#who");await cs.click("#m-crew");await cs.click("#wcManage");
@@ -85,6 +86,11 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await cs.click("#wcDone");await cs.waitForSelector("[data-wreset]");
     // Back to the team page lands on the people tab, with the new account listed.
     await cs.click("#wcBack");await cs.waitForSelector('#sheet [data-crtab="p"].on');await cs.waitForSelector("#crQ");await cs.click("#wcManage");await cs.waitForSelector("[data-wreset]");
+    // LINE contractors without a web ID: one button makes them all, linked to the same member (owner 2026-12-21).
+    await cs.click("#wcLineAll");await cs.waitForSelector("#wcText");
+    assert.match(await cs.innerText("#wcText"),/Line One[\s\S]*ID {2}lineone/);
+    await cs.waitForSelector("#wcLineAll",{state:"detached"});
+    await cs.click("#wcDone");
     const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
     const errors=[],line=[];
     p.on("pageerror",e=>errors.push(e.message));
@@ -136,6 +142,22 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.click('#sheet [data-act="close"]');await p.click('.tools [data-act="menu"]');await p.click('#sheet [data-act="logout"]');await p.waitForSelector("#login");
     assert.deepEqual(errors,[]);assert.deepEqual(line,[]);
     await p.close();await admin.ctx.close();
+    // A web ID for a LINE contractor (same member), then the ID changed by the contractor and by CS (owner 2026-12-21).
+    await A("PUT","/api/doc/crew/Ulinktest",{n:"Link Tester",tm:"supply",ok:true,at:Date.now()});
+    assert.equal((await A("POST","/api/crew-accounts",{link:true,member:"Ulinktest",login:"linktest",pw:"temp-pass-123"},{"content-type":"application/json"})).status,200);
+    assert.equal((await A("POST","/api/crew-accounts",{link:true,member:"Ulinktest",login:"linktest2",pw:"temp-pass-123"},{"content-type":"application/json"})).status,409,"one ID per member");
+    assert.equal((await A("POST","/api/crew-accounts",{link:true,member:"Unobody",login:"nobody",pw:"temp-pass-123"},{"content-type":"application/json"})).status,409,"only a member that exists");
+    const W=async(path,body,ck="")=>{const r=await fetch(base+"/api/crew-web/"+path,{method:body?"POST":"GET",headers:{"x-crew-web":"1","content-type":"application/json",cookie:ck},body:body?JSON.stringify(body):undefined});const c=(r.headers.get("set-cookie")||"").match(/__Host-gscrew=([a-f0-9]*)/);return {status:r.status,body:await r.json().catch(()=>null),ck:c?"__Host-gscrew="+c[1]:ck}};
+    let w=await W("login",{login:"linktest",pw:"temp-pass-123"});w=await W("password",{pw:"own-pass-456"},w.ck);
+    assert.deepEqual((await W("session",null,w.ck)).body,{must:false,name:"Link Tester",id:"Ulinktest",login:"linktest"},"the web ID is the LINE member");
+    assert.equal((await W("rename",{login:"linkme",pw:"wrong-pass"},w.ck)).status,403,"rename needs the current password");
+    assert.equal((await W("rename",{login:"crewtest",pw:"own-pass-456"},w.ck)).status,409,"an ID in use");
+    assert.equal((await W("rename",{login:"linkme",pw:"own-pass-456"},w.ck)).status,200);
+    assert.equal((await W("session",null,w.ck)).body.login,"linkme","the session stays after a rename");
+    assert.equal((await A("POST","/api/crew-accounts",{rename:true,member:"Ulinktest",login:"link.cs"},{"content-type":"application/json"})).status,200);
+    assert.equal((await W("login",{login:"link.cs",pw:"own-pass-456"})).status,200,"signs in with the ID CS set");
+    assert.equal((await W("login",{login:"linkme",pw:"own-pass-456"})).status,401,"the old ID is gone");
+    await A("DELETE","/api/doc/crew/Ulinktest");await A("DELETE","/api/doc/crew/Uline1");
     await A("DELETE","/api/doc/settings/crews");await A("DELETE","/api/doc/r2/u812");await A("DELETE","/api/doc/issues/ifix812");
   });
 

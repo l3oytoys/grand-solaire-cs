@@ -3558,7 +3558,7 @@ async function crewAccountsSheet(){
   openSheet(`<div class="uh"><h2 id="shT">${T("บัญชีเว็บช่าง","Contractor web accounts")}</h2>${xBtn}</div>
   <div class="row"><button class="btn" id="wcBack">‹ ${T("ทีมช่าง","Teams")}</button><a class="lnk" href="/crew" target="_blank" rel="noopener">${T("เปิดเว็บช่าง","Open contractor site")} ↗</a></div>
   <p class="note">${T("สร้าง ID ให้ช่าง แล้วส่งลิงก์และรหัสทางแชตส่วนตัว ช่างจะตั้งรหัสใหม่ก่อนเริ่มงาน","Share the login privately. The contractor sets a new password before starting work.")}</p>
-  <div id="wcForm"></div><div id="wcResult" class="lgr" hidden></div>
+  <div id="wcLine"></div><div id="wcForm"></div><div id="wcResult" class="lgr" hidden></div>
   <h3 style="margin-top:18px">${T("บัญชีที่สร้างแล้ว","Existing accounts")}</h3>
   <input type="search" id="wcFind" placeholder="${T("ค้นหาชื่อ หรือ ID","Search name or ID")}" style="width:100%;padding:10px;margin:8px 0">
   <div id="wcRows">…</div>`);
@@ -3600,14 +3600,48 @@ async function crewAccountsSheet(){
       }catch(e){btn.disabled=false;err.textContent=e.status===409?T("ID ซ้ำหรือข้อมูลเปลี่ยน ลองอีกครั้ง","ID taken or data changed"):T("บันทึกไม่ได้ ตรวจชื่อ ทีม และรหัสผ่าน","Could not save. Check name, team and password.")}
     };
   }
+  // LINE contractors without a web ID (owner 2026-12-21, before stopping LINE): one click makes an ID for each, linked to
+  // the same member, and shows every login once to copy. IDs come from the name (a-z 0-9) and can be changed after.
+  const lineLess=()=>Object.entries(STORE.crew||{}).filter(([id,m])=>/^U/.test(id)&&m&&m.ok&&!list.some(a=>a.member===id));
+  function idFor(name,taken){let b=String(name||"").toLowerCase().replace(/[^a-z0-9]+/g,"").slice(0,24);if(b.length<2)b="crew";let id=b,n=1;while(taken.has(id))id=b+String(++n).padStart(2,"0");taken.add(id);return id}
+  function linePaint(){
+    const L=lineLess(),el=$("wcLine");if(!el)return;
+    el.innerHTML=L.length?`<div class="uscard" style="margin:10px 0"><b>${T(`ช่างใน LINE ที่ยังไม่มี ID เว็บ: ${L.length} คน`,`LINE contractors without a web ID: ${L.length}`)}</b><div class="note">${L.map(([,m])=>esc(m.n)).join(", ")}</div>
+    <div class="row" style="margin-top:8px"><button class="pri" id="wcLineAll">${T("สร้าง ID ให้ทุกคน","Create IDs for all")}</button></div><p class="note" id="wcLineErr"></p></div>`:"";
+    if(L.length)$("wcLineAll").onclick=async e=>{
+      const b=e.currentTarget;b.disabled=true;const taken=new Set(list.map(a=>a.login)),made=[];let bad=0;
+      for(const [member,m] of L){const login=idFor(m.n,taken),pw=tempPw()+tempPw().slice(0,4);b.textContent=T(`กำลังสร้าง ${made.length+bad+1}/${L.length}`,`Creating ${made.length+bad+1}/${L.length}`);
+        try{await api("POST","crew-accounts",{link:true,member,login,pw});made.push([m.n,login,pw])}catch{bad++}}
+      const message=made.map(([n,l,p])=>`${n}\n${url}\nID  ${l}\n${T("รหัสชั่วคราว","Temporary password")}  ${p}`).join("\n\n")+`\n\n${T("เปิดลิงก์แล้วเปลี่ยนรหัสก่อนเริ่มงาน","Open the link and set your password before starting work.")}`;
+      box.replaceChildren();result.hidden=false;
+      result.innerHTML=`<b>✓ ${T(`สร้างแล้ว ${made.length} คน`,`Created ${made.length}`)}${bad?T(` · ไม่สำเร็จ ${bad} คน`,` · ${bad} failed`):""}</b><p class="note">${T("ส่งให้แต่ละคนทางแชตส่วนตัว รหัสนี้แสดงครั้งเดียว ปิดแล้วดูอีกไม่ได้ (รีเซ็ตใหม่ได้)","Share each login privately. Shown once; reset to issue a new one.")}</p><p style="white-space:pre-wrap;overflow-wrap:anywhere" id="wcText">${esc(message)}</p>
+      <div class="row"><button class="pri" id="wcCopy">${T("คัดลอกทั้งหมด","Copy all")}</button><button class="btn" id="wcDone">${T("ปิดข้อมูล","Hide logins")}</button></div>`;
+      $("wcCopy").onclick=async ev=>{const x=ev.currentTarget;try{await navigator.clipboard.writeText(message);x.textContent=T("คัดลอกแล้ว","Copied")}catch{getSelection().selectAllChildren($("wcText"))}};
+      $("wcDone").onclick=()=>{result.hidden=true;result.replaceChildren();form()};
+      await pull().catch(()=>{});await reload()
+    };
+  }
+  function rename(a){
+    result.hidden=true;result.replaceChildren();
+    box.innerHTML=`<form class="form uscard" id="wcR" autocomplete="off"><h3>${T("แก้ ID","Change ID")} · ${esc(a.login)}</h3><p class="note">${T("รหัสผ่านเดิมใช้ต่อได้ เครื่องที่เข้าอยู่ไม่ต้องเข้าใหม่","The password and open sessions stay.")}</p>
+      <label>${T("ID ใหม่","New ID")} <input required id="wcNew" minlength="2" maxlength="32" value="${esc(a.login)}" autocapitalize="none" spellcheck="false"></label>
+      <div class="row"><button type="submit" class="pri">${T("บันทึก ID","Save ID")}</button><button type="button" id="wcCancel" class="lnk">${T("ยกเลิก","Cancel")}</button></div><p role="alert" class="note" id="wcErr"></p></form>`;
+    $("wcCancel").onclick=()=>form();box.scrollIntoView({block:"nearest"});
+    $("wcR").onsubmit=async e=>{e.preventDefault();const login=$("wcNew").value.trim().toLowerCase(),err=$("wcErr");
+      if(!/^[a-z0-9._-]{2,32}$/.test(login)){err.textContent=T("ID ใช้ a-z 0-9 จุด ขีดกลาง หรือขีดล่าง 2–32 ตัว","Use 2–32 letters a-z, numbers, . _ -");return}
+      const btn=e.target.querySelector("button[type=submit]");btn.disabled=true;
+      try{await api("POST","crew-accounts",{rename:true,member:a.member,login});form();await reload()}catch(x){btn.disabled=false;err.textContent=x.status===409?T("ID นี้มีคนใช้แล้ว","This ID is taken"):T("บันทึกไม่ได้","Could not save")}}
+  }
   function paint(){
+    linePaint();
     const q=search.value.trim().toLowerCase();
     rows.innerHTML=list.map((a,i)=>{
       const m=STORE.crew?.[a.member],name=m?.n||"",team=teams.find(x=>x.k===m?.tm)?.n||"";
       if(![a.login,name,team].join(" ").toLowerCase().includes(q))return "";
-      return `<div class="crw"><div><b>${esc(name)} · ${esc(a.login)}</b><div class="note">${esc(team)} · ${a.must?T("รอเปลี่ยนรหัส","Temporary password"):T("ตั้งรหัสแล้ว","Password set")}</div></div><button class="btn" data-wreset="${i}">${T("รีเซ็ตรหัส","Reset")}</button></div>`;
+      return `<div class="crw"><div><b>${esc(name)} · ${esc(a.login)}</b><div class="note">${esc(team)} · ${a.must?T("รอเปลี่ยนรหัส","Temporary password"):T("ตั้งรหัสแล้ว","Password set")}</div></div><div class="row" style="gap:6px;flex-wrap:nowrap"><button class="btn" data-wrename="${i}">${T("แก้ ID","Edit ID")}</button><button class="btn" data-wreset="${i}">${T("รีเซ็ตรหัส","Reset")}</button></div></div>`;
     }).join("")||`<p class="note">${T("ไม่พบบัญชี","No accounts")}</p>`;
     rows.querySelectorAll("[data-wreset]").forEach(b=>b.onclick=()=>form(list[+b.dataset.wreset]));
+    rows.querySelectorAll("[data-wrename]").forEach(b=>b.onclick=()=>rename(list[+b.dataset.wrename]));
   }
   async function reload(){try{list=(await api("GET","crew-accounts")).accounts;paint()}catch{rows.textContent=T("โหลดบัญชีไม่ได้","Cannot load accounts")}}
   search.oninput=paint;form();await reload();

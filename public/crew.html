@@ -199,7 +199,7 @@ function palette(){let n=deviceDark.matches;try{const s=localStorage.getItem(the
 palette();deviceDark.addEventListener('change',palette);
 
 // ---- server
-let ID='',D=null,LASTJ='',leaving=false;
+let ID='',LOGIN='',D=null,LASTJ='',leaving=false;
 async function call(method,path,body,raw=false){
  const r=await fetch('/api/crew-web/'+path,{method,cache:'no-store',credentials:'same-origin',
   headers:{'x-crew-web':'1','x-crew-id':ID,'x-crew-tm':teamWanted(),...(body!=null&&!raw?{'content-type':'application/json'}:{})},
@@ -529,7 +529,21 @@ async function multiSave(){
 }
 function menu(){
  show('menu',esc(D.me.name),'บัญชีเว็บช่าง',`<div class="menu">${D.teams.length>1?`<h3>ทีมที่เปิดดู</h3>${D.teams.map(t=>btn('team:'+t.k,(t.k==='*'?'ทุกทีม':esc(t.n))+(t.k===D.team.k?' · เปิดอยู่':''),t.k===D.team.k?'on':'')).join('')}`:`<p class="muted">${esc(teamName())}</p>`}
+ <h3 class="gap">ID ที่ใช้เข้า</h3><p class="muted">${esc(LOGIN)}</p>${btn('renameid',ic('edit')+'เปลี่ยน ID')}
  ${btn('logout',ic('out')+'ออกจากระบบ','gap')}</div><p class="muted gap">ลืมรหัสผ่าน หรือจะเปลี่ยนทีม ติดต่อ CS</p>`,btn('close','ปิด'))
+}
+// The contractor changes their own ID; the server asks for the current password (owner 2026-12-21).
+function renameForm(err=''){
+ show('rename','เปลี่ยน ID','ใช้รหัสผ่านเดิมยืนยัน',`<label class="field">ID ใหม่<input id="nid" maxlength="32" autocapitalize="none" spellcheck="false" value="${esc(LOGIN)}"></label>
+ <label class="field">รหัสผ่านปัจจุบัน<input id="npw" type="password" maxlength="200" autocomplete="current-password"></label><p class="err" style="color:var(--warm)">${esc(err)}</p>
+ <small>ใช้ a-z 0-9 จุด ขีดกลาง หรือขีดล่าง 2–32 ตัว</small>`,btn('menu','กลับ')+btn('saveid','บันทึก ID','primary'))
+}
+async function saveId(b){
+ const login=$('#nid').value.trim().toLowerCase(),pw=$('#npw').value;
+ if(!/^[a-z0-9._-]{2,32}$/.test(login))return renameForm('ID ใช้ a-z 0-9 จุด ขีดกลาง หรือขีดล่าง 2–32 ตัว');
+ b.disabled=true;
+ try{const r=await call('POST','rename',{login,pw});LOGIN=r.login;menu();say('เปลี่ยน ID เป็น '+esc(LOGIN)+' แล้ว')}
+ catch(e){renameForm(e.status===403?'รหัสผ่านไม่ถูกต้อง':e.status===409?'ID นี้มีคนใช้แล้ว':'บันทึกไม่ได้ ลองอีกครั้ง')}
 }
 async function setTeam(k){
  if(busy||k===D.team.k)return close(sheet);
@@ -548,6 +562,8 @@ async function act(b){
  case 'logout':return logout();
  case 'night':{const n=document.documentElement.dataset.theme!=='dark';try{localStorage.setItem(themeKey,n?'1':'0')}catch{}palette();b.setAttribute('aria-pressed',String(n));return}
  case 'menu':return menu();
+ case 'renameid':return renameForm();
+ case 'saveid':return saveId(b);
  case 'team':return setTeam(k);
  case 'go':return move(k);
  case 'prior':{const y=fromY;move(previous);scrollTo(0,y);return}
@@ -696,7 +712,7 @@ async function boot(){
  try{
   const s=await call('GET','session');
   if(s.must)return signView(true,s.name);
-  ID=s.id;await load(true);loadPins();
+  ID=s.id;LOGIN=s.login||'';await load(true);loadPins();
   let v='';try{v=sessionStorage.getItem('gsCrewView')||''}catch{}
   view=['overview','rooms','floors','follow','logs'].includes(v)?v:'rooms';
   app.innerHTML='';render();live();history.replaceState({root:true},'')

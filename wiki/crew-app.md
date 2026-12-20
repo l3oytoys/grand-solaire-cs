@@ -125,3 +125,7 @@ Owner: the old /crew (LIFF controller + overview on top of the install page) did
 
 ## Contractor done closes the CS ticket (owner 2026-12-21 "ปิดใบงานเองเลย")
 `set v:"1"` (and switching a note to done) closes every open or fixed CS ticket of that point (`st:"closed"`, `cb` = the contractor label, `cat`), the same as CS marking the item done. The done note keeps their ids in `closed`; deleting it or switching it back to a problem reopens those still closed. Applies to LINE and /crew (server side). Answers carry `closed` / `reopened`.
+
+## Web IDs for LINE contractors, ID changes (owner 2026-12-21)
+- CS → ทีมช่าง → บัญชีเว็บช่าง lists LINE members without a web ID; "สร้าง ID ให้ทุกคน" makes one per member (`crew-accounts {link:true, member, login, pw}`), linked to the same member doc, so team, floors, rights and notes carry over. IDs come from the name's a-z/0-9 (else `crew`, numbered when taken); temporary passwords are made in the admin's browser and shown once to copy. Contractors set their own password on first sign-in.
+- Change ID: CS "แก้ ID" (`{rename:true, member, login}`), or the contractor in /crew account menu with the current password (`/api/crew-web/rename`). Password and sessions stay. A login held only by a removed member is reused.
