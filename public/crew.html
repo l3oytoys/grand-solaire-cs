@@ -192,7 +192,9 @@ html[data-theme=dark] .tools [data-act=night]{background:var(--soft);color:var(-
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .fcard h1{font-size:28px;line-height:1.2}
 .pill{display:inline-flex;font-size:13px;font-weight:600;padding:2px 10px;border-radius:20px;margin-top:6px;background:var(--soft);color:var(--accent)}
-.pill.side{background:var(--sx);color:#fff}
+.pill.side{--c:var(--dim);background:color-mix(in srgb,var(--c) 14%,var(--card));color:var(--c);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent)}
+/* Side colours as CS (--tPOY, --tMOTI in index.html) */.pill.POY{--c:#1d5fd6}.pill.MOTI{--c:#d4202f}
+@media screen{:root[data-theme=dark] .pill.POY{--c:#5b93f5}:root[data-theme=dark] .pill.MOTI{--c:#ff5c66}}
 .b4{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--track);margin-top:10px}.b4 i{display:block;background:var(--c)}
 .lg4{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--dim);margin-top:7px}.lg4 span:before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:5px;background:var(--c)}.lg4 .s0:before{background:var(--track);box-shadow:inset 0 0 0 1px var(--line)}
 .ring{--p:0;width:52px;height:52px;flex:none;border-radius:50%;background:conic-gradient(var(--s1) calc(var(--p)*1%),var(--track) 0);display:grid;place-items:center}.ring span{width:41px;height:41px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:13px;font-weight:700}
@@ -729,7 +731,7 @@ const strip2=(act,on,dot)=>`<div class="strip">${FLOORS.map(f=>btn(act+':'+f,Str
 const hasFix=f=>floorUnits(f).some(u=>Object.values(u.st).includes('x'));
 function floor2(){
  const us=floorUnits(F2),c=tally4(us.flatMap(u=>Object.values(u.st))),side=sideOf(F2),L=liveNow().filter(p=>p.f===F2);
- const head=`<section class="card fcard"><div class="between"><div><h1>${T('ชั้น','Floor')} ${F2}</h1>${side?`<span class="pill side">${esc(side)}</span>`:''}</div>${ring(pctOf(c))}</div>${bar4(c)}${legend4(c)}
+ const head=`<section class="card fcard"><div class="between"><div><h1>${T('ชั้น','Floor')} ${F2}</h1>${side?`<span class="pill side ${/^(POY|MOTI)$/.test(side)?side:''}">${esc(side)}</span>`:''}</div>${ring(pctOf(c))}</div>${bar4(c)}${legend4(c)}
  ${L.length?`<div class="here">${L.slice(0,4).map(av).join('')}<span>${L.slice(0,3).map(p=>`${esc(p.n)} ${T('ห้อง','room')} ${esc(p.u)} · ${ago(p.at)}`).join(' · ')}</span></div>`:''}</section>`;
  const seg=`<div class="seg2">${btn('job2:',T('ทั้งห้อง','Whole room'),JOB?'':'on')}${btn('jobpick',(JOB?esc(jobName(JOB)):T('งานเดียว','One job'))+' ▾',JOB?'on':'')}</div>`;
  const search=`<label class="search">${ic('search')}<input id="q2" type="search" inputmode="search" autocomplete="off" placeholder="${T('ค้นหาเลขห้อง','Find a room number')}" value="${esc(q2)}"></label><div id="found">${found2()}</div>`;
