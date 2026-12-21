@@ -78,6 +78,8 @@ export default {
       if (p === "/api/login" && m === "POST") return await login(request, env);
       if (p === "/api/logout" && m === "POST") return await logout(request, env);
       const poke = () => ctx.waitUntil(hub(env).fetch("https://hub/poke", {method:"POST"}).catch(() => {}));
+      // The contractor site moved to its own address (owner 2026-12-21 "เด้งไปที่ใหม่"); the gs-crew worker forwards to here with its own host.
+      if ((p === "/crew" || p === "/crew/") && url.hostname === "cs.aehome.workers.dev") return Response.redirect("https://gs-crew.aehome.workers.dev/crew", 302);
       if (p === "/crew" || p === "/crew/") return page(request, crewHtml, "text/html; charset=utf-8", {
         "content-security-policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' wss://" + url.host + "; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
         "referrer-policy": "no-referrer"

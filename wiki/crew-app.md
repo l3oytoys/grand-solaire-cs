@@ -13,7 +13,7 @@
 
 ## Own address for contractors (owner 2026-12-21 "ทำ URL แยกให้ช่าง")
 - https://gs-crew.aehome.workers.dev/crew is worker `gs-crew` (`crew-site/`, deploy with `npx wrangler deploy -c crew-site/wrangler.toml`, same token/account env as cs). It passes only `/crew`, `/api/crew-web/*`, the crew icons/manifest, logos and `/fonts/*.woff2` to worker `cs` through a service binding; any other path redirects to `/crew`, so CS is not reachable from it. The request keeps its own URL, so the crew cookie, the same-origin check and the CSP name gs-crew's host.
-- Sessions are per host: a contractor signs in once again there. `cs.aehome.workers.dev/crew` still works. CS's account sheet (`crewSite()` in index.html) gives the new link on the live host.
+- Sessions are per host: a contractor signs in once again there. `cs.aehome.workers.dev/crew` now redirects (302) to the new address (owner "เด้งไปที่ใหม่"; checked by hostname in src/index.js, so local tests and the proxy are untouched); `/api/crew-web/*` on the cs host still answers for tabs left open. CS's account sheet (`crewSite()` in index.html) gives the new link on the live host.
 - Deploy `cs` first when both change (the proxy needs the cs routes it forwards).
 
 ## LINE access
