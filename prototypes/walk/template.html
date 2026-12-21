@@ -65,6 +65,36 @@ dialog[open]::backdrop{animation:appear .2s}
 .zdock{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:4;justify-content:center;gap:9px;border-top:var(--border);background:var(--card);padding:12px 14px calc(12px + env(safe-area-inset-bottom))}.zdock button{min-height:52px;max-width:380px}.zdock .primary{flex:1}.zgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:15px 0}.zgrid button{flex-direction:column;align-items:flex-start;text-align:left;gap:6px;overflow-wrap:anywhere}.zgrid button.sel{outline:2px solid var(--blue);background:var(--soft)}.zgrid button.sel:after{content:'✓ เลือกแล้ว';color:var(--blue);font-size:12px}.zgrid .badge{font-weight:500}.zcard{text-align:center;max-width:550px;margin:16px auto;padding:16px}.zcard .ill{height:178px;border-radius:16px;position:relative;margin-bottom:18px;background:var(--wash)}.zcard h1{margin:7px 0 16px}.zcard .choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px}.choice button{min-height:58px;font-size:16px;background:color-mix(in srgb,var(--tone) 9%,var(--card));border-color:color-mix(in srgb,var(--tone) 32%,var(--card))}.choice .s1{grid-column:span 2;background:#087d68;color:white}.zcard .ill svg{filter:drop-shadow(0 5px 8px #25306b12)}.zmode .ztype{font-size:12px;line-height:1.3}.zmode .zhead button{flex:none}.zmode .zhead{margin-bottom:12px}.zboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px;margin:14px 0}.zboard .zgrid{grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:7px;margin:8px 0 0}.zboard .zgrid button{padding:8px}.zboard .card{padding:13px}.zmode .tag{white-space:nowrap}.zmode .zgrid button{min-height:68px}
 @media(max-width:650px){.zones{grid-template-columns:1fr 1fr;gap:10px}.zmode .main{padding:13px 13px 120px}.zone .ill{height:96px}.zone .ink{padding:9px 11px}.zone .ink strong{font-size:15px}.zhero{padding:14px;margin-bottom:14px}.zhero small{font-size:12px}.zhero b{font-size:20px}.zhero .flex{justify-content:space-between}.zmode .zhead{gap:6px}.zmode .zscope select{padding:8px;font-size:14px}.zcard .ill{height:142px}.zmode .zgrid{grid-template-columns:1fr 1fr}.zboard .zgrid{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}.zmode .zhead .icon{width:37px}.zmode .headroom{font-size:23px}.zmode .zhead .grow{font-size:12px}.zdock button{font-size:14px;padding:8px}.zmode .zcard h1{font-size:26px}}
 @media(max-width:360px){.zhero .flex{display:grid;grid-template-columns:1fr 1fr}.zone .ink strong{font-size:14px}.zmode .zhead select{font-size:14px;padding:8px}.zmode .zhead .grow{font-size:11px}}
+.immediate{margin-top:14px}
+.immediate .meter{height:6px}
+.immediate .meter i{background:#079971}
+.targets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin:16px 0}
+.target{min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:10px;background:var(--card);border:var(--border);border-radius:16px;padding:10px}
+.target.s1{background:color-mix(in srgb,#00ab7a 7%,var(--card));border-color:#10aa7e57}
+.targetTitle{border:none;padding:6px 0;display:grid;place-items:center;background:none;gap:6px;width:100%;overflow-wrap:anywhere}
+.targetTitle strong{font-size:17px;font-weight:600}
+.targetTitle span{font-size:13px;color:var(--sub);font-weight:400;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.targetTitle .dot{margin-right:5px}
+.oneDone,.already,.needs{min-height:49px;padding:6px 4px;font-weight:600;gap:4px}
+.oneDone{background:#078366;color:white;border:0}
+.already{color:#078366;background:transparent;border-color:transparent}
+.needs{color:var(--ink);background:var(--shade)}
+.allDone{min-height:52px;font-size:16px;margin-bottom:8px}
+.quickExtras,.pickPlaces{display:flex;flex-wrap:wrap;gap:8px}
+.quickExtras{margin-top:12px}
+.quickExtras button{min-height:48px;flex:1}
+.pickPlaces button{flex:1;white-space:nowrap;padding:9px 6px}
+.pickPlaces .on:before{content:"✓"}
+.zmode .targets.zoneTargets{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.zmode #toast{white-space:normal;text-align:center;min-width:min(315px,95vw);justify-content:center}
+@media(max-width:600px){
+ .targets{grid-template-columns:repeat(auto-fit,minmax(83px,1fr));gap:6px}
+ .target{padding:7px;border-radius:12px}
+ .targetTitle strong{font-size:15px}.targetTitle span{font-size:12px}
+ .target .i{width:16px}.target .already{font-size:13px}
+ .immediate{padding:11px}
+}
+@media(max-width:355px){.targets{grid-template-columns:repeat(auto-fit,minmax(74px,1fr));gap:5px}.target{padding:5px}.target .i{display:none}.targetTitle span{font-size:11px}.targetTitle strong{font-size:14px}}
 </style>
 <body><nav class="nav"></nav><main class="main"></main><dialog></dialog><div id="toast" role="status"></div><div class="paper"></div>
 <script>
@@ -160,6 +190,7 @@ function qForm(block){
 function qSave(kind){
  const note=$('#comment')?.value.trim()||'',reason=$('.actions .on')?.textContent||'',photo=kind==='done'?'':pickedPhoto
  if(kind==='note'&&!note&&!photo){$('#hint').textContent='ใส่ข้อความหรือแนบรูปก่อนบันทึก';return}
+ if(kind==='block'&&reason==='อื่น ๆ'&&!note){$('#hint').textContent='ระบุปัญหาที่พบ';$('#comment').focus();return}
  if(kind==='block'&&!reason){$('#hint').textContent='เลือกสาเหตุที่ติดปัญหา';return}
  const batch=zoneView?selectedPairs():[...qSet].filter(r=>kind!=='done'||qKey(r)!=='1').map(r=>[r,qItem])
  const changes=batch.map(([r,qItem])=>{
@@ -233,6 +264,51 @@ function enterZ(r,task=-1,wide=false){
  unit=r;f=U[r][0];zoneView=true;group=task;whole=wide;focus=-1;zoneName='';inTour=false;skipped=[];selectedZ.clear();tour=[]
 }
 if(zoneView){let r=U.findIndex(u=>u[2]===(params.get('room')||'1005'));let task=N.findIndex((_,i)=>workName(i)===params.get('work'));enterZ(r<0?unit:r,task)}
+// A direct action is scoped to exactly one room and one named job.
+const ordinary=(r,j)=>['0','n'].includes(st(r,j))&&!entry(r,j)?.reason
+function directBoard(r,js){
+ const pending=js.filter(j=>ordinary(r,j)),restricted=js.filter(j=>st(r,j)==='x'||(st(r,j)!=='1'&&entry(r,j)?.reason))
+ const done=js.filter(j=>st(r,j)==='1').length
+ const all=pending.length===js.length
+ const label=all?'เสร็จทั้ง '+pending.length+' ตำแหน่ง':'เสร็จเฉพาะที่เหลือ '+pending.length+' ตำแหน่ง'
+ return `<section class="card immediate">
+ <div class="between"><h2>${esc(workName(group))}</h2><b class="tag">เสร็จ ${done}/${js.length}</b></div>
+ <div class="meter gap"><i class="s1" style="width:${100*done/js.length}%"></i></div>
+ <div class="targets">${js.map(j=>directTile(r,j)).join('')}</div>
+ ${pending.length>1?B('zall:'+r,I('1')+label,'wide primary allDone') : ''}
+ ${restricted.length?'<small>งานแก้หรือติดปัญหา '+restricted.length+' รายการ แยกตรวจทีละงาน</small>':''}
+ </section>`
+}
+function directTile(r,j){
+ const s=st(r,j),e=entry(r,j),name=group>=0?place(j):workName(j),id=r+':'+j
+ const title=esc(e?.reason||e?.note||L[s])
+ return `<div class="target s${s}" data-slot="${id}">
+ ${B('job:'+id,`<strong>${esc(name)}</strong><span><i class="dot"></i>${title}</span>`,'targetTitle','aria-label="รายละเอียด '+esc(name)+'"')}
+ ${ordinary(r,j)?B('zfinish:'+id,I('1')+' เสร็จ','oneDone','aria-label="เสร็จ '+esc(name)+'"'):B('job:'+id,s==='1'?I('1')+' เสร็จแล้ว':'ดูงาน '+I('next'),s==='1'?'already':'needs')}
+ </div>`
+}
+function directFinish(r,js){
+ const safe=js.filter(j=>valid[r].includes(j)&&ordinary(r,j))
+ if(!safe.length)return
+ const rows=safe.map(j=>[r,j,{s:'1',reason:'',visits:[...(entry(r,j)?.visits||[]),{kind:'done',at:Date.now(),note:'',photo:'',reason:''}]}])
+ record(rows,'เสร็จ '+rows.length+' รายการ')
+ for(const j of safe)animate(document.querySelector('[data-slot="'+r+':'+j+'"]'),[{scale:.97,background:'#a6f1dd'},{scale:1.015},{scale:1}],330)
+}
+function noteTargets(problem){
+ const js=valid[unit].filter(j=>similar[group].includes(j)&&(!problem||st(unit,j)!=='1'))
+ selectedZ=new Set(js.map(j=>key(unit,j)))
+ qForm(problem)
+ const list=$('#comment').parentNode,head=list.querySelector('.sub')
+ head.outerHTML='<div class="pickPlaces gap">'+js.map(j=>B('zchoose:'+j,esc(place(j)),'on','aria-pressed="true"')).join('')+'</div>'
+}
+function togglePlace(j){
+ const id=key(unit,j),b=$('[data-act="zchoose:'+j+'"],[data-a="zchoose:'+j+'"]')
+ if(selectedZ.has(id))selectedZ.delete(id);else selectedZ.add(id)
+ b.classList.toggle('on',selectedZ.has(id));b.setAttribute('aria-pressed',String(selectedZ.has(id)))
+ const submit=dlg.querySelector('[data-a^="qsave"]')
+ submit.disabled=!selectedZ.size;submit.textContent='บันทึก '+selectedZ.size+' รายการ'
+}
+
 function zRender(){
  document.body.classList.add('zmode')
  const u=U[unit],rs=scope(),rList=whole?rs:[unit],list=valid[unit],areas=[...new Set(list.map(place))]
@@ -252,6 +328,10 @@ function zRender(){
  <div class="choice">${B('zset:1',I('1')+' เสร็จ','s1')+B('zset:0',I('0')+' ยังไม่ติดตั้ง','s0')+B('zset:x',I('x')+' ต้องแก้ไข','sx')}</div>
  ${B('job:'+unit+':'+j,'รูป / หมายเหตุ / แก้ข้อมูล','plain blue wide gap')}</section>`
  foot=B('zreturn','กลับ')+(inTour?B('zskip','ข้ามไว้ก่อน '+I('next'),'primary'):B('zstep','ถัดไป '+I('next'),'primary'))
+ }else if(group>=0&&!whole){
+ const js=list.filter(j=>similar[group].includes(j))
+ body=options+directBoard(unit,js)+'<div class="quickExtras">'+B('znote',I('note')+'บันทึกงาน')+B('zproblem',I('x')+'ติดปัญหา','',js.every(j=>st(unit,j)==='1')?'disabled':'')+'</div><p class="sub gap">แตะชื่อตำแหน่งเพื่อดูประวัติหรือแก้ไข</p>'
+ foot=B('zhome','ทุกโซน')+B('znext','ห้องถัดไป '+I('next'),'primary')
  }else if(group>=0){
  const done=src.filter(([r,j])=>st(r,j)==='1').length
  body=options+`<div class="between"><h2>${esc(workName(group))}</h2><span class="tag">เสร็จ ${done}/${src.length}</span></div><p class="sub">${whole?'แตะเลือกตำแหน่งที่ทำเสร็จ หรือเปิดดูทีละงาน':'แตะตำแหน่งเพื่อดูและลงผลแยกกัน'}</p>
@@ -260,7 +340,7 @@ function zRender(){
  }else if(zoneName){
  let js=list.filter(j=>place(j)===zoneName)
  body=`<div class="between">${B('zhome',I('prev')+' ทุกโซน','plain')}<h2>${esc(zoneName)}</h2></div>
- <div class="zgrid">${js.map(j=>tile(unit,j)).join('')}</div>`
+ <div class="targets zoneTargets">${js.map(j=>directTile(unit,j)).join('')}</div>`
  foot=B('zhome','ทุกโซน')+B('ztour','ตรวจที่เหลือในโซนนี้','primary',js.some(j=>st(unit,j)==='n')?'':'disabled')
  }else{
  body=options+`<div class="zhero"><div class="between"><b>${pending.length?'เหลือตรวจ '+pending.length+' ข้อ':'ลงผลครบทุกข้อ'}</b><small>ลงผลแล้ว ${list.length-pending.length}/${list.length}</small></div>${meter(c)}<div class="flex">${['1','x','0','n'].map(k=>`<small><i class="dot s${k}"></i>${L[k]} ${c[k]}</small>`).join('')}</div></div>
@@ -280,6 +360,11 @@ function advanceZ(){
 function zClick(a,v,j){
  let r=+v
  switch(a){
+ case 'zfinish':return directFinish(r,[+j])
+ case 'zall':return directFinish(r,similar[group])
+ case 'znote':return noteTargets(false)
+ case 'zproblem':return noteTargets(true)
+ case 'zchoose':return togglePlace(r)
  case 'zenter':dismiss();enterZ(unit);break
  case 'zback':if(focus>=0){focus=-1;inTour=false}else if(zoneName||group>=0&&!whole){zoneName='';group=-1}else{zoneView=false;document.body.classList.remove('zmode');resetFilter();page=1;quick=zBack;zBack=false}break
  case 'zhome':focus=-1;inTour=false;zoneName='';group=-1;whole=false;break
@@ -335,7 +420,8 @@ function openJob(r,j){
  <label class="sub">รูปประกอบการทดลอง</label><input type="file" id="file" accept="image/*"><div class="shot"><img id="pic" ${pickedPhoto?'src="'+pickedPhoto+'"':''}>${e.pin?marker(e.pin,e.pin.number||1):''}</div>
  <div class="actions">${B('save:1',I('1')+'เสร็จ','s1')+B('reason','ติดปัญหา','s0')+B('save:0','ยังไม่ติดตั้ง')+B('save:x',st(r,j)==='1'?'เปิดกลับมาแก้':'ต้องแก้ไข','sx')}</div>
  <div id="reasonbox" hidden><select id="reason" class="wide">${['เลือกเหตุผล','ของยังไม่มา','วัสดุไม่พอ','ของเสียหาย','แบบไม่ตรง','รอทีมอื่น','เข้าห้องไม่ได้','รอตัดสินใจ','อื่น ๆ'].map((x,i)=>opt(i?x:'',x,e.reason)).join('')}</select>${B('save:block','บันทึกปัญหา','primary wide gap')}</div>
- <div class="between">${B('save:n','คืนเป็นยังไม่ตรวจ','plain')+B('save:keep','เก็บรายละเอียด','on')}</div><small class="gap">ทดลองในเครื่องเท่านั้น · ไม่ส่งผลเข้า CS</small>`)
+ <div class="between">${B('save:n','คืนเป็นยังไม่ตรวจ','plain')+B('save:keep','บันทึกงาน','on')}</div>
+ ${e.visits?.length?'<h3 class="gap">ประวัติทดลอง</h3>'+[...e.visits].reverse().map(t=>'<div class="gap">'+esc(t.kind==='done'?'เสร็จ':t.reason||'บันทึกงาน')+' '+esc(t.note)+'<small>'+new Date(t.at).toLocaleString('th-TH')+'</small>'+(t.photo?'<img src="'+t.photo+'">':'')+'</div>').join(''):''}<small class="gap">ทดลองในเครื่องเท่านั้น · ไม่ส่งผลเข้า CS</small>`)
 }
 function marker(p,i){return '<span class="pin" style="left:'+p.x+'%;top:'+p.y+'%">'+i+'</span>'}
 function paintPins(){
@@ -403,7 +489,7 @@ document.addEventListener('click',e=>{
  case 'qnote':return qForm(false)
  case 'qblock':return qForm(true)
  case 'qhistory':return qHistory()
- case 'qwhy':$('.actions .on')?.classList.remove('on');b.classList.add('on');return
+ case 'qwhy':$('.actions .on')?.classList.remove('on');b.classList.add('on');if(zoneView&&!whole&&b.textContent!=='อื่น ๆ'&&selectedZ.size)return qSave('block');return
  case 'qsavenote':return qSave('note')
  case 'qsaveblock':return qSave('block')
  case 'menu':show('menu','ตัวเลือก',`<p class="sub">ต้นแบบใช้ข้อมูลชั้น ห้อง ไทป์ และผลตรวจ ณ 20 ธ.ค. 2569 การทดลองไม่เปลี่ยนข้อมูลจริง</p>`+B('theme',I('moon')+' สลับสว่าง / มืด','row gap')+B('recent','ประวัติการทดลอง','row')+B('reset','ล้างผลทดลองในเครื่อง','row'));return
