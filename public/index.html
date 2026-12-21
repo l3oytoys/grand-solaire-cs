@@ -4025,6 +4025,7 @@ addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editS
 const GSV="__GSV__";
 // Owner 2026-12-19 "แตะอัพเดต จะหายไปหากไม่กดใน 5วิ และ ให้กลับมาหน้าเดิมได้ด้วย": the bar leaves after 5 s (back at most every 30 min),
 // and the tap reopens the same view, unit, item and scroll after the reload (verGo saves them, verBack puts them back).
+// Owner 2026-12-21 "เด้งให้กดอัพเดต แล้วไม่ทำงาน เอาออกไว้ก่อน": verCheck is no longer scheduled, so the bar never shows.
 let VERT=0;
 function verBar(){if($("verB")||Date.now()-VERT<30*60000)return;VERT=Date.now();const b=document.createElement("button");b.id="verB";b.type="button";b.className="verB";b.textContent="🔄 "+T("มีเวอร์ชันใหม่ แตะเพื่ออัปเดต","New version, tap to update");b.onclick=verGo;document.body.append(b);setTimeout(()=>{b.classList.add("out");setTimeout(()=>b.remove(),300)},5000)}
 function verGo(){try{const sh=$("sheet"),it=!sh.hidden&&SHCUR?.f?.name==="itemSheet"?SHCUR.a[0]:null;sessionStorage.setItem("gsBack",JSON.stringify({v:view,k:document.body.classList.contains("uopen")?sel:null,i:it,y:scrollY}))}catch{}location.reload()}
@@ -4033,7 +4034,7 @@ function verBack(){let s=null;try{s=JSON.parse(sessionStorage.getItem("gsBack")|
 async function verCheck(){if(GSV.startsWith("__")||document.hidden)return;try{const r=await fetch("/api/ver",{cache:"no-store"});if(!r.ok)return;const v=(await r.json())?.v;if(!v||v===GSV)return;
   verBar()}catch{}}
 async function start(){
-  verBack();setTimeout(verCheck,4000);setInterval(verCheck,3*60000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)verCheck()});
+  verBack();
   $("map").innerHTML=LDG("กำลังโหลดห้อง…","Loading units…");
   // Ask for the account, the unit list and the first sync at once. The server refuses the last two until a forced password change is done, so they are asked again after it.
   const ask=()=>{const a=[fetch("units.json"),api("GET","sync?since=0")];for(const x of a)x.catch(()=>{});return a};let[uP,sP]=ask();
