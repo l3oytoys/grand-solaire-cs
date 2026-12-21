@@ -151,3 +151,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-21: URL แยกให้ช่าง https://gs-crew.aehome.workers.dev/crew (worker gs-crew ใน crew-site/ ส่งต่อเฉพาะหน้าช่างไป cs ผ่าน service binding ทางอื่นเด้งไป /crew) CS ให้ลิงก์ใหม่ในบัญชีเว็บช่าง; หน้าใหม่: แท็บ ประวัติ ทั้งทีม (กรองชั้น หมวด คน), จำหน้าล่าสุดแยกแต่ละคน
 - 2026-12-21: เจ้าของ "เด้งไปที่ใหม่": cs.aehome.workers.dev/crew เด้งไป https://gs-crew.aehome.workers.dev/crew
 - 2026-12-21: เจ้าของ: งานยังไม่ติดตั้งจะลงบันทึก/เพิ่มรูปแล้วกลายเป็นเสร็จ → เพิ่มปุ่ม "ลงบันทึก / เพิ่มรูป" (สถานะไม่เปลี่ยน) และเปลี่ยนชื่อปุ่มเดิมเป็น "เสร็จ พร้อมรูป"; ถาม indicator งานที่ช่างแค่ประกอบไว้ยังไม่ติดตั้งจริง (รอตัดสินใจ)
+- 2026-12-21 · [Walk quick entry](../prototypes/walk/README.md) local preview only. Tested two-room notes without changing completion, one-room finish/undo, required reason, history after reload, 320 px reduced motion and original room/print flows.
