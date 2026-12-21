@@ -182,7 +182,36 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     p.once("dialog",d=>d.accept());await p.click('#sheet [data-act="job:0"]');await p.click('#sheet [data-act^="undo:"]');
     await p.waitForSelector('#sheet .it2.sw[data-act="job:0"]');
     assert.equal((await doc("r2","u812")).data.b[0],"w","undo takes the done back");
-    await p.click('#sheet [data-act="close"]');await p.click('.tools [data-act="menu"]');await p.click('#sheet [data-act="logout"]');await p.waitForSelector("#login");
+    await p.click('#sheet [data-act="close"]');
+    assert.equal((await pc("POST","set",{k:"u812",i:"0",v:"1",quick:true})).s,412,"queued tap cannot close an open CS ticket");
+    assert.equal((await doc("issues","ifix812")).data.st,"open");
+    await A("PUT","/api/doc/r2/u816",{b:"w"+"-".repeat(28),e:{},c:false,d:"",by:"test",at:Date.now()});
+    await p.reload();await p.waitForSelector(".v2 main h1");
+    await p.click('[data-act="v2:floor"]');await p.click('[data-act="f2:8"]');
+    await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');
+    await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:1"]');
+    await p.click('[data-act="fastnote:u816:1"]');assert.equal(await p.locator("#sheet .reasons").count(),0);await p.fill("#t","บันทึกก่อนตรวจ");await p.click('#sheet [data-act="send"]');
+    await p.waitForSelector("#sheet",{state:"hidden"});
+    assert.equal(await p.evaluate(()=>BY.get("u816").st["1"]),"-","plain note cannot mark unchecked as not installed");
+    assert.equal((await doc("r2","u816")).data.b[1],"-");
+    await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');
+    const quick='[data-act="fastdone:u816:0"]',cancel='#rapid-u816 [data-act^="fastundo:"]';
+    await p.click(quick);await p.click(cancel);await p.waitForSelector(quick);
+    assert.equal(await p.evaluate(()=>Q.length),0);
+    assert.equal((await doc("r2","u816")).data.b[0],"w");
+    assert.equal(await p.evaluate(async()=>{
+      const j={cid:cidNew(),quick:true,k:"u816",i:"0",v:"1",until:Date.now()+5000};
+      await qAdd(j);const secondTab={...j};await quickUndo(j.cid);
+      return claimQuick(secondTab,false)
+    }),"gone","a stale copy cannot submit a cancelled point");
+    await p.context().setOffline(true);await p.click(quick);await p.waitForSelector(cancel);
+    await p.waitForTimeout(5100);
+    assert.equal((await doc("r2","u816")).data.b[0],"w");
+    await p.context().setOffline(false);
+    await p.waitForSelector("#rapid-u816 .result.s1");
+    assert.equal((await doc("r2","u816")).data.b[0],"1","floor tap syncs after reconnect");
+    assert.equal((await pc("POST","set",{k:"u816",i:"0",v:"1",quick:true})).s,412,"another floor tap cannot close an already finished point");
+    await p.click('.tools [data-act="menu"]');await p.click('#sheet [data-act="logout"]');await p.waitForSelector("#login");
     // English (owner 2026-12-21 "สลับภาษาอังกฤษ"): kept per phone, Thai again with the same button.
     await p.click('[data-act="lang"]');await p.waitForFunction(()=>document.querySelector("h1")?.textContent==="Sign in");
     assert.equal(await p.getAttribute("#login","placeholder"),"Contractor ID");

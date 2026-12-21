@@ -276,7 +276,6 @@ async function setItem(request, env, u, unitsText, mb) {
   if (!v || (v !== "1" && !t && !ph.length) || !owns(mb, i)) return json({ error: "bad" }, 400);
   const x = (await unitList(env, unitsText)).get(String(b.k || ""));
   if (!x || !onFloor(mb, x.f)) return json({ error: "unit" }, 404);
-  if (i.includes("~")) { const [g, ty] = await Promise.all([get(env, "settings", "groups"), get(env, "settings", "typeitems")]), c = await get(env, "items_extra", baseId(i)); if (!cats(g?.d || {}, ty?.d || {}, { [baseId(i)]: c?.d }).ids(baseId(i), x).includes(i)) return json({ error: "bad" }, 400); }
   // cid: an id the phone made for a job saved offline. Sent again after the signal returns, it answers the first save
   // instead of making a second note.
   let cid = /^[0-9a-z]{10,30}$/.test(String(b.cid || "")) ? String(b.cid) : "";
@@ -285,15 +284,24 @@ async function setItem(request, env, u, unitsText, mb) {
     if (ex && ex.d?.crew?.id === u.id && ex.d.k === x.k) return json({ ok: true, id: "i" + cid, iss: issOut("i" + cid, ex.d, u), st: null, dup: true });
     if (ex) cid = "";
   }
+  if (i.includes("~") || b.quick === true) {
+    const [g, ty, c] = await Promise.all([get(env, "settings", "groups"), get(env, "settings", "typeitems"), get(env, "items_extra", baseId(i))]);
+    const catalog = cats(g?.d || {}, ty?.d || {}, { [baseId(i)]: c?.d });
+    if (!catalog.ids(baseId(i), x).includes(i)) return b.quick === true ? json({ error: "changed" }, 412) : json({ error: "bad" }, 400);
+  }
   const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.team.n})`, now = Date.now(), itemsP = get(env, "items_extra", baseId(i));
   let changed = null;
   if (v === "1") {
-    if (!await setR2(env, x.k, i, null, "1", who, now, x.s0)) return json({ error: "busy" }, 503);
+    // A queued floor tap must not close a fix opened while the phone was offline.
+    if (b.quick === true && (await openTickets(env, x.k, i)).length) return json({ error: "changed" }, 412);
+    const result = await setR2(env, x.k, i, b.quick === true ? "quick" : null, "1", who, now, x.s0);
+    if (result === "changed") return json({ error: "changed" }, 412);
+    if (!result) return json({ error: "busy" }, 503);
     changed = "1";
   } else if (v === "p" && await toW(env, x, i, who, now)) changed = "w";
   const items = await itemsP, id = cid ? "i" + cid : "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
   const note = { k: x.k, u: x.u, i: csItem(i), st: "note", t: v === "n" ? t : (v === "1" ? "สถานะ: เสร็จ" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
-  if (v === "1") { note.ev = "1"; const closed = await closeOpen(env, x.k, i, who, now); if (closed.length) note.closed = closed; }
+  if (v === "1") { note.ev = "1"; const closed = b.quick === true ? [] : await closeOpen(env, x.k, i, who, now); if (closed.length) note.closed = closed; }
   await put(env, "issues", id, note, 0, who);
   // The app updates itself from this answer instead of loading everything again.
   return json({ ok: true, id, iss: issOut(id, note, u), st: changed, closed: note.closed || [] });
@@ -317,7 +325,9 @@ async function setR2(env, k, i, from, to, who, now, seed) {
     const b = d.b || seed;
     if (bi >= 0 && (typeof b !== "string" || b.length !== N)) return false;
     const current = bi >= 0 ? b[bi] : (e[i] || "-");
-    if (from !== null && current !== from) return false;
+    if (from === "quick") {
+      if (!["w", "-"].includes(code(current))) return "changed";
+    } else if (from !== null && current !== from) return false;
     const next = bi >= 0 ? { ...d, b: b.slice(0, bi) + to + b.slice(bi + 1) }
                          : { ...d, e: { ...e, [i]: to } };
     if (await put(env, "r2", k, { ...next, by: who, at: now }, r ? r.at : 0, who)) return true;
@@ -326,8 +336,11 @@ async function setR2(env, k, i, from, to, who, now, seed) {
 }
 // Owner 2026-12-21 "ปิดใบงานเองเลย": a contractor's done closes the point's open CS fix tickets, as CS does when it marks
 // the item done (st closed, cb, cat). The note keeps their ids, so deleting it or switching it back to a problem reopens them.
+async function openTickets(env, k, i) {
+  return (await env.DB.prepare("SELECT id,data,at FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=? AND json_extract(data,'$.st') IN ('open','fixed')").bind(k, String(csItem(i))).all()).results || [];
+}
 async function closeOpen(env, k, i, who, now) {
-  const rows = (await env.DB.prepare("SELECT id,data,at FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=? AND json_extract(data,'$.st') IN ('open','fixed')").bind(k, String(csItem(i))).all()).results || [];
+  const rows = await openTickets(env, k, i);
   const ids = [];
   for (const r of rows) if (await put(env, "issues", r.id, { ...JSON.parse(r.data), st: "closed", cb: who, cat: now }, r.at, who)) ids.push(r.id);
   return ids;

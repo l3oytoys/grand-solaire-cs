@@ -279,7 +279,17 @@ html[data-theme=dark] .tools [data-act=night]{background:var(--soft);color:var(-
 @media(prefers-reduced-motion:reduce){:root:has(.v2) *,:root:has(.v2) ::backdrop{animation:none!important;transition:none!important}}
 .v2 .allg{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin-top:8px}.v2 .allf{display:block;padding:6px 7px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-align:left;min-height:0}.v2 .allf span{display:flex;justify-content:space-between;align-items:baseline}.v2 .allf small{color:var(--dim);font-size:11px}.v2 .allf .b4{margin:4px 0 0;height:6px}
 
-.v2 .tw{color:var(--sw,#b8860b)}</style>
+.v2 .tw{color:var(--sw,#b8860b)}.rapid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,48%),1fr));gap:9px;margin-top:12px;align-items:start}
+.rapid article{border:1px solid var(--edge);background:var(--card);border-radius:16px;padding:9px;min-width:0}
+.rapid article.ready{background:color-mix(in srgb,var(--s1) 7%,var(--card));border-color:color-mix(in srgb,var(--s1) 40%,var(--line))}
+.rapid .rhead,.rapid .rinfo{background:none;border:none;box-shadow:none;display:flex;justify-content:space-between;width:100%;padding:4px;min-height:44px;gap:4px}
+.rapid .rhead b{font-size:22px}.rapid .rhead small{font-size:12px}.rapid .rinfo{font-size:14px;color:var(--dim);text-align:left}
+.rapid .rinfo small{font-size:13px}.rapid .point+.point{border-top:1px solid var(--line);margin-top:9px;padding-top:6px}
+.rapid .ract{width:100%;min-height:47px;font-size:16px;padding:7px 3px;gap:4px;transition:background .15s}
+.rapid .finish{background:#096650;border-color:#096650;color:white}.rapid .revert{color:var(--ink);background:var(--track)}
+.rapid .result{color:var(--ink);border:1px solid var(--c);background:color-mix(in srgb,var(--c) 12%,var(--card))}
+.fastTitle .fastQueue{min-height:36px;padding:4px 8px;margin:0;font-size:13px;white-space:nowrap;background:var(--track)}.fastTitle{min-height:56px;position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
+</style>
 </head><body><div id="app"><p class="boot">กำลังเปิดเว็บช่าง…</p></div><dialog id="sheet"></dialog><dialog id="photo"></dialog><div id="notice" role="status" hidden></div><div id="print"></div>
 <script>
 'use strict';
@@ -340,8 +350,8 @@ function index(){
  for(const u of D.units){const o=D.ord?.[u.o]||[],r=new Map(o.map((i,x)=>[i,x]));u.ids=Object.keys(u.st).sort((p,q)=>(r.get(p)??1e6)-(r.get(q)??1e6))}
  NOTES=new Map();for(const v of D.iss){const k=v.k+'|'+v.i;if(!NOTES.has(k))NOTES.set(k,[]);NOTES.get(k).push(v)}
  for(const a of NOTES.values())a.sort((x,y)=>y.at-x.at);
- // A point a contractor has written about is no longer "not checked": it shows as not installed until it is done.
- for(const v of D.iss){const u=crewNote(v)&&BY.get(v.k);if(u&&u.st[v.i]==='-')u.st[v.i]='w'}
+ // Only a problem can mark an unchecked point as not installed. A photo or plain note leaves it alone.
+ for(const v of D.iss){const u=crewNote(v)&&headOf(v.t)==='problem'&&BY.get(v.k);if(u&&u.st[v.i]==='-')u.st[v.i]='w'}
  ROWS={fix:[],todo:[],ok:[]};
  for(const u of D.units)for(const i of u.ids){
   const s=u.st[i],k=s==='x'?'fix':s==='1'?'ok':'todo',ns=NOTES.get(u.k+'|'+i)||[],open=ns.filter(v=>v.st==='open');
@@ -652,6 +662,7 @@ async function send(){
   if(f.id){r=await call('POST','fix',{id:f.id,t:f.t,ph,...(f.head&&f.v!==f.v0?{v:f.v}:{})});Object.assign(noteById(f.id),r.iss)}
   else{f.cid??=cidNew();r=await call('POST','set',{k:f.k,i:f.i,v:f.v,t:f.t,ph,cid:f.cid});if(r.iss&&!noteById(r.iss.id))D.iss.push(r.iss)}
   if(r.st)u.st[f.i]=r.st;tickets(r);pop(f.k,f.i);
+  if(f.rapid){LASTJ='';index();close(sheet);render();say(T('บันทึกแล้ว · ห้อง ','Saved · room ')+esc(u.u));return}
   after(T('ห้อง','Room')+' '+u.u+' · '+(f.id?T('บันทึกแล้ว','saved'):f.v==='1'?T('ลงเสร็จแล้ว','marked done'):f.v==='n'?T('บันทึกแล้ว','note saved'):T('ส่งปัญหาแล้ว','problem sent')))
  }catch(e){if(!e.status&&!f.id){busy=false;return queueForm(f)}b.disabled=false;b.innerHTML=ic('done')+T('ลองส่งอีกครั้ง','Send again');say(e.status===403?T('ทีมนี้ลงงานไม่ได้','This team cannot save work'):e.status===409||e.status===503?T('มีคนแก้พร้อมกัน ลองอีกครั้ง','Someone changed it at the same time. Try again'):T('ส่งไม่สำเร็จ ตรวจสัญญาณแล้วกดส่งอีกครั้ง ข้อความและรูปยังอยู่','Not sent. Check your signal and send again; your text and photos are kept'))}
  finally{busy=false}
@@ -672,35 +683,113 @@ function after(msg){FORM=null;LASTJ='';index();render();const u=BY.get(focus);if
 // when the server refuses it for good (team or rights changed); signed out, busy or down keeps it for the next try.
 const cidNew=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let Q=[],qBusy=false;
+const staging=new Set();
+const hasTicket=(k,i)=>NOTES.get(k+'|'+i)?.some(v=>v.st==='open'||v.st==='fixed');
+function fastRefresh(){
+ if(sheet.open){stale=true;return}
+ if(!D||!UI2()||view2!=='floor'||!JOB||MS2)return;
+ const anchor=$$('.rapid article').find(el=>el.getBoundingClientRect().bottom>100);
+ const y=anchor?.getBoundingClientRect().top;
+ render();
+ const next=anchor&&document.getElementById(anchor.id);
+ if(next)scrollBy(0,next.getBoundingClientRect().top-y)
+}
+function armQuick(j){
+ const wait=j.until-Date.now();
+ if(wait<=0)return
+ setTimeout(()=>{if(Q.includes(j)){fastRefresh();qFlush()}},wait+25)
+}
+async function quickDone(b){
+ const [,k,i]=b.dataset.act.split(':'),u=BY.get(k),id=k+'|'+i;
+ if(!CW()||MS2||!u||u.f!==F2||!jobIds(u,JOB).includes(i)||!['w','-'].includes(u.st[i])||hasTicket(k,i)||qHas(k,i)||staging.has(id))return;
+ staging.add(id);b.disabled=true;
+ try{
+  const j={cid:cidNew(),k,i,v:'1',quick:true,until:Date.now()+5000,t:'',files:[],ph:[]};
+  await qAdd(j);LASTR=k;armQuick(j);fastRefresh();if(j.until<=Date.now())qFlush()
+ }catch{b.disabled=false;say(T('เก็บงานไม่ได้ กรุณาลองอีกครั้ง','Could not save. Try again'))}
+ finally{staging.delete(id)}
+}
+// The persisted job, not a tab's copy, decides whether cancel or send wins.
+// Keep attempted after a lost response. The server may already have saved it.
+async function claimQuick(j,cancel){
+ let result='wait';
+ await qTx('readwrite',st=>{
+  const req=st.get(j.cid);
+  req.onsuccess=()=>{
+   const row=req.result;
+   if(!row||row.member!==ID||!row.quick){result='gone';return}
+   const now=Date.now();
+   if(cancel){
+    if(row.attempted||(navigator.onLine&&now>=row.until))return;
+    st.delete(j.cid);result='cancelled'
+   }else if(now>=row.until&&!(row.lease>now)){
+    st.put({...row,attempted:true,lease:now+30000});result='send'
+   }
+  }
+ });
+ return result
+}
+async function quickUndo(cid){
+ const j=Q.find(x=>x.cid===cid&&x.quick&&x.tm===D.team.k);
+ if(!j||j.sending||j.cancelling)return;
+ j.cancelling=true;
+ try{
+  const result=await claimQuick(j,true);
+  if(result!=='wait')Q=Q.filter(x=>x!==j);
+  if(result!=='cancelled'){say(T('ไม่สามารถย้อนได้แล้ว ตรวจสถานะอีกครั้ง','Cannot cancel now. Check the status.'));pull(true)}
+  fastRefresh();qBar()
+ }catch{say(T('ยกเลิกไม่สำเร็จ','Could not cancel'))}
+ finally{j.cancelling=false;if(Q.includes(j))qFlush()}
+}
 function qdb(){return qdb.p??=new Promise((res,rej)=>{const r=indexedDB.open('gsCrewQ',1);r.onupgradeneeded=()=>r.result.createObjectStore('jobs',{keyPath:'cid'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function qTx(mode,fn){const db=await qdb();return new Promise((res,rej)=>{const t=db.transaction('jobs',mode),st=t.objectStore('jobs'),r=fn(st);t.oncomplete=()=>res(r?.result);t.onerror=()=>rej(t.error)})}
-async function qLoad(){try{Q=((await qTx('readonly',st=>st.getAll()))||[]).filter(j=>j.member===ID).sort((a,b)=>a.at-b.at)}catch{Q=[]}}
+async function qLoad(){try{Q=((await qTx('readonly',st=>st.getAll()))||[]).filter(j=>j.member===ID).sort((a,b)=>a.at-b.at);Q.filter(j=>j.quick).forEach(armQuick)}catch{Q=[]}}
 async function qAdd(j){Object.assign(j,{member:ID,tm:D.team.k,at:Date.now()});await qTx('readwrite',st=>st.put(j));Q.push(j);qBar()}
 async function qDel(cid){await qTx('readwrite',st=>st.delete(cid)).catch(()=>{});Q=Q.filter(j=>j.cid!==cid);qBar()}
 const qHas=(k,i)=>Q.some(j=>j.k===k&&j.i===i&&j.tm===D.team.k);
 async function queueForm(f){
  try{const files=[];for(const p of f.ph)if(!p.id)files.push(await shrink(p.file));
   await qAdd({cid:f.cid||cidNew(),k:f.k,i:f.i,v:f.v,t:f.t,files,ph:f.ph.filter(p=>p.id).map(p=>p.id)});
-  FORM=null;openRoom(focus,true);say(T('ไม่มีสัญญาณ · เก็บไว้ในเครื่องแล้ว จะส่งเองเมื่อมีสัญญาณ','No signal · kept on this phone, sends by itself when there is signal'))
+  FORM=null;if(f.rapid){close(sheet);render()}else openRoom(focus,true);say(T('ไม่มีสัญญาณ · เก็บไว้ในเครื่องแล้ว จะส่งเองเมื่อมีสัญญาณ','No signal · kept on this phone, sends by itself when there is signal'))
  }catch{say(T('เก็บในเครื่องไม่ได้ ลองส่งอีกครั้งเมื่อมีสัญญาณ','Could not keep it on this phone. Send again when there is signal'))}
 }
 function qBar(){
  $('.qbar')?.remove();if(!Q.length||!$('main'))return;
+ if($('.fastTitle')){
+  $('.fastTitle').insertAdjacentHTML('beforeend',btn('qflush',T('รอส่ง ','Pending ')+Q.length,'qbar fastQueue'));
+  return
+ }
  const el=document.createElement('div');el.className='tip qbar';el.setAttribute('role','status');
- el.innerHTML=`<span class="grow">${T('รอส่ง','Waiting to send')} ${Q.length} ${T('รายการ ·','items ·')} ${navigator.onLine?T('กำลังส่ง…','sending…'):T('ไม่มีสัญญาณ จะส่งเองเมื่อกลับมา','no signal, sends when it is back')}</span>${btn('qflush',T('ส่งตอนนี้','Send now'),'soft')}`;
+ el.innerHTML=`<span class="grow">${T('รอส่ง','Waiting to send')} ${Q.length} ${T('รายการ ·','items ·')} ${navigator.onLine?(Q.some(j=>j.until>Date.now())?T('ย้อนกลับได้ 5 วินาที','Undo within 5s'):T('กำลังส่ง…','sending…')):T('ไม่มีสัญญาณ จะส่งเองเมื่อกลับมา','no signal, sends when it is back')}</span>${btn('qflush',T('ส่งตอนนี้','Send now'),'soft')}`;
  $('main').prepend(el)
 }
 async function qFlush(){
- if(qBusy||!Q.length||!ID||!navigator.onLine)return;qBusy=true;let sent=0,fail=0;
+ if(qBusy){qFlush.again=true;return}if(!Q.length||!ID||!navigator.onLine)return;qBusy=true;let sent=0,fail=0,fastSent=0;const conflicts=[];
  try{for(const j of [...Q]){
+  if(j.quick){
+   if(j.cancelling||!Q.includes(j)||j.until>Date.now())continue;
+   j.sending=true
+  }
   try{
+   if(j.quick){
+    const claim=await claimQuick(j,false);
+    if(claim==='gone'){Q=Q.filter(x=>x!==j);fastRefresh();pull(true);continue}
+    if(claim!=='send')continue;
+    j.attempted=true
+   }
    while(j.files.length){j.ph.push((await call('POST','photo',j.files[0],true,j.tm)).id);j.files.shift();await qTx('readwrite',st=>st.put(j))}
-   const r=await call('POST','set',{k:j.k,i:j.i,v:j.v,t:j.t,ph:j.ph,cid:j.cid},false,j.tm);
+   const r=await call('POST','set',{k:j.k,i:j.i,v:j.v,t:j.t,ph:j.ph,cid:j.cid,quick:j.quick},false,j.tm);
    if(D&&j.tm===D.team.k){const u=BY.get(j.k);if(u&&r.st)u.st[j.i]=r.st;if(r.iss&&!noteById(r.iss.id))D.iss.push(r.iss);tickets(r)}
-   await qDel(j.cid);sent++
-  }catch(e){if(!e.status||e.status===401||e.status===409||e.status>=500)break;await qDel(j.cid);fail++}
- }}finally{qBusy=false}
- if(sent||fail){LASTJ='';if(D){index();if(sheet.open&&sheetKind==='room')openRoom(focus,true);else if(!sheet.open)render()}say(fail?`${T('ส่งงานที่รอแล้ว','Sent from queue:')} ${sent} ${T('· ส่งไม่ได้','· not sent:')} ${fail} ${T('รายการ (ทีมหรือสิทธิ์เปลี่ยน)','(team or rights changed)')}`:`${T('ส่งงานที่รอแล้ว','Sent from queue:')} ${sent} ${T('รายการ','items')}`)}
+   if(r.dup)pull(true);
+   await qDel(j.cid);sent++;if(j.quick)fastSent++
+  }catch(e){
+   if(!e.status||e.status===401||e.status===409||e.status>=500)break;
+   if(e.status===412&&j.quick)conflicts.push(BY.get(j.k)?.u||j.k);
+   await qDel(j.cid);fail++
+  }finally{if(j.quick)j.sending=false}
+ }}finally{qBusy=false;if(qFlush.again){qFlush.again=false;setTimeout(qFlush,0)}}
+ if(sent||fail){LASTJ='';if(D){index();if(sheet.open&&sheetKind==='room')openRoom(focus,true);else if(!sheet.open)render();else stale=true}if(fail||sent!==fastSent||!$('.rapid'))say(fail?`${T('ส่งงานที่รอแล้ว','Sent from queue:')} ${sent} ${T('· ส่งไม่ได้','· not sent:')} ${fail} ${T('รายการ (ทีมหรือสิทธิ์เปลี่ยน)','(team or rights changed)')}`:`${T('ส่งงานที่รอแล้ว','Sent from queue:')} ${sent} ${T('รายการ','items')}`)}
+ if(conflicts.length){say(T('สถานะเปลี่ยนแล้ว ไม่ลงทับ · ตรวจห้อง ','Status changed. Check room ')+esc(conflicts.join(', ')));pull(true)}
  qBar()
 }
 addEventListener('online',()=>{qBar();qFlush()});addEventListener('offline',qBar);
@@ -950,6 +1039,7 @@ function floor2(){
  </section>`;
  const seg=`<div class="seg2">${btn('job2:',T('ทั้งห้อง','Whole room'),JOB?'':'on')}${btn('jobpick',(JOB?esc(jobName(JOB)):T('งานเดียว','One job'))+' ▾',JOB?'on':'')}</div>`;
  const search=btn('find',ic('search')+`<span>${T('ค้นหา ห้อง งาน โซน บันทึก คน','Search rooms, jobs, areas, notes, people')}</span>`,'search find2');
+ if(JOB&&CW()&&!MS2)return strip2('f2',F2)+seg+jobGrid(us);
  return strip2('f2',F2)+head+seg+search+(JOB?jobGrid(us):roomGrid(us))+msBar2()
 }
 // ---- search everything (owner 2026-12-21 "การค้นหาควรครอบคลุมทั้งหมด"): rooms, jobs and areas, what CS or the crew
@@ -986,15 +1076,31 @@ const roomGrid=us=>`<div class="tiles">${us.map(tile).join('')}</div>`;
 const jobIds=(u,b)=>u.ids.filter(i=>bOf(i)===b);
 function jobOf(u,b){const ids=jobIds(u,b);if(!ids.length)return null;const c=tally4(ids.map(i=>u.st[i]));
  return {ids,c,s:c.x?'x':c['1']===ids.length?'1':c.w?'w':'-'}}
+function rapidGrid(rows){
+ const total=rows.reduce((n,[,j])=>n+j.ids.length,0),done=rows.reduce((n,[,j])=>n+j.c['1'],0);
+ return `<div class="fastTitle between"><b>${T('ชั้น','Floor')} ${F2} · ${esc(jobName(JOB))}</b><small>${done}/${total} ${T('จุด','points')}</small></div>
+ <small class="muted">${T("แตะกล้องเพื่อจดหรือถ่ายรูป · ย้อนผลได้ 5 วินาที","Camera for notes or photos · 5s to undo")}</small>
+ <div class="rapid">${rows.map(([u,j])=>`<article id="rapid-${esc(u.k)}" class="${u.k===LASTR?'last ':''}${j.s==='1'?'ready':''}">
+ ${btn('jroom:'+u.k,`<b>${esc(u.u)}</b><small>${esc(u.ty||u.type||'')} ›</small>`,'rhead')}
+ ${j.ids.map(i=>{
+  const s=hasTicket(u.k,i)?'x':u.st[i],hit='hit:'+u.k+':'+i,q=Q.find(x=>x.k===u.k&&x.i===i&&x.tm===D.team.k);
+  const label=j.ids.length>1?catOf(i,u):s==='x'||s==='1'?T('จด / รูป','Note / photo'):stWord(s);
+  const action=q?(q.quick&&!q.attempted&&!q.sending&&(q.until>Date.now()||!navigator.onLine)?btn('fastundo:'+q.cid,esc(u.u)+(j.ids.length>1?' · '+rOf(i):'')+' ↶ '+T('ย้อน','Undo'),'ract revert'):btn(hit,T('รอส่ง','Pending'),'ract soft')):
+   s==='x'||s==='1'?btn(hit,(s==='1'?ic('done'):ic('warn'))+stWord(s),'ract result '+stCls(s)):
+   btn('fastdone:'+u.k+':'+i,esc(u.u)+(j.ids.length>1?' · '+rOf(i):'')+' ✓ '+T('เสร็จ','Done'),'ract finish');
+  return `<div class="point">${btn(q?hit:'fastnote:'+u.k+':'+i,`<small>${esc(label)}</small>${ic('photo')}`,'rinfo')}${action}</div>`
+ }).join('')}</article>`).join('')}</div>`
+}
 function jobGrid(us){
  const rows=us.map(u=>[u,jobOf(u,JOB)]).filter(r=>r[1]),c=tally4(rows.map(r=>r[1].s)),done=c['1'];
  const top=`<section class="card"><div class="between"><div><small>${T('ชั้น','Floor')} ${F2} · ${T('งานเดียวทั้งชั้น','One job, whole floor')}</small><h2>${esc(jobName(JOB))}</h2></div></div>
  <div class="between gap"><b>${T('เสร็จ','Done')} ${done} ${T('จาก','of')} ${rows.length} ${T('ห้อง','rooms')}</b><b>${rows.length?Math.round(done*100/rows.length):0}%</b></div>${bar4(c)}</section>`;
- const tools=CW()?`<div class="mstools"><small class="muted grow">${MS2?T('แตะเลือกห้อง แล้วตั้งเป็นเสร็จ หรือยังไม่ติดตั้ง','Tap rooms, then set done or not installed'):T('แตะห้องเพื่อลงผล','Tap a room to record it')}</small>${MS2?btn('ms2all',T('เลือกทั้งหมด','Pick all'),'quiet'):''}${btn('ms2',MS2?T('เลิกเลือก','Stop'):T('เลือกหลายห้อง','Pick rooms'),MS2?'soft':'')}</div>`:'';
+ const tools=CW()&&MS2?`<div class="mstools"><small class="muted grow">${T('แตะเลือกห้อง แล้วตั้งเป็นเสร็จ หรือยังไม่ติดตั้ง','Tap rooms, then set done or not installed')}</small>${MS2?btn('ms2all',T('เลือกทั้งหมด','Pick all'),'quiet'):''}${btn('ms2',MS2?T('เลิกเลือก','Stop'):T('เลือกหลายห้อง','Pick rooms'),MS2?'soft':'')}</div>`:'';
+ if(CW()&&!MS2)return `<div class="mstools"><small class="grow">${done}/${rows.length} ${T('ห้องเสร็จ','rooms done')}</small>${btn('ms2',T('เลือกหลายห้อง','Pick rooms'))}</div>`+rapidGrid(rows);
  return top+tools+`<div class="tiles">${rows.map(([u,j])=>btn('jroom:'+u.k,`<b>${esc(u.u)}</b><small>${j.s==='1'?'✓':j.s==='x'?'✕':j.s==='w'?'○':'—'} ${stWord(j.s)}${j.ids.length>1?` ${j.c['1']}/${j.ids.length}`:''}</small>${qHas(u.k,j.ids[0])?'<i class="qdot"></i>':''}`,`mark ${stCls(j.s)}${MS2?.has(u.k)?' sel':''}${POP.has('m:'+u.k)?' pop':''}${u.k===LASTR?' last':''}`)).join('')}</div>`
 }
 // Rooms picked for "ตั้งเป็นเสร็จ": a room to fix is never set from here, it is opened one by one (crew-redesign F3).
-const msIds=k=>{const u=BY.get(k);return jobIds(u,JOB).filter(i=>u.st[i]==='-'||u.st[i]==='w')};
+const msIds=k=>{const u=BY.get(k);return jobIds(u,JOB).filter(i=>!hasTicket(k,i)&&!qHas(k,i)&&(u.st[i]==='-'||u.st[i]==='w'))};
 const msN=()=>[...MS2].filter(k=>msIds(k).length).length;
 const msInner=n=>`${btn('ms2',T('ยกเลิก','Cancel'))}${btn('ms2prob','○ '+T('ยังไม่ติดตั้ง','Not installed')+' '+n,'prob2',n?'':'disabled')}${btn('ms2save',ic('done')+T('เสร็จ','Done')+' '+n+' '+T('ห้อง','rooms'),'primary',n?'':'disabled')}`;
 function msBar2(){return MS2?`<div class="msbar">${msInner(msN())}</div>`:''}
@@ -1061,8 +1167,8 @@ function job2(i,keep=false){
  const pics=notePics;
  const what=v=>{const h=headOf(v.t);return !crewNote(v)?(v.st==='open'?T('CS เปิดงานแก้','CS opened a fix'):v.st==='closed'?T('งานแก้ปิดแล้ว','Fix closed'):T('CS บันทึก','CS note')):h==='done'?T('เสร็จ','Done'):h==='problem'?T('ติดปัญหา','Problem'):T('บันทึก','Note')};
  const hist=ns.map(v=>`<div class="h2 ${!crewNote(v)?'sx':headOf(v.t)==='done'?'s1':'sw'}"><i></i><div class="grow"><b>${what(v)}</b> · ${esc(crewNote(v)?v.by:v.cs||v.by)}<small> · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${bodyOf(v.t)?`<p>${esc(bodyOf(v.t))}</p>`:''}${pics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`).join('');
- const acts=CW()?`<div class="big2${s==='-'?' three':''}">${s!=='1'?btn('jdone:'+i,ic('done')+T('เสร็จ','Done'),'ok'):''}${s==='-'?btn('jni:'+i,'○ '+T('ยังไม่ติดตั้ง','Not installed'),'ni'):''}${btn('jprob:'+i,ic('warn')+T('ติดปัญหา','Problem'),'prob')}</div>
-   ${s==='w'||s==='x'?btn('jnote:'+i,ic('photo')+`<span>${T('ลงบันทึก / เพิ่มรูป','Add a note / photo')}<small>${s==='w'?T('ยังไม่ติดตั้งเหมือนเดิม ไม่ตั้งเป็นเสร็จ','Stays not installed, not set done'):T('ยังต้องแก้ไขเหมือนเดิม ไม่ตั้งเป็นเสร็จ','Stays to fix, not set done')}</small></span>`,'note2'):''}
+ const acts=CW()&&qHas(u.k,i)?`<p class="tip">${T('รอส่งผลจากเครื่องนี้','Pending on this phone')}</p>`:CW()?`<div class="big2${s==='-'?' three':''}">${s!=='1'?btn('jdone:'+i,ic('done')+T('เสร็จ','Done'),'ok'):''}${s==='-'?btn('jni:'+i,'○ '+T('ยังไม่ติดตั้ง','Not installed'),'ni'):''}${btn('jprob:'+i,ic('warn')+T('ติดปัญหา','Problem'),'prob')}</div>
+   ${btn('jnote:'+i,ic('photo')+`<span>${T('ลงบันทึก / เพิ่มรูป','Add a note / photo')}<small>${T('ไม่เปลี่ยนสถานะงาน','Status stays the same')}</small></span>`,'note2')}
    <div class="between gap">${s!=='1'?btn('done:'+i,ic('done')+T('เสร็จ พร้อมรูป','Done with a photo'),'quiet'):'<span></span>'}${undo?btn('undo:'+mine.id,ic('back')+T('ยกเลิกที่ลงล่าสุด','Undo my last'),'quiet'):''}</div>`:'';
  show('job',esc(jobName(i)),`${T('ห้อง','Room')} ${esc(u.u)} · ${esc(catOf(i,u))}`,
   `<div class="between"><span class="tag2 ${stCls(s)}">${stWord(s)}</span>${qHas(u.k,i)?`<small class="muted">${T('รอส่ง','Waiting to send')}</small>`:''}</div>
@@ -1090,7 +1196,7 @@ function prob2(f){
  const pics=f.ph.map((p,j)=>`<div class="thumb">${p.id?`<img alt="" data-ph="${esc(p.id)}">`:`<img alt="" src="${esc(p.url)}">`}${btn('rmpic:'+j,ic('close'),'rm',`aria-label="${T('เอารูปออก','Remove photo')}"`)}</div>`).join('');
  const what=same?`${f.multi.length} ${T('งาน','jobs')}`:esc(jobName(f.i));
  show('form',`${f.note?T('ลงบันทึก','Add a note'):ni?T('ยังไม่ติดตั้ง','Not installed'):T('ติดปัญหา','Problem')} · ${what}`,same?`${T('ห้อง','Room')} ${esc(rooms[0])} · ${esc(f.multi.slice(0,4).map(p=>jobName(p[1])).join(', '))}${f.multi.length>4?' …':''}`:many?`${rooms.length} ${T('ห้อง','rooms')}: ${esc(rooms.slice(0,8).join(' '))}${rooms.length>8?' …':''}`:`${T('ห้อง','Room')} ${esc(u.u)} · ${esc(catOf(f.i,u))}`,
-  `${f.note?`<p class="muted">${T('บันทึกนี้ไม่เปลี่ยนสถานะงาน ถ้างานเสร็จแล้วให้กด "เสร็จ" แทน','This note does not change the job status. If the job is done, use "Done" instead')}</p>`:''}<h3>${ni?T('เพราะอะไร','Why?')+` <small class="muted">${T('ไม่ใส่ก็ได้','optional')}</small>`:T('ติดปัญหาเพราะอะไร','What is the problem?')}</h3><div class="reasons">${f.rs.map((r,j)=>btn('reason:'+j,esc(reasonLabel(r)),f.r===r?'on':'')).join('')}${btn('reason:other',T('อื่น ๆ…','Other…'),f.r===''&&f.other?'on':'')}</div>
+  `${f.note?`<p class="muted">${T('บันทึกนี้ไม่เปลี่ยนสถานะงาน ถ้างานเสร็จแล้วให้กด "เสร็จ" แทน','This note does not change the job status. If the job is done, use "Done" instead')}</p>`:`<h3>${ni?T('เพราะอะไร','Why?')+` <small class="muted">${T('ไม่ใส่ก็ได้','optional')}</small>`:T('ติดปัญหาเพราะอะไร','What is the problem?')}</h3><div class="reasons">${f.rs.map((r,j)=>btn('reason:'+j,esc(reasonLabel(r)),f.r===r?'on':'')).join('')}${btn('reason:other',T('อื่น ๆ…','Other…'),f.r===''&&f.other?'on':'')}</div>`}
   <label class="field">${f.r?T('รายละเอียดเพิ่ม','More detail'):f.note?T('พิมพ์บันทึก','Type a note'):T('พิมพ์ปัญหา','Type the problem')} <small>${f.r?T('เว้นได้','optional'):''}</small><textarea id="t" maxlength="440" rows="3" placeholder="${T('เช่น รอทีมกระจกเข้าก่อน','e.g. waiting for the glass team')}">${esc(f.t)}</textarea></label>
   <div class="pics">${pics}${f.ph.length<8?`<label class="addpic">${ic('photo')}<span>${T('ถ่าย/เพิ่มรูป','Take/add photo')}</span><input id="addpic" type="file" accept="image/*" multiple></label>`:''}</div>`,
   (many?btn(same?'room2:'+f.k:'close',T('กลับ','Back')):btn('job:'+f.i,T('กลับ','Back')))+btn(many?'msend':'send',ic('done')+(f.note?T('บันทึก (ไม่เปลี่ยนสถานะ)','Save (status unchanged)'):ni?T('บันทึก · ยังไม่ติดตั้ง','Save · not installed'):T('บันทึก · ติดปัญหา','Save · problem'))+(many?` ${same?f.multi.length+' '+T('งาน','jobs'):rooms.length+' '+T('ห้อง','rooms')}`:''),'primary'));
@@ -1153,6 +1259,13 @@ async function act2(a,k,b){
  case 'room2':return room2(k);
  case 'rf':roomF=roomF===k?'':k;return room2(focus,true);
  case 'job':return job2(k);
+ case 'fastnote':{
+  const i=b.dataset.act.split(':')[2],u=BY.get(k);
+  if(!CW()||!u||qHas(k,i)||!jobIds(u,JOB).includes(i))return;
+  room2(k);job2(i);return prob2({k,i,v:'n',t:'',ph:[],r:'',ni:true,note:true,rapid:true})
+ }
+ case 'fastdone':return quickDone(b);
+ case 'fastundo':return quickUndo(k);
  case 'jobpick':return jobPick();
  case 'job2':JOB=k||'';MS2=null;if(sheet.open)close(sheet);return render();
  case 'jroom':{if(MS2){const u=BY.get(k);if(jobOf(u,JOB)?.s==='x')return say(T('ห้องนี้ต้องแก้ไข เปิดดูทีละห้อง','This room has a fix; open it on its own'));if(!msIds(k).length)return say(T('ห้องนี้เสร็จแล้ว','This room is done'));MS2.has(k)?MS2.delete(k):MS2.add(k);return msSync()}

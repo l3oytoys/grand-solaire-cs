@@ -173,3 +173,14 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 - **People management in the crew web (owner 2026-12-21 "ระบบจัดการบุคคลเอาใส่ให้ แอดมินด้วย แล้วไปเอาจาก cs ออกได้", picked mockup mk5):** menu → แอดมิน → จัดการช่าง, only for crew app admins (crew doc `adm`). Tabs คน (search, edit: name, role, floors, each team ไม่แสดง/ดูได้/ทำงานนี้, admin, web ID: new temporary password, change ID, or make one for a LINE member; remove), ทีมและงาน (add/remove jobs, systems trades, add a team; a team is never dropped), รออนุมัติ (approve with a team, decline). เพิ่มคน makes a web ID; the temporary password is made in the admin's browser and shown once, then cleared.
   - Server: `/api/crew-web/people` (GET list, POST `op` save/ok/del/teams) in `functions/api/crew-people.js`, and `/api/crew-web/accounts` reusing `crewAccounts` from crew-web.js. Both check `member.adm` and `x-crew-id`. Writes go through the doc handlers, audited as `<name> (เว็บช่าง <login>)`. An admin cannot drop their own admin right or remove themselves.
   - CS still has ทีมช่าง until the owner has tried this; then it comes out of CS (LINE contractors keep using LIFF).
+
+## ลงผลตรงผังชั้น · 21 ธ.ค. 2026 · รอทดลองก่อนเปิดใช้
+
+โค้ดจริงใน public/crew.html และ functions/api/crew.js ยังไม่ได้ deploy เปิด ผังชั้น → งานเดียว → เลือกรายการ เมื่อมีสิทธิ์เขียนจะเห็น rapidGrid แสดงงานเดียวทุกตำแหน่งตามแบบ แยกยอดห้องและจุด เลขห้องเปิดรายละเอียด ปุ่มกล้องเข้าแบบบันทึกธรรมดา (v=n) ที่ไม่เปลี่ยนผล แล้วกลับผังเดิม งานแก้ต้องเปิดดูทีละจุด หน้าดูอย่างเดียวและการเลือกหลายห้องยังใช้แบบเดิม
+
+- แตะเสร็จเก็บลงคิว IndexedDB เดิมด้วย cid และ quick=true รอ 5 วินาทีให้ย้อนกลับก่อนส่ง ขณะไม่มีสัญญาณยังยกเลิกได้ในผัง ถ้าปิดเว็บต้องกลับมาเปิดจึงส่งต่อได้ ยอดเสร็จขึ้นเมื่อเซิร์ฟเวอร์ตอบสำเร็จ
+- Endpoint set ตอบ 412 เมื่อมีใบ open/fixed หรือสถานะเปลี่ยนเป็นแก้/เสร็จ ตรวจสถานะซ้ำใน setR2 ตอน retry และไม่เรียกปิดใบงานจากทางลัด ส่วนการปิดงานโดยตั้งใจผ่านรายละเอียดใช้เส้นทางปกติ ตรวจใบและแก้สถานะเป็นคำสั่งแยกกัน ต้องทดสอบสองคนลงพร้อมกันเพิ่มเติม
+- tests/backend.mjs ชุด browser crew ตรวจเปิดใบค้าง บันทึกจุดยังไม่ตรวจ ย้อนก่อนส่ง ตัดเน็ตแล้วกลับมาส่งผ่าน Worker/D1 จำลอง แยกไฟล์ GS-Fast.html สำหรับให้เจ้าของลองโดยใช้ UI จริงกับข้อมูลสังเคราะห์ 53 ห้อง ไม่เชื่อมฐานจริงและไม่มีการส่งให้ทีม
+- ขอบเขตรอบนี้ยังไม่มีสถานะประกอบไว้แยกเฉพาะช่าง การเปลี่ยนทีมในใบงาน หรือหน้า CS ใหม่ ก่อนเปิดจริงรัน npm test ซ้ำจากรุ่นที่จะปล่อยและทดสอบมือถือหน้างาน
+
+ตรวจซ้ำหลายแท็บด้วย Chromium จำลอง 320×620 เปิดแท็บสองระหว่างรอส่ง แล้วยกเลิกจากแท็บแรก เมื่อผ่าน 5 วินาทีไม่มีการส่งจากทั้งสองแท็บ และแท็บใหม่เลื่อนกลับห้อง 1037 ได้ claimQuick ใช้ธุรกรรม IndexedDB ก่อนยกเลิกหรือส่ง เมื่อเคยเริ่มส่งแล้วจะไม่ให้ลบคิวแทนการย้อนผลจริง หากอีกแท็บขาดการเชื่อมต่อให้รอ lease 30 วินาทีและรอบ retry ถัดไป ก่อนเปิดจริงควรตรวจเพิ่มกรณี Worker หยุดระหว่างเขียน r2 กับ issues ซึ่งยังเขียนแยกกันตาม API เดิม
