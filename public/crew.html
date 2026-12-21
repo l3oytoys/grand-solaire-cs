@@ -251,6 +251,7 @@ html[data-theme=dark] .tools [data-act=night]{background:var(--soft);color:var(-
 .v2 .find2{justify-content:flex-start;font-weight:500;color:var(--dim);text-align:left}.v2 .find2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sheet .list2 p{margin:4px 0 0;font-size:14px;color:var(--dim);overflow-wrap:anywhere}#sheet .list2 .av{flex:none}.hint{font-size:13.5px;margin:8px 2px 0}
 .v2 main:has(.msbar){padding-bottom:190px}
+.note2{width:100%;margin-top:10px;justify-content:flex-start;text-align:left;min-height:54px}.note2 span{display:flex;flex-direction:column;line-height:1.25}.note2 small{font-weight:500;color:var(--dim);font-size:12.5px}
 .logf select{flex:1;min-width:120px;min-height:44px}
 .tile2.last,.mark.last{outline:2.5px solid var(--brand);outline-offset:2px}
 .ed2{min-height:34px;font-size:13.5px;padding:3px 10px;flex:none;align-self:flex-start}.linkish{display:inline;min-height:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
@@ -611,7 +612,7 @@ async function shrink(f){const b=await createImageBitmap(f).catch(()=>null);if(!
 async function send(){
  // A one-tap เสร็จ (new screens) has no form: no text box and no send button.
  const f=FORM,b=$('[data-act=send]')||{};if(!f||busy)return;
- f.t=String($('#t')?.value??f.t).trim();if(f.r)f.t=f.r+(f.t?'\n'+f.t:'');if(f.ni&&!f.t&&!f.ph.length)f.t=NI;
+ f.t=String($('#t')?.value??f.t).trim();if(f.r)f.t=f.r+(f.t?'\n'+f.t:'');if(f.ni&&!f.note&&!f.t&&!f.ph.length)f.t=NI;
  if(f.v==='p'&&!f.t&&!f.ph.length)return say(T('ใส่ข้อความหรือรูปอย่างน้อย 1 อย่าง','Add text or a photo'));
  busy=true;b.disabled=true;const u=BY.get(f.k);
  // No signal: a new done/problem waits on this phone and goes by itself later. Changing a note needs the signal.
@@ -917,7 +918,8 @@ function job2(i){
  const what=v=>{const h=headOf(v.t);return !crewNote(v)?(v.st==='open'?T('CS เปิดงานแก้','CS opened a fix'):v.st==='closed'?T('งานแก้ปิดแล้ว','Fix closed'):T('CS บันทึก','CS note')):h==='done'?T('เสร็จ','Done'):h==='problem'?T('ติดปัญหา','Problem'):T('บันทึก','Note')};
  const hist=ns.map(v=>`<div class="h2 ${!crewNote(v)?'sx':headOf(v.t)==='done'?'s1':'sw'}"><i></i><div class="grow"><b>${what(v)}</b> · ${esc(crewNote(v)?v.by:v.cs||v.by)}<small> · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${bodyOf(v.t)?`<p>${esc(bodyOf(v.t))}</p>`:''}${pics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`).join('');
  const acts=CW()?`<div class="big2${s==='-'?' three':''}">${s!=='1'?btn('jdone:'+i,ic('done')+T('เสร็จ','Done'),'ok'):''}${s==='-'?btn('jni:'+i,'○ '+T('ยังไม่ติดตั้ง','Not installed'),'ni'):''}${btn('jprob:'+i,ic('warn')+T('ติดปัญหา','Problem'),'prob')}</div>
-   <div class="between gap">${s!=='1'?btn('done:'+i,ic('photo')+T('เสร็จ + รูป/บันทึก','Done + photo/note'),'quiet'):'<span></span>'}${undo?btn('undo:'+mine.id,ic('back')+T('ยกเลิกที่ลงล่าสุด','Undo my last'),'quiet'):''}</div>`:'';
+   ${s==='w'||s==='x'?btn('jnote:'+i,ic('photo')+`<span>${T('ลงบันทึก / เพิ่มรูป','Add a note / photo')}<small>${s==='w'?T('ยังไม่ติดตั้งเหมือนเดิม ไม่ตั้งเป็นเสร็จ','Stays not installed, not set done'):T('ยังต้องแก้ไขเหมือนเดิม ไม่ตั้งเป็นเสร็จ','Stays to fix, not set done')}</small></span>`,'note2'):''}
+   <div class="between gap">${s!=='1'?btn('done:'+i,ic('done')+T('เสร็จ พร้อมรูป','Done with a photo'),'quiet'):'<span></span>'}${undo?btn('undo:'+mine.id,ic('back')+T('ยกเลิกที่ลงล่าสุด','Undo my last'),'quiet'):''}</div>`:'';
  show('job',esc(jobName(i)),`${T('ห้อง','Room')} ${esc(u.u)} · ${esc(catOf(i,u))}`,
   `<div class="between"><span class="tag2 ${stCls(s)}">${stWord(s)}</span>${qHas(u.k,i)?`<small class="muted">${T('รอส่ง','Waiting to send')}</small>`:''}</div>
   ${cs.map(v=>`<div class="csnote"><small>${T('CS แจ้ง','CS reported')} · ${esc(v.cs||v.by)} · ${date(v.at)}</small>${v.t?`<p>${esc(v.t)}</p>`:''}${pics(v)}</div>`).join('')}
@@ -943,11 +945,11 @@ function prob2(f){
  deeperHere();FORM=f;f.p2=true;f.rs??=reasons();const u=BY.get(f.k),many=f.multi?.length,rooms=many?[...new Set(f.multi.map(p=>BY.get(p[0]).u))]:[],ni=f.ni,same=many&&rooms.length===1;
  const pics=f.ph.map((p,j)=>`<div class="thumb">${p.id?`<img alt="" data-ph="${esc(p.id)}">`:`<img alt="" src="${esc(p.url)}">`}${btn('rmpic:'+j,ic('close'),'rm',`aria-label="${T('เอารูปออก','Remove photo')}"`)}</div>`).join('');
  const what=same?`${f.multi.length} ${T('งาน','jobs')}`:esc(jobName(f.i));
- show('form',`${ni?T('ยังไม่ติดตั้ง','Not installed'):T('ติดปัญหา','Problem')} · ${what}`,same?`${T('ห้อง','Room')} ${esc(rooms[0])} · ${esc(f.multi.slice(0,4).map(p=>jobName(p[1])).join(', '))}${f.multi.length>4?' …':''}`:many?`${rooms.length} ${T('ห้อง','rooms')}: ${esc(rooms.slice(0,8).join(' '))}${rooms.length>8?' …':''}`:`${T('ห้อง','Room')} ${esc(u.u)} · ${esc(catOf(f.i,u))}`,
-  `<h3>${ni?T('เพราะอะไร','Why?')+` <small class="muted">${T('ไม่ใส่ก็ได้','optional')}</small>`:T('ติดปัญหาเพราะอะไร','What is the problem?')}</h3><div class="reasons">${f.rs.map((r,j)=>btn('reason:'+j,esc(reasonLabel(r)),f.r===r?'on':'')).join('')}${btn('reason:other',T('อื่น ๆ…','Other…'),f.r===''&&f.other?'on':'')}</div>
-  <label class="field">${f.r?T('รายละเอียดเพิ่ม','More detail'):T('พิมพ์ปัญหา','Type the problem')} <small>${f.r?T('เว้นได้','optional'):''}</small><textarea id="t" maxlength="440" rows="3" placeholder="${T('เช่น รอทีมกระจกเข้าก่อน','e.g. waiting for the glass team')}">${esc(f.t)}</textarea></label>
+ show('form',`${f.note?T('ลงบันทึก','Add a note'):ni?T('ยังไม่ติดตั้ง','Not installed'):T('ติดปัญหา','Problem')} · ${what}`,same?`${T('ห้อง','Room')} ${esc(rooms[0])} · ${esc(f.multi.slice(0,4).map(p=>jobName(p[1])).join(', '))}${f.multi.length>4?' …':''}`:many?`${rooms.length} ${T('ห้อง','rooms')}: ${esc(rooms.slice(0,8).join(' '))}${rooms.length>8?' …':''}`:`${T('ห้อง','Room')} ${esc(u.u)} · ${esc(catOf(f.i,u))}`,
+  `${f.note?`<p class="muted">${T('บันทึกนี้ไม่เปลี่ยนสถานะงาน ถ้างานเสร็จแล้วให้กด "เสร็จ" แทน','This note does not change the job status. If the job is done, use "Done" instead')}</p>`:''}<h3>${ni?T('เพราะอะไร','Why?')+` <small class="muted">${T('ไม่ใส่ก็ได้','optional')}</small>`:T('ติดปัญหาเพราะอะไร','What is the problem?')}</h3><div class="reasons">${f.rs.map((r,j)=>btn('reason:'+j,esc(reasonLabel(r)),f.r===r?'on':'')).join('')}${btn('reason:other',T('อื่น ๆ…','Other…'),f.r===''&&f.other?'on':'')}</div>
+  <label class="field">${f.r?T('รายละเอียดเพิ่ม','More detail'):f.note?T('พิมพ์บันทึก','Type a note'):T('พิมพ์ปัญหา','Type the problem')} <small>${f.r?T('เว้นได้','optional'):''}</small><textarea id="t" maxlength="440" rows="3" placeholder="${T('เช่น รอทีมกระจกเข้าก่อน','e.g. waiting for the glass team')}">${esc(f.t)}</textarea></label>
   <div class="pics">${pics}${f.ph.length<8?`<label class="addpic">${ic('photo')}<span>${T('ถ่าย/เพิ่มรูป','Take/add photo')}</span><input id="addpic" type="file" accept="image/*" multiple></label>`:''}</div>`,
-  (many?btn(same?'room2:'+f.k:'close',T('กลับ','Back')):btn('job:'+f.i,T('กลับ','Back')))+btn(many?'msend':'send',ic('done')+(ni?T('บันทึก · ยังไม่ติดตั้ง','Save · not installed'):T('บันทึก · ติดปัญหา','Save · problem'))+(many?` ${same?f.multi.length+' '+T('งาน','jobs'):rooms.length+' '+T('ห้อง','rooms')}`:''),'primary'));
+  (many?btn(same?'room2:'+f.k:'close',T('กลับ','Back')):btn('job:'+f.i,T('กลับ','Back')))+btn(many?'msend':'send',ic('done')+(f.note?T('บันทึก (ไม่เปลี่ยนสถานะ)','Save (status unchanged)'):ni?T('บันทึก · ยังไม่ติดตั้ง','Save · not installed'):T('บันทึก · ติดปัญหา','Save · problem'))+(many?` ${same?f.multi.length+' '+T('งาน','jobs'):rooms.length+' '+T('ห้อง','rooms')}`:''),'primary'));
  $('#t').oninput=e=>f.t=e.target.value;
  if(f.other)$('#t').focus();
  if($('#addpic'))$('#addpic').onchange=e=>{f.t=$('#t').value;for(const file of [...e.target.files].slice(0,8-f.ph.length))f.ph.push({file,url:URL.createObjectURL(file)});prob2(f)}
@@ -1040,6 +1042,8 @@ async function act2(a,k,b){
   if(k==='ok'){if(!confirm(`${T('ห้อง','Room')} ${BY.get(focus).u}: ${T('ตั้งเป็นเสร็จ','set done')} ${pairs.length} ${T('งาน?','jobs?')}`))return;SEL2=null;return bulkDone(pairs)}
   ROOMY={k:focus,y:$('.inside')?.scrollTop||0,f:roomF};return prob2({k:focus,i:pairs[0][1],v:'p',t:'',ph:[],r:'',multi:pairs,ni:true})}
  case 'jni':return prob2({k:focus,i:k,v:'p',t:'',ph:[],r:'',ni:true});
+ // A note or photos on a job not done: the status stays as it is (the server changes only "-" on a problem note).
+ case 'jnote':return prob2({k:focus,i:k,v:'p',t:'',ph:[],r:'',ni:true,note:true});
  case 'jdone':FORM={k:focus,i:k,v:'1',t:'',ph:[]};return send();
  case 'jprob':return prob2({k:focus,i:k,v:'p',t:'',ph:[],r:''});
  case 'reason':{FORM.t=$('#t').value;if(k==='other'){FORM.r='';FORM.other=true}else{const r=FORM.rs[+k];FORM.r=FORM.r===r?'':r;FORM.other=false}return prob2(FORM)}
