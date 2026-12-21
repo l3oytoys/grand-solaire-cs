@@ -136,3 +136,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-21: real-use review (live CS read-only, /crew, audit): inspector pace 5–25 rooms/day, ~35 taps per room; misleading "2,528/2,528 checked"; 56k px fix list; no presence. Proposed loop: crew reports → CS verifies only changes (crew-redesign §14).
 - 2026-12-21: owner: no "waiting for confirmation" step; contractor done is final.
 - 2026-12-21: ส่ง mockup ทิศทางใหม่ของแอปช่าง (ตาม wiki/crew-redesign.md: ช่างกดเสร็จ = จบ, ทีมตามชั้น, คนที่กำลังทำงาน, งานเดียวทั้งชั้นเลือกหลายห้อง, เหตุผลติดปัญหา) รอเจ้าของเลือก
+- 2026-12-21: เจ้าของ: ไม่ต้องมีป้าย "ทีมผู้ติดตั้งต่อ" ในการ์ดชั้น (เหลือฝ่าย POY/MOTI + ผู้ตรวจ) เอาออกจาก mockup แล้ว
