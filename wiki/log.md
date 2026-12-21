@@ -134,3 +134,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-21: owner: no due dates yet (until customers start); responsibility = which team owns the floor; must handle a contractor walking away (our team takes over). GPT walk prototype does not meet the need.
 - 2026-12-21: owner: KOB/KAE are CS inspectors; POY/MOTI alternate every 2 floors to 59; no takeover button, just add the team that comes to install (e.g. goi); list of what the GPT prototype lacks (crew-redesign §13).
 - 2026-12-21: real-use review (live CS read-only, /crew, audit): inspector pace 5–25 rooms/day, ~35 taps per room; misleading "2,528/2,528 checked"; 56k px fix list; no presence. Proposed loop: crew reports → CS verifies only changes (crew-redesign §14).
+- 2026-12-21: owner: no "waiting for confirmation" step; contractor done is final.
