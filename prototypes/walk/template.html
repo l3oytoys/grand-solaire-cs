@@ -57,6 +57,14 @@ dialog[open]::backdrop{animation:appear .2s}
 @media(max-width:750px){.quick .filters{display:grid;grid-template-columns:repeat(3,1fr)}.quick .filters button{padding:6px 2px;font-size:13px}.quick .hero{padding:13px 16px}.quick .hero h2{margin-top:8px}.quick .hero .meter{margin:10px 0 6px}}
 @media(max-width:365px){.quick .filters button{font-size:12px}}
 @media(prefers-reduced-motion:no-preference){.tile[aria-pressed=true] i.mark:after{animation:pop .24s}.quick .hero p:last-child{width:fit-content}}
+.zmode .nav{display:none}.zmode .main{max-width:880px;margin:auto;padding:18px 18px 128px}.zmode #toast{bottom:104px}
+.zhead{display:flex;align-items:center;gap:10px;margin-bottom:18px}.zhead select{font-size:16px;font-weight:600;max-width:42%}.zhead .grow{font-size:13px;color:var(--sub)}.zmode .headroom{font-size:28px}
+.zscope{display:flex;gap:8px;margin-bottom:14px}.zscope select{flex:1}.zscope select:first-child{max-width:34%}
+.zhero{background:var(--card);border-radius:20px;padding:18px;border:var(--border);margin-bottom:18px}.zhero b{font-size:22px}.zhero .meter{height:9px;margin:14px 0 10px}.zhero .flex{gap:7px;flex-wrap:wrap}.zhero small{display:flex;gap:5px;align-items:center}
+.zones{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:12px 0}.zone{display:flex;align-items:stretch;flex-direction:column;text-align:left;gap:0;padding:0;overflow:hidden;border-radius:18px;justify-content:flex-start}.zone .ill{height:116px;display:grid;place-items:center;background:var(--wash);position:relative}.ill svg{height:100%;width:100%;position:absolute;inset:0}.zone .ink{padding:11px 13px}.zone .ink strong{font-size:16px}.zone .ink small{margin-top:3px;color:var(--sub)}.zone .left{position:absolute;right:8px;top:8px;z-index:1;color:#304257;background:#fffffff0;padding:3px 8px;border-radius:9px;font-size:12px;font-weight:600}.zone:hover svg{scale:1.06}.zone svg{transition:scale .25s}
+.zdock{display:flex;position:fixed;bottom:0;left:0;right:0;z-index:4;justify-content:center;gap:9px;border-top:var(--border);background:var(--card);padding:12px 14px calc(12px + env(safe-area-inset-bottom))}.zdock button{min-height:52px;max-width:380px}.zdock .primary{flex:1}.zgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:10px;margin:15px 0}.zgrid button{flex-direction:column;align-items:flex-start;text-align:left;gap:6px;overflow-wrap:anywhere}.zgrid button.sel{outline:2px solid var(--blue);background:var(--soft)}.zgrid button.sel:after{content:'✓ เลือกแล้ว';color:var(--blue);font-size:12px}.zgrid .badge{font-weight:500}.zcard{text-align:center;max-width:550px;margin:16px auto;padding:16px}.zcard .ill{height:178px;border-radius:16px;position:relative;margin-bottom:18px;background:var(--wash)}.zcard h1{margin:7px 0 16px}.zcard .choice{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:24px}.choice button{min-height:58px;font-size:16px;background:color-mix(in srgb,var(--tone) 9%,var(--card));border-color:color-mix(in srgb,var(--tone) 32%,var(--card))}.choice .s1{grid-column:span 2;background:#087d68;color:white}.zcard .ill svg{filter:drop-shadow(0 5px 8px #25306b12)}.zmode .ztype{font-size:12px;line-height:1.3}.zmode .zhead button{flex:none}.zmode .zhead{margin-bottom:12px}.zboard{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px;margin:14px 0}.zboard .zgrid{grid-template-columns:repeat(auto-fit,minmax(95px,1fr));gap:7px;margin:8px 0 0}.zboard .zgrid button{padding:8px}.zboard .card{padding:13px}.zmode .tag{white-space:nowrap}.zmode .zgrid button{min-height:68px}
+@media(max-width:650px){.zones{grid-template-columns:1fr 1fr;gap:10px}.zmode .main{padding:13px 13px 120px}.zone .ill{height:96px}.zone .ink{padding:9px 11px}.zone .ink strong{font-size:15px}.zhero{padding:14px;margin-bottom:14px}.zhero small{font-size:12px}.zhero b{font-size:20px}.zhero .flex{justify-content:space-between}.zmode .zhead{gap:6px}.zmode .zscope select{padding:8px;font-size:14px}.zcard .ill{height:142px}.zmode .zgrid{grid-template-columns:1fr 1fr}.zboard .zgrid{grid-template-columns:repeat(auto-fit,minmax(92px,1fr))}.zmode .zhead .icon{width:37px}.zmode .headroom{font-size:23px}.zmode .zhead .grow{font-size:12px}.zdock button{font-size:14px;padding:8px}.zmode .zcard h1{font-size:26px}}
+@media(max-width:360px){.zhero .flex{display:grid;grid-template-columns:1fr 1fr}.zone .ink strong{font-size:14px}.zmode .zhead select{font-size:14px;padding:8px}.zmode .zhead .grow{font-size:11px}}
 </style>
 <body><nav class="nav"></nav><main class="main"></main><dialog></dialog><div id="toast" role="status"></div><div class="paper"></div>
 <script>
@@ -86,7 +94,7 @@ function building(){
  if(!vs.includes(unit)&&vs.length)unit=vs[0];
  return `<div class="layout"><div>${hero(c,rs.filter(r=>jobs(r).length).length+' ห้อง · '+(type||types.length+' ไทป์')+(item>=0?' · ตรวจงานเดียว':''),floorControl())}${stats(c)}
  <section class="card"><div class="between"><h2>${status?L[status]:'ห้องทั้งหมด'} <small style="display:inline">${vs.length} ห้อง</small></h2>${status?B('clear','ล้างตัวกรอง','plain blue'):B('batch',multi?'ยกเลิก':'เลือกหลายห้อง','on')}</div>
- <div class="tools"><select id="type" aria-label="ไทป์">${opt('','ทุกไทป์',type)+types.map(t=>opt(t,t,type)).join('')}</select><select id="item" aria-label="งานที่ตรวจ">${opt(-1,'ทุกงานในห้อง',item)+N.map((n,i)=>rs.some(r=>valid[r].includes(i))?opt(i,n,item):'').join('')}</select></div>
+ <div class="tools"><select id="type" aria-label="ไทป์">${opt('','ทุกไทป์',type)+types.map(t=>opt(t,t,type)).join('')}</select><select id="item" aria-label="งานที่ตรวจ">${opt(-1,'ทุกงานในห้อง',item)+workOptions(rs,item)}</select></div>
  ${status?B('batch',multi?'ยกเลิก':'เลือกหลายห้อง','on gap wide'):''}
  ${multi?'<p class="sub gap">เลือกห้องที่ทำเสร็จจริงเท่านั้น ห้องที่มีงานแก้ต้องเปิดดูทีละห้อง</p>':''}
  <div class="grid">${vs.map(r=>{let a=counts([r]),k=a.x?'x':a[0]?'0':a.n?'n':'1',u=U[r];return B('room:'+r,`<strong>${u[2]}</strong><i class="dot"></i><small>${u[1]}</small>${item<0?meter(a):'<span class="status">'+L[k]+'</span>'}`,'unit s'+k+((multi?chosen.has(r):unit===r)?' active':''),multi&&(a.x||a[1])?'disabled':'')}).join('')}</div>
@@ -96,7 +104,7 @@ function building(){
 }
 function room(r){const c=counts([r],true),u=U[r];let last='',arr=valid[r].filter(j=>!roomFilter||st(r,j)===roomFilter)
  return `<div class="between"><div><small>ชั้น ${u[0]} · ${u[1]}</small><h2 style="font-size:26px">ห้อง ${u[2]}</h2><small>เสร็จ ${c[1]} จาก ${c.total} รายการ</small></div><div class="ring" style="--pct:${pct(c)}%"><b>${pct(c)}%</b></div></div>
- <div class="flex gap">${B('nextRoom','ห้องถัดไป '+I('next'),'primary grow')+B('pins','แจ้งจากรูป','on')+icon('print','printRoom','พิมพ์ห้องนี้')}</div>
+ <div class="flex gap">${B('zenter','ดูเป็นโซน','on')+B('nextRoom','ถัดไป','primary grow')+B('pins','แจ้งจากรูป','on')+icon('print','printRoom','พิมพ์ห้องนี้')}</div>
  <div class="filters">${['',...S].map(k=>B('rf:'+k,k?'<i class="dot s'+k+'"></i>'+L[k]+' '+c[k]:'ทั้งหมด',roomFilter===k?'on':'')).join('')}</div>
  ${arr.map(j=>{let [name,zone]=N[j].split(' · '),title=zone!==last?'<div class="section">'+esc(zone||'อื่น ๆ')+'</div>':'';last=zone;let e=entry(r,j);return title+B('job:'+r+':'+j,`<span class="grow">${esc(name)}${e?.reason?'<small>'+esc(e.reason)+'</small>':''}</span>${badge(st(r,j))}${I('next')}`,'row')}).join('')||'<p class="muted">ไม่มีรายการ</p>'}`
 }
@@ -126,7 +134,7 @@ function quickPage(){
  const vs=rs.filter(r=>qFilter==='all'||(qFilter?qKey(r)===qFilter:qKey(r)!=='1'))
  const c={total:rs.length,1:done}
  return `<div class="quick"><section class="hero">${art()}${floorControl()}<h2>${esc(name)}</h2><p>${esc(area)} · ${type||'ทุกไทป์'}</p><div class="meter"><i style="width:${pct(c)}%"></i></div><p><b>${pct(c)}%</b> &nbsp; เสร็จ ${done} จาก ${rs.length} ห้อง</p></section>
- <div class="tools"><select id="qItem" aria-label="งานติดตั้ง">${N.map((n,i)=>scope().some(r=>valid[r].includes(i))?opt(i,n,qItem):'').join('')}</select><select id="qType" aria-label="ไทป์" style="flex:.56">${opt('','ทุกไทป์',type)+types.map(t=>opt(t,t,type)).join('')}</select></div>
+ <div class="tools"><select id="qItem" aria-label="งานติดตั้ง">${workOptions(scope(),qItem)}</select><select id="qType" aria-label="ไทป์" style="flex:.56">${opt('','ทุกไทป์',type)+types.map(t=>opt(t,t,type)).join('')}</select></div>
  <div class="filters">${[['','ยังไม่เสร็จ',open],['v','มีบันทึก',count('v')],['b','ติดปัญหา',count('b')],['x','ต้องแก้',count('x')],['1','เสร็จ',done],['all','ทั้งหมด',rs.length]].map(([k,t,n])=>B('qtab:'+k,t+' '+n,qFilter===k?'on':'')).join('')}</div>
  <div class="between gap"><h3>แตะเลือกห้อง</h3><small>เลือกได้หลายห้อง</small></div>
  <div class="tiles">${vs.map(r=>{let k=qKey(r),e=entry(r,qItem),color={1:'#0aa17c',v:'#315fff',b:'#dc8816',x:'#e66238',n:'#97a5be'}[k];return B('qroom:'+r,`<strong>${U[r][2]}</strong><i class="mark"></i><small>${U[r][1]}</small><em><i class="dot"></i>${qNames[k]}</em>`,'tile '+(k==='1'?'done':''),'style="--tone:'+color+'" aria-pressed="'+qSet.has(r)+'"')}).join('')}</div>
@@ -140,26 +148,28 @@ function qBar(){
  if(!old)animate($('.qbar'),[{opacity:0,translate:'0 38px'},{opacity:1,translate:'0 0'}])
  else animate($('.qbar b'),[{scale:1.15},{scale:1}],200)
 }
+function selectedPairs(){return [...selectedZ].map(k=>k.split('_').map(Number))}
 function qForm(block){
  pickedPhoto=''
- show('qform',block?'ติดปัญหา':'บันทึกงาน',`<h3>${esc(N[qItem])}</h3><p class="sub">${[...qSet].map(r=>U[r][2]).join(' · ')}</p>
+ show('qform',block?'ติดปัญหา':'บันทึกงาน',`<h3>${esc(zoneView?workName(group):N[qItem])}</h3><p class="sub">${zoneView?selectedPairs().map(([r,j])=>U[r][2]+' '+esc(place(j))).join(' · '):[...qSet].map(r=>U[r][2]).join(' · ')}</p>
  ${block?'<div class="actions">'+['ของยังไม่มา','วัสดุไม่พอ','ของเสียหาย','แบบไม่ตรง','รอทีมอื่น','เข้าห้องไม่ได้','รอตัดสินใจ','อื่น ๆ'].map((t,i)=>B('qwhy:'+i,t)).join('')+'</div>':'<p class="sub gap">พิมพ์สั้น ๆ หรือแนบรูป งานจะยังไม่ถูกนับว่าเสร็จ</p>'}
  <textarea id="comment" class="gap" placeholder="${block?'รายละเอียดเพิ่มเติม (ถ้ามี)':'เช่น ประกอบตู้ไว้แล้ว'}"></textarea>
  <input type="file" id="file" accept="image/*"><img id="pic"><small id="hint"></small>
- ${B(block?'qsaveblock':'qsavenote','บันทึก '+qSet.size+' ห้อง','primary wide gap')}`)
+ ${B(block?'qsaveblock':'qsavenote','บันทึก '+(zoneView?selectedZ.size+' รายการ':qSet.size+' ห้อง'),'primary wide gap')}`)
 }
 function qSave(kind){
  const note=$('#comment')?.value.trim()||'',reason=$('.actions .on')?.textContent||'',photo=kind==='done'?'':pickedPhoto
  if(kind==='note'&&!note&&!photo){$('#hint').textContent='ใส่ข้อความหรือแนบรูปก่อนบันทึก';return}
  if(kind==='block'&&!reason){$('#hint').textContent='เลือกสาเหตุที่ติดปัญหา';return}
- const changes=[...qSet].filter(r=>kind!=='done'||qKey(r)!=='1').map(r=>{
+ const batch=zoneView?selectedPairs():[...qSet].filter(r=>kind!=='done'||qKey(r)!=='1').map(r=>[r,qItem])
+ const changes=batch.map(([r,qItem])=>{
  let e=entry(r,qItem)||{},prev=st(r,qItem),s=kind==='done'?'1':kind==='block'&&prev!=='x'?'0':prev
  let visit={kind,note,reason,photo,at:Date.now()}
  return [r,qItem,{s,reason:kind==='note'?e.reason||'':reason,note:note||e.note||'',visits:[...(e.visits||[]),visit]}]
  })
  if(!changes.length)return
- qSet.clear()
- record(changes,(kind==='done'?'เสร็จแล้ว':kind==='note'?'เพิ่มบันทึกแล้ว':'แจ้งปัญหาแล้ว')+' '+changes.length+' ห้อง')
+ qSet.clear();selectedZ.clear()
+ record(changes,(kind==='done'?'เสร็จแล้ว':kind==='note'?'เพิ่มบันทึกแล้ว':'แจ้งปัญหาแล้ว')+' '+changes.length+(zoneView?' รายการ':' ห้อง'))
 }
 function qHistory(){
  const r=[...qSet][0],e=entry(r,qItem),history=e?.visits||[]
@@ -185,8 +195,116 @@ function motion(){
  }
  lastScene=scene;lastTotal=width
 }
+const workName=j=>N[j].split(' · ')[0].trim(),place=j=>N[j].split(' · ')[1]||'อื่น ๆ'
+const similar=N.map((_,j)=>N.map((_,i)=>i).filter(i=>workName(i)===workName(j)))
+function workOptions(rs,sel,buttons=false){
+ const set=new Set(rs.flatMap(r=>valid[r]))
+ return N.map((_,j)=>similar[j][0]===j&&similar[j].some(i=>set.has(i))?(buttons?B('pick:'+j,esc(workName(j)),'row jobpick'):opt(j,workName(j),sel)):'').join('')
+}
+function drawing(zone){
+ let kind=['ทางเข้า','นั่งเล่น','ครัว','ห้องน้ำ','ห้องนอน','ระเบียง','ทำงาน'].findIndex(v=>zone.includes(v))
+ if(kind<0)kind=6
+ const [wash,base,side,light]=[['#fdf0de','#c58a51','#935632','#ffdbaa'],['#dfedff','#6685dd','#3954ac','#abbfff'],['#e0f4ed','#46a28b','#206554','#9adbc2'],['#e1f3fc','#51acca','#267493','#bbe6f5'],['#f0ebff','#9d8ddd','#6850b0','#c4b9fd'],['#edf4da','#92af5b','#517639','#c8de9e'],['#ffebe9','#e28574','#9e5245','#f7b8a8']][kind]
+ const p=(x,y,z)=>[100+(x-y)*.87,47+(x+y)*.42-z].join(',')
+ const poly=(c,...ps)=>'<polygon fill="'+c+'" points="'+ps.map(a=>p(...a)).join(' ')+'"/>'
+ function box(x,y,z,w,d,h,t=light,l=base,r=side){
+ const u=x+w,v=y+d,k=z+h
+ return poly(l,[x,v,z],[u,v,z],[u,v,k],[x,v,k])+poly(r,[u,v,z],[u,y,z],[u,y,k],[u,v,k])+poly(t,[x,y,k],[u,y,k],[u,v,k],[x,v,k])
+ }
+ const white=['#fff','#e8edf6','#c0cada'],wood=['#ffd69e','#db9c64','#a86449']
+ const pot=(x,y)=>box(x,y,0,9,9,10,...wood)+box(x+2,y+1,10,5,7,12,'#89d6a2','#368965','#237255')+box(x-1,y+3,11,4,4,7,'#92db99','#48a16a','#27704d')
+ let a=box(0,0,-4,82,72,4,'#fffaf2','#d8caba','#bbab99')+box(0,0,0,82,3,46,light,light,base)+box(0,0,0,3,72,46,light,base,light)
+ if(kind===0)a+=box(26,3,0,31,3,44,...wood)+box(30,6,0,24,2,40,'#ebae75','#ad6a44','#95532d')+box(48,8,17,3,2,3,...white)+box(25,13,0,36,16,1)+box(3,31,0,16,34,21,...wood)+pot(6,7)
+ if(kind===1)a+=box(15,18,0,53,41,1,'#f1dbbd')+box(12,6,0,60,8,25)+box(12,14,0,60,18,10)+box(18,14,10,23,17,4)+box(42,14,10,23,17,4)+box(12,14,10,6,18,9)+box(66,14,10,6,18,9)+box(31,43,0,25,12,9,...wood)+box(28,41,9,31,16,2,...white)+pot(6,44)
+ if(kind===2){for(let x=5;x<73;x+=17)a+=box(x,4,0,16.5,18,20)+box(x,4,32,16.5,10,12,...white)
+ a+=box(4,3,20,70,20,2,...wood)+box(17,8,22,20,11,1,...white)+box(26,5,22,2,3,7)+box(55,9,22,15,10,1,'#263950')+box(28,44,0,41,15,18)+box(26,42,18,45,19,3,...wood)}
+ if(kind===3)a+=box(12,2,0,32,3,28,'#eefbff','#c1e5f7','#9bbddd')+box(47,4,0,26,17,16)+box(46,3,16,28,19,5,...white)+box(50,3,26,20,2,15,...white)+box(9,26,0,44,34,14,...white)+box(12,29,14,38,28,1,'#9edfeb')+box(17,10,25,2,2,13,...white)+box(14,7,38,8,8,2,...white)
+ if(kind===4)a+=box(14,6,0,50,5,25)+box(14,11,0,50,52,10,...wood)+box(14,11,10,50,52,5,...white)+box(17,12,15,20,12,4,...white)+box(40,12,15,20,12,4,...white)+box(13,27,10,52,37,6)+box(13,28,16,52,6,1,...white)+box(66,8,0,12,14,13,...wood)
+ if(kind===5){a+=box(10,3,0,54,3,42,...white)+box(13,6,0,23,1,39,'#91c4df','#96d1ed')+box(39,6,0,22,1,39,'#91c4df','#96d1ed')+pot(11,24)+pot(55,40)
+ for(let x=3;x<82;x+=11)a+=box(x,68,0,2,2,18)
+ a+=box(3,68,18,79,2,2)}
+ if(kind===6)a+=box(8,6,0,14,53,31,...wood)+box(29,7,0,44,21,19)+box(27,6,19,48,24,2,...wood)+box(39,10,21,22,3,13,'#162b57','#3b577f')+box(40,38,0,18,14,13)
+ return `<div class="ill" style="--wash:${wash}"><svg viewBox="0 -3 200 126" aria-hidden="true">${a}</svg></div>`
+}
+const params=new URLSearchParams(location.search)
+let zoneView=params.has('zones'),zoneName='',group=-1,focus=-1,tour=[],skipped=[],inTour=false,whole=false,selectedZ=new Set(),zBack=false
+function enterZ(r,task=-1,wide=false){
+ if(!zoneView)zBack=quick
+ unit=r;f=U[r][0];zoneView=true;group=task;whole=wide;focus=-1;zoneName='';inTour=false;skipped=[];selectedZ.clear();tour=[]
+}
+if(zoneView){let r=U.findIndex(u=>u[2]===(params.get('room')||'1005'));let task=N.findIndex((_,i)=>workName(i)===params.get('work'));enterZ(r<0?unit:r,task)}
+function zRender(){
+ document.body.classList.add('zmode')
+ const u=U[unit],rs=scope(),rList=whole?rs:[unit],list=valid[unit],areas=[...new Set(list.map(place))]
+ const src=rList.flatMap(r=>valid[r].filter(j=>group<0||similar[group].includes(j)).map(j=>[r,j]))
+ const pending=list.filter(j=>st(unit,j)==='n'),c=counts([unit],true)
+ const top=`<div class="zhead">${icon('prev','zback','กลับ')}<select id="zRoom" aria-label="ห้อง">${whole?opt(-1,'ทุกห้อง',-1):''}${rs.map(r=>opt(r,'ห้อง '+U[r][2],whole?-1:unit)).join('')}</select><div class="grow">${whole?'ชั้น '+f:u[1]+' · ชั้น '+f}<small>ทดลอง</small></div>${icon('find','search','ค้นหา')}${whole?icon('print','zprint','พิมพ์ทุกตำแหน่ง'):icon('next','znext','ห้องถัดไป')}</div>`
+ const options=`<div class="zscope"><select id="zFloor" aria-label="เลือกชั้น">${floors.map(x=>opt(x,'ชั้น '+x,f)).join('')}</select><select id="zWork" aria-label="เลือกงาน">${opt(-1,'ทุกงานในห้อง',group)+workOptions(rList,group)}</select></div>`
+ const tile=(r,j)=>{
+ const k=st(r,j),sel=selectedZ.has(key(r,j))
+ return B('zitem:'+r+':'+j,`<b>${esc(group>=0?place(j):workName(j))}</b>${badge(k)}${entry(r,j)?.reason||entry(r,j)?.visits?.length?'<small>'+esc(entry(r,j).reason||entry(r,j).note||'มีบันทึก')+'</small>':''}`,'s'+k+(sel?' sel':''),'aria-pressed="'+sel+'"')}
+ let body='',foot=''
+ if(focus>=0){
+ const j=focus,k=st(unit,j),e=entry(unit,j)
+ body=`<div class="between">${B('zhome',I('prev')+' ทุกโซน','plain')}<small>${inTour?'ยังไม่ตรวจ '+pending.length+' ข้อ':'ข้อ '+(list.indexOf(j)+1)+' / '+list.length}</small></div>
+ <section class="card zcard">${drawing(place(j))}<div class="sub">${esc(place(j))}</div><h1>${esc(workName(j))}</h1>${badge(k)}
+ ${e?.note?'<p>'+esc(e.note)+'</p>':''}
+ <div class="choice">${B('zset:1',I('1')+' เสร็จ','s1')+B('zset:0',I('0')+' ยังไม่ติดตั้ง','s0')+B('zset:x',I('x')+' ต้องแก้ไข','sx')}</div>
+ ${B('job:'+unit+':'+j,'รูป / หมายเหตุ / แก้ข้อมูล','plain blue wide gap')}</section>`
+ foot=B('zreturn','กลับ')+(inTour?B('zskip','ข้ามไว้ก่อน '+I('next'),'primary'):B('zstep','ถัดไป '+I('next'),'primary'))
+ }else if(group>=0){
+ const done=src.filter(([r,j])=>st(r,j)==='1').length
+ body=options+`<div class="between"><h2>${esc(workName(group))}</h2><span class="tag">เสร็จ ${done}/${src.length}</span></div><p class="sub">${whole?'แตะเลือกตำแหน่งที่ทำเสร็จ หรือเปิดดูทีละงาน':'แตะตำแหน่งเพื่อดูและลงผลแยกกัน'}</p>
+ <div class="zboard">${rList.map(r=>{const js=valid[r].filter(j=>similar[group].includes(j));return !js.length?'':`<div class="card"><h3>ห้อง ${U[r][2]} · ${U[r][1]}</h3><div class="zgrid">${js.map(j=>tile(r,j)).join('')}</div></div>`}).join('')}</div>`
+ foot=whole?(selectedZ.size?B('zclear',I('close'),'icon','aria-label="ยกเลิก"')+B('zbulk','เสร็จ '+selectedZ.size,'primary')+B('qnote','บันทึกงาน')+B('qblock','ติดปัญหา'):B('zback','กลับผังชั้น','primary')):B('zhome','ทุกโซน')+B('znext','ห้องถัดไป '+I('next'),'primary')
+ }else if(zoneName){
+ let js=list.filter(j=>place(j)===zoneName)
+ body=`<div class="between">${B('zhome',I('prev')+' ทุกโซน','plain')}<h2>${esc(zoneName)}</h2></div>
+ <div class="zgrid">${js.map(j=>tile(unit,j)).join('')}</div>`
+ foot=B('zhome','ทุกโซน')+B('ztour','ตรวจที่เหลือในโซนนี้','primary',js.some(j=>st(unit,j)==='n')?'':'disabled')
+ }else{
+ body=options+`<div class="zhero"><div class="between"><b>${pending.length?'เหลือตรวจ '+pending.length+' ข้อ':'ลงผลครบทุกข้อ'}</b><small>ลงผลแล้ว ${list.length-pending.length}/${list.length}</small></div>${meter(c)}<div class="flex">${['1','x','0','n'].map(k=>`<small><i class="dot s${k}"></i>${L[k]} ${c[k]}</small>`).join('')}</div></div>
+ <div class="between"><h2>เลือกโซน</h2><small>${areas.length} โซน · ${u[1]}</small></div>
+ <div class="zones">${areas.map((z,i)=>{let a=list.filter(j=>place(j)===z),n=a.filter(j=>st(unit,j)==='n').length
+ return B('zone:'+i,drawing(z)+`<div class="ink"><div class="between"><strong>${esc(z.replace('หน้าห้อง / ',''))}</strong>${I('next')}</div><small>${n?'เหลือตรวจ '+n+' / '+a.length:'ลงผลครบ '+a.length+' ข้อ'}</small></div>`,'zone')}).join('')}</div>`
+ foot=B('pins','แจ้งจากรูป')+(pending.length?B('ztour','ตรวจเฉพาะที่เหลือ '+pending.length+' ข้อ '+I('next'),'primary'):B('znext','ห้องถัดไป '+I('next'),'primary'))
+ }
+ $('.main').innerHTML=top+body+'<div class="zdock">'+foot+'</div>'
+ document.querySelectorAll('.zone,.zcard,.zgrid button').forEach((el,i)=>{if(i<16&&!whole)animate(el,[{translate:'0 9px',opacity:.35},{translate:'0 0',opacity:1}],185,i*12)})
+}
+function nextZ(r){if(!Number.isInteger(r))return;let t=group;enterZ(r,t>=0&&valid[r].some(j=>similar[t].includes(j))?t:-1);render();scrollTo(0,0)}
+function advanceZ(){
+ focus=tour.shift()??-1
+ if(focus<0){inTour=false;zoneName=''}
+}
+function zClick(a,v,j){
+ let r=+v
+ switch(a){
+ case 'zenter':dismiss();enterZ(unit);break
+ case 'zback':if(focus>=0){focus=-1;inTour=false}else if(zoneName||group>=0&&!whole){zoneName='';group=-1}else{zoneView=false;document.body.classList.remove('zmode');resetFilter();page=1;quick=zBack;zBack=false}break
+ case 'zhome':focus=-1;inTour=false;zoneName='';group=-1;whole=false;break
+ case 'znext':{let rs=scope().filter(r=>group<0||valid[r].some(j=>similar[group].includes(j)));return nextZ(rs[(rs.indexOf(unit)+1)%rs.length])}
+ case 'zone':zoneName=[...new Set(valid[unit].map(place))][r];break
+ case 'zitem':if(whole&&st(r,+j)!=='x'&&st(r,+j)!=='1'){
+ let k=key(r,+j);selectedZ.has(k)?selectedZ.delete(k):selectedZ.add(k);render();return}
+ if(whole)return openJob(r,+j)
+ focus=+j;break
+ case 'zprint':return paper('zprint')
+ case 'zclear':selectedZ.clear();break
+ case 'zbulk':return qSave('done')
+ case 'ztour':tour=valid[unit].filter(j=>st(unit,j)==='n'&&(!zoneName||place(j)===zoneName));inTour=true;advanceZ();break
+ case 'zskip':advanceZ();break
+ case 'zstep':{let a=valid[unit].filter(j=>group>=0?similar[group].includes(j):place(j)===zoneName);focus=a[a.indexOf(focus)+1]??-1;break}
+ case 'zreturn':focus=-1;inTour=false;break
+ case 'zset':{let i=focus;if(inTour)advanceZ();else focus=-1;record([[unit,i,{s:v,reason:''}]],workName(i)+' · '+L[v]);scrollTo(0,0);return}
+ }
+ render();scrollTo(0,0)
+}
+
 function render(){
- if(quick&&page===1&&!qRooms().length)qItem=valid[scope()[0]][0]
+ if(zoneView)return zRender()
+
+ if(quick&&page===1&&!qRooms().length){qItem=valid[scope()[0]].find(j=>similar[j].length===1)??valid[scope()[0]][0]}
  $('.nav').innerHTML=`<div class="logo flex"><svg viewBox="0 0 40 44" fill="#345bf5"><path d="M2 12 20 2l18 10-18 10Z"/><path d="M2 18l18 10 18-10v6L20 34 2 24Z" opacity=".72"/><path d="M2 29l18 10 18-10v5L20 44 2 34Z" opacity=".47"/></svg><strong>Grand Solaire<small>FIELD WORK</small></strong></div><div class="navlabel">งานหน้างาน</div>`+tabs.map((t,i)=>B('page:'+i,I(['summary','grid','fix'][i])+t,page===i?'on':'plain')).join('')+`<div class="grow"></div><div class="note"><b>โหมดทดลอง</b><br>อ้างอิงข้อมูล 20 ธ.ค. 69<br>เก็บผลในเครื่องนี้เท่านั้น</div>`
  $('.main').innerHTML=`<header class="between"><div><div class="mob sub">Grand Solaire · ทดลอง</div><div class="bar"><h1>${page===0?'สรุปงาน':quick&&page===1?'ลงงานเร็ว':tabs[page]}</h1><span class="tag desk">ต้นแบบ</span></div></div><div class="bar">${(page===1?B('quick',quick?'ผังชั้น':'ลงงานเร็ว','on'):'')+(quick&&page===1?'':icon('find','search','ค้นหาห้อง')+icon('print','print','พิมพ์'))+icon('menu','menu','ตัวเลือก')}</div></header>`+(page===0?overview():page===1?(quick?quickPage():building()):repairs())
  motion()
@@ -229,6 +347,7 @@ function paintPins(){
 }
 function persist(){try{localStorage.setItem(storage,JSON.stringify(edits));return true}catch{return false}}
 function record(changes,message){
+ if(zoneView&&modal==='job'&&inTour&&changes[0][2].s!=='n')advanceZ()
  flash=changes.map(x=>x[0]);qSet.clear()
  log.push(changes.map(([r,j])=>[key(r,j),entry(r,j)]));if(log.length>20)log.shift()
  changes.forEach(([r,j,e])=>edits[key(r,j)]={...entry(r,j),...e,at:Date.now()})
@@ -238,14 +357,22 @@ function resetFilter(){qFilter='';qSet.clear();type='';status='';item=-1;roomFil
 function chooseFloor(n){f=n;resetFilter();page=1;render();scrollTo(0,0)}
 function searchRooms(s){$('#found').innerHTML=ids.filter(r=>U[r][2].toLowerCase().includes(s.trim().toLowerCase())).slice(0,22).map(r=>B('find:'+r,'ห้อง '+U[r][2]+' · ชั้น '+U[r][0]+' · '+U[r][1]+I('next'),'row')).join('')||'<p class="muted">ไม่พบห้องนี้</p>'}
 function paper(mode){
- let a=mode==='printFix'?rows:mode==='printRoom'?valid[unit].map(j=>[unit,j]):visible().flatMap(r=>jobs(r).filter(j=>!status||st(r,j)===status).map(j=>[r,j]))
+ let a=mode==='zprint'?scope().flatMap(r=>valid[r].filter(j=>similar[group].includes(j)).map(j=>[r,j])):mode==='printFix'?rows:mode==='printRoom'?valid[unit].map(j=>[unit,j]):visible().flatMap(r=>jobs(r).filter(j=>!status||st(r,j)===status).map(j=>[r,j]))
  $('.paper').innerHTML='<h2>Grand Solaire · '+(mode==='printFix'?'งานแก้':mode==='printRoom'?'ห้อง '+U[unit][2]:'ชั้น '+f)+'</h2><p>ต้นแบบ · '+a.length+' รายการ</p><table><thead><tr><th>ห้อง</th><th>ไทป์</th><th>รายการ</th><th>สถานะ</th><th>หมายเหตุ</th></tr></thead><tbody>'+a.map(([r,j])=>'<tr><td>'+U[r][2]+'</td><td>'+U[r][1]+'</td><td>'+esc(N[j])+'</td><td>'+L[st(r,j)]+'</td><td>'+esc(entry(r,j)?.reason||entry(r,j)?.note)+'</td></tr>').join('')+'</tbody></table>';window.print()
 }
 document.addEventListener('input',e=>{if(e.target.id==='query')searchRooms(e.target.value)})
 document.addEventListener('change',e=>{
  let {id,value:v}=e.target
  if(id==='file'){const file=e.target.files[0];if(!file)return;let a=new Image();a.onload=()=>{let c=document.createElement('canvas');c.width=Math.min(800,a.width);c.height=a.height*c.width/a.width;c.getContext('2d').drawImage(a,0,0,c.width,c.height);pickedPhoto=c.toDataURL('image/jpeg',.72);if($('#pic'))$('#pic').src=pickedPhoto;if(modal==='pins'){pins=[];paintPins()}else $('.shot .pin')?.remove();URL.revokeObjectURL(a.src)};a.src=URL.createObjectURL(file);return}
- if(id==='qType'||id==='qItem'){if(id==='qType')type=v;else qItem=+v;qFilter='';qSet.clear();render();return}
+ if(id==='zFloor'){f=+v;type='';let rs=scope(),next=rs.find(r=>group>=0&&valid[r].some(j=>similar[group].includes(j)))??rs[0];enterZ(next,group>=0&&valid[next].some(j=>similar[group].includes(j))?group:-1,whole);render();return}
+ if(id==='zRoom'){if(+v>=0)nextZ(+v);return}
+ if(id==='zWork'){if(+v===-1&&whole){zClick('zback');return}enterZ(unit,+v,whole);render();return}
+ if(['qItem','item'].includes(id)&&+v>=0&&similar[+v].length>1){zBack=quick;enterZ(scope()[0],+v,true);render();scrollTo(0,0);return}
+ if(id==='qType'||id==='qItem'){if(id==='zFloor'){f=+v;type='';let rs=scope(),next=rs.find(r=>group>=0&&valid[r].some(j=>similar[group].includes(j)))??rs[0];enterZ(next,group>=0&&valid[next].some(j=>similar[group].includes(j))?group:-1,whole);render();return}
+ if(id==='zRoom'){if(+v>=0)nextZ(+v);return}
+ if(id==='zWork'){if(+v===-1&&whole){zClick('zback');return}enterZ(unit,+v,whole);render();return}
+ if(['qItem','item'].includes(id)&&+v>=0&&similar[+v].length>1){zBack=quick;enterZ(scope()[0],+v,true);render();scrollTo(0,0);return}
+ if(id==='qType')type=v;else qItem=+v;qFilter='';qSet.clear();render();return}
  if(id==='floor')return chooseFloor(+v)
  if(id==='type'){type=v;if(!scope().some(r=>valid[r].includes(item)))item=-1}
  else if(id==='item')item=+v
@@ -257,6 +384,8 @@ document.addEventListener('change',e=>{
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-a]');if(!b)return
  const [a,v,j]=b.dataset.a.split(':'),r=+v
+ if(a==='room'&&params.has('zones')&&!multi&&item<0){enterZ(r);render();scrollTo(0,0);return}
+ if(a.startsWith('z'))return zClick(a,v,j)
  switch(a){
  case 'quick':quick=!quick;resetFilter();scrollTo(0,0);break
  case 'qroom':{
@@ -286,11 +415,11 @@ document.addEventListener('click',e=>{
  case 'goto':{let k=status;chooseFloor(r);status=k;roomFilter=k;break}
  case 'filter':roomFilter=page===1&&status!==v?v:'';status=status===v?'':v;multi=false;chosen.clear();break
  case 'clear':status='';roomFilter='';break
- case 'batch':if(item===-1){show('pick','เลือกงานเดียวทั้งชั้น','<input id="jobq" class="wide" placeholder="ค้นหางาน">'+N.map((n,i)=>scope().some(r=>valid[r].includes(i))?B('pick:'+i,esc(n),'row jobpick'):'').join(''));$('#jobq').oninput=e=>document.querySelectorAll('.jobpick').forEach(x=>x.style.display=x.textContent.includes(e.target.value)?'':'none');return}
+ case 'batch':if(item===-1){show('pick','เลือกงานเดียวทั้งชั้น','<input id="jobq" class="wide" placeholder="ค้นหางาน">'+workOptions(scope(),-1,true));$('#jobq').oninput=e=>document.querySelectorAll('.jobpick').forEach(x=>x.style.display=x.textContent.includes(e.target.value)?'':'none');return}
  multi=!multi;chosen.clear();break
- case 'pick':dismiss();item=r;status='';multi=true;chosen.clear();break
+ case 'pick':dismiss();if(similar[r].length>1){enterZ(scope()[0],r,true);render();return}item=r;status='';multi=true;chosen.clear();break
  case 'finishMany':if(chosen.size&&confirm('บันทึก '+N[item]+' เสร็จ '+chosen.size+' ห้อง?'))record([...chosen].map(x=>[x,item,{s:'1',reason:''}]));return
- case 'find':quick=false;resetFilter();f=U[r][0];page=1;unit=r;render();openRoom();return
+ case 'find':if(zoneView){dismiss();type='';nextZ(r);return}quick=false;resetFilter();f=U[r][0];page=1;unit=r;render();openRoom();return
  case 'room':if(multi){chosen.has(r)?chosen.delete(r):chosen.add(r);break}
  unit=r;roomFilter=status;render();if(item>=0)return openJob(r,item);if(matchMedia('(max-width:1040px)').matches)return openRoom();$('.rail').scrollTop=0;return
  case 'rf':roomFilter=v||'';if(dlg.open)return openRoom();break
@@ -308,7 +437,7 @@ document.addEventListener('click',e=>{
  if(v==='block'&&!reason){$('#reason').focus();return}
  let s=v==='block'?(st(unit,job)==='x'?'x':'0'):v==='keep'?st(unit,job):v
  record([[unit,job,{s,trade:$('#trade').value,reason,note:$('#comment').value,photo:pickedPhoto,pin:entry(unit,job)?.photo===pickedPhoto?entry(unit,job)?.pin:null}]])
- if(openFrom==='room'&&visible().includes(unit))setTimeout(()=>{if(!dlg.open){openRoom();dlg.insertAdjacentHTML('afterbegin',B('undo','บันทึกแล้ว · ย้อนกลับ','on wide'))}},180)
+ if(!zoneView&&openFrom==='room'&&visible().includes(unit))setTimeout(()=>{if(!dlg.open){openRoom();dlg.insertAdjacentHTML('afterbegin',B('undo','บันทึกแล้ว · ย้อนกลับ','on wide'))}},180)
  return}
  case 'undo':dismiss();if(log.length){for(let [k,x] of log.pop())if(x)edits[k]=x;else delete edits[k];persist();render();toast('ย้อนกลับแล้ว')}return
  case 'close':return closeSheet()
