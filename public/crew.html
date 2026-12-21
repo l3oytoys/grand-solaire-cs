@@ -251,6 +251,7 @@ html[data-theme=dark] .tools [data-act=night]{background:var(--soft);color:var(-
 .v2 .find2{justify-content:flex-start;font-weight:500;color:var(--dim);text-align:left}.v2 .find2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sheet .list2 p{margin:4px 0 0;font-size:14px;color:var(--dim);overflow-wrap:anywhere}#sheet .list2 .av{flex:none}.hint{font-size:13.5px;margin:8px 2px 0}
 .v2 main:has(.msbar){padding-bottom:190px}
+.ed2{min-height:34px;font-size:13.5px;padding:3px 10px;flex:none;align-self:flex-start}.linkish{display:inline;min-height:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .big2.three{flex-wrap:wrap}.big2.three .ok{flex-basis:100%}.big2 .ni{background:color-mix(in srgb,var(--sw) 12%,var(--card));border-color:color-mix(in srgb,var(--sw) 45%,transparent);color:var(--ink)}
 .it2.sel{box-shadow:0 0 0 3px var(--ink);transform:scale(.97)}.zsel{min-height:36px;font-size:13.5px;padding:4px 10px}
 .strip{--fl:0px;--fr:0px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent);mask-image:linear-gradient(90deg,transparent,#000 var(--fl),#000 calc(100% - var(--fr)),transparent)}.strip.fl{--fl:36px}.strip.fr{--fr:36px}
@@ -710,7 +711,7 @@ async function setTeam(k){
 const uiKey='gsCrewUI';
 const UI2=()=>{if(!D?.adm)return false;try{return localStorage.getItem(uiKey)!=='old'}catch{return true}};
 function setUI(v){try{localStorage.setItem(uiKey,v)}catch{}close(sheet);app.innerHTML='';render();scrollTo(0,0)}
-let view2='floor',F2=0,JOB='',MS2=null,roomF='',fixF=0,q2='',ENTER=true,ROOMY=null,JI='',DRAG=0,SEL2=null;
+let view2='floor',F2=0,JOB='',MS2=null,roomF='',fixF=0,q2='',ENTER=true,ROOMY=null,JI='',DRAG=0,SEL2=null,HALL='';
 // A job just saved bounces once where it shows next: its chip in the room, its room in the one-job map.
 const POP=new Set();function pop(k,i){POP.add(k+'|'+i);POP.add('m:'+k)}
 try{view2=sessionStorage.getItem('gsCrewView2')||'floor';F2=+localStorage.getItem('gsCrewF2')||0}catch{}
@@ -834,9 +835,13 @@ function room2(k,keep=false){
   return `<div class="zone"><div class="between"><h3>${esc(g)}</h3>${CW()&&open?btn('zsel:'+z,ic('done')+T('เลือกทั้งโซน','Pick whole area')+` (${open})`,'quiet zsel'):''}</div><div class="chips">${shown.map(i=>{n++;const s=u.st[i];
    return btn('job:'+i,`${esc(jobName(i))}<small>${stWord(s)}</small>${qHas(u.k,i)?'<i class="qdot"></i>':''}`,'it2 '+stCls(s)+(SEL2?.has(i)?' sel':'')+(POP.has(u.k+'|'+i)?' pop':''))}).join('')}</div></div>`}).join('');
  const L=liveNow().filter(p=>p.k===u.k);
+ // The room's notes, newest first, as the old room page listed them: what CS and the crew wrote, with แก้ไข on your own.
+ const rn=D.iss.filter(v=>v.k===u.k&&v.i in u.st).sort((a,b)=>b.at-a.at),rshow=HALL===u.k?rn:rn.slice(0,5);
+ const rhist=rn.length?`<h3 class="gap">${T('ประวัติห้องนี้','This room\'s history')} <small class="muted">${rn.length}</small></h3><div class="hist2">${rshow.map(v=>{const h=headOf(v.t),c=!crewNote(v)?'sx':h==='done'?'s1':'sw';
+  return `<div class="h2 ${c}"><i></i><div class="grow">${btn('job:'+v.i,`<b>${esc(jobName(v.i))}</b>`,'linkish')} · ${!crewNote(v)?T('CS','CS'):h==='done'?T('เสร็จ','Done'):h==='problem'?T('ติดปัญหา','Problem'):T('บันทึก','Note')} · ${esc(crewNote(v)?v.by:v.cs||v.by)}<small> · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${bodyOf(v.t)?`<p>${esc(bodyOf(v.t))}</p>`:''}${notePics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`}).join('')}</div>${rn.length>rshow.length?btn('hall:'+u.k,T('ดูทั้งหมด','Show all')+` (${rn.length})`,'quiet gap'):''}`:'';
  show('room',`${T('ห้อง','Room')} ${esc(u.u)}`,`${T('ชั้น','Floor')} ${esc(u.f)} · ${esc(u.ty)}${u.s?' · '+esc(u.s):''}`,
   `<div class="between rhead">${ring(pctOf(c))}<div class="flex wrap grow">${plans}${btn('printroom',ic('print')+T('พิมพ์','Print'),'quiet')}</div></div>
-  ${L.length?`<div class="here">${L.map(av).join('')}<span>${L.map(p=>esc(p.n)+' · '+ago(p.at)).join(' · ')}</span></div>`:''}${counts}${zones||`<p class="muted gap">${T('ไม่มีงานสถานะนี้','No job with this status')}</p>`}`,
+  ${L.length?`<div class="here">${L.map(av).join('')}<span>${L.map(p=>esc(p.n)+' · '+ago(p.at)).join(' · ')}</span></div>`:''}${counts}${zones||`<p class="muted gap">${T('ไม่มีงานสถานะนี้','No job with this status')}</p>`}${rhist}`,
   SEL2?selInner():(prev?btn('room2:'+prev.k,ic('back')+prev.u):'<span></span>')+(next?btn('room2:'+next.k,T('ห้องถัดไป','Next room')+' '+esc(next.u)+ic('right'),'primary'):''),keep);
  slide(back?-1:from<0?0:at>from?1:-1);if(!SEL2)swipe(prev&&(()=>room2(prev.k)),next&&(()=>room2(next.k)));
  for(const x of POP)if(x[0]!=='m')POP.delete(x)
@@ -858,6 +863,8 @@ function swipe(prev,next){
 }
 // A drag that moved the page is not a tap on what was under the finger.
 sheet.addEventListener('click',e=>{if(Date.now()-DRAG<400){e.stopPropagation();e.preventDefault();DRAG=0}},true);
+// Every note's photos (CS and crew, open or closed); a tap opens the photo viewer.
+const notePics=v=>(v.ph||[]).length?`<div class="photos">${v.ph.slice(0,12).map((p,j)=>btn('photo:'+v.id+':'+j,thumb(p),'photoBtn',`aria-label="${T('ดูรูป','View photo')} ${j+1}"`)).join('')}</div>`:'';
 // ---- one job: what CS wrote, then one tap: เสร็จ (saved at once) or ติดปัญหา (a reason)
 function job2(i){
  const u=BY.get(focus);if(!u||!(i in u.st))return;
@@ -865,9 +872,9 @@ function job2(i){
  const was=sheetKind==='job'?Object.keys(u.st).indexOf(JI):-1,fromRoom=sheetKind==='room';JI=i;
  const s=u.st[i],ns=NOTES.get(u.k+'|'+i)||[],cs=ns.filter(v=>!crewNote(v)&&v.st==='open'),ids=Object.keys(u.st),at=ids.indexOf(i);
  const mine=ns.find(crewNote),undo=CW()&&mine?.me&&mine.can;
- const pics=v=>(v.ph||[]).length?`<div class="photos">${v.ph.slice(0,8).map((p,j)=>btn('photo:'+v.id+':'+j,thumb(p),'photoBtn',`aria-label="${T('ดูรูป','View photo')} ${j+1}"`)).join('')}</div>`:'';
+ const pics=notePics;
  const what=v=>{const h=headOf(v.t);return !crewNote(v)?(v.st==='open'?T('CS เปิดงานแก้','CS opened a fix'):v.st==='closed'?T('งานแก้ปิดแล้ว','Fix closed'):T('CS บันทึก','CS note')):h==='done'?T('เสร็จ','Done'):h==='problem'?T('ติดปัญหา','Problem'):T('บันทึก','Note')};
- const hist=ns.map(v=>`<div class="h2 ${!crewNote(v)?'sx':headOf(v.t)==='done'?'s1':'sw'}"><i></i><div class="grow"><b>${what(v)}</b> · ${esc(crewNote(v)?v.by:v.cs||v.by)}<small> · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${bodyOf(v.t)?`<p>${esc(bodyOf(v.t))}</p>`:''}${crewNote(v)?pics(v):''}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit'),'quiet',`aria-label="${T('แก้','Edit')}"`):''}</div>`).join('');
+ const hist=ns.map(v=>`<div class="h2 ${!crewNote(v)?'sx':headOf(v.t)==='done'?'s1':'sw'}"><i></i><div class="grow"><b>${what(v)}</b> · ${esc(crewNote(v)?v.by:v.cs||v.by)}<small> · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${bodyOf(v.t)?`<p>${esc(bodyOf(v.t))}</p>`:''}${pics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`).join('');
  const acts=CW()?`<div class="big2${s==='-'?' three':''}">${s!=='1'?btn('jdone:'+i,ic('done')+T('เสร็จ','Done'),'ok'):''}${s==='-'?btn('jni:'+i,'○ '+T('ยังไม่ติดตั้ง','Not installed'),'ni'):''}${btn('jprob:'+i,ic('warn')+T('ติดปัญหา','Problem'),'prob')}</div>
    <div class="between gap">${s!=='1'?btn('done:'+i,ic('photo')+T('เสร็จ + รูป/บันทึก','Done + photo/note'),'quiet'):'<span></span>'}${undo?btn('undo:'+mine.id,ic('back')+T('ยกเลิกที่ลงล่าสุด','Undo my last'),'quiet'):''}</div>`:'';
  show('job',esc(jobName(i)),`${T('ห้อง','Room')} ${esc(u.u)} · ${esc(catOf(i,u))}`,
@@ -965,6 +972,7 @@ async function act2(a,k,b){
   catch(e){if(e.status){b.disabled=false;b.innerHTML=ic('done')+T('ลองส่งอีกครั้ง','Send again');return say(T('ส่งรูปไม่สำเร็จ ลองอีกครั้ง','Photo not sent. Try again'))}
    ph=f.ph.filter(p=>p.id).map(p=>p.id);for(const p of f.ph)if(!p.id)files.push(await shrink(p.file))}
   const same=new Set(f.multi.map(p=>p[0])).size===1;if(same){SEL2=null;FORM=null;room2(f.k,true)}else close(sheet);return bulkDone(f.multi,'p',t,ph,files)}
+ case 'hall':HALL=k;return room2(focus,true);
  case 'find':return find2();
  case 'hit':{const [,rk,...ri]=b.dataset.act.split(':');room2(rk);return job2(ri.join(':'))}
  case 'jobfind':{JOB=k;if(!floorUnits(F2).some(u=>jobIds(u,k).length)){const f=FLOORS.find(f=>floorUnits(f).some(u=>jobIds(u,k).length));if(f!=null)setF2(f)}return go2('floor')}
@@ -1020,7 +1028,7 @@ async function act(b){
  case 'edit':{const n=noteById(k);if(!n)return;const h=headOf(n.t);return form({id:n.id,k:n.k,i:n.i,head:!!h,v:h==='done'?'1':'p',v0:h==='done'?'1':'p',t:bodyOf(n.t),ph:(n.ph||[]).map(id=>({id}))})}
  case 'fv':FORM.v=k;FORM.t=$('#t').value;return form(FORM);
  case 'rmpic':FORM.t=$('#t').value;FORM.ph.splice(+k,1);return FORM.p2?prob2(FORM):form(FORM);
- case 'cancelform':if(busy)return;FORM=null;return openRoom(focus,true);
+ case 'cancelform':{if(busy)return;const i=FORM?.i;FORM=null;if(UI2()&&i!=null&&BY.get(focus)?.st&&i in BY.get(focus).st)return job2(i);return openRoom(focus,true)}
  case 'send':return send();
  case 'qflush':return qFlush();
  case 'plan':return viewPlan(k);
