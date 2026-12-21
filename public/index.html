@@ -3552,11 +3552,13 @@ const uRole=u=>u.admin?"admin":u.ro?"ro":"edit";
 const UROLE={admin:["⚙️","ผู้ดูแล","Admin"],edit:["✏️","แก้ไขได้","Can edit"],ro:["👁","ดูอย่างเดียว","View only"]};
 const roleName=r=>`${UROLE[r][0]} ${T(UROLE[r][1],UROLE[r][2])}`;
 // Passwords stay in this sheet until copied. Account APIs never return them.
+/* Contractors get their own address (owner 2026-12-21 "ทำ URL แยกให้ช่าง"): the gs-crew worker serves only /crew. */
+function crewSite(){return location.hostname==="cs.aehome.workers.dev"?"https://gs-crew.aehome.workers.dev/crew":location.origin+"/crew"}
 async function crewAccountsSheet(){
   if(!ADM())return;
-  const teams=crewTeams(),url=location.origin+"/crew";
+  const teams=crewTeams(),url=crewSite();
   openSheet(`<div class="uh"><h2 id="shT">${T("บัญชีเว็บช่าง","Contractor web accounts")}</h2>${xBtn}</div>
-  <div class="row"><button class="btn" id="wcBack">‹ ${T("ทีมช่าง","Teams")}</button><a class="lnk" href="/crew" target="_blank" rel="noopener">${T("เปิดเว็บช่าง","Open contractor site")} ↗</a></div>
+  <div class="row"><button class="btn" id="wcBack">‹ ${T("ทีมช่าง","Teams")}</button><a class="lnk" href="${crewSite()}" target="_blank" rel="noopener">${T("เปิดเว็บช่าง","Open contractor site")} ↗</a></div>
   <p class="note">${T("สร้าง ID ให้ช่าง แล้วส่งลิงก์และรหัสทางแชตส่วนตัว ช่างจะตั้งรหัสใหม่ก่อนเริ่มงาน","Share the login privately. The contractor sets a new password before starting work.")}</p>
   <div id="wcLine"></div><div id="wcForm"></div><div id="wcResult" class="lgr" hidden></div>
   <h3 style="margin-top:18px">${T("บัญชีที่สร้างแล้ว","Existing accounts")}</h3>

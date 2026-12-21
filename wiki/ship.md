@@ -9,6 +9,7 @@ git checkout claude/festive-gates-l6jzie          # the working branch; PR #2 is
 npm test 2>&1 | tee /tmp/t.log; grep -cE '^PASS' /tmp/t.log   # must print 4 (lint, telegram, smoke, backend+frontend)
 git add -A && git commit -m "…" && git push
 npx wrangler deploy                                # prints "Current Version ID: …"; tell the owner that id
+npx wrangler deploy -c crew-site/wrangler.toml     # only when crew-site/ changed (contractor address gs-crew)
 ```
 
 Cloud (Claude) sessions:

@@ -1,0 +1,10 @@
+# The contractor site on its own address (owner 2026-12-21 "ทำ URL แยกให้ช่าง"): gs-crew.aehome.workers.dev.
+# It serves only the crew page and its API, passed to the "cs" worker; nothing of CS is reachable from here.
+name = "gs-crew"
+main = "index.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[[services]]
+binding = "CS"
+service = "cs"
