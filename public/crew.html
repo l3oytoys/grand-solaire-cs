@@ -349,7 +349,7 @@ function close(d,back=true){
  if(!d.open)return;
  hide();d.close();
  if(d===sheet){sheetKind='';FORM=null;focus=null;if(stale){stale=false;render()}window.scrollTo(0,lastY)}
- if(back&&history.state?.popup)history.back()
+ if(d===sheet){const n=1+STACK.length;STACK=[];if(back&&history.state?.popup)history.go(-n)}else if(back&&history.state?.popup)history.back()
 }
 let sheetKind='';
 function show(kind,title,subtitle,content,actions,keep=false){
@@ -362,12 +362,15 @@ function show(kind,title,subtitle,content,actions,keep=false){
  const head=$('.handle');let start=0;
  head.onpointerdown=e=>{if(e.target.closest('button'))return;start=e.clientY;head.setPointerCapture(e.pointerId)};
  head.onpointerup=e=>{if(start&&e.clientY-start>48)close(sheet);start=0}
+ if(UI2())drag2(head)
 }
 for(const d of [sheet,photo]){
  d.oncancel=e=>{e.preventDefault();if(d===sheet&&busy)return;close(d)};
  d.onclick=e=>{if(e.target!==d||d===sheet&&busy)return;const r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)close(d)}
 }
-addEventListener('popstate',e=>{if(photo.open)close(photo,false);if(sheet.open&&!e.state?.popup)close(sheet,false)});
+addEventListener('popstate',e=>{if(SKIP){SKIP--;return}
+ if(!photo.open&&sheet.open&&e.state?.popup&&(e.state.d||0)<STACK.length){const d=e.state.d||0,x=STACK[d];STACK.length=d;NAV=true;FORM=null;try{x.fn()}finally{NAV=false}slide(-1);return}
+ if(photo.open)close(photo,false);if(sheet.open&&!e.state?.popup)close(sheet,false)});
 
 // ---- sign in
 function signView(change=false,name='',error=''){
@@ -591,7 +594,7 @@ function viewPhoto(id,j){
 }
 // A form for "done" or "problem" on one point, or for changing one of the contractor's own notes.
 function form(f){
- FORM=f;const u=BY.get(f.k),x=itm(f.i),edit=!!f.id,problem=f.v==='p';
+ if(UI2())deeperHere();FORM=f;const u=BY.get(f.k),x=itm(f.i),edit=!!f.id,problem=f.v==='p';
  const pics=f.ph.map((p,j)=>`<div class="thumb">${p.id?`<img alt="" data-ph="${esc(p.id)}">`:`<img alt="" src="${esc(p.url)}">`}${btn('rmpic:'+j,ic('close'),'rm',T('aria-label="เอารูปออก"','aria-label="Remove photo"'))}</div>`).join('');
  show('form',(edit?T('แก้บันทึก ·','Edit note ·')+' ':problem?T('แจ้งปัญหา ·','Report a problem ·')+' ':T('ลงเสร็จ ·','Mark done ·')+' ')+T('ห้อง','Room')+' '+esc(u.u),esc(iN(x))+' · '+esc(catOf(f.i,u)),
  `${edit&&f.head?`<div class="seg">${btn('fv:1',T('แจ้งเสร็จ','Reported done'),f.v==='1'?'on':'')}${btn('fv:p',T('แจ้งปัญหา','Report a problem'),f.v==='p'?'on':'')}</div>`:''}
@@ -704,6 +707,28 @@ async function setTeam(k){
  try{localStorage.setItem(teamKey(),k)}catch{}
  D=null;close(sheet);app.querySelector('main').innerHTML='<p class="boot">'+T('กำลังเปิดทีม…','Opening team…')+'</p>';
  await load(true);loadPins();previous='';render()
+}
+
+// ---- new screens: back goes one step (job → room → search), the drawer follows the finger down and slides away
+// (owner 2026-12-21 "back ใช้งานไม่ได้ กดแล้วมันออกเลย", "drawer ไม่ลากลงแล้วเห็น animation หรอ").
+let STACK=[],SKIP=0,NAV=false,CLOSING=false;
+function deeper(kind,k,fn){if(!UI2()||!sheet.open||NAV)return;STACK.push({kind,k,fn});history.pushState({popup:true,d:STACK.length},'')}
+// Coming back up by a button (or after a save) takes the steps above off history, so phone back stays in step.
+function upTo(kind,k){if(NAV)return;const j=STACK.findLastIndex(x=>x.kind===kind&&x.k===k);if(j<0)return;const n=STACK.length-j;STACK.length=j;SKIP++;history.go(-n)}
+function deeperHere(){const k=sheetKind,i=JI,r=focus;if(k==='job')deeper('job',i,()=>job2(i));else if(k==='room')deeper('room',r,()=>room2(r))}
+function closeAnim(from=0){
+ if(!sheet.open||busy||CLOSING)return;CLOSING=true;const phone=matchMedia('(max-width:650px)').matches,quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const done=()=>{CLOSING=false;sheet.style.transform='';sheet.style.transition='';close(sheet)};if(quiet)return done();
+ const a=sheet.animate(phone?[{transform:`translateY(${from}px)`},{transform:'translateY(100%)'}]:[{transform:`translateY(${from}px)`,opacity:1},{transform:`translateY(${from+40}px)`,opacity:0}],{duration:phone?240:180,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});
+ try{sheet.animate([{opacity:1},{opacity:0}],{duration:240,pseudoElement:'::backdrop',fill:'forwards'})}catch{}
+ a.onfinish=()=>{done();for(const x of sheet.getAnimations({subtree:true}))x.cancel()}
+}
+function drag2(head){
+ let y0=0,dy=0,t0=0;
+ head.onpointerdown=e=>{if(e.target.closest('button')||busy)return;y0=e.clientY;t0=Date.now();dy=0;head.setPointerCapture(e.pointerId);sheet.style.transition='none'};
+ head.onpointermove=e=>{if(!y0)return;dy=Math.max(0,e.clientY-y0);sheet.style.transform=`translateY(${dy}px)`};
+ head.onpointerup=head.onpointercancel=()=>{if(!y0)return;y0=0;const v=dy/Math.max(1,Date.now()-t0);
+  if(dy>110||v>.5&&dy>30)return closeAnim(dy);sheet.style.transition='transform .24s cubic-bezier(.2,.8,.2,1)';sheet.style.transform='';setTimeout(()=>sheet.style.transition='',260)}
 }
 
 // ---- new screens (owner 2026-12-21, wiki/crew-redesign.md): สรุป · ผังชั้น · งานแก้, the room as CS shows it, one job
@@ -824,8 +849,9 @@ function jobPick(){
 function room2(k,keep=false){
  const u=BY.get(k);if(!u)return;
  // Back from a job (or after saving one) the room comes back as it was: same filter, same scroll.
+ if(sheetKind==='find'){const q=q2;deeper('find','',()=>{q2=q;find2()})}
  const back=(sheetKind==='job'||sheetKind==='form')&&ROOMY?.k===k,from=sheetKind==='room'&&focus&&focus!==k?D.units.indexOf(BY.get(focus)):-1;
- if(back){roomF=ROOMY.f;keep=ROOMY.y}else if(!keep)roomF='';if(focus!==k||!keep)SEL2=null;focus=k;
+ if(back){roomF=ROOMY.f;keep=ROOMY.y;upTo('room',k)}else if(!keep)roomF='';if(focus!==k||!keep)SEL2=null;focus=k;
  const ids=Object.keys(u.st);if(roomF&&!ids.some(i=>u.st[i]===roomF))roomF='';const c=unitC(u),order=D.units,at=order.indexOf(u),prev=order[at-1],next=order[at+1];
  const areas=new Map();for(const i of ids){const g=catOf(i,u)||T('อื่นๆ','Other');if(!areas.has(g))areas.set(g,[]);areas.get(g).push(i)}
  const counts=`<div class="cnt4">${['-','w','x','1'].map(s=>btn('rf:'+s,`<b>${c[s]}</b>${stWord(s)}`,`${stCls(s)}${roomF===s?' on':''}`)).join('')}</div>`;
@@ -868,7 +894,8 @@ const notePics=v=>(v.ph||[]).length?`<div class="photos">${v.ph.slice(0,12).map(
 // ---- one job: what CS wrote, then one tap: เสร็จ (saved at once) or ติดปัญหา (a reason)
 function job2(i){
  const u=BY.get(focus);if(!u||!(i in u.st))return;
- if(sheetKind==='room')ROOMY={k:u.k,y:$('.inside')?.scrollTop||0,f:roomF};
+ if(sheetKind==='room'){ROOMY={k:u.k,y:$('.inside')?.scrollTop||0,f:roomF};deeper('room',u.k,()=>room2(u.k))}
+ if(sheetKind==='form')upTo('job',i);
  const was=sheetKind==='job'?Object.keys(u.st).indexOf(JI):-1,fromRoom=sheetKind==='room';JI=i;
  const s=u.st[i],ns=NOTES.get(u.k+'|'+i)||[],cs=ns.filter(v=>!crewNote(v)&&v.st==='open'),ids=Object.keys(u.st),at=ids.indexOf(i);
  const mine=ns.find(crewNote),undo=CW()&&mine?.me&&mine.can;
@@ -899,7 +926,7 @@ function reasons(){
 }
 const reasonLabel=r=>{const x=REASONS.find(y=>y[0]===r);return x?T(x[0],x[1]):r};
 function prob2(f){
- FORM=f;f.p2=true;f.rs??=reasons();const u=BY.get(f.k),many=f.multi?.length,rooms=many?[...new Set(f.multi.map(p=>BY.get(p[0]).u))]:[],ni=f.ni,same=many&&rooms.length===1;
+ deeperHere();FORM=f;f.p2=true;f.rs??=reasons();const u=BY.get(f.k),many=f.multi?.length,rooms=many?[...new Set(f.multi.map(p=>BY.get(p[0]).u))]:[],ni=f.ni,same=many&&rooms.length===1;
  const pics=f.ph.map((p,j)=>`<div class="thumb">${p.id?`<img alt="" data-ph="${esc(p.id)}">`:`<img alt="" src="${esc(p.url)}">`}${btn('rmpic:'+j,ic('close'),'rm',`aria-label="${T('เอารูปออก','Remove photo')}"`)}</div>`).join('');
  const what=same?`${f.multi.length} ${T('งาน','jobs')}`:esc(jobName(f.i));
  show('form',`${ni?T('ยังไม่ติดตั้ง','Not installed'):T('ติดปัญหา','Problem')} · ${what}`,same?`${T('ห้อง','Room')} ${esc(rooms[0])} · ${esc(f.multi.slice(0,4).map(p=>jobName(p[1])).join(', '))}${f.multi.length>4?' …':''}`:many?`${rooms.length} ${T('ห้อง','rooms')}: ${esc(rooms.slice(0,8).join(' '))}${rooms.length>8?' …':''}`:`${T('ห้อง','Room')} ${esc(u.u)} · ${esc(catOf(f.i,u))}`,
@@ -998,7 +1025,7 @@ async function act2(a,k,b){
 async function act(b){
  const [a,k,v]=b.dataset.act.split(':');
  switch(a){
- case 'close':return close(sheet);
+ case 'close':if(UI2())return closeAnim();return close(sheet);
  case 'hidephoto':return close(photo);
  case 'eye':{const i=$('#'+k);i.type=i.type==='text'?'password':'text';b.textContent=i.type==='text'?T('ซ่อน','Hide'):T('แสดง','Show');return}
  case 'logout':return logout();
