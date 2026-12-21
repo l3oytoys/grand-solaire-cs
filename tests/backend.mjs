@@ -100,7 +100,9 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.fill("#login","crewtest");await p.fill("#pass",first);await p.click("#entry button[type=submit]");
     await p.fill("#newpass","new-crew-test");await p.fill("#repeat","new-crew-test");await p.click("#entry button[type=submit]");
     // The rebuilt /crew (owner 2026-12-21 "ให้สร้างใหม่เลย"): its own page in the GPT Easy design, overview apart from the room list.
-    await p.waitForSelector("main h1");
+    // The new screens are every contractor's main screens; the menu's กลับหน้าเดิม still opens the old ones checked below.
+    await p.waitForSelector(".v2 main h1");assert.equal(await p.textContent('#dock .selected'),"สรุป","summary opens first");
+    await p.click('[data-act="menu"]');await p.click('[data-act="ui:old"]');
     await p.click('[data-act="go:overview"]');
     assert.match(await p.textContent(".stat.fix b"),/^1/,"overview counts the one point to fix");
     await p.click('[data-act="drill:fix"]');await p.waitForSelector("#result .room");
@@ -146,8 +148,8 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.click('#sheet [data-act="close"]');
     const mid=await p.evaluate(async()=>(await call("GET","session")).id);
     assert.equal((await A("PATCH","/api/doc/crew/"+mid,{adm:true})).status,200);
-    await p.reload();await p.waitForSelector(".v2 main h1");
-    await p.click('[data-act="f2:8"]');await p.click('[data-act="room2:u812"]');
+    await p.evaluate(()=>localStorage.removeItem("gsCrewUI"));await p.reload();await p.waitForSelector(".v2 main h1");
+    await p.click('[data-act="v2:floor"]');await p.click('[data-act="f2:8"]');await p.click('[data-act="room2:u812"]');
     await p.click('#sheet [data-act="job:0"]');await p.click('#sheet [data-act="jdone:0"]');
     await p.waitForSelector('#sheet .it2.s1[data-act="job:0"]');
     assert.equal((await doc("r2","u812")).data.b[0],"1","one tap เสร็จ saves");
@@ -206,7 +208,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     const d = (await S("GET", "/api/crew/data")).body, u = d.units.find((x) => x.u === "501");
     assert.deepEqual(d.items, [{ i: "cab1", n: "ตู้อ่าง", ne: "Cabinet", g: "ห้องน้ำ", ge: "Bathroom" }], "items carry their category, in Thai and English");
     const { s: side, ...u0 } = u;
-    assert.deepEqual(u0, { k: "u501", u: "501", f: 5, ty: "1B-B", st: { cab1: "-" } }, "number, floor, type and the team's status only");
+    assert.deepEqual(u0, { k: "u501", u: "501", f: 5, ty: "1B-B", st: { cab1: "-" }, o: "1B-B|0" }, "number, floor, type, the order key and the team's status only");
     assert.equal(typeof side, "string", "and the floor's side (POY/MOTI)");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "7", v: "1" })).status, 400, "an item of another team");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p" })).status, 400, "a problem needs text or a photo");
@@ -345,6 +347,11 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1~2", v: "1" })).status, 200);
     assert.equal((await doc("r2", "u501")).data.e["cab1~2"], "1", "bathroom 2 done in the CS data");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1~3", v: "1" })).status, 400, "no third bathroom");
+    // The room lists its jobs in CS's order for the type: bathroom 1 then 2, or as the type's own order (tyi.ord) puts them.
+    const ou = (d) => d.ord[d.units.find((x) => x.k === "u501").o];
+    assert.deepEqual(ou((await S("GET", "/api/crew/data")).body), ["cab1", "cab1~2"]);
+    await A("PUT", "/api/doc/settings/typeitems", { cnt: { "1B-B": { 0: 2 } }, ord: { "1B-B": ["0~2", "0"] } });
+    assert.deepEqual(ou((await S("GET", "/api/crew/data")).body), ["cab1~2", "cab1"], "CS's order for the type");
     await A("DELETE", "/api/doc/settings/typeitems");
     // One contractor in two teams works in the team the app names (x-crew-tm), and only with that team's items.
     await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"] }, { k: "tb", n: "ทีม tb", items: ["7"] }] });

@@ -114,7 +114,19 @@ function cats(gset, tyi, cust) {
   const name = (k, en) => (all.find((g) => g[0] === k) || [])[en ? 2 : 1] || "", pos = (k) => { const o = ord.indexOf(k), ix = shown.findIndex((g) => g[0] === k); return o >= 0 ? o : 1000 + (ix < 0 ? 999 : ix); };
   // The ids of one team item in a unit: "i", "i~2", … as many as its category has in this type.
   const ids = (i, u) => { if (!okType(i, u.type)) return []; const n = count(grp(i), u.type, u.fu); return Array.from({ length: n }, (_, r) => r ? `${i}~${r + 1}` : i); };
-  return { grp, name, pos, ids, on: (k) => shown.some((g) => g[0] === k) };
+  // One unit type's ids in CS's unit-page order (owner 2026-12-21 "เรียงตาม cs แต่ละห้อง"): sections by the type's own order
+  // (tyi.ord, as CS saves it from the drag or move up/down), else category order; items in a category as CS arranged them (gset.iord).
+  const order = (ty, fu, team) => {
+    const io = gset.iord || {}, t = String(ty || "").replace(/#F$/, ""), secs = [];
+    for (const g of [...shown].sort((a, b) => pos(a[0]) - pos(b[0]))) {
+      const n = count(g[0], ty, fu), o = Array.isArray(io[g[0]]) ? io[g[0]].map(String) : [];
+      const its = team.filter((i) => grp(i) === g[0]).map((i, x) => [i, o.includes(i) ? o.indexOf(i) : 1000 + x]).sort((a, b) => a[1] - b[1]).map((a) => a[0]);
+      for (let k = 1; k <= n; k++) secs.push([k > 1 ? `${g[0]}~${k}` : g[0], its.map((i) => k > 1 ? `${i}~${k}` : i)]);
+    }
+    const to = Array.isArray(tyi.ord?.[t]) ? tyi.ord[t] : [];
+    return secs.map((s, x) => [s, to.includes(s[0]) ? to.indexOf(s[0]) : 1000 + x]).sort((a, b) => a[1] - b[1]).flatMap((a) => a[0][1]);
+  };
+  return { grp, name, pos, ids, order, on: (k) => shown.some((g) => g[0] === k) };
 }
 // CS stores built-in item IDs as numbers. Crew API clients use strings, including "0".
 // Repeated slots ("0~2") and custom IDs must keep their exact keys.
@@ -209,16 +221,18 @@ async function data(env, u, unitsText, mb) {
   const C = cats(gsetDoc?.d || {}, tyiDoc?.d || {}, its0);
   // Items in the unit page's order (category order), each with its category name.
   const its = mb.items.map((i) => ({ i, n: itemName(String(i), its0, gsetDoc?.d || {}), ne: itemName(String(i), its0, gsetDoc?.d || {}, true), g: C.name(C.grp(i)), ge: C.name(C.grp(i), true), o: C.pos(C.grp(i)) })).sort((a, b) => a.o - b.o).map(({ o, ...x }) => x);
-  const list = [];
+  const list = [], ord = {}, team = mb.items.map(String).sort((a, b) => (/^\d+$/.test(a) ? +a : 1e9) - (/^\d+$/.test(b) ? +b : 1e9));
   for (const x of units.values()) {
     if (!onFloor(mb, x.f)) continue;
     const st = {}; for (const it of its) for (const id of C.ids(it.i, x)) st[id] = statusOf(r2[x.k], x, id);
-    if (Object.keys(st).length) list.push({ k: x.k, u: x.u, f: x.f, ty: x.type, s: x.team, st });
+    // st's number keys come out in number order, so the CS order goes beside it, once a type ("o" names it).
+    const o = `${x.type}|${x.fu ? 1 : 0}`; if (Object.keys(st).length && !ord[o]) ord[o] = C.order(x.type, x.fu, team);
+    if (Object.keys(st).length) list.push({ k: x.k, u: x.u, f: x.f, ty: x.type, s: x.team, st, o });
   }
   const keys = new Set(list.map((x) => x.k));
   const iss = issRows.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && owns(mb, v.i)).map(([id, v]) => ({ ...issOut(id, v, u, mb.adm, mb.can.w), ...(v.crew ? {} : { cs: names[v.by] || String(v.by || "CS") }) }));
   const plans = plansDoc?.d || {};
-  return json({ me: u, adm: mb.adm, can: mb.can, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, units: list, iss, plans, live: await working(env, units, mb) });
+  return json({ me: u, adm: mb.adm, can: mb.can, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, units: list, ord, iss, plans, live: await working(env, units, mb) });
 }
 
 // Who is working now (owner 2026-12-21, "กำลังทำงาน" from saved work, no app ping, no GPS): everyone, CS or contractor,
