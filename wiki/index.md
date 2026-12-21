@@ -1,5 +1,7 @@
 # Project wiki: Grand Solaire CS (read this first)
 
+[ผลตรวจหน้างาน 21 ธ.ค.](field-review.md) มีกรณีเลือกเกินตัวกรอง บันทึกถูกนับเป็นปัญหา และผลเทียบขอบเขตทีมกับ D1 อ่านก่อนทำหน้าติดตั้งต่อ ยังไม่ได้แก้ระบบจริง
+
 **เริ่มงานต่อที่ [บันทึกส่งต่องาน](handoff.md)** ดูสถานะระบบจริง ต้นแบบ ผลทดสอบ และคำถามที่ยังรอเจ้าของงาน อัปเดตหน้านี้ร่วมกับ [ประวัติงาน](log.md) เมื่อจบแต่ละช่วงงาน
 
 An LLM-maintained wiki: the project's knowledge as small pages, so work stays correct after a context reset or
