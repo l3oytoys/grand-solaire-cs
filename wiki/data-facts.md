@@ -1,8 +1,10 @@
 # Live data facts
 
+[แบบทดลองทั้งโครงการ](../prototypes/atlas/README.md) · 22 ธ.ค. 2026 ใช้ผลจาก D1 ณ 03:37 น. 2,528 ห้อง 64 ชั้น 29 ไทป์และ 4 ห้องรอไทป์ รวม 137,266 จุด เสนอ 4 ผลหลัก แยก gs-crew เฉพาะทีมตัวอย่าง อัปเดตเฉพาะเครื่อง ผ่าน Chromium ยังไม่ deploy รอเจ้าของเลือกแบบ ตรวจใบแจ้งแก้ที่ไม่ตรงสถานะรายจุดและลองเดินงานจริงก่อนเชื่อมระบบ
+
 > Source of truth for agents. Verify against code before acting (grep the names). Update this page when it changes; add a line to [log](log.md).
 
-**Counts**
+**Historical counts**
 - 2,541 units shown: 2,479 from units.json minus `gone`, plus `units_extra`.
 - 2,184 issues.
 - Main door item `cmxk6c7yb82n` was set to done in every unit where it was unchecked. 2,541 units in total; 1 had already been checked by hand and was left as it was.

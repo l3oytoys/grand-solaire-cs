@@ -1,0 +1,6 @@
+.v2 .crewPin .fastTitle{font-size:13px;flex-wrap:wrap;line-height:1.4}
+.v2 .crewPin .fastTitle button{min-height:44px;font-size:14px;padding-inline:6px}
+.v2 .crewRow .camera{min-width:44px;min-height:44px}
+.v2 .crewRow .direct{min-height:48px}
+.v2 .labelRoom small.under{font-size:14px}
+.partsBtn{min-height:44px;background:var(--card);border:1px solid var(--line);margin-bottom:8px}

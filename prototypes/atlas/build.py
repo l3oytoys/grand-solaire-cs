@@ -1,0 +1,82 @@
+"""Review-only build. Input is a private export from the CS itemCols/tyOk/sOf projection."""
+import json,sys,subprocess,datetime,re
+from pathlib import Path
+from tempfile import TemporaryDirectory
+p=Path(__file__).resolve().parent
+studio=p.parent/'studio'
+sys.path.insert(0,str(studio))
+from crew_build import build_crew
+source,out=Path(sys.argv[1]),Path(sys.argv[2])
+d=json.loads(source.read_text())
+stamp=datetime.datetime.fromtimestamp(d['at']/1000,datetime.timezone(datetime.timedelta(hours=7)))
+version='atlas-'+str(d['at'])
+dump=lambda v:json.dumps(v,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
+rows=[]
+assert len(d['names'])==len(d['tr'])
+for k,f,t,u,*_ in d['units']:
+ assert re.fullmatch(r'[A-Za-z0-9 ._/-]+',str(u)) and re.fullmatch(r'[A-Za-z0-9 ._/-]*',t)
+ st=d['results'][k]
+ assert len(st)==len(d['names']) and set(st)<=set('10-xn')
+ ids=[i for i,s in enumerate(st) if s!='n']
+ rows.append([str(u),f,t,ids,st.replace('n','')])
+assert len({r[0] for r in rows})==len(rows)
+owned={}
+for r,i,team,*_ in d['issues']:
+ if i in rows[r][3] and rows[r][4][rows[r][3].index(i)]=='x' and team in d['tr']:
+  owned[str(r)+'/'+str(i)]=team
+assert all(not re.search('[<>&]',n) for n in d['names'])
+data=[rows,d['names'],d['tr']]
+with TemporaryDirectory() as tmp:
+ subprocess.run([sys.executable,'-B',studio/'build.py',source,tmp],check=True)
+ s=(Path(tmp)/'GS-CS.html').read_text()
+def cut(start,end,repl=''):
+ global s
+ a=s.index(start);b=s.index(end,a)
+ s=s[:a]+repl+s[b:]
+cut('const [data,names,tr]', '\n', 'const [data,names,tr]='+dump(data))
+cut('const seed=', 'let db=seed()', 'const assigned='+dump(owned)+'\nconst seed=()=>({events:[],delivered:[],niti:false})\n')
+cut('const pages=', 'function menu(){',(p/'atlas.js').read_text()+'\n')
+s=s.replace("function setF(f){F=f;", "function setF(f){if(page===0||page===2)return toLevel(f);F=f;")
+s=s.replace('if(e.target===dlg&&e.clientY<dlg.getBoundingClientRect().top)dlg.close()', 'const b=dlg.getBoundingClientRect();if(e.target===dlg&&(e.clientY<b.top||e.clientY>b.bottom||e.clientX<b.left||e.clientX>b.right))dlg.close()')
+cut('function dashboard()', 'function action(')
+cut('function allFloors()', 'function grid(')
+cut('function grid(', 'function pointRow(')
+s=s.replace("?.t||tr[i]", "?.t||assigned[key(r,i)]||tr[i]").replace('gs-cs-field-v2',version).replace('gs-check-last',version+'-pos')
+s=s.replace("events.length>3","events.length>0").replace('index();view(start)','index();localStorage.removeItem(prefKey);location.reload()')
+s=s.replace("page=start,", "page=0,").replace("switcher(...alternatives)","icon('print','printRoom()','พิมพ์ใบตรวจ')")
+s=s.replace("if(!rooms[r]?.ids.includes(i))return;","if(!rooms[r]?.t||!rooms[r].ids.includes(i))return toast('ตรวจไทป์และรายการก่อนลงผล');")
+s=s.replace("function artwork(i){","function artwork(i){if(title(i).includes('ล็อกดิจิตอล'))return lockDrawing();")
+s=s.replace("page===start?icon('print','printRoom()','พิมพ์ใบตรวจ'):icon('search','find()','ค้นหาห้อง')", "page===start?icon('print','printRoom()','พิมพ์ใบตรวจ'):icon('time','view(5)','ประวัติการทดลอง')")
+s=s.replace("งานแก้และติดขัด","งานแก้").replace("แก้ / ติดขัด (จุด)","ต้องแก้ (จุด)")
+s=s.replace('const left=roomsLeft(ru());focus=', 'const left=openPoints();focus=')
+s=s.replace("btn('ติดขัด','edit('+k+',\"b\")','s0')","''").replace("['note','x','b',","['note','x',")
+s=s.replace("['ทั้งหมด','ติดขัด','มีรูป','มีบันทึก']","['ทั้งหมด','มีรูป','มีบันทึก']").replace("[true,c.s==='b',notes","[true,notes")
+s=s.replace('ข้อมูลจำลอง','สำเนา • ทดลองในเครื่อง').replace('ตรวจห้อง\')+\' · ต้นแบบ','CS\')+\' · ทดลอง').replace('ยังไม่ติดตั้ง','รอติดตั้ง')
+s=s.replace('</style>',(p/'atlas.css').read_text()+'</style>',1).replace('STAMP',stamp.strftime('%d/%m/%Y · %H:%M'))
+s=s.replace('<meta charset=utf-8>',"""<meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:">""")
+(out/'GS-Project.html').write_text(s)
+# Project only furniture on the selected sample floors. Never include another team's issues.
+crew=[]
+for r,(u,f,t,ids,st) in enumerate(rows):
+ if f not in range(8,13):continue
+ vals=[(i,v) for i,v in zip(ids,st) if d['tr'][i]=='fu' and (v!='x' or owned.get(f'{r}/{i}')=='fu')]
+ crew.append([u,f,t,[i for i,v in vals],''.join(v for i,v in vals)])
+with TemporaryDirectory() as tmp:
+ build_crew([crew,d['names'],d['tr']],Path(tmp))
+ c=(Path(tmp)/'gs-crew.html').read_text()
+cutat=c.index("iss:[{id:'demo-fix'")
+c=c[:cutat]+"""iss:sampleUnits.flatMap(u=>Object.keys(u.st).filter(i=>u.st[i]==='x').map(i=>({id:u.k+'-'+i,k:u.k,u:u.u,i,st:'open',t:'ดูจุดที่ต้องแก้หน้างาน',ph:[],at:"""+str(d['at'])+""",by:'CS'})))}"""+c[c.index('\n',cutat):]
+c=c.replace("{'u1002|22':true,'u1037|22~2':true}",'{}').replace('gs-trial-db',version+'-crew').replace('gsCrewStudio',version+'-crew').replace('gs-crew-sample-assembly-2',version+'-asm')
+c=c.replace('ยังไม่ติดตั้ง','รอติดตั้ง').replace('ต้องแก้ไข','ต้องแก้')
+c=c.replace("'+done+'/'+total+' '+T('จุดเสร็จ','done')","'+T(rows.length+' ห้อง · '+done+'/'+total+' จุดเสร็จ',done+'/'+total+' done')")
+c=c.replace("case 'flipDeck':", "case 'partsOnly':partsOnly=!partsOnly;render();scrollTo(0,0);return;case 'flipDeck':partsOnly=false;")
+c=c.replace("function trialFloor(us){",(p/'crew.js').read_text()+"function trialFloor(us){")
+c=c.replace('const rows=us.map(u=>[u,jobIds(u,JOB)])','let rows=us.map(u=>[u,jobIds(u,JOB)])')
+c=c.replace('const top=\'<div class="crewPin"', 'let top=\'<div class="crewPin"')
+c=c.replace('if(!rows.length)return top+', '''const parts=assembledRows(rows)
+ if(!parts.length)partsOnly=false
+ if(compact&&parts.length)top+=btn('partsOnly',partsOnly?T('ดูทั้งหมด','Show all'):T('ประกอบไว้ '+parts.length+' ห้อง','Assembled · '+parts.length),'wide partsBtn')
+ if(partsOnly)rows=parts
+ if(!rows.length)return top+''')
+c=c.replace('</style>',(p/'crew.css').read_text()+'</style>',1)
+(out/'gs-crew-field.html').write_text(c)
