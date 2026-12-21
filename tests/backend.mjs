@@ -142,6 +142,22 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     // Offline queue (owner 2026-12-21): a job sent again with its cid answers the first save, no second note.
     const twice=await p.evaluate(async()=>{const b={k:"u812",i:"0",v:"p",t:"cid test",ph:[],cid:"cidtest00001"};const a=await call("POST","set",b),c=await call("POST","set",b);await call("POST","fix",{id:a.id,del:true});return [a.id,c.id,!!a.dup,c.dup]});
     assert.deepEqual(twice,["icidtest00001","icidtest00001",false,true],"a resend with the same cid is the same note");
+    // New screens (owner 2026-12-21, wiki/crew-redesign.md), crew app admins first: one tap เสร็จ, ติดปัญหา with a reason, undo.
+    await p.click('#sheet [data-act="close"]');
+    const mid=await p.evaluate(async()=>(await call("GET","session")).id);
+    assert.equal((await A("PATCH","/api/doc/crew/"+mid,{adm:true})).status,200);
+    await p.reload();await p.waitForSelector(".v2 main h1");
+    await p.click('[data-act="f2:8"]');await p.click('[data-act="room2:u812"]');
+    await p.click('#sheet [data-act="job:0"]');await p.click('#sheet [data-act="jdone:0"]');
+    await p.waitForSelector('#sheet .it2.s1[data-act="job:0"]');
+    assert.equal((await doc("r2","u812")).data.b[0],"1","one tap เสร็จ saves");
+    await p.click('#sheet [data-act="job:1"]');await p.click('#sheet [data-act="jprob:1"]');await p.click('#sheet [data-act="reason:0"]');await p.fill("#t","รอของ");await p.click('#sheet [data-act="send"]');
+    await p.waitForSelector('#sheet .it2[data-act="job:1"]');
+    const probs=(await A("GET","/api/sync?since=0")).body.docs.filter(x=>x.col==="issues"&&x.data?.k==="u812"&&String(x.data?.i)==="1"&&/^แจ้งปัญหา/.test(x.data?.t||""));
+    assert.deepEqual(probs.map(x=>x.data.t),["แจ้งปัญหา\nของยังไม่มา\nรอของ"],"the reason is the note's first line");
+    p.once("dialog",d=>d.accept());await p.click('#sheet [data-act="job:0"]');await p.click('#sheet [data-act^="undo:"]');
+    await p.waitForSelector('#sheet .it2.sw[data-act="job:0"]');
+    assert.equal((await doc("r2","u812")).data.b[0],"w","undo takes the done back");
     await p.click('#sheet [data-act="close"]');await p.click('.tools [data-act="menu"]');await p.click('#sheet [data-act="logout"]');await p.waitForSelector("#login");
     // English (owner 2026-12-21 "สลับภาษาอังกฤษ"): kept per phone, Thai again with the same button.
     await p.click('[data-act="lang"]');await p.waitForFunction(()=>document.querySelector("h1")?.textContent==="Sign in");
@@ -189,7 +205,9 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await A("PATCH", "/api/doc/crew/Ugoi1", { ok: true })).status, 200);
     const d = (await S("GET", "/api/crew/data")).body, u = d.units.find((x) => x.u === "501");
     assert.deepEqual(d.items, [{ i: "cab1", n: "ตู้อ่าง", ne: "Cabinet", g: "ห้องน้ำ", ge: "Bathroom" }], "items carry their category, in Thai and English");
-    assert.deepEqual(u, { k: "u501", u: "501", f: 5, ty: "1B-B", st: { cab1: "-" } }, "number, floor, type and the team's status only");
+    const { s: side, ...u0 } = u;
+    assert.deepEqual(u0, { k: "u501", u: "501", f: 5, ty: "1B-B", st: { cab1: "-" } }, "number, floor, type and the team's status only");
+    assert.equal(typeof side, "string", "and the floor's side (POY/MOTI)");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "7", v: "1" })).status, 400, "an item of another team");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p" })).status, 400, "a problem needs text or a photo");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "1", t: "ประกอบครบ" })).status, 200);
@@ -198,8 +216,11 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal(r2.data.b, "00000011000101110100100000011".replace(/0/g, "w"), "a unit with no doc yet starts from its seed");
     const note = (await A("GET", "/api/sync?since=0")).body.docs.find((x) => x.col === "issues" && x.data?.crew?.id === "Ugoi1");
     assert.deepEqual([note.data.k, note.data.i, note.data.st, note.data.ev, note.data.crew.tm, note.data.t], ["u501", "cab1", "note", "1", "goi", "สถานะ: เสร็จ\nประกอบครบ"]);
-    assert.equal((await S("GET", "/api/crew/data")).body.units.find((x) => x.k === "u501").st.cab1, "1");
+    const d2 = (await S("GET", "/api/crew/data")).body;
+    assert.equal(d2.units.find((x) => x.k === "u501").st.cab1, "1");
     assert.ok((await audit("u501")).some((x) => x.who === "Somchai (LINE ทีม goi)"), "the audit names the contractor");
+    const now1 = d2.live.find((x) => x.n === "Somchai");
+    assert.deepEqual(now1 && [now1.u, now1.f, now1.cs], ["501", 5, false], "working now: the contractor who just saved, in that room");
     // A systems team (trs: plumbing) gets every plumbing item besides its own, and may save them; a hidden item stays out.
     await A("PUT", "/api/doc/settings/hidden", { ids: ["25"] });
     await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"], trs: ["pl"] }] });

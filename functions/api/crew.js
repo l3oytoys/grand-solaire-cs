@@ -213,12 +213,29 @@ async function data(env, u, unitsText, mb) {
   for (const x of units.values()) {
     if (!onFloor(mb, x.f)) continue;
     const st = {}; for (const it of its) for (const id of C.ids(it.i, x)) st[id] = statusOf(r2[x.k], x, id);
-    if (Object.keys(st).length) list.push({ k: x.k, u: x.u, f: x.f, ty: x.type, st });
+    if (Object.keys(st).length) list.push({ k: x.k, u: x.u, f: x.f, ty: x.type, s: x.team, st });
   }
   const keys = new Set(list.map((x) => x.k));
   const iss = issRows.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && owns(mb, v.i)).map(([id, v]) => ({ ...issOut(id, v, u, mb.adm, mb.can.w), ...(v.crew ? {} : { cs: names[v.by] || String(v.by || "CS") }) }));
   const plans = plansDoc?.d || {};
-  return json({ me: u, adm: mb.adm, can: mb.can, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, units: list, iss, plans });
+  return json({ me: u, adm: mb.adm, can: mb.can, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, units: list, iss, plans, live: await working(env, units, mb) });
+}
+
+// Who is working now (owner 2026-12-21, "กำลังทำงาน" from saved work, no app ping, no GPS): everyone, CS or contractor,
+// who saved a room status or a note in the last 15 minutes, with that room. Recent docs come by the docs_at index, then
+// their audit rows by audit_id. Only rooms on this person's floors, and only a display name: who is "name (login)".
+const LIVE_MS = 15 * 60000;
+async function working(env, units, mb) {
+  const since = Date.now() - LIVE_MS;
+  const rows = (await env.DB.prepare("SELECT a.who, a.at, CASE WHEN a.col='r2' THEN a.id ELSE json_extract(d.data,'$.k') END k FROM docs d JOIN audit a ON a.col=d.col AND a.id=d.id WHERE d.at>?1 AND d.col IN ('r2','issues') AND a.at>?1 ORDER BY a.at DESC LIMIT 300").bind(since).all()).results || [];
+  const out = new Map();
+  for (const r of rows) {
+    // A script's fix-up row has no "(login)": it is not a person.
+    const who = String(r.who || ""), m = /^(.*\S)\s*\(([^()]*)\)$/.exec(who), n = m ? m[1].trim() : "", x = units.get(String(r.k || ""));
+    if (!n || !x || out.has(n) || !onFloor(mb, x.f)) continue;
+    out.set(n, { n: n.slice(0, 40), cs: !/\((Web|LINE) /.test(who), u: x.u, k: x.k, f: x.f, at: r.at });
+  }
+  return [...out.values()].slice(0, 30);
 }
 
 // can: this user may edit or delete it (their own entry, or any contractor's entry for an app admin).

@@ -135,3 +135,15 @@ Owner: the old /crew (LIFF controller + overview on top of the install page) did
 ## Web IDs for LINE contractors, ID changes (owner 2026-12-21)
 - CS → ทีมช่าง → บัญชีเว็บช่าง lists LINE members without a web ID; "สร้าง ID ให้ทุกคน" makes one per member (`crew-accounts {link:true, member, login, pw}`), linked to the same member doc, so team, floors, rights and notes carry over. IDs come from the name's a-z/0-9 (else `crew`, numbered when taken); temporary passwords are made in the admin's browser and shown once to copy. Contractors set their own password on first sign-in.
 - Change ID: CS "แก้ ID" (`{rename:true, member, login}`), or the contractor in /crew account menu with the current password (`/api/crew-web/rename`). Password and sessions stay. A login held only by a removed member is reused.
+
+## New screens, crew app admins first (owner "เริ่ม", 2026-12-21)
+Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/crew.html`, same login, offline queue, print and plans.
+- **Who sees them:** `UI2()` is true for crew members with `adm`; they can go back with menu → "กลับหน้าเดิม" (`localStorage gsCrewUI=old`). Everyone else keeps the old screens untouched. Widen to all by changing `UI2()` once the owner says so.
+- **Tabs:** สรุป (`sum2`) · ผังชั้น (`floor2`) · งานแก้ (`fix2`). The room is `room2` (sheet kind `room`, so `openRoom` hands over to it and every old caller, the queue and live pulls keep working); one job is `job2`; ติดปัญหา is `prob2`.
+- **One tap เสร็จ:** `jdone` sets `FORM` and calls the same `send()` (no text box, no button: `send` reads them optionally). "เสร็จ + รูป/บันทึก" still opens the old form.
+- **ติดปัญหา reasons:** the note's first line, saved in Thai (`REASONS`). Sorted by use; a reason typed in "อื่น ๆ" twice becomes a button, counted only from notes after `LEARN_FROM` (older LINE notes are free text).
+- **Undo:** "ยกเลิกที่ลงล่าสุด" deletes the member's latest note on that job with the existing `fix {del}` (a done goes back to not installed and reopens CS tickets).
+- **Whole area done / one job across rooms:** `bulkDone`; jobs to fix (`x`) are never set from there.
+- **Working now:** `data.live` from `working()` in `functions/api/crew.js`: audit rows of `r2`/`issues` docs saved in the last 15 minutes (docs_at then audit_id index), one per person, only rooms on the member's floors; script rows without "(login)" are skipped.
+- **Side per floor:** units carry `s` (POY/MOTI, units.json col 6 or unit_meta.team); the floor card shows the most common one.
+- Not built yet: desktop split view (the room opens as a centred sheet), crew visibility by floor instead of trade.
