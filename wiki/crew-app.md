@@ -1,5 +1,7 @@
 # Contractor web app and LINE LIFF
 
+[ทดลอง gs-crew และ CS แยกเว็บ](../prototypes/studio/README.md) · 22 ธ.ค. 2026 เจ้าของยืนยันว่าเป็นคนละทีม ใช้ public/crew.html เป็นฐานช่าง แยกทางเข้าและชุดข้อมูล ผ่าน Chromium แบบจำลองทั้งชั้น ทีละห้อง ย้อนผล ตรวจทีละจุด และเทียบห้องบนคอม ยังไม่ deploy รอเลือกแบบและยืนยันวิธีบันทึกประกอบไว้แล้วก่อนทดสอบกับบัญชีจริง
+
 > Source of truth for agents. Verify against code before acting (grep the names). Update this page when it changes; add a line to [log](log.md).
 
 ## Browser access (2026-12-20)
