@@ -198,6 +198,17 @@ async function member(env, u, quick, want) {
   return { m: hit.m, adm: !!hit.m.adm, can: { w: team.k === "*" || hit.w.has(team.k) ? 1 : 0 }, fl: floorsOf(hit.m), team, teams: all ? [all, ...hit.teams] : hit.teams, items };
 }
 
+// Every visible item in CS's order (category order, then as arranged in the category), with its category name, for
+// the crew web's people management (adding an item to a team).
+export async function catalog(env) {
+  const [hid, gs, ty, ex] = await Promise.all([get(env, "settings", "hidden"), get(env, "settings", "groups"), get(env, "settings", "typeitems"), all(env, "items_extra")]);
+  const g = gs?.d || {}, hidden = new Set((hid?.d?.ids || []).map(String)), cust = Object.fromEntries(ex), C = cats(g, ty?.d || {}, cust), io = g.iord || {};
+  const ids = [...DEFTR.map((_, i) => String(i)), ...ex.map(([id]) => id)].filter((i) => !hidden.has(i) && C.on(C.grp(i)));
+  const at = (i) => { const o = Array.isArray(io[C.grp(i)]) ? io[C.grp(i)].map(String) : [], x = o.indexOf(i); return x < 0 ? 1000 + ids.indexOf(i) : x; };
+  return ids.sort((a, b) => C.pos(C.grp(a)) - C.pos(C.grp(b)) || at(a) - at(b)).map((i) => ({ i, n: itemName(i, cust, g), g: C.name(C.grp(i)) }));
+}
+export const floorList = async (env, unitsText) => [...new Set([...(await unitList(env, unitsText)).values()].map((u) => u.f))].sort((a, b) => a - b);
+
 // Whether this person's open team has a room's item.
 const owns = (mb, i) => mb.items.includes(baseId(String(i)));
 

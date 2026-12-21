@@ -79,7 +79,23 @@ header{background:var(--bg);border-bottom:1px solid var(--line)}
 .tabs{margin:20px 0 14px;background:var(--track);padding:5px;border-radius:14px;gap:4px}.tabs button{flex:1;background:transparent;color:var(--dim);border:0;padding:9px 2px;min-height:43px}.tabs button.sel{color:var(--ink);background:var(--card);box-shadow:inset 0 -2px var(--brand),0 1px 3px #25180b19}
 input:not([type=checkbox],[type=radio]),select,textarea,.search{min-height:48px;padding:10px 12px;border:1px solid var(--edge);background:var(--card);border-radius:12px;width:100%}
 .options{gap:9px}.options select{width:auto;max-width:28%}.search{gap:9px;color:var(--dim);min-width:110px}.search input[type=search]{width:100%;border:none;padding:0;min-height:23px;outline:none;color:var(--ink)}.search:focus-within{box-shadow:0 0 0 2px var(--accent)}.results{margin:19px 0 12px}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.room,.person,.panel,.job,.empty{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;text-align:left;box-shadow:0 2px 4px #46351d06}.room{width:100%;justify-content:start;gap:14px;min-height:111px}.room h2{font-size:21px}.room .line{color:var(--dim);margin-top:6px;font-weight:400;font-size:14px;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}.room>.ic{color:var(--dim);width:18px}.tag,.label{display:inline-block;white-space:nowrap;font-size:13px;line-height:1.6;color:var(--warm);background:var(--warm-bg);padding:3px 9px;border-radius:9px;font-weight:600}.tag.ok,.success{color:var(--pass);background:var(--pass-bg)}.label{background:var(--soft);color:var(--accent)}.tag.todo{background:var(--wait-bg);color:var(--wait)}.thumb{position:relative;flex:none;width:82px;height:82px;border-radius:11px;overflow:hidden;background:var(--track);color:var(--dim);display:grid;place-items:center;padding:0;border:0}.thumb img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}.thumb .ic{width:30px;height:30px}.thumb span{position:absolute;right:4px;bottom:4px;background:#18150fcb;color:white;font-size:12px;padding:2px 6px;display:flex;align-items:center;gap:4px;border-radius:6px}.thumb span .ic{width:15px;height:15px}.thumb.error:after{content:'รูปไม่พร้อม';font-size:12px;position:absolute;background:var(--track);padding:3px}.empty{padding:32px;text-align:center}.foot{justify-content:center;gap:6px;margin-top:22px;font-size:13px;color:var(--dim)}
-body:has(dialog[open]){overflow:hidden}dialog{color:inherit;border:none;padding:0;max-width:100%;width:620px;margin:auto;border-radius:22px;max-height:90dvh;background:var(--bg)}dialog[open]{display:flex;flex-direction:column}dialog .inside{flex:1 1 auto}dialog::backdrop{background:#17140f80}.handle{background:var(--card);padding:18px 20px;touch-action:none;flex:none;border-bottom:1px solid var(--line)}.inside{padding:18px;overflow:auto;overscroll-behavior:contain}.actions{padding:13px var(--pad) calc(13px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}.actions button{flex:1}.actions .primary{flex:1.8}.job{display:block;margin-bottom:12px}.job h3,.job p,.break{overflow-wrap:anywhere;white-space:pre-wrap}.job h3{margin:5px 0}.job p{font-size:16px}.photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.photos .thumb{height:104px;width:104px}.job .primary,.job .soft{margin-top:14px}.job:last-child{margin-bottom:0}.tip{font-size:14px;padding:12px 14px;background:var(--wait-bg);color:var(--wait);border-radius:12px}.info{margin-bottom:12px;justify-content:space-between;flex-wrap:wrap}.success{color:var(--accent);background:var(--soft)}
+body:has(dialog[open]){overflow:hidden}dialog{color:inherit;border:none;padding:0;max-width:100%;width:620px;margin:auto;border-radius:22px;max-height:90dvh;background:var(--bg)}.mgtabs{display:flex;gap:6px;margin:0 0 12px}.mgtabs button{flex:1;min-height:42px;border-radius:12px;padding:0 6px}.mgtabs .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.mgtabs em{font-style:normal;background:#e5484d;color:#fff;border-radius:9px;padding:0 6px;margin-left:4px;font-size:12px}
+.mgbar{display:flex;gap:8px;margin-bottom:10px}.mgbar input{flex:1;min-width:0}.mgbar button{flex:none}
+.mg .mgp,.mgw{display:flex;gap:12px;align-items:center;width:100%;text-align:left;justify-content:flex-start;padding:12px;margin-bottom:8px;font-weight:400}
+.mgw{border:1px solid var(--line);border-radius:14px;background:var(--card);flex-wrap:wrap}.mgw select{width:auto}
+.mg .mgp small,.mgw small{display:block;color:var(--dim);font-size:13px;margin-top:2px}.mg .mgp b{font-weight:700}
+.mgav{width:40px;height:40px;font-size:16px;flex:none}.mgav:after{display:none}.mgw .grow{flex:1 1 180px;min-width:150px}
+.mgtg{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:9px;margin-left:6px;background:var(--track);color:var(--dim);white-space:nowrap}.mgtg.ld{background:#c9a86a33;color:#b8913f}.mgtg.ad{background:#5b93f533;color:#3f7be0}.mgtg.web{background:#2fc8b033;color:#1f9e8b}.mgtg.line{background:#06c75533;color:#06a548}
+.mgwarn{color:#e5484d}.mg h4{margin:16px 0 6px;font-size:14px;color:var(--dim);font-weight:600}
+.mgsg{display:flex;background:var(--track);border-radius:11px;padding:3px;gap:3px}.mgsg button{flex:1;border:0;background:none;color:var(--dim);min-height:38px;border-radius:9px;font-size:14px;padding:0 6px}.mgsg .on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002;font-weight:600}
+.mgtr2{display:grid;grid-template-columns:minmax(70px,110px) 1fr;gap:8px;align-items:center;margin:6px 0}.mgrg{display:flex;gap:8px;align-items:center;margin-top:8px}.mgrg select{flex:1}
+.mgsw{display:flex;gap:10px;align-items:center;width:100%;text-align:left;justify-content:flex-start;padding:12px;margin-top:10px;font-weight:600}.mgsw i{width:42px;height:24px;border-radius:12px;background:var(--accent);position:relative;flex:none}.mgsw i:after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}.mgsw.off i{background:var(--track)}.mgsw.off i:after{left:3px;right:auto}.mgsw small{display:block;color:var(--dim);font-weight:400}
+.mgacc{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);margin-top:12px}.mgacc small{display:block;margin-top:4px}.mgrow{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.mgrm{color:#e5484d}.mgchips{margin:8px 0}.mgchip{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:2px 4px 2px 10px;margin:0 6px 6px 0;font-size:14px;background:var(--card)}.mgx{min-height:30px;min-width:30px;padding:0;border:0;background:none;color:var(--dim)}
+.mgcard{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);margin-bottom:10px}.mgcard select{width:100%}.mgtr{margin:10px 0 6px}.mgtr label{margin-right:14px;font-size:14px}.mgwide{width:100%}
+.mgokb{background:#2fc8b0;color:#06231f;border-color:#2fc8b0;font-weight:700}.mgmsg{border:1px dashed var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
+dialog[open]{display:flex;flex-direction:column}dialog .inside{flex:1 1 auto}dialog::backdrop{background:#17140f80}.handle{background:var(--card);padding:18px 20px;touch-action:none;flex:none;border-bottom:1px solid var(--line)}.inside{padding:18px;overflow:auto;overscroll-behavior:contain}.actions{padding:13px var(--pad) calc(13px + env(safe-area-inset-bottom));background:var(--card);border-top:1px solid var(--line)}.actions button{flex:1}.actions .primary{flex:1.8}.job{display:block;margin-bottom:12px}.job h3,.job p,.break{overflow-wrap:anywhere;white-space:pre-wrap}.job h3{margin:5px 0}.job p{font-size:16px}.photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.photos .thumb{height:104px;width:104px}.job .primary,.job .soft{margin-top:14px}.job:last-child{margin-bottom:0}.tip{font-size:14px;padding:12px 14px;background:var(--wait-bg);color:var(--wait);border-radius:12px}.info{margin-bottom:12px;justify-content:space-between;flex-wrap:wrap}.success{color:var(--accent);background:var(--soft)}
 #photo{background:#11100f;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;color:white}#photo img{width:100%;flex:1;min-height:0;object-fit:contain}#photo .between{padding:14px}#photo .icon{background:#ffffff1d;border:0;color:white}#photo .caption{padding:15px 18px 28px;text-align:center;overflow:auto;max-height:30vh}
 #notice{position:fixed;z-index:10;bottom:80px;left:50%;transform:translateX(-50%);border-radius:12px;color:white;background:var(--toast);padding:14px 18px;text-align:center;width:max-content;max-width:94%;pointer-events:none;box-shadow:0 5px 20px #0002}
 .field{display:block;font-weight:600;margin:14px 0 8px}.field select,.field input{display:block;font-weight:400;margin-top:6px}.toggle{padding:13px 0;font-weight:600}.toggle input{margin:0;width:22px;height:22px;flex:none;accent-color:var(--accent)}.choice{padding:8px 0;border-bottom:1px solid var(--line)}.choice select{width:140px;font-size:15px}.person{margin-top:10px}.person .link{white-space:nowrap}.avatar{width:45px;height:45px;border-radius:13px;background:var(--soft);color:var(--accent);justify-content:center}.worktitle{font-size:16px;color:var(--accent);font-weight:bold}.listprint{border-bottom:1px solid var(--line);padding:12px 0}.listprint .name{font-weight:bold;font-size:15px}.listprint small{overflow-wrap:anywhere}.listprint .thumb{width:61px;height:61px}#paper{display:none}
@@ -699,6 +715,7 @@ async function multiSave(){
 }
 function menu(){
  show('menu',esc(D.me.name),T('บัญชีเว็บช่าง','Contractor account'),`<div class="menu">${D.teams.length>1?`<h3>${T('ทีมที่เปิดดู','Team shown')}</h3>${D.teams.map(t=>btn('team:'+t.k,(t.k==='*'?T('ทุกทีม','All teams'):esc(t.n))+(t.k===D.team.k?' '+T('· เปิดอยู่','· open'):''),t.k===D.team.k?'on':'')).join('')}`:`<p class="muted">${esc(teamName())}</p>`}
+ ${D.adm?`<h3 class="gap">${T('แอดมิน','Admin')}</h3>${btn('mg',ic('person')+T('จัดการช่าง','People'))}`:''}
  <h3 class="gap">${T('ID ที่ใช้เข้า','Sign-in ID')}</h3><p class="muted">${esc(LOGIN)}</p>${btn('renameid',ic('edit')+T('เปลี่ยน ID','Change ID'))}
  <h3 class="gap">${T('ภาษา','Language')}</h3>${btn('lang',T('English','ภาษาไทย'))}
  ${UI2()?`<h3 class="gap">${T('โทนสี','Colours')}</h3>${btn('night',ic('moon')+(document.documentElement.dataset.theme==='dark'?T('ใช้โหมดสว่าง','Use light mode'):T('ใช้โหมดมืด','Use dark mode')))}`:''}
@@ -717,6 +734,126 @@ async function saveId(b){
  b.disabled=true;
  try{const r=await call('POST','rename',{login,pw});LOGIN=r.login;menu();say(T('เปลี่ยน ID เป็น','ID changed to')+' '+esc(LOGIN)+' '+T('แล้ว',''))}
  catch(e){renameForm(e.status===403?T('รหัสผ่านไม่ถูกต้อง','Wrong password'):e.status===409?T('ID นี้มีคนใช้แล้ว','This ID is taken'):T('บันทึกไม่ได้ ลองอีกครั้ง','Could not save. Try again'))}
+}
+// People management (owner 2026-12-21 "ระบบจัดการบุคคลเอาใส่ให้ แอดมินด้วย", picked mockup mk5): crew app admins see every
+// contractor, edit their work settings, issue web IDs and approve join requests. The server checks the admin right again
+// (functions/api/crew-people.js). Temporary passwords are made here, in the admin's browser, and shown once.
+let PPL=null,PT='p',PQ='',ME2=null,MGMSG='';
+const mgTeams=()=>PPL?.teams||[],mgTeam=k=>mgTeams().find(t=>t.k===k)?.n||k;
+const mgTms=m=>[...new Set([m.tm,...m.tms].filter(Boolean))].filter(k=>mgTeams().some(t=>t.k===k));
+const mgAcc=(m,k)=>m.adm?'do':mgTms(m).includes(k)?(m.ro.includes(k)?'see':'do'):m.all?'see':'off';
+const mgFl=fl=>fl?T('ชั้น ','Floors ')+String(fl).replace(/-/g,'–').replace(/,/g,', '):T('ทุกชั้น','All floors');
+const mgPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));return [...r].map(x=>a[x%a.length]).join('')};
+const mgAv=m=>`<span class="av mgav" style="--h:${hue(m.n||'?')}">${esc([...(m.n||'?')][0])}</span>`;
+async function mgLoad(){PPL=await call('GET','people');return PPL}
+async function mg(tab,keep=false,fetch=!keep){
+ if(tab)PT=tab;if(!PPL||fetch)try{await mgLoad()}catch(e){return say(e.status===403?T('เฉพาะแอดมินแอปช่าง','Crew app admins only'):T('โหลดรายชื่อไม่ได้ ลองอีกครั้ง','Could not load. Try again'))}
+ const ok=PPL.members.filter(m=>m.ok).sort((a,b)=>a.n.localeCompare(b.n,'th')),wait=PPL.members.filter(m=>!m.ok);
+ const tabs=`<div class="mgtabs">${[['p',T('คน','People')+' '+ok.length],['t',T('ทีมและงาน','Teams & jobs')],['w',T('รออนุมัติ','Waiting')+(wait.length?`<em>${wait.length}</em>`:'')]].map(([k,l])=>btn('mgt:'+k,l,PT===k?'on':'')).join('')}</div>`;
+ let body='';
+ if(PT==='p')body=`<div class="mgbar"><input id="mgq" type="search" placeholder="${T('ค้นหาชื่อช่าง หรือ ID','Find a name or ID')}" value="${esc(PQ)}" autocomplete="off">${btn('mgadd',T('+ เพิ่มคน','+ Add'),'primary')}</div>`+(ok.map(m=>{
+   const acc=mgTeams().map(t=>[t,mgAcc(m,t.k)]),dos=acc.filter(([,a])=>a==='do').map(([t])=>t.n),sees=acc.filter(([,a])=>a==='see').map(([t])=>t.n),none=!m.adm&&!dos.length&&!sees.length,login=PPL.accounts.find(x=>x.member===m.id)?.login||'';
+   return btn('mged:'+m.id,`${mgAv(m)}<span class="grow"><b>${esc(m.n||'?')}</b><span class="mgtg${m.role==='lead'?' ld':''}">${m.role==='lead'?T('หัวหน้างาน','Lead'):T('ทีมงาน','Crew')}</span>${m.adm?`<span class="mgtg ad">★ ${T('แอดมิน','Admin')}</span>`:''}
+   <small>${none?`<span class="mgwarn">${T('ยังไม่มีทีม · เปิดแอปไม่ได้','No team · cannot open the app')}</span>`:esc(mgFl(m.fl))+(m.adm?' · '+T('ทำได้ทุกทีม','every team'):dos.length?' · '+T('ทำ ','does ')+esc(dos.join(', ')):'')+(!m.adm&&sees.length?' · '+T('ดู ','views ')+(m.all?T('ทุกทีม','every team'):esc(sees.join(', '))):'')}</small></span><span class="mgtg ${login?'web':'line'}">${login?T('เว็บ','Web'):'LINE'}</span>`,'mgp','data-q="'+esc((m.n+' '+login).toLowerCase())+'"')}).join('')||`<p class="muted">${T('ยังไม่มีช่าง','No contractors yet')}</p>`)+`<p class="muted" id="mgnone" hidden>${T('ไม่พบชื่อนี้','No match')}</p>`;
+ if(PT==='t')body=mgTeams().map((t,ti)=>{const who=ok.filter(m=>mgAcc(m,t.k)!=='off').map(m=>m.n),have=new Set(t.items);
+   return `<div class="mgcard"><b>${esc(t.n)}</b><div class="mgchips">${t.items.map(i=>`<span class="mgchip">${esc(mgItem(i))}${btn('mgdi:'+ti+'|'+i,'✕','mgx','aria-label="'+T('เอาออก','Remove')+'"')}</span>`).join('')||`<small class="muted">${T('ยังไม่มีงาน','No jobs yet')}</small>`}</div>
+   <select data-mgai="${ti}"><option value="">${T('+ เพิ่มงานให้ทีมนี้','+ Add a job')}</option>${PPL.items.filter(x=>!have.has(x.i)).map(x=>`<option value="${esc(x.i)}">${esc(x.n+' · '+x.g)}</option>`).join('')}</select>
+   <div class="mgtr"><small class="muted">${T('งานระบบ: ได้ทุกงานของระบบนี้ทุกห้อง','Systems: every job of the trade, in every room')}</small><div>${[['el',T('ไฟฟ้า','Electrical')],['pl',T('ประปา','Plumbing')],['ac',T('แอร์','AC')]].map(([k,l])=>`<label><input type="checkbox" data-mgtr="${ti}|${k}"${t.trs.includes(k)?' checked':''}> ${l}</label>`).join('')}</div></div>
+   <small class="muted">${T('ช่างที่เห็นทีมนี้','Who sees this team')}: ${who.length?esc(who.join(', ')):'–'}</small></div>`}).join('')+btn('mgnt',T('+ เพิ่มทีมช่าง','+ Add a team'),'quiet mgwide');
+ if(PT==='w')body=(wait.map(m=>`<div class="mgw">${mgAv(m)}<span class="grow"><b>${esc(m.n)}</b> <span class="mgtg ${m.web?'web':'line'}">${m.web?T('เว็บ','Web'):'LINE'}</span><small>${mgTeams().some(t=>t.k===m.tm)?T('ขอเข้า ','Asks to join ')+esc(mgTeam(m.tm)):T('ขอเข้า · เลือกทีมก่อนอนุมัติ','Asks to join · pick a team first')}${m.at?' · '+date(m.at):''}</small></span>
+   ${mgTeams().length>1||!mgTeams().some(t=>t.k===m.tm)?`<select data-mgtm="${esc(m.id)}">${mgTeams().some(t=>t.k===m.tm)?'':`<option value="">${T('เลือกทีม','Pick a team')}</option>`}${mgTeams().map(t=>`<option value="${esc(t.k)}"${t.k===m.tm?' selected':''}>${esc(t.n)}</option>`).join('')}</select>`:''}
+   ${btn('mgok:'+m.id,T('อนุมัติ','Approve'),'mgokb')}${btn('mgno:'+m.id,T('ปฏิเสธ','Decline'),'quiet')}</div>`).join('')||`<p class="muted">${T('ไม่มีคำขอ','No requests')}</p>`)+`<p class="muted gap">${T('ช่าง LINE ขอเข้าโดยพิมพ์ #ติดตั้ง ในกลุ่มที่มีบอท','LINE contractors ask by typing #ติดตั้ง in a group with the bot')}</p>`;
+ show('mg',T('จัดการช่าง','People'),T('แอดมินแอปช่าง','Crew app admin'),`<div class="mg">${tabs}${body}</div>`,'',keep);
+ const q=$('#mgq');if(q){const f=()=>{PQ=q.value;const s=PQ.trim().toLowerCase();let n=0;for(const b of $$('#sheet [data-q]')){const v=!s||b.dataset.q.includes(s);b.hidden=!v;n+=v}$('#mgnone').hidden=!!n||!ok.length};q.oninput=f;f()}
+ for(const e of $$('#sheet [data-mgai]'))e.onchange=()=>{if(!e.value)return;const l=mgCopy(),t=l[+e.dataset.mgai];t.items.push(e.value);mgSaveTeams(l)};
+ for(const e of $$('#sheet [data-mgtr]'))e.onchange=()=>{const[ti,k]=e.dataset.mgtr.split('|'),l=mgCopy(),t=l[+ti],x=new Set(t.trs);e.checked?x.add(k):x.delete(k);t.trs=[...x];mgSaveTeams(l)};
+}
+const mgItem=i=>{const x=PPL.items.find(y=>y.i===String(i));return x?x.n+' · '+x.g:'#'+i};
+const mgCopy=()=>mgTeams().map(t=>({...t,items:[...t.items],trs:[...t.trs]}));
+async function mgPost(body,ok){if(busy)return false;busy=true;try{await call('POST','people',body);if(ok)say(ok);return true}catch(e){say(e.status===409?T('มีคนแก้พร้อมกัน ลองอีกครั้ง','Changed by someone else. Try again'):e.status===400?T('ข้อมูลไม่ถูกต้อง','Not valid'):T('บันทึกไม่ได้ ลองอีกครั้ง','Could not save. Try again'));return false}finally{busy=false}}
+async function mgSaveTeams(l){if(await mgPost({op:'teams',list:l},T('บันทึกแล้ว','Saved')))await mgLoad().catch(()=>{});return mg(PT,true,false)}
+// One person's settings, nothing saved until บันทึก (as CS's crewEdit).
+let E2=null;
+function mgEdit(id,fresh=true){
+ const m0=PPL?.members.find(m=>m.id===id);if(!m0)return mg('p');
+ if(fresh){if(sheetKind==='mg')deeper('mg',PT,()=>mg(PT,true));const tms=mgTms(m0);E2={id,n:m0.n,role:m0.role,all:!!m0.all,adm:m0.adm,acc:Object.fromEntries(mgTeams().map(t=>[t.k,tms.includes(t.k)?(m0.ro.includes(t.k)?'see':'do'):'off'])),rg:(m0.fl.match(/\d+(-\d+)?/g)||[]).map(p=>{const[a,b=a]=p.split('-').map(Number);return[Math.min(a,b),Math.max(a,b)]})}}
+ const E=E2,fls=PPL.floors,acct=PPL.accounts.find(a=>a.member===id),self=id===PPL.me;
+ const fsel=(j,s,v)=>`<select data-mgrg="${j}|${s}">${fls.map(f=>`<option value="${f}"${f===v?' selected':''}>${T('ชั้น ','Floor ')}${f}</option>`).join('')}</select>`;
+ show('mgedit',T('ตั้งค่างาน','Work settings')+' · '+esc(E.n||'?'),(E.role==='lead'?T('หัวหน้างาน','Lead'):T('ทีมงาน','Crew'))+(acct?' · '+T('เว็บ','Web'):' · LINE'),`<div class="mg">
+ <label class="field">${T('ชื่อเรียก','Name')}<input id="mgn" maxlength="40" value="${esc(E.n)}"></label>
+ <h4>${T('หน้าที่','Role')}</h4><div class="mgsg">${[['lead',T('หัวหน้างาน','Lead')],['',T('ทีมงาน','Crew')]].map(([k,l])=>btn('mgrl:'+k,l,E.role===k?'on':'')).join('')}</div>
+ <small class="muted">${E.adm?T('แอดมินทำได้ทุกทีม','An admin works in every team'):E.role==='lead'?T('หัวหน้างาน: ดูได้ทุกทีม เลือก “ทำงานนี้” ทีมที่ลงงานได้','Lead: views every team; pick the teams they work in'):T('ทีมงาน: ต้องมี “ทำงานนี้” อย่างน้อย 1 ทีม','Crew: at least one “Does this” team')}</small>
+ <h4>${T('ชั้นที่ทำ','Floors')}</h4><div class="mgsg">${[[0,T('ทุกชั้น','All floors')],[1,T('เลือกชั้น','Pick floors')]].map(([k,l])=>btn('mgfa:'+k,l,!!E.rg.length===!!k?'on':'')).join('')}</div>
+ ${E.rg.map(([a,b],j)=>`<div class="mgrg">${fsel(j,0,a)}<span>–</span>${fsel(j,1,b)}${E.rg.length>1?btn('mgrx:'+j,'✕','quiet'):''}</div>`).join('')}${E.rg.length?btn('mgra',T('+ เพิ่มอีกช่วง','+ Another range'),'quiet'):''}
+ ${btn('mgall',`<i></i><span>${T('ดูทุกทีมในชั้นที่เลือก','View every team on these floors')}<small>${T('ลงงานได้เฉพาะทีมที่เลือก “ทำงานนี้”','Saves work only in “Does this” teams')}</small></span>`,'mgsw'+(E.all||E.adm?'':' off'),E.adm?'disabled':'')}
+ <h4>${T('งานของแต่ละทีม','Each team')}</h4>${mgTeams().map(t=>{const a=E.adm?'do':E.all&&E.acc[t.k]==='off'?'see':E.acc[t.k];return `<div class="mgtr2"><b>${esc(t.n)}</b><div class="mgsg">${[['off',E.all?null:T('ไม่แสดง','Hidden')],['see',T('ดูได้','View')],['do',T('ทำงานนี้','Does this')]].filter(([,l])=>l).map(([k,l])=>btn('mgac:'+t.k+'|'+k,l,a===k?'on':'',E.adm?'disabled':'')).join('')}</div></div>`}).join('')}
+ ${btn('mgadm',`<i></i><span>★ ${T('แอดมินแอปช่าง','Crew app admin')}<small>${self?T('ตัวคุณเอง: เอาสิทธิ์นี้ออกเองไม่ได้','Yourself: you cannot remove your own right'):T('เห็นทุกทีม จัดการช่างได้ แก้รายการของทุกคนได้','Every team; manages people; edits anyone\'s entries')}</small></span>`,'mgsw'+(E.adm?'':' off'),self?'disabled':'')}
+ <div class="mgacc"><b>${T('บัญชีเว็บ','Web account')}</b> ${acct?`<span class="mgtg web">ID: ${esc(acct.login)}</span><small class="muted">${acct.must?T('ยังใช้รหัสชั่วคราว','Still on a temporary password'):T('ตั้งรหัสแล้ว','Password set')}</small>
+ <div class="mgrow">${btn('mgreset:'+id,T('ตั้งรหัสชั่วคราวใหม่','New temporary password'))}${btn('mgren:'+id,T('เปลี่ยน ID','Change ID'))}</div>`:`<small class="muted">${T('ยังไม่มี ID เว็บ (ใช้ LINE)','No web ID (uses LINE)')}</small><div class="mgrow">${btn('mglink:'+id,T('สร้าง ID เว็บให้คนนี้','Make a web ID'))}</div>`}</div>
+ ${self?'':btn('mgdel:'+id,T('เอาออกจากแอปช่าง','Remove from the app'),'quiet mgrm gap')}</div>`,btn('mgback',T('ยกเลิก','Cancel'),'quiet')+btn('mgsave',T('บันทึก','Save'),'primary'),!fresh);
+ $('#mgn').oninput=e=>{E.n=e.target.value};
+ for(const s of $$('#sheet [data-mgrg]'))s.onchange=()=>{const[j,k]=s.dataset.mgrg.split('|').map(Number);E.rg[j][k]=+s.value};
+}
+async function mgSave(){
+ const E=E2,n=E.n.trim().slice(0,40);if(!n)return say(T('กรอกชื่อเรียกก่อน','Enter a name'));
+ if(E.rg.some(([a,b])=>a>b))return say(T('ชั้นเริ่มต้องไม่เกินชั้นสุดท้าย','The first floor must not be above the last'));
+ const keys=mgTeams().map(t=>t.k),dos=keys.filter(k=>E.acc[k]==='do'),sees=E.all?[]:keys.filter(k=>E.acc[k]==='see');
+ if(!E.adm&&!E.all&&!dos.length&&!sees.length)return say(T('เลือกอย่างน้อย 1 ทีม ให้ดูได้หรือทำงานนี้','Pick at least one team'));
+ if(!E.adm&&E.role!=='lead'&&!dos.length)return say(T('ทีมงานต้องมี “ทำงานนี้” อย่างน้อย 1 ทีม','Crew needs a “Does this” team'));
+ const tms=[...dos,...sees],fl=[...E.rg].sort((a,b)=>a[0]-b[0]).map(([a,b])=>a===b?String(a):a+'-'+b).join(',');
+ if(await mgPost({op:'save',id:E.id,n,role:E.role,fl,tms,ro:sees,all:E.all?1:0,adm:E.adm},T('บันทึกแล้ว','Saved')))await mgBack()
+}
+async function mgBack(){await mgLoad().catch(()=>{});if(STACK.some(x=>x.kind==='mg'))upTo('mg',PT);return mg(PT,true,false)}
+// Cancel / back inside people management: the page under this one, as the phone's back button would.
+function mgUp(){const t=STACK.at(-1);if(t&&t.kind.startsWith('mg')){upTo(t.kind,t.k);return t.fn()}return mg(PT,true,false)}
+async function mgAct(a,k,v,b){const E=E2;
+ switch(a){
+ case 'mg':return mg('p');
+ case 'mgt':return mg(k,false,false);
+ case 'mgadd':return mgTeams().length?mgForm('add'):say(T('เพิ่มทีมช่างก่อน','Add a team first'));
+ case 'mged':return mgEdit(k);
+ case 'mgdi':{const[ti,i]=k.split('|'),l=mgCopy();l[+ti].items=l[+ti].items.filter(x=>x!==i);return mgSaveTeams(l)}
+ case 'mgnt':{const n=(prompt(T('ชื่อทีมช่าง เช่น ทีม goi','Team name, e.g. Team goi'))||'').trim().slice(0,40);if(!n)return;return mgSaveTeams([...mgCopy(),{k:'t'+Date.now().toString(36),n,items:[],trs:[]}])}
+ case 'mgok':{const s=$(`#sheet [data-mgtm="${k}"]`),tm=s?s.value:'';if(s&&!tm)return say(T('เลือกทีมก่อนอนุมัติ','Pick a team first'));if(await mgPost({op:'ok',id:k,...(tm?{tm}:{})},T('อนุมัติแล้ว','Approved')))await mgLoad().catch(()=>{});return mg('w',true,false)}
+ case 'mgno':if(!confirm(T('ปฏิเสธคำขอนี้?','Decline this request?')))return;if(await mgPost({op:'del',id:k},T('ปฏิเสธแล้ว','Declined')))await mgLoad().catch(()=>{});return mg('w',true,false);
+ case 'mgrl':if(E.role===k)return;E.role=k;E.all=k==='lead';return mgEdit(E.id,false);
+ case 'mgfa':{const want=k==='1',f=PPL.floors;if(want===!!E.rg.length||want&&!f.length)return;E.rg=want?[[f[0],f.at(-1)]]:[];return mgEdit(E.id,false)}
+ case 'mgrx':E.rg.splice(+k,1);return mgEdit(E.id,false);
+ case 'mgra':E.rg.push([PPL.floors[0],PPL.floors.at(-1)]);return mgEdit(E.id,false);
+ case 'mgall':if(E.adm)return;E.all=!E.all;return mgEdit(E.id,false);
+ case 'mgac':{const[t,x]=k.split('|');E.acc[t]=x;return mgEdit(E.id,false)}
+ case 'mgadm':if(E.id===PPL.me)return;E.adm=!E.adm;return mgEdit(E.id,false);
+ case 'mgreset':return mgForm('reset',k);
+ case 'mgren':return mgForm('ren',k);
+ case 'mglink':return mgForm('link',k);
+ case 'mgdel':{const m=PPL.members.find(x=>x.id===k);if(!confirm(T(`เอา ${m?.n||'ช่างคนนี้'} ออกจากแอปช่าง? เปิดแอปไม่ได้อีกจนกว่าจะขอเข้าใหม่`,`Remove ${m?.n||'this contractor'} from the app?`)))return;if(await mgPost({op:'del',id:k},T('เอาออกแล้ว','Removed')))return mgBack();return}
+ case 'mgback':case 'mgback2':return mgUp();
+ case 'mgsave':return mgSave();
+ case 'mgsend':return mgSend(k,v,b);
+ case 'mgfin':MGMSG='';return mgBack();
+ case 'mgcopy':try{await navigator.clipboard.writeText(MGMSG);b.textContent=T('คัดลอกแล้ว','Copied')}catch{getSelection().selectAllChildren($('#mgmsg'))}return;
+ }}
+// A web ID: new person, a LINE member's own ID, a new temporary password or a new ID. The login message shows once.
+function mgForm(kind,id='',err=''){
+ const m=PPL.members.find(x=>x.id===id),acct=PPL.accounts.find(a=>a.member===id),pw=mgPw();
+ if(sheetKind==='mg'||sheetKind==='mgedit'){const k=sheetKind,i=E2?.id;deeper(k,k==='mg'?PT:i,k==='mg'?()=>mg(PT,true):()=>mgEdit(i,false))}
+ const title={add:T('เพิ่มคน','Add a person'),link:T('สร้าง ID เว็บ','Make a web ID'),reset:T('ตั้งรหัสชั่วคราวใหม่','New temporary password'),ren:T('เปลี่ยน ID','Change ID')}[kind];
+ show('mgform',title,m?esc(m.n):T('สร้าง ID เว็บช่าง','A contractor web ID'),`<div class="mg">${kind==='add'||kind==='link'||kind==='ren'?`<label class="field">${kind==='ren'?T('ID ใหม่','New ID'):T('ID สำหรับเข้าเว็บ','Sign-in ID')}<input id="mgl" maxlength="32" autocapitalize="none" spellcheck="false" value="${esc(acct?.login||'')}" placeholder="${T('เช่น pump01','e.g. pump01')}"></label>`:`<p>ID: <b>${esc(acct?.login||'')}</b></p><small class="muted">${T('เครื่องที่ใช้ ID นี้จะออกจากระบบทันที','Every phone signed in with this ID is signed out')}</small>`}
+ ${kind==='add'?`<label class="field">${T('ชื่อเรียก','Name')}<input id="mgnn" maxlength="40"></label><label class="field">${T('ทีม','Team')}<select id="mgtm">${mgTeams().map(t=>`<option value="${esc(t.k)}">${esc(t.n)}</option>`).join('')}</select></label>`:''}
+ ${kind==='ren'?`<small class="muted">${T('รหัสผ่านเดิมใช้ต่อได้','The password stays')}</small>`:`<input type="hidden" id="mgpw" value="${pw}"><p class="muted gap">${T('รหัสชั่วคราวสร้างให้ในเครื่องนี้ และแสดงครั้งเดียวหลังกดสร้าง','A temporary password is made on this phone and shown once')}</p>`}
+ <p class="err" style="color:var(--warm)">${esc(err)}</p><small class="muted">${T('ID ใช้ a-z 0-9 จุด ขีดกลาง หรือขีดล่าง 2–32 ตัว','ID: a-z 0-9 . - or _, 2–32 characters')}</small></div>`,btn('mgback2',T('ยกเลิก','Cancel'),'quiet')+btn('mgsend:'+kind+':'+id,kind==='add'||kind==='link'?T('สร้าง ID','Create ID'):kind==='reset'?T('ตั้งรหัสใหม่','Reset'):T('บันทึก ID','Save ID'),'primary'))
+}
+async function mgSend(kind,id,b){
+ const acct=PPL.accounts.find(a=>a.member===id),login=kind==='reset'?acct?.login:($('#mgl')?.value||'').trim().toLowerCase(),pw=$('#mgpw')?.value||'';
+ if(!/^[a-z0-9._-]{2,32}$/.test(login||''))return say(T('ID ใช้ a-z 0-9 จุด ขีดกลาง หรือขีดล่าง 2–32 ตัว','ID: a-z 0-9 . - or _, 2–32 characters'));
+ const body=kind==='add'?{login,name:($('#mgnn').value||'').trim(),tm:$('#mgtm').value,pw}:kind==='link'?{link:true,member:id,login,pw}:kind==='reset'?{reset:true,member:id,login,pw}:{rename:true,member:id,login};
+ if(kind==='add'&&!body.name)return say(T('กรอกชื่อเรียกก่อน','Enter a name'));
+ if(busy)return;busy=true;b.disabled=true;
+ try{await call('POST','accounts',body)}catch(e){busy=false;b.disabled=false;return say(e.status===409?T('ID นี้มีคนใช้แล้ว','This ID is taken'):T('บันทึกไม่ได้ ตรวจข้อมูลแล้วลองอีกครั้ง','Could not save. Check and try again'))}
+ busy=false;await mgLoad().catch(()=>{});
+ if(kind==='ren'){say(T('เปลี่ยน ID แล้ว','ID changed'));return mgBack()}
+ const name=kind==='add'?body.name:PPL.members.find(x=>x.id===id)?.n||'',msg=`Grand Solaire · ${T('เว็บช่าง','Contractor')}\n${location.origin}/crew\n${name}\nID  ${login}\n${T('รหัสชั่วคราว','Temporary password')}  ${pw}\n${T('เปิดลิงก์แล้วตั้งรหัสใหม่ก่อนเริ่มงาน','Open the link and set your own password first')}`;
+ MGMSG=msg;show('mgdone','✓ '+T('พร้อมส่งให้ช่าง','Ready to send'),T('ส่งทางแชตส่วนตัว · แสดงครั้งเดียว','Send privately · shown once'),`<div class="mg"><div class="mgmsg" id="mgmsg">${esc(msg)}</div></div>`,btn('mgfin',T('ปิดข้อมูล','Hide it'),'quiet')+btn('mgcopy',T('คัดลอกข้อความ','Copy message'),'primary'))
 }
 async function setTeam(k){
  if(busy||k===D.team.k)return close(sheet);
@@ -1052,6 +1189,7 @@ async function act2(a,k,b){
 // ---- actions
 async function act(b){
  const [a,k,v]=b.dataset.act.split(':');
+ if(/^mg/.test(a))return mgAct(a,k,v,b);
  switch(a){
  case 'close':if(UI2())return closeAnim();return close(sheet);
  case 'hidephoto':return close(photo);

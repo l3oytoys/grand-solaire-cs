@@ -147,7 +147,29 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     // New screens (owner 2026-12-21, wiki/crew-redesign.md), crew app admins first: one tap เสร็จ, ติดปัญหา with a reason, undo.
     await p.click('#sheet [data-act="close"]');
     const mid=await p.evaluate(async()=>(await call("GET","session")).id);
+    // People management (owner 2026-12-21, crew-people.js): only a crew app admin, audited under their name, never locks them out.
+    const pc=(m,path,body)=>p.evaluate(async([m,path,body])=>{try{return {ok:true,b:await call(m,path,body)}}catch(e){return {s:e.status}}},[m,path,body]);
+    assert.equal((await pc("GET","people")).s,403,"not an admin: no people screen");
     assert.equal((await A("PATCH","/api/doc/crew/"+mid,{adm:true})).status,200);
+    const pp=(await pc("GET","people")).b;
+    assert.deepEqual([pp.me,pp.teams.map(t=>t.k),pp.members.some(m=>m.id===mid&&m.adm),pp.items.some(x=>x.i==="0"&&x.n),pp.floors.includes(8)],[mid,["supply"],true,true,true]);
+    assert.ok(pp.accounts.every(a=>Object.keys(a).sort().join()==="login,member,must"),"no password hash or session in the list");
+    assert.deepEqual([(await pc("POST","people",{op:"save",id:mid,n:"ช่างทดสอบ",role:"lead",fl:"",tms:["supply"],ro:[],all:1,adm:false})).s,(await pc("POST","people",{op:"del",id:mid})).s],[400,400],"cannot drop own admin or remove self");
+    assert.equal((await pc("POST","accounts",{login:"byadmin",name:"เพิ่มโดยแอดมิน",tm:"supply",pw:"temp-pass-9x"})).ok,true,"an admin issues a web ID");
+    const nm=(await pc("GET","people")).b.members.find(m=>m.n==="เพิ่มโดยแอดมิน");
+    assert.ok((await audit(nm.id)).some(x=>x.who==="ช่างทดสอบ (เว็บช่าง crewtest)"),"audited under the admin");
+    assert.equal((await pc("POST","people",{op:"save",id:nm.id,n:"เพิ่มโดยแอดมิน",role:"",fl:"8-9",tms:["supply"],ro:[],all:0,adm:false})).ok,true);
+    assert.deepEqual([(await doc("crew",nm.id)).data.fl,(await doc("crew",nm.id)).data.tms],["8-9",["supply"]]);
+    assert.equal((await pc("POST","people",{op:"save",id:nm.id,n:"x",role:"",fl:"8-9",tms:["nope"],ro:[],all:0,adm:false})).s,400,"unknown team");
+    await A("PUT","/api/doc/crew/Uwait9",{n:"รอเข้า",tm:"",ok:false,at:Date.now()});
+    assert.equal((await pc("POST","people",{op:"ok",id:"Uwait9"})).s,400,"approve needs a team");
+    assert.equal((await pc("POST","people",{op:"ok",id:"Uwait9",tm:"supply"})).ok,true);
+    assert.deepEqual([(await doc("crew","Uwait9")).data.ok,(await doc("crew","Uwait9")).data.tm],[true,"supply"]);
+    assert.equal((await pc("POST","people",{op:"del",id:"Uwait9"})).ok,true);{const w=await doc("crew","Uwait9");assert.ok(!w||w.del,"declined: gone")}
+    assert.equal((await pc("POST","people",{op:"teams",list:[]})).s,400,"a team is never dropped here");
+    assert.equal((await pc("POST","people",{op:"teams",list:[{k:"supply",n:"ทีมประปา",items:["0","1","2"],trs:[]}]})).ok,true);
+    assert.deepEqual((await doc("settings","crews")).data.list[0].items,["0","1","2"]);
+    await A("PUT","/api/doc/settings/crews",{list:[{k:"supply",n:"ทีมประปา",items:["0","1"]}]});await A("DELETE","/api/doc/crew/"+nm.id);
     await p.evaluate(()=>localStorage.removeItem("gsCrewUI"));await p.reload();await p.waitForSelector(".v2 main h1");
     await p.click('[data-act="v2:floor"]');await p.click('[data-act="f2:8"]');await p.click('[data-act="room2:u812"]');
     await p.click('#sheet [data-act="job:0"]');await p.click('#sheet [data-act="jdone:0"]');

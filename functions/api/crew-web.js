@@ -2,6 +2,7 @@
 import { json } from "./_shared.js";
 import { hashPassword, verifyPassword, ID_RE, PW_MAX } from "./auth.js";
 import { crew } from "./crew.js";
+import { people } from "./crew-people.js";
 
 const COOKIE = "__Host-gscrew", age = 30 * 86400;
 const hex = a => [...new Uint8Array(a)].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -150,6 +151,12 @@ export async function browserCrew(request, env, path, units, poke, wait, hub) {
     if (!await verifyPassword(string(b.pw).slice(0,PW_MAX), a.pw)) return json({error:"password"},403);
     if (login===a.login) return json({ok:true,login});
     return await renameLogin(db, a.member, login, Date.now(), "crew:"+a.member) ? json({ok:true,login}) : json({error:"duplicate"},409);
+  }
+  // People management for crew app admins (crew-people.js); web accounts reuse the CS admin code, under the admin's name.
+  if (path==="people" || path==="accounts") {
+    if (!member.adm || request.headers.get("x-crew-id")!==a.member) return json({error:"forbidden"},403);
+    const who = `${member.n} (เว็บช่าง ${a.login})`;
+    return path==="accounts" ? crewAccounts(request,env,{admin:true,who},poke) : people(request,env,units,a.member,who,poke);
   }
   if (!/^(data|set|fix|photo|live|blob\/[^/]+|plan\/[^/]+)$/.test(path)) return json({error:"path"},404);
   // A tab opened by a different account must never submit under the new cookie.
