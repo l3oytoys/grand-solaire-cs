@@ -262,7 +262,7 @@ html[data-theme=dark] .tools [data-act=night]{background:var(--soft);color:var(-
 @media(prefers-reduced-motion:reduce){:root:has(.v2) *,:root:has(.v2) ::backdrop{animation:none!important;transition:none!important}}
 .v2 .allg{display:grid;grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:6px;margin-top:8px}.v2 .allf{display:block;padding:6px 7px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);text-align:left;min-height:0}.v2 .allf span{display:flex;justify-content:space-between;align-items:baseline}.v2 .allf small{color:var(--dim);font-size:11px}.v2 .allf .b4{margin:4px 0 0;height:6px}
 .v2 .trow{display:flex;align-items:center;gap:10px}.v2 .trow .b4{margin:6px 0}.v2 .trow .between b{white-space:nowrap}
-.v2 .tw{color:var(--sw,#b8860b)}.strip.sA button{display:flex;flex-direction:column;align-items:center;gap:3px;min-height:48px;padding:5px 12px;border-radius:14px}.strip.sA .b4{width:34px;height:5px;margin:0}.strip.sA button.on .b4{outline:1px solid var(--bg)}</style>
+.v2 .tw{color:var(--sw,#b8860b)}</style>
 </head><body><div id="app"><p class="boot">กำลังเปิดเว็บช่าง…</p></div><dialog id="sheet"></dialog><dialog id="photo"></dialog><div id="notice" role="status" hidden></div><div id="print"></div>
 <script>
 'use strict';
@@ -616,7 +616,7 @@ async function send(){
  // A one-tap เสร็จ (new screens) has no form: no text box and no send button.
  const f=FORM,b=$('[data-act=send]')||{};if(!f||busy)return;
  f.t=String($('#t')?.value??f.t).trim();if(f.r)f.t=f.r+(f.t?'\n'+f.t:'');if(f.ni&&!f.note&&!f.t&&!f.ph.length)f.t=NI;
- if(f.v==='p'&&!f.t&&!f.ph.length)return say(T('ใส่ข้อความหรือรูปอย่างน้อย 1 อย่าง','Add text or a photo'));
+ if(f.v!=='1'&&!f.t&&!f.ph.length)return say(T('ใส่ข้อความหรือรูปอย่างน้อย 1 อย่าง','Add text or a photo'));
  busy=true;b.disabled=true;const u=BY.get(f.k);
  // No signal: a new done/problem waits on this phone and goes by itself later. Changing a note needs the signal.
  if(!f.id&&!navigator.onLine){busy=false;return queueForm(f)}
@@ -626,7 +626,7 @@ async function send(){
   if(f.id){r=await call('POST','fix',{id:f.id,t:f.t,ph,...(f.head&&f.v!==f.v0?{v:f.v}:{})});Object.assign(noteById(f.id),r.iss)}
   else{f.cid??=cidNew();r=await call('POST','set',{k:f.k,i:f.i,v:f.v,t:f.t,ph,cid:f.cid});if(r.iss&&!noteById(r.iss.id))D.iss.push(r.iss)}
   if(r.st)u.st[f.i]=r.st;tickets(r);pop(f.k,f.i);
-  after(T('ห้อง','Room')+' '+u.u+' · '+(f.id?T('บันทึกแล้ว','saved'):f.v==='1'?T('ลงเสร็จแล้ว','marked done'):T('ส่งปัญหาแล้ว','problem sent')))
+  after(T('ห้อง','Room')+' '+u.u+' · '+(f.id?T('บันทึกแล้ว','saved'):f.v==='1'?T('ลงเสร็จแล้ว','marked done'):f.v==='n'?T('บันทึกแล้ว','note saved'):T('ส่งปัญหาแล้ว','problem sent')))
  }catch(e){if(!e.status&&!f.id){busy=false;return queueForm(f)}b.disabled=false;b.innerHTML=ic('done')+T('ลองส่งอีกครั้ง','Send again');say(e.status===403?T('ทีมนี้ลงงานไม่ได้','This team cannot save work'):e.status===409||e.status===503?T('มีคนแก้พร้อมกัน ลองอีกครั้ง','Someone changed it at the same time. Try again'):T('ส่งไม่สำเร็จ ตรวจสัญญาณแล้วกดส่งอีกครั้ง ข้อความและรูปยังอยู่','Not sent. Check your signal and send again; your text and photos are kept'))}
  finally{busy=false}
 }
@@ -796,8 +796,8 @@ function loadLast(){
 function go2(v){if(sheet.open)close(sheet);view2=v;MS2=null;ENTER=true;try{sessionStorage.setItem('gsCrewView2',v)}catch{}render();scrollTo(0,0)}
 function setF2(f){if(F2!==+f)ENTER=true;F2=+f;MS2=null;try{localStorage.setItem('gsCrewF2',F2)}catch{}}
 
-// Each floor button carries a small 4-colour progress bar (owner 2026-12-21 chose this over dots).
-const strip2=(act,on)=>`<div class="strip sA">${FLOORS.map(f=>btn(act+':'+f,`<span>${f}</span>${bar4(tally4(floorUnits(f).flatMap(u=>Object.values(u.st))))}`,f===on?'on':'')).join('')}</div>`;
+// Floor buttons are plain numbers (owner 2026-12-21: no dots, then "เอา progress ออกจากชั้นแถวบน").
+const strip2=(act,on)=>`<div class="strip">${FLOORS.map(f=>btn(act+':'+f,String(f),f===on?'on':'')).join('')}</div>`;
 const leftOf=f=>floorUnits(f).reduce((a,u)=>a+Object.values(u.st).filter(s=>s==='w'||s==='-').length,0),hasLeft=f=>leftOf(f)>0;
 function floor2(){
  const us=floorUnits(F2),c=tally4(us.flatMap(u=>Object.values(u.st))),side=sideOf(F2),L=liveNow().filter(p=>p.f===F2);
@@ -876,7 +876,7 @@ function room2(k,keep=false){
  const counts=`<div class="cnt4">${['-','w','x','1'].map(s=>btn('rf:'+s,`<b>${c[s]}</b>${stWord(s)}`,`${stCls(s)}${roomF===s?' on':''}`)).join('')}</div>`;
  const plans=planOpts(u.f,u.ty).map(o=>btn('planroom:'+o[0],ic('grid')+esc(o[1]),'quiet')).join('');
  let n=0;const zones=[...areas].map(([g,a],z)=>{const shown=roomF?a.filter(i=>u.st[i]===roomF):a;if(!shown.length)return '';
-  const open=a.filter(i=>u.st[i]==='-'||u.st[i]==='w').length;
+  const open=shown.filter(i=>u.st[i]==='-'||u.st[i]==='w').length;
   return `<div class="zone"><div class="between"><h3>${esc(g)}</h3>${CW()&&open?btn('zsel:'+z,ic('done')+T('เลือกทั้งโซน','Pick whole area')+` (${open})`,'quiet zsel'):''}</div><div class="chips">${shown.map(i=>{n++;const s=u.st[i];
    return btn('job:'+i,`${esc(jobName(i))}<small>${stWord(s)}</small>${qHas(u.k,i)?'<i class="qdot"></i>':''}`,'it2 '+stCls(s)+(SEL2?.has(i)?' sel':'')+(POP.has(u.k+'|'+i)?' pop':''))}).join('')}</div></div>`}).join('');
  const L=liveNow().filter(p=>p.k===u.k);
@@ -1037,7 +1037,7 @@ async function act2(a,k,b){
  case 'jroom':{if(MS2){const u=BY.get(k);if(jobOf(u,JOB)?.s==='x')return say(T('ห้องนี้ต้องแก้ไข เปิดดูทีละห้อง','This room has a fix; open it on its own'));if(!msIds(k).length)return say(T('ห้องนี้เสร็จแล้ว','This room is done'));MS2.has(k)?MS2.delete(k):MS2.add(k);return msSync()}
   const ids=jobIds(BY.get(k),JOB);room2(k);if(ids.length===1)job2(ids[0]);return}
  case 'ms2':MS2=MS2?null:new Set();return render();
- case 'ms2all':for(const u of floorUnits(F2))if(msIds(u.k).length)MS2.add(u.k);return msSync();
+ case 'ms2all':for(const u of floorUnits(F2))if(msIds(u.k).length&&jobOf(u,JOB)?.s!=='x')MS2.add(u.k);return msSync();
  case 'ms2prob':{const pairs=[...MS2].flatMap(k=>msIds(k).map(i=>[k,i]));if(!pairs.length)return;return prob2({k:pairs[0][0],i:pairs[0][1],v:'p',t:'',ph:[],r:'',multi:pairs,ni:true})}
  case 'msend':{const f=FORM;if(!f?.multi||busy)return;f.t=String($('#t')?.value??f.t).trim();const t=(f.r?f.r+(f.t?'\n'+f.t:''):f.t)||(f.ni?NI:'');
   if(!t&&!f.ph.length)return say(T('เลือกเหตุผล หรือใส่ข้อความหรือรูปอย่างน้อย 1 อย่าง','Pick a reason, or add text or a photo'));
@@ -1053,14 +1053,14 @@ async function act2(a,k,b){
  case 'jobfind':{JOB=k;if(!floorUnits(F2).some(u=>jobIds(u,k).length)){const f=FLOORS.find(f=>floorUnits(f).some(u=>jobIds(u,k).length));if(f!=null)setF2(f)}return go2('floor')}
  case 'ms2save':{const pairs=[...MS2].flatMap(k=>msIds(k).map(i=>[k,i]));if(!confirm(`${T('ตั้งเป็นเสร็จ','Set done:')} ${jobName(JOB)} ${MS2.size} ${T('ห้อง?','rooms?')}`))return;return bulkDone(pairs)}
  case 'zsel':{const u=BY.get(focus),areas=new Map();for(const i of Object.keys(u.st)){const g=catOf(i,u)||T('อื่นๆ','Other');if(!areas.has(g))areas.set(g,[]);areas.get(g).push(i)}
-  const ids=([...areas][+k]?.[1]||[]).filter(selOpen);if(!ids.length)return;const was=!!SEL2;SEL2??=new Set();
+  const ids=([...areas][+k]?.[1]||[]).filter(i=>selOpen(i)&&(!roomF||u.st[i]===roomF));if(!ids.length)return;const was=!!SEL2;SEL2??=new Set();
   const all=ids.every(i=>SEL2.has(i));for(const i of ids)all?SEL2.delete(i):SEL2.add(i);if(!was)return room2(focus,true);return selSync()}
  case 'sel2':{if(k==='off'){SEL2=null;return room2(focus,true)}const pairs=[...SEL2].filter(selOpen).map(i=>[focus,i]);if(!pairs.length)return;
   if(k==='ok'){if(!confirm(`${T('ห้อง','Room')} ${BY.get(focus).u}: ${T('ตั้งเป็นเสร็จ','set done')} ${pairs.length} ${T('งาน?','jobs?')}`))return;SEL2=null;return bulkDone(pairs)}
   ROOMY={k:focus,y:$('.inside')?.scrollTop||0,f:roomF};return prob2({k:focus,i:pairs[0][1],v:'p',t:'',ph:[],r:'',multi:pairs,ni:true})}
  case 'jni':return prob2({k:focus,i:k,v:'p',t:'',ph:[],r:'',ni:true});
  // A note or photos on a job not done: the status stays as it is (the server changes only "-" on a problem note).
- case 'jnote':return prob2({k:focus,i:k,v:'p',t:'',ph:[],r:'',ni:true,note:true});
+ case 'jnote':return prob2({k:focus,i:k,v:'n',t:'',ph:[],r:'',ni:true,note:true});
  case 'jdone':FORM={k:focus,i:k,v:'1',t:'',ph:[]};return send();
  case 'jprob':return prob2({k:focus,i:k,v:'p',t:'',ph:[],r:''});
  case 'reason':{FORM.t=$('#t').value;if(k==='other'){FORM.r='';FORM.other=true}else{const r=FORM.rs[+k];FORM.r=FORM.r===r?'':r;FORM.other=false}return prob2(FORM)}

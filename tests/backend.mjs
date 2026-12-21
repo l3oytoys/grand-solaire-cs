@@ -237,6 +237,13 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal(problem.body.iss.i, "0", "crew clients still receive string IDs");
     assert.equal((await st0("u504"))["0"], "w", "built-in item");
     assert.equal((await doc("r2", "u504")).data.b, "w" + "-".repeat(28));
+    // A plain note (v "n") keeps the status and carries no "แจ้งปัญหา" head, so it never counts as a problem.
+    assert.equal((await S("POST", "/api/crew/set", { k: "u504", i: "1", v: "n" })).status, 400, "a note needs text or a photo");
+    const plain = await S("POST", "/api/crew/set", { k: "u504", i: "1", v: "n", t: "ประกอบไว้แล้ว" });
+    assert.deepEqual([plain.status, plain.body.st, (await doc("issues", plain.body.id)).data.t], [200, null, "ประกอบไว้แล้ว"]);
+    assert.equal((await doc("r2", "u504")).data.b, "w" + "-".repeat(28), "a note changes no status");
+    assert.equal((await S("POST", "/api/crew/fix", { id: plain.body.id, t: "" })).status, 400, "an edit cannot empty a note");
+    await S("POST", "/api/crew/fix", { id: plain.body.id, del: true });
     assert.equal((await S("POST", "/api/crew/set", { k: "u504", i: "cab1", v: "p", t: "รอของ" })).status, 200);
     assert.equal((await doc("r2", "u504")).data.e.cab1, "w", "custom item");
     const basin = await S("POST", "/api/crew/set", { k: "u504", i: 0, v: "1" });
