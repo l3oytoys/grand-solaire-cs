@@ -237,6 +237,12 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     const setTo=async(v,q)=>{await p.click('[data-act="jroom:u816"]');if(!await p.locator('#sheet [data-act^="edit:"]').count())await p.click('#sheet [data-act="hist:u816|1"]');await p.locator('#sheet [data-act^="edit:"]').first().click();await p.click(`#sheet [data-act="fv:${v}"]`);await p.click('#sheet [data-act="send"]');await p.waitForSelector('#sheet .it2.'+q+'[data-act="job:1"]');await p.click('#sheet .handle [data-act="close"]');await p.waitForSelector("#sheet",{state:"hidden"})};
     await setTo("1","s1");assert.equal((await doc("r2","u816")).data.b[1],"1");
     await setTo("g","sg");assert.equal((await doc("r2","u816")).data.b[1],"w");
+    // From the ประวัติ tab a job opens on its own: ✕ and a save both return to the list, not to a room.
+    await p.click('[data-act="v2:log"]');await p.click('main [data-act="hit:u816:1"]');await p.waitForSelector('#sheet [data-act^="hist:"]');await p.click('#sheet .handle [data-act="close"]');
+    await p.waitForSelector("#sheet",{state:"hidden"});assert.equal(await p.textContent("main h1"),"ประวัติ");
+    await p.locator('main [data-act^="edit:"]').first().click();await p.fill("#t","แก้จากประวัติ");await p.click('#sheet [data-act="send"]');await p.waitForSelector("#sheet",{state:"hidden"});await p.waitForSelector("main >> text=แก้จากประวัติ");
+    // เลือกชั้น (shown with a mouse) lists every floor.
+    await p.click('[data-act="v2:floor"]');await p.$eval('[data-act="floorpick"]',x=>x.click());await p.click('#sheet [data-act="f2go:8"]');await p.waitForSelector("#sheet",{state:"hidden"});
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');
     const quick='[data-act="fastdone:u816:0"]',cancel='#rapid-u816 [data-act^="fastundo:"]';
     await p.click(quick);await p.click(cancel);await p.waitForSelector(quick);

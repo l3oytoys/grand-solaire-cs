@@ -206,3 +206,6 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
   - A point to fix: the button shows there too. It stays "ต้องแก้ไข" in every count (r2 untouched) and gets a second purple tag, only while the crew's note is newer than the open CS ticket: crew.html `GOX`, liff.html `fixingPoints`, index.html `ctOf`.
   - Several rooms: crew.html `ms2go`, LIFF `#msgi` (second tap confirms). Histories name the status instead of "บันทึก".
   - ติดปัญหา tells CS; ลงบันทึก / เพิ่มรูป changes no status. LINE still has one button for both.
+
+- 2026-12-22 floors with a mouse (owner "บน pc หน้าเลือกช่างยังไม่มีปุ่ม เลื่อนชั้น หรือ เลือกชั้น"): `.stripw` adds ‹ › (`stripgo`, scrolls the row) and เลือกชั้น (`floorpick`, `allFloors()`), only for hover devices ≥651px. Phones are unchanged.
+- 2026-12-22 history (owner "เวลาเปิดประวัติแล้วมันแปลกๆ"): it opened below the edge of the sheet, so nothing seemed to happen; now it scrolls up into view. A job opened from the ประวัติ tab (`FLOG`) closes, goes back and saves to that list; before, ✕ went to a room nobody had opened.

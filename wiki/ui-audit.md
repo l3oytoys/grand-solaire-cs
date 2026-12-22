@@ -20,3 +20,14 @@ Method: test data, Chromium, phone 390 light/dark and desktop light; contrast, t
 | team / stage / to-do colours and legend | same four buttons (below the units on phones), tint; stage mode adds the stage name. No POY/MOTI pill on cards or งานค้าง rows (owner: "ไม่ต้องแสดง poy moti ทุกห้อง … มันจะรก"); the legend and tooltip name the team |
 | dim units that do not match | only matching units and floors stay; floors show the count; a typed number prefers floors where it starts |
 | floor plan on the floor name, dashboard bar → floor, search opens a unit | แปลนชั้น button; bar opens that floor; the number is cleared on the way back |
+
+## Crew web consistency pass (2026-12-22, owner "จุดไหนที่ไม่ค่อย consistance มัน UX ไม่ดี")
+Fixed: one wording for history in all three places (`whatOf`); the edit form says เสร็จ / ติดปัญหา like the buttons (was แจ้งเสร็จ / แจ้งปัญหา); สรุป says ต้องแก้ไข (was งานแก้ค้าง); picking rooms had two cancel buttons.
+
+Open, needs the owner's pick (layout or meaning):
+1. The same four statuses look different in three places: job sheet, the ⋯ menu of one job over the floor, and the bar for several rooms. Mockups A/B cover the job sheet; the pick should be used in all three.
+2. เสร็จ saves at once in the job sheet, waits 5 s with ย้อน on the one-job floor, and asks first for several rooms; undo in the job sheet asks too.
+3. ติดปัญหา and ยังไม่ติดตั้ง share yellow; CS shows ติดปัญหา in orange.
+4. The room's four filter buttons count CS statuses, so a point shown as กำลังติดตั้ง is counted under ยังไม่ติดตั้ง / ยังไม่ตรวจ there; สรุป and the floor count it apart. Tiles say "กำลังทำ".
+5. Next room is a filled button, next job is plain.
+6. The menu still offers กลับหน้าเดิม, the old screens with the old words.
