@@ -1316,7 +1316,8 @@ async function act(b){
  const [a,k,v]=b.dataset.act.split(':');
  if(/^mg/.test(a))return mgAct(a,k,v,b);
  switch(a){
- case 'close':if(UI2())return closeAnim();return close(sheet);
+ // ✕ on a job or its status form goes back to that room's checklist, as phone back does (owner 2026-12-22).
+ case 'close':if(UI2()&&(sheetKind==='job'||sheetKind==='form'&&!FORM?.multi)&&BY.get(focus)){FORM=null;return room2(focus)}if(UI2())return closeAnim();return close(sheet);
  case 'hidephoto':return close(photo);
  case 'eye':{const i=$('#'+k);i.type=i.type==='text'?'password':'text';b.textContent=i.type==='text'?T('ซ่อน','Hide'):T('แสดง','Show');return}
  case 'logout':return logout();
