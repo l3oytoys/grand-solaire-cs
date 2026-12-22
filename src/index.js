@@ -21,11 +21,17 @@ import crewTouch from "../public/crew-touch.png";
 // CS installs as an app too; without a manifest Chrome keeps its title and address bar on top (owner 2026-12-22 "แถบ title").
 import cs192 from "../public/cs-192.png";
 import cs512 from "../public/cs-512.png";
-const csManifest = JSON.stringify({ id: "/", name: "Grand Solaire CS", short_name: "GS CS", lang: "th", start_url: "/", scope: "/", display: "standalone", background_color: "#f7f7f5", theme_color: "#f7f7f5",
-  icons: [{ src: "/cs-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/cs-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/cs-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] });
+// Android paints an installed app's bottom gesture bar with the manifest colour, and a manifest has no dark variant (owner 2026-12-22 "แก้แถบขาวการล่าง").
+// So each page keeps its theme in the gsTone cookie and the manifest answers in that colour, at one URL so the installed app still updates.
+const manifest = (request, base) => {
+  const c = /(?:^|;\s*)gsTone=dark(?:;|$)/.test(request.headers.get("cookie") || "") ? "#0f0f0e" : "#f7f5f1";
+  return new Response(JSON.stringify({ ...base, background_color: c, theme_color: c }), { headers: { "content-type": "application/manifest+json", "cache-control": "private, no-cache", vary: "cookie" } });
+};
+const csManifest = { id: "/", name: "Grand Solaire CS", short_name: "GS CS", lang: "th", start_url: "/", scope: "/", display: "standalone",
+  icons: [{ src: "/cs-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/cs-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/cs-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] };
 const crewIcons = { "/cs-192.png": cs192, "/cs-512.png": cs512, "/crew-192.png": crew192, "/crew-512.png": crew512, "/crew-touch.png": crewTouch };
-const crewManifest = JSON.stringify({ id: "/crew", name: "GS ช่าง · Grand Solaire", short_name: "GS ช่าง", lang: "th", start_url: "/crew", scope: "/crew", display: "standalone", background_color: "#f7f5f1", theme_color: "#f7f5f1",
-  icons: [{ src: "/crew-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/crew-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/crew-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] });
+const crewManifest = { id: "/crew", name: "GS ช่าง · Grand Solaire", short_name: "GS ช่าง", lang: "th", start_url: "/crew", scope: "/crew", display: "standalone",
+  icons: [{ src: "/crew-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/crew-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/crew-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] };
 import sw from "../public/sw.txt";
 const img = (b, t) => new Response(b, { headers: { "content-type": t, "cache-control": "public, max-age=604800" } });
 import { onRequestGet as sync } from "../functions/api/sync.js";
@@ -80,8 +86,8 @@ export default {
       if (p.startsWith("/fonts/") && Object.hasOwn(fonts, p.slice(7))) return img(fonts[p.slice(7)], "font/woff2");
       if (p === "/apple-touch-icon.png") return img(touch, "image/png");
       if (Object.hasOwn(crewIcons, p)) return img(crewIcons[p], "image/png");
-      if (p === "/crew.webmanifest") return new Response(crewManifest, { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=3600" } });
-      if (p === "/cs.webmanifest") return new Response(csManifest, { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=3600" } });
+      if (p === "/crew.webmanifest") return manifest(request, crewManifest);
+      if (p === "/cs.webmanifest") return manifest(request, csManifest);
       if (p === "/sw.js") return page(request, sw, "text/javascript; charset=utf-8");
       if (p === "/api/ver") return new Response(JSON.stringify({ v: app().v }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
       if (p === "/api/login" && m === "POST") return await login(request, env);
@@ -90,7 +96,7 @@ export default {
       // The contractor site moved to its own address (owner 2026-12-21 "เด้งไปที่ใหม่"); the gs-crew worker forwards to here with its own host.
       if ((p === "/crew" || p === "/crew/") && url.hostname === "cs.aehome.workers.dev") return Response.redirect("https://gs-crew.aehome.workers.dev/crew", 302);
       if (p === "/crew" || p === "/crew/") return page(request, crewHtml, "text/html; charset=utf-8", {
-        "content-security-policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' wss://" + url.host + "; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+        "content-security-policy": "default-src 'self'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: data: https://profile.line-scdn.net; connect-src 'self' wss://" + url.host + "; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
         "referrer-policy": "no-referrer"
       });
       if (p.startsWith("/api/crew-web/")) return await browserCrew(request,env,p.slice("/api/crew-web/".length),units,poke,pr=>ctx.waitUntil(pr),r=>hub(env).fetch(r));

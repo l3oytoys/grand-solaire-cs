@@ -73,7 +73,9 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     const mf=await fetch(base+"/crew.webmanifest");assert.equal(mf.headers.get("content-type"),"application/manifest+json");
     const mj=await mf.json();assert.deepEqual([mj.id,mj.start_url,mj.scope,mj.display,mj.short_name],["/crew","/crew","/crew","standalone","GS ช่าง"]);
     for(const i of [...mj.icons.map(x=>x.src),"/crew-touch.png"]){const r=await fetch(base+i);assert.equal(r.status,200,i);assert.equal(r.headers.get("content-type"),"image/png")}
-    const ch=await (await fetch(base+"/crew")).text();assert.ok(ch.includes('rel="manifest" href="/crew.webmanifest"')&&ch.includes('href="/crew-touch.png"'),"crew page links its manifest and icon");
+    // The gesture bar of the installed app takes the manifest colour, so it follows the theme the page saved (owner 2026-12-22).
+    for(const f of ["crew","cs"])for(const [ck,c] of [["","#f7f5f1"],["gsTone=light","#f7f5f1"],["a=1; gsTone=dark","#0f0f0e"]]){const r=await fetch(base+`/${f}.webmanifest`,{headers:{cookie:ck}}),j=await r.json();assert.deepEqual([j.theme_color,j.background_color,j.id],[c,c,f==="cs"?"/":"/crew"],f+" "+ck);assert.match(r.headers.get("cache-control"),/no-cache/)}
+    const ch=await (await fetch(base+"/crew")).text();assert.ok(ch.includes('rel="manifest" href="/crew.webmanifest" crossorigin="use-credentials"')&&ch.includes('href="/crew-touch.png"'),"crew page links its manifest and icon");
     assert.ok(!(await (await fetch(base+"/")).text()).includes("crew.webmanifest"),"CS stays without the crew manifest");
     await A("PUT","/api/doc/crew/Uline1",{n:"Line One",tm:"supply",ok:true,at:Date.now()});
     // CS has no contractor admin any more (owner 2026-12-22): people, teams and web IDs live in the crew web.

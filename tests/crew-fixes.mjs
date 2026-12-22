@@ -37,6 +37,19 @@ suite("CS, LINE and crew web share people and open fixes", async ({session,login
   // The photo fills its circle in both headers (owner 2026-12-22 "รูปเรามันไม่เต็มวง").
   for(const [pg,b] of [[cs,"#who"],[p,'.tools [data-act="menu"]']]){const [a,c]=await pg.evaluate(b=>{const e=document.querySelector(b);return [e.querySelector(".gs-photo").getBoundingClientRect().width,e.getBoundingClientRect().height]},b);assert.ok(a>=c-20&&a>=29,`photo ${a} in ${c}`)}
   await p.waitForSelector('[data-act="clearAvatar"]');await p.keyboard.press("Escape");
+  // The people page shows each person: their upload, else their LINE picture, else a letter (owner 2026-12-22 "จัดการช่างยังไม่มีรูป").
+  {const w=(await A("GET","/api/crew-accounts")).body;const id=(w.accounts||w).find(x=>x.login==="crewtest").member;
+   await A("PUT","/api/doc/crew/"+id,{n:"ช่างทดสอบ",pic:"",web:true,tm:"supply",ok:true,adm:true,at:Date.now()});
+   for(const [k,n,pic] of [["Upic1","มีรูปไลน์","https://profile.line-scdn.net/ok1"],["Upic2","รูปเสีย","https://profile.line-scdn.net/gone"],["Upic3","รูปแปลก","https://evil.example/x.png"]])await A("PUT","/api/doc/crew/"+k,{n,pic,tm:"supply",ok:true,at:Date.now()});
+   const px=Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==","base64");
+   await p.route("https://profile.line-scdn.net/**",r=>r.request().url().endsWith("/ok1")?r.fulfill({contentType:"image/png",body:px}):r.fulfill({status:404,body:""}));
+   await p.reload();await p.waitForSelector('.tools [data-act="menu"]');await p.click('.tools [data-act="menu"]');await p.click('#sheet [data-act="mg"]');await p.waitForSelector(".mgp");
+   await p.waitForFunction(()=>![...document.querySelectorAll(".mgp img")].some(i=>!i.complete));await p.waitForTimeout(200);
+   const face=n=>p.locator(".mgp",{hasText:n}).locator(".mgav").evaluate(e=>[e.querySelector("img")?.naturalWidth>0,e.textContent,e.getBoundingClientRect().width]);
+   assert.deepEqual(await face("ช่างทดสอบ"),[true,"",40]);assert.deepEqual(await face("มีรูปไลน์"),[true,"",40]);
+   assert.deepEqual(await face("รูปเสีย"),[false,"ร",40],"a dead picture turns back to the letter");assert.deepEqual(await face("รูปแปลก"),[false,"ร",40],"only LINE's picture host");
+   if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+"/mg.png"});await p.locator(".mgp",{hasText:"มีรูปไลน์"}).click();await p.waitForSelector(".mgme img");if(process.env.SHOT){await p.waitForTimeout(500);await p.screenshot({path:process.env.SHOT+"/mge.png"})}await p.keyboard.press("Escape");await p.reload();await p.waitForSelector('[data-act="v2:log"]');
+   for(const k of ["Upic1","Upic2","Upic3"])await A("DELETE","/api/doc/crew/"+k)}
   await p.evaluate(()=>call("POST","set",{k:"u812",i:"1",v:"n",t:"test"}));
   await p.click('[data-act="v2:log"]');await p.fill('#logSearch','ไม่สโลป');
   await p.waitForSelector('[data-act="hit:u812:0"]');await p.selectOption('[data-set2="logS2"]','open');

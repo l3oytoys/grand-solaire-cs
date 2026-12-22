@@ -4,8 +4,9 @@
 <title>Grand Solaire CS</title>
 <link rel="icon" href="/favicon.png" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600&family=IBM+Plex+Sans+Thai:wght@400;500;600&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="manifest" href="/cs.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GS CS">
-<meta name="theme-color" content="#f7f5f1"><script>try{const t=localStorage.getItem("gsTheme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="manifest" href="/cs.webmanifest" crossorigin="use-credentials"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GS CS">
+<meta name="theme-color" content="#f7f5f1"><script>try{const t=localStorage.getItem("gsTheme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch{}
+{const t=document.documentElement.dataset.theme;document.cookie="gsTone="+((t?t==="dark":matchMedia("(prefers-color-scheme: dark)").matches)?"dark":"light")+";path=/;max-age=31536000;samesite=lax;secure"}</script>
 <style>
 :root{color-scheme:light dark;--gold-ink:light-dark(#7d6440,#d3b88c);--brand:light-dark(#a8885b,#c2a477);--sx:light-dark(#e5541b,#ff8a5c);
  --ink:light-dark(#1c1a17,#f2ede5);--mute:light-dark(#77706a,#a39b90);--bg:light-dark(#f7f5f1,#0a0a0a);--card:light-dark(#ffffff,#151412);--line:light-dark(#e7e2d9,#2a2722)}

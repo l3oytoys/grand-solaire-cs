@@ -11,17 +11,21 @@ const FL = /^\d+(-\d+)?(,\d+(-\d+)?)*$/;
 const read = async (env, col, id) => { const r = await env.DB.prepare("SELECT data,at FROM docs WHERE col=? AND id=? AND del=0").bind(col, id).first(); return r ? { d: JSON.parse(r.data), at: r.at } : null; };
 const doc = (handler, env, who, col, id, body, at) => handler({ env, user: { who }, params: { path: [col, id] },
   request: new Request("https://x/api/doc", { method: "POST", headers: at == null ? {} : { "x-base": String(at) }, body: body == null ? undefined : JSON.stringify(body) }) });
-// Only the fields the people screen shows; never photos, LINE ids of others' chats or anything about customers.
-const out = ([id, m]) => ({ id, n: str(m.n), role: m.role === "lead" ? "lead" : "", fl: str(m.fl), tm: str(m.tm), tms: Array.isArray(m.tms) ? m.tms.map(String) : [], ro: Array.isArray(m.ro) ? m.ro.map(String) : [], all: m.all ? 1 : 0, adm: !!m.adm, ok: !!m.ok, web: !!m.web, at: +m.at || 0 });
+// Only the fields the people screen shows; never LINE ids of others' chats or anything about customers.
+// photo: the person's own upload, else their LINE picture (owner 2026-12-22 "จัดการช่างยังไม่มีรูป").
+const LINE_PIC = /^https:\/\/profile\.line-scdn\.net\/[\w./-]+$/;
+const out = ([id, m], own = new Map()) => ({ photo: own.get("crew:" + id) || (LINE_PIC.test(str(m.pic)) ? m.pic : ""), id, n: str(m.n), role: m.role === "lead" ? "lead" : "", fl: str(m.fl), tm: str(m.tm), tms: Array.isArray(m.tms) ? m.tms.map(String) : [], ro: Array.isArray(m.ro) ? m.ro.map(String) : [], all: m.all ? 1 : 0, adm: !!m.adm, ok: !!m.ok, web: !!m.web, at: +m.at || 0 });
 
 export async function people(request, env, units, me, who, poke) {
   const crews = await read(env, "settings", "crews"), teams = Array.isArray(crews?.d?.list) ? crews.d.list : [], keys = new Set(teams.map((t) => String(t.k)));
   if (request.method === "GET") {
-    const [mem, acc, items, floors] = await Promise.all([
+    const [mem, acc, pho, items, floors] = await Promise.all([
       env.DB.prepare("SELECT id,data FROM docs WHERE col='crew' AND del=0").all(),
       env.DB.prepare("SELECT login,member,must FROM crew_accounts a JOIN docs d ON d.col='crew' AND d.id=a.member AND d.del=0 ORDER BY login").all(),
+      env.DB.prepare("SELECT owner,photo FROM profile_photos WHERE owner LIKE 'crew:%'").all(),
       catalog(env), floorList(env, units)]);
-    const members = mem.results.map((r) => [r.id, JSON.parse(r.data)]).filter(([, m]) => m && typeof m === "object").map(out);
+    const own = new Map(pho.results.map((r) => [r.owner, r.photo]));
+    const members = mem.results.map((r) => [r.id, JSON.parse(r.data)]).filter(([, m]) => m && typeof m === "object").map((x) => out(x, own));
     return json({ me, teams: teams.map((t) => ({ k: String(t.k), n: str(t.n), items: (t.items || []).map(String), trs: Array.isArray(t.trs) ? t.trs.map(String) : [] })), members, accounts: acc.results, items, floors });
   }
   const b = (await request.json().catch(() => null)) || {}, id = str(b.id);

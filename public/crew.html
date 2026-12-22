@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#f7f5f1"><title>GS ช่าง · Grand Solaire</title>
-<link rel="manifest" href="/crew.webmanifest"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GS ช่าง"><meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="/crew.webmanifest" crossorigin="use-credentials"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GS ช่าง"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/crew-touch.png">
 <link rel="preload" as="font" href="/fonts/dmsans.woff2" type="font/woff2" crossorigin><link rel="preload" as="font" href="/fonts/plexthai-400.woff2" type="font/woff2" crossorigin>
 <style>
@@ -84,7 +84,7 @@ body:has(dialog[open]){overflow:hidden}dialog{color:inherit;border:none;padding:
 .mg .mgp,.mgw{display:flex;gap:12px;align-items:center;width:100%;text-align:left;justify-content:flex-start;padding:12px;margin-bottom:8px;font-weight:400}
 .mgtgr{display:flex;align-items:center;gap:8px;padding:4px 0}#mgtgo{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;border:1px solid var(--line);border-radius:12px;font-weight:600;color:var(--ink);text-decoration:none}.mgw{border:1px solid var(--line);border-radius:14px;background:var(--card);flex-wrap:wrap}.mgw select{width:auto}
 .mg .mgp small,.mgw small{display:block;color:var(--dim);font-size:13px;margin-top:2px}.mg .mgp b{font-weight:700}
-.mgav{width:40px;height:40px;font-size:16px;flex:none}.mgav:after{display:none}.mgw .grow{flex:1 1 180px;min-width:150px}
+.av.mgav{width:40px;height:40px;font-size:16px;flex:none}.mgav:after{display:none}.mgme{display:flex;gap:12px;align-items:flex-end}.mgme .field{margin-top:0}.mgme .av.mgav{width:56px;height:56px;font-size:22px;margin-bottom:4px}.mgw .grow{flex:1 1 180px;min-width:150px}
 .mgtg{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:9px;margin-left:6px;background:var(--track);color:var(--dim);white-space:nowrap}.mgtg.ld{background:#c9a86a33;color:#b8913f}.mgtg.ad{background:#5b93f533;color:#3f7be0}.mgtg.web{background:#2fc8b033;color:#1f9e8b}.mgtg.line{background:#06c75533;color:#06a548}
 .mgwarn{color:#e5484d}.mg h4{margin:16px 0 6px;font-size:14px;color:var(--dim);font-weight:600}
 .mgsg{display:flex;background:var(--track);border-radius:11px;padding:3px;gap:3px}.mgsg button{flex:1;border:0;background:none;color:var(--dim);min-height:38px;border-radius:9px;font-size:14px;padding:0 6px}.mgsg .on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002;font-weight:600}
@@ -348,7 +348,8 @@ const logo=`<img class="logo lightLogo" src="/gs-logo-gold.png" alt="" width="42
 // ---- theme
 const themeKey='gsCrewNight',deviceDark=matchMedia('(prefers-color-scheme: dark)');
 function palette(){let n=deviceDark.matches;try{const s=localStorage.getItem(themeKey);if(s!==null)n=s==='1'}catch{}
- document.documentElement.dataset.theme=n?'dark':'light';for(const m of $$('meta[name=theme-color]'))m.content=n?'#0f0f0e':'#f7f5f1'}
+ document.documentElement.dataset.theme=n?'dark':'light';for(const m of $$('meta[name=theme-color]'))m.content=n?'#0f0f0e':'#f7f5f1';
+ document.cookie='gsTone='+(n?'dark':'light')+';path=/;max-age=31536000;samesite=lax;secure'}
 palette();deviceDark.addEventListener('change',palette);
 
 // ---- server
@@ -650,7 +651,7 @@ const mgTms=m=>[...new Set([m.tm,...m.tms].filter(Boolean))].filter(k=>mgTeams()
 const mgAcc=(m,k)=>m.adm?'do':mgTms(m).includes(k)?(m.ro.includes(k)?'see':'do'):m.all?'see':'off';
 const mgFl=fl=>fl?T('ชั้น ','Floors ')+String(fl).replace(/-/g,'–').replace(/,/g,', '):T('ทุกชั้น','All floors');
 const mgPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));return [...r].map(x=>a[x%a.length]).join('')};
-const mgAv=m=>`<span class="av mgav" style="--h:${hue(m.n||'?')}">${esc([...(m.n||'?')][0])}</span>`;
+const mgAv=m=>`<span class="av mgav" style="--h:${hue(m.n||'?')}">${m.photo?`<img class="gs-photo" alt="" src="${esc(m.photo)}" data-l="${esc([...(m.n||'?')][0])}" onerror="this.replaceWith(this.dataset.l)">`:esc([...(m.n||'?')][0])}</span>`;
 async function mgLoad(){PPL=await call('GET','people');return PPL}
 async function mg(tab,keep=false,fetch=!keep){
  if(tab)PT=tab;if(!PPL||fetch)try{await mgLoad()}catch(e){return say(e.status===403?T('เฉพาะแอดมินแอปช่าง','Crew app admins only'):T('โหลดรายชื่อไม่ได้ ลองอีกครั้ง','Could not load. Try again'))}
@@ -702,7 +703,7 @@ function mgEdit(id,fresh=true){
  const E=E2,fls=PPL.floors,acct=PPL.accounts.find(a=>a.member===id),self=id===PPL.me;
  const fsel=(j,s,v)=>`<select data-mgrg="${j}|${s}">${fls.map(f=>`<option value="${f}"${f===v?' selected':''}>${T('ชั้น ','Floor ')}${f}</option>`).join('')}</select>`;
  show('mgedit',T('ตั้งค่างาน','Work settings')+' · '+esc(E.n||'?'),(E.role==='lead'?T('หัวหน้างาน','Lead'):T('ทีมงาน','Crew'))+(acct?' · '+T('เว็บ','Web'):' · LINE'),`<div class="mg">
- <label class="field">${T('ชื่อเรียก','Name')}<input id="mgn" maxlength="40" value="${esc(E.n)}"></label>
+ <div class="mgme">${mgAv(m0)}<label class="field grow">${T('ชื่อเรียก','Name')}<input id="mgn" maxlength="40" value="${esc(E.n)}"></label></div>
  <h4>${T('หน้าที่','Role')}</h4><div class="mgsg">${[['lead',T('หัวหน้างาน','Lead')],['',T('ทีมงาน','Crew')]].map(([k,l])=>btn('mgrl:'+k,l,E.role===k?'on':'')).join('')}</div>
  <small class="muted">${E.adm?T('แอดมินทำได้ทุกทีม','An admin works in every team'):E.role==='lead'?T('หัวหน้างาน: ดูได้ทุกทีม เลือก “ทำงานนี้” ทีมที่ลงงานได้','Lead: views every team; pick the teams they work in'):T('ทีมงาน: ต้องมี “ทำงานนี้” อย่างน้อย 1 ทีม','Crew: at least one “Does this” team')}</small>
  <h4>${T('ชั้นที่ทำ','Floors')}</h4><div class="mgsg">${[[0,T('ทุกชั้น','All floors')],[1,T('เลือกชั้น','Pick floors')]].map(([k,l])=>btn('mgfa:'+k,l,!!E.rg.length===!!k?'on':'')).join('')}</div>
