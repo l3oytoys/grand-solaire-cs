@@ -103,3 +103,16 @@ c=c[:c.index("case 'night':")]+"case 'night':appearance.toggle();if(sheetKind===
 c=c.replace("$('.tools').innerHTML=icon('find'", "$('.tools').innerHTML=appearance.control()+icon('find'")
 c=c.replace('</style>', (p/'crew.css').read_text()+skin+'</style>',1)
 (out/'gs-crew-field.html').write_text(interaction_styles(c))
+
+# Alternative floor view for owner review. Retain the previous review file for comparison.
+simple = c.replace('function render2(){', 'function render2(){if(view2==="floor")return renderWorkFloor();')
+simple = simple.replace("if(['sum','floor','log'].includes(o.v))view2=o.v;", "")
+simple = simple.replace("let view2='sum'", "let view2='floor'")
+simple = simple.replace("view2=sessionStorage.getItem('gsCrewView2')||'sum'", "view2='floor'")
+simple = simple.replace("loadLast();frame2();", "loadLast();frame2();$('main').classList.remove('workFloor');")
+simple = simple.replace("view2!=='sum')go2('sum')", "view2!=='floor')go2('floor')")
+simple = simple.replace("if(b.quick&&", """if(b.v==='reopen' && before!=='1')throw Object.assign(Error(),{status:412})
+  if(b.quick&&""").replace("const st=b.v==='1'?", "const st=b.v==='reopen'?'w':b.v==='1'?")
+simple = simple.replace('boot();', (p/'simple-floor.js').read_text()+'\nboot();')
+simple = simple.replace('</style>', (p/'simple-floor.css').read_text()+'</style>', 1)
+(out/'gs-crew-simple.html').write_text(interaction_styles(simple))
