@@ -281,3 +281,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-22 Live: `86abddc9` (CS summary as the crew web, one photo flow). Test lesson: in the crew web wait for `#sheet` to be hidden after ✕ before opening another page; the drawer slides for 240 ms and takes a page opened meanwhile with it.
 
 - 2026-12-22 Owner: "เอาแบบ B". CS on a PC rebuilt: folding side menu, one top bar with one search, floor stepper with a panel, รายการ in its own scrolling box ([ui-devices](ui-devices.md), "layout B"). Phone screens compared before and after: same.
+
+- 2026-12-22 Live: `44ac59e9` (CS desktop layout B). 4 PASS, crew-fixes PASS.
