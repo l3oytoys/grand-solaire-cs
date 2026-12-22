@@ -209,3 +209,5 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 
 - 2026-12-22 floors with a mouse (owner "บน pc หน้าเลือกช่างยังไม่มีปุ่ม เลื่อนชั้น หรือ เลือกชั้น"): `.stripw` adds ‹ › (`stripgo`, scrolls the row) and เลือกชั้น (`floorpick`, `allFloors()`), only for hover devices ≥651px. Phones are unchanged.
 - 2026-12-22 history (owner "เวลาเปิดประวัติแล้วมันแปลกๆ"): it opened below the edge of the sheet, so nothing seemed to happen; now it scrolls up into view. A job opened from the ประวัติ tab (`FLOG`) closes, goes back and saves to that list; before, ✕ went to a room nobody had opened.
+
+- 22 ธ.ค. 2026 เจ้าของให้เปลี่ยนประวัติช่างจาก LINE ทุกบันทึกที่ยังขึ้นแจ้งปัญหาเป็นกำลังติดตั้ง ทำใน D1 จริงด้วย migrations/2026-12-22-line-problems.sql เฉพาะรุ่นข้อมูลถึง audit 30174 ตรวจเทียบทุกฟิลด์และ audit ครบ 90 บันทึก 83 จุด 78 ห้อง รูปแนบ 153 รูป คงข้อความใต้หัวสถานะเดิม รวมทั้งข้อความปัญหาจริง หลังปรับเหลือแจ้งปัญหา 0 บันทึก กำลังติดตั้ง 146 เสร็จ 75 ตัวเลขเป็นประวัติรายบันทึก ระบบใช้สถานะล่าสุดรายจุดร่วมกับผล CS สำหรับผังชั้น การแจ้งปัญหาใหม่ยังใช้ได้ตามปกติ
