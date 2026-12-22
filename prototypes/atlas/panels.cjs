@@ -19,8 +19,18 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
    await p.mouse.up()
   }
   await p.goto('http://localhost:4111/GS-Project.html')
+  const colors=(selector)=>p.locator(selector).first().evaluate(el=>{
+   const css=getComputedStyle(el)
+   return [css.backgroundColor,css.color]
+  })
+  const gold='rgb(168, 136, 91)',ink='rgb(34, 34, 34)',white='rgb(255, 255, 255)'
+  assert.deepEqual(await colors('.front'),[ink,white])
+  assert.deepEqual(await colors('.resume'),[gold,ink])
+  assert.equal((await colors('nav .active'))[0],'rgb(244, 238, 229)')
   await run('chooseRoom(roomNo(1002));checklist()')
-  assert.equal(await run('getComputedStyle(dlg).backgroundColor'),'rgb(247, 246, 241)')
+  assert.deepEqual(await colors('#dlg .titleRow'),[white,ink])
+  assert.deepEqual(await colors('.choiceZone .cta'),[gold,ink])
+  assert.equal(await run('getComputedStyle(dlg).backgroundColor'),'rgb(247, 245, 241)')
   assert.ok(await run('dlg.getAnimations({subtree:true}).length'))
   assert.equal(await panel.locator('.zoneIcon').count(),6)
   await panel.locator('.areaTile').nth(2).tap()
@@ -44,7 +54,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
      await run(cmd)
      assert.equal(await run('dlg.getAnimations({subtree:true}).length'),0)
      assert.ok(await run("dlg.open && dlg.scrollWidth<=dlg.clientWidth+1 && document.querySelector('.sheetContent').scrollWidth<=document.querySelector('.sheetContent').clientWidth+1"),cmd+width)
-     assert.equal(await run('getComputedStyle(dlg).backgroundColor'),'rgb(247, 246, 241)')
+     assert.equal(await run('getComputedStyle(dlg).backgroundColor'),'rgb(247, 245, 241)')
     }
    }
   }
@@ -53,15 +63,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   await p.locator('#decision').waitFor({state:'detached'})
   await p.setViewportSize({width:390,height:844})
   await p.goto('http://localhost:4111/gs-crew-field.html')
+  assert.deepEqual(await colors('.direct.finish'),[gold,ink])
   await p.locator('[data-act=flipDeck]').tap()
   await swipe('.deckCard .engrave',-110,0)
   assert.equal(await run('deckRoom'),'u1002')
   for(const colorScheme of ['dark','light']){
    await p.emulateMedia({colorScheme})
    await p.waitForFunction(s=>document.documentElement.dataset.theme===s,colorScheme)
+   assert.equal((await colors('#dock button.selected'))[0],colorScheme==='dark'?'rgb(68, 56, 42)':'rgb(244, 238, 229)')
    for(const cmd of ['jobPick()', "room2('u1002')","job2('22')"]){
     await run(cmd)
-    assert.equal(await run('getComputedStyle(sheet).backgroundColor'),colorScheme==='dark'?'rgb(19, 39, 36)':'rgb(247, 246, 241)')
+    assert.equal(await run('getComputedStyle(sheet).backgroundColor'),colorScheme==='dark'?'rgb(34, 34, 34)':'rgb(247, 245, 241)')
    }
   }
   await p.locator('.handle button').tap()

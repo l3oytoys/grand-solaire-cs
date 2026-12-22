@@ -1,72 +1,74 @@
-/* CS and the field app use the same materials. Do not inherit a system Canvas fill. */
+/* www.grandsolaire.com, .elementor-kit-10. Use the deeper gold only for small text on white. */
 :root{
  color-scheme:only light;
- --ivory:#f7f6f1;--porcelain:#fffefa;--tile:#fff;--hair:#e3e5dd;
- --pine:#123f36;--forest:#162f2c;--brass:#89612d;--mist:#edf3ef;--quiet:#54665f;
- --elevated:0 14px 38px -20px #163e3629,0 2px 5px #32413605;
+ --gs-gold:#A8885B;--gs-black:#222222;--gs-white:#FFFFFF;
+ --ivory:#f7f5f1;--porcelain:var(--gs-white);--tile:var(--gs-white);--hair:#e7e2d9;
+ --heading-color:var(--gs-black);--copy:var(--gs-black);--brass:#76582f;--mist:#f4eee5;--quiet:#605c55;
+ --elevated:0 14px 38px -20px #36281622,0 2px 5px #36281605;
  --polish:cubic-bezier(.21,.76,.24,1);
 }
 :root[data-theme=dark]{
  color-scheme:dark;
- --ivory:#132724;--porcelain:#1b332f;--tile:#203c36;--hair:#36534d;
- --forest:#faf9f2;--pine:#abebd7;--brass:#e8c58f;--mist:#28463e;--quiet:#ceddd6;
- --bg:var(--ivory);--card:var(--tile);--ink:var(--forest);--line:var(--hair);--dim:var(--quiet);
- --soft:#304a42;--edge:#547069;--track:#36514a;--hero-border:#46685f;--accent:#e6c89e;
+ --ivory:var(--gs-black);--porcelain:#292929;--tile:#303030;--hair:#484641;
+ --heading-color:var(--gs-white);--copy:#fbf9f5;--brass:#e6c598;--mist:#44382a;--quiet:#d5d1c9;
+ --bg:var(--ivory);--card:var(--tile);--ink:var(--copy);--line:var(--hair);--dim:var(--quiet);
+ --soft:var(--mist);--edge:#686159;--track:#47433f;--hero-border:#827158;--accent:var(--brass);
 }
-:root:not([data-theme=dark]),body:not([data-theme=dark]):has(#dlg){
- --bg:var(--ivory);--paper:var(--ivory);--ink:var(--forest);--card:var(--tile);--line:var(--hair);--edge:#d8ded5;--dim:var(--quiet);--gold:var(--brass);--accent:#73542c;--green:#135644;
+:root:not([data-theme=dark]),body:has(#dlg){
+ --mist:#f4eee5;--s1:#137859;--sw:#d19949;--sx:#cb5c42;--s0:#a7b4b4;--bg:var(--ivory);--paper:var(--ivory);--ink:var(--copy);--card:var(--tile);--line:var(--hair);
+ --edge:#dad4cb;--dim:var(--quiet);--gold:var(--brass);--accent:var(--brass);--green:var(--gs-black);
 }
 body:has(dialog[open]){overflow:hidden;overscroll-behavior:none}
-body:has(#dlg){background:linear-gradient(122deg,#faf9f5,#f4f4ef 66%,#edf3f0);background-attachment:fixed;min-height:100svh}
+body:has(#dlg){background:var(--ivory);background-attachment:fixed;min-height:100svh}
 button,input,select,textarea{font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
 button{touch-action:manipulation}
-:where(button,select,input,textarea):focus-visible{outline:3px solid #ad8147;outline-offset:2px}
+:where(button,select,input,textarea):focus-visible{outline:3px solid var(--gs-gold);outline-offset:2px}
 .top,.v2 header{background:var(--porcelain);border-bottom:1px solid var(--hair)}
-.brand strong,.identity strong{color:var(--pine)}
-.brand img,.identity .logo{box-shadow:0 0 0 2px var(--porcelain),0 0 0 3px #c9ad7757}
-.front{background:radial-gradient(ellipse at 95% 20%,#325d4a,transparent 66%),linear-gradient(118deg,#083931,#1c5144);border-bottom:2px solid #c2a36a}
-.front .overline{color:#ffdfa8;letter-spacing:2.7px}
+.brand strong,.identity strong{color:var(--heading-color)}
+.brand img,.identity .logo{box-shadow:0 0 0 2px var(--porcelain),0 0 0 3px #a8885b70}
+.front{background:var(--gs-black);border-bottom:2px solid var(--gs-gold)}
+.front .overline{color:#e7c699;letter-spacing:2.7px}
 .score,.levelBlock,.flist,.unitTile,.bigCard,.deckCard,.v2 .compactList.rapid,.panel,.roomEnd{box-shadow:var(--elevated)}
-.score .statTiles button,.levelBlock .statTiles button{background:#f7f8f5;border-color:#eff0ea}
-.score .statTiles button.picked,.levelBlock .statTiles button.picked{background:#e6f2ed;border-color:#32604f}
-.statTiles b,.score strong,.unitTile strong,.roomTitle h1,.lno{color:var(--pine)}
-.floorLine .lno{background:#f1f4ef;border:1px solid #e6ebe3}
+.score .statTiles button,.levelBlock .statTiles button{background:#faf9f7;border-color:#f0ece6}
+.score .statTiles button.picked,.levelBlock .statTiles button.picked{background:var(--mist);border-color:var(--gs-gold)}
+.statTiles b,.score strong,.unitTile strong,.roomTitle h1,.lno{color:var(--heading-color)}
+.floorLine .lno{background:#f6f3ee;border:1px solid var(--hair)}
 .ribbon{background:#f2f1ed}
-.sheetBody select,dialog :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select),.pickers select{background:var(--tile);color:var(--forest);border:1px solid var(--edge);border-radius:14px;min-height:48px;min-width:0}
-select option{background:var(--tile);color:var(--forest)}
-.pickers select.applied{background:#ecf4ef;border-color:#46745e}
+.sheetBody select,dialog :is(input:not([type=checkbox],[type=radio],[type=file]),textarea,select),.pickers select{background:var(--tile);color:var(--copy);border:1px solid var(--edge);border-radius:14px;min-height:48px;min-width:0}
+select option{background:var(--tile);color:var(--copy)}
+.pickers select.applied{background:var(--mist);border-color:var(--gs-gold)}
 :where(input,textarea)::placeholder{color:var(--quiet);opacity:.9}
-.resume,.choiceZone .cta,.v2 .direct.finish,#dlg :is(.primary,.success),#sheet .actions .primary{background:linear-gradient(108deg,#104338,#185b49);box-shadow:inset 0 1px #ffffff1f,0 5px 11px -7px #13483870;color:white}
-.resume,.choiceZone .cta{border:1px solid #104638}
+#dlg :is(.primary,.success){background:var(--gs-black);color:white}
+.resume,.choiceZone .cta{border:1px solid var(--gs-black)}
 .display,.deckCard .engrave{background:linear-gradient(130deg,#faf8f2,#f4f1e8);border-bottom:1px solid #e9e6dc}
-nav .active,.v2 #dock .selected{background:var(--mist);color:var(--pine)}
+nav .active,.v2 #dock button.selected{background:var(--mist);color:var(--heading-color)}
 nav button,#dock button{font-weight:600}
-.top .round,.v2 .tools button{background:var(--mist);color:var(--pine);border:0}
+.top .round,.v2 .tools button{background:var(--mist);color:var(--heading-color);border:0}
 #dlg,#sheet,#decision{
- color:var(--forest);background:var(--ivory);background-color:var(--ivory);
+ color:var(--copy);background:var(--ivory);background-color:var(--ivory);
  padding:0;border:1px solid var(--hair);isolation:isolate;overscroll-behavior:contain;
- box-shadow:0 26px 102px #051f1940,0 4px 20px #0619120f;
+ box-shadow:0 26px 102px #1c140e40,0 4px 20px #120e060f;
  max-height:min(92dvh,calc(100dvh - 16px - env(safe-area-inset-top)));overflow:hidden;
  border-radius:26px;
 }
 #dlg,#decision{color-scheme:only light;animation:none;width:min(580px,100%);margin:auto}
 #decision{width:min(404px,94%);padding:25px}
 #decision h2{font-size:21px}#decision p{margin:14px 0 22px}
-#decision .decisionButtons{display:flex;gap:10px}#decision button{flex:1;border:1px solid var(--hair);background:var(--tile);color:var(--forest);min-height:48px;border-radius:14px}
-#decision button:last-child{background:#114f41;color:white}
+#decision .decisionButtons{display:flex;gap:10px}#decision button{flex:1;border:1px solid var(--hair);background:var(--tile);color:var(--copy);min-height:48px;border-radius:14px}
+#decision button:last-child{background:var(--gs-black);color:white}
 #dlg[open]{display:flex;flex-direction:column}
 #dlg:before{display:none}
-#dlg::backdrop,#sheet::backdrop,#decision::backdrop{background:rgb(15 40 35 / 36%);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+#dlg::backdrop,#sheet::backdrop,#decision::backdrop{background:rgb(29 26 22 / 36%);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
 #dlg .titleRow,#sheet .handle{
  display:flex;align-items:center;flex:none;gap:12px;position:relative;padding:22px 22px 18px;margin:0;touch-action:none;user-select:none;
- background:var(--porcelain);border-bottom:1px solid var(--hair);color:var(--forest)
+ background:var(--porcelain);border-bottom:1px solid var(--hair);color:var(--copy)
 }
-#dlg h2,#sheet .handle h2{margin:0;font-size:21px;line-height:1.32;font-weight:600;color:var(--forest);overflow-wrap:anywhere}
+#dlg h2,#sheet .handle h2{margin:0;font-size:21px;line-height:1.32;font-weight:600;color:var(--copy);overflow-wrap:anywhere}
 .titleRow .sheetLabel{font-size:14px;color:var(--quiet);margin-top:4px;display:block;line-height:1.4}
-#dlg .round,#sheet .handle button{flex:none;margin-left:auto;height:44px;width:44px;min-height:44px;border-radius:50%;background:var(--mist);color:var(--pine);border:0}
-#dlg .sheetContent,#sheet .inside{overflow:auto;overscroll-behavior:contain;padding:18px 21px calc(19px + env(safe-area-inset-bottom));min-height:0;scrollbar-width:thin;scrollbar-color:#a9b5aa transparent}
-#dlg .rooms button,#sheet .picks button:not(.on){min-height:48px;background:var(--tile);border:1px solid var(--hair);border-radius:13px;color:var(--forest)}
-#dlg .rooms button.primary,#sheet .picks button.on{color:white;background:#174f42;border-color:transparent}
+#dlg .round,#sheet .handle button{flex:none;margin-left:auto;height:44px;width:44px;min-height:44px;border-radius:50%;background:var(--mist);color:var(--heading-color);border:0}
+#dlg .sheetContent,#sheet .inside{overflow:auto;overscroll-behavior:contain;padding:18px 21px calc(19px + env(safe-area-inset-bottom));min-height:0;scrollbar-width:thin;scrollbar-color:#c8b89f transparent}
+#dlg .rooms button,#sheet .picks button:not(.on){min-height:48px;background:var(--tile);border:1px solid var(--hair);border-radius:13px;color:var(--copy)}
+#dlg .rooms button.primary,#sheet .picks button.on{color:white;background:var(--gs-black);border-color:transparent}
 #dlg .act{align-items:center;gap:12px;padding:12px 4px}
 #dlg .act .badge,.zoneIcon{display:grid;place-items:center;color:var(--brass);background:#f3ecdf;border-radius:13px}
 #dlg .act .grow{line-height:1.4;font-size:16px}#dlg .act small{font-size:14px;color:var(--quiet)}
@@ -80,33 +82,33 @@ nav button,#dock button{font-weight:600}
 #dlg #entry #confirm{margin-top:12px;min-height:52px}
 #dlg .areaGrid{margin:0;grid-template-columns:repeat(2,minmax(0,1fr))}
 .areaGrid{gap:12px}
-.areaTile{justify-content:flex-start;padding:15px;gap:0;border-radius:18px;overflow:hidden;position:relative;box-shadow:0 3px 8px #34483605}
+.areaTile{justify-content:flex-start;padding:15px;gap:0;border-radius:18px;overflow:hidden;position:relative;box-shadow:0 3px 8px #36271605}
 .areaTile .zoneHead{display:flex;width:100%;align-items:center;justify-content:space-between;margin-bottom:11px}
 .zoneIcon{width:38px;height:38px;border-radius:12px;background:#f6f0e5}
 .zoneIcon svg{width:24px;height:24px;stroke-width:1.55}
 .areaTile .zoneHead small{font-size:13px;color:var(--quiet)}
-.areaTile b{font-size:17px;font-weight:600;line-height:1.35;color:var(--forest);margin-bottom:auto;text-align:left}
+.areaTile b{font-size:17px;font-weight:600;line-height:1.35;color:var(--copy);margin-bottom:auto;text-align:left}
 .areaTile .ribbon{margin:10px 0;height:5px}
-.areaTile .zoneFoot{font-size:14px;display:flex;align-items:center;font-weight:500;color:#52615b;width:100%;text-align:left}
+.areaTile .zoneFoot{font-size:14px;display:flex;align-items:center;font-weight:500;color:var(--quiet);width:100%;text-align:left}
 .areaTile .zoneFoot .ico{width:16px;height:16px;margin-left:auto;color:var(--brass)}
 .areaTile .zoneFoot em{font-style:normal;color:var(--green)}
 #dlg .sheetContent:has(>.areaGrid){padding-top:15px}
 #sheet .actions{flex-shrink:0;flex-wrap:wrap}
-#sheet .inside h3{color:var(--pine)}
+#sheet .inside h3{color:var(--heading-color)}
 #sheet .picks button{min-height:48px}
-#sheet .inside .picks .on small{color:#f7fbf9}
+#sheet .inside .picks .on small{color:var(--gs-white)}
 #sheet .handle small{color:var(--quiet)}
 #sheet .inside button,#dlg .sheetContent button{min-height:44px}
 #sheet .handle,#dlg .titleRow{cursor:grab}#sheet .handle:active,#dlg .titleRow:active{cursor:grabbing}
 @media(max-width:960px){
  #dlg{margin:auto auto 0;border-radius:27px 27px 0 0;border-bottom:0}
  #dlg .titleRow{padding:26px 18px 14px}
- #dlg .titleRow:before,#sheet .handle:before{content:'';position:absolute;top:10px;left:calc(50% - 20px);width:40px;height:4px;background:#b6bfb6;border-radius:5px}
+ #dlg .titleRow:before,#sheet .handle:before{content:'';position:absolute;top:10px;left:calc(50% - 20px);width:40px;height:4px;background:#c7bfb5;border-radius:5px}
  #dlg .sheetContent,#sheet .inside{padding-inline:15px}
  .areaGrid{gap:9px}.areaTile{padding:12px}.areaTile .zoneHead{margin-bottom:9px}.areaTile b{font-size:16px}.areaTile .zoneFoot{font-size:13px}
  #dlg .sheetLabel{font-size:13px}.zoneIcon{width:34px;height:34px}
  #dlg .zoneHead .ico{width:22px;height:22px}
- nav,#dock{box-shadow:0 -10px 25px #1d453008}
+ nav,#dock{box-shadow:0 -10px 25px #412f1908}
 }
 @media(max-width:650px){#sheet{margin:auto auto 0;border-radius:27px 27px 0 0}#sheet .handle{padding:26px 16px 14px}}
 @media(max-width:360px),(max-height:625px){
@@ -114,7 +116,7 @@ nav button,#dock button{font-weight:600}
  #dlg h2,#sheet .handle h2{font-size:18px}.areaTile .ribbon{margin:7px 0}.zoneIcon{width:30px;height:30px}
 }
 @media(hover:hover){
- .areaTile:hover,.floorLine:hover,.unitTile:hover,#dlg .zoneItem:hover,#dlg .act:hover{background:#f1f6f2;border-color:#b3cdbf}
+ .areaTile:hover,.floorLine:hover,.unitTile:hover,#dlg .zoneItem:hover,#dlg .act:hover{background:#f8f4ee;border-color:#d5c0a3}
  .v2 .crewRow:hover{background:var(--mist)}
 }
 @media(prefers-reduced-motion:no-preference){
@@ -144,19 +146,59 @@ nav button,#dock button{font-weight:600}
 :root[data-theme=light] .sw{--textStatus:#755013}
 :root[data-theme=light] .sx{--textStatus:#953819}
 :root[data-theme=light] .s1{--textStatus:#096252}
-:root[data-theme=light] .s0{--textStatus:#475954}
-:root[data-theme=light] .cnt4 b{color:var(--textStatus)}
-:root[data-theme=light] .big2 .ok{background:#115747;border-color:#115747}
+:root[data-theme=light] .s0{--textStatus:#504e49}
+:root[data-theme=light] :is(.cnt4,.kpi2) b{color:var(--textStatus,var(--copy))}
+#sheet .go2{--sg:var(--brass);background:var(--mist);border-color:var(--gs-gold)}
+.v2 .labelRoom .under.lilac:before{background:var(--brass)}
+
 #sheet .it2 small{font-size:13px;color:inherit;opacity:1}
 #sheet .chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(135px,100%),1fr));gap:9px}
 #sheet .chips .it2{font-size:16px;padding:11px;min-height:64px;gap:4px}
 #sheet .handle .grow{min-width:0}
-#dlg .titleRow .panelPrev{color:var(--pine);background:var(--mist);border-radius:50%;flex:none;width:44px;padding:0;min-height:44px}
-#dlg .sheetContent .areaTile:active{background:#edf5ed}
+#dlg .titleRow .panelPrev{color:var(--heading-color);background:var(--mist);border-radius:50%;flex:none;width:44px;padding:0;min-height:44px}
+#dlg .sheetContent .areaTile:active{background:#f2eadf}
 #dlg #search{position:sticky;top:0;background:var(--tile);z-index:1;box-shadow:0 -18px var(--ivory),0 7px var(--ivory)}
 #dlg .rooms.gap{margin-top:15px}
 #dlg .sheetContent .act .grow small{overflow-wrap:anywhere}
 @media(prefers-reduced-motion:no-preference){
  #dlg[open]::backdrop{transition:opacity .17s}
  #dlg[open].dismissing::backdrop{opacity:0}
+}
+
+/* Keep finished/repair/installation colours on the status indicators only. */
+.brand img,.v2 header .identity .logo{background:var(--gs-black)}
+.brand small,.v2 header .identity small,.v2 .flat.swap,.backTo{color:var(--brass)}
+.front .tower{opacity:1}
+.front .tower g{stroke:var(--gs-gold)}
+.front .tower circle{fill:var(--gs-gold)}
+nav .active .ico,.v2 #dock button.selected svg,.zoneIcon,.areaTile .zoneFoot .ico{color:var(--brass)}
+.statTiles button.picked span:after{color:var(--brass)}
+.unitTile span,.floorLine span,.v2 .labelRoom small,.unitTile small{color:var(--quiet)}
+.v2 .progressLine i{background:var(--gs-gold)}
+.v2 .direct.finish,.choiceZone .cta,.resume,#dlg #entry #confirm,#sheet .actions .primary,
+:root[data-theme] .big2 .ok,#decision button:last-child{
+ background:var(--gs-gold);color:var(--gs-black);border-color:var(--gs-gold);
+ font-weight:700;box-shadow:inset 0 1px #ffffff26,0 3px 9px -6px #49321552
+}
+#sheet .picks button.on,.tabs button.active,.announce,.soft.primary,.primary{
+ background:var(--gs-black);color:var(--gs-white)
+}
+#sheet .picks button.on{border:1px solid var(--gs-gold)}
+#sheet .picks button.on small,.announce button{color:#f2d6af}
+#sheet .inside .picks .on small{color:#f2d6af}
+#sheet .handle,#dlg .titleRow{border-bottom-color:var(--hair)}
+#dlg .round,#sheet .handle button,.top .round,.v2 .tools button{background:var(--mist)}
+#dlg .act .badge,.zoneIcon{background:var(--mist)}
+#dlg .act .badge .ico,.zoneIcon .ico{color:var(--brass)}
+#dlg #entry label{border-color:var(--gs-gold)}
+body:has(#dlg) .soft:not(.primary,.badge,.round),.switcher{background:#f1efeb}
+#dlg .rooms button.primary{background:var(--gs-black)}
+:root[data-theme=dark] .v2 .soft{background:var(--mist)}
+:root[data-theme=dark] .v2 .direct.finish,:root[data-theme=dark] .big2 .ok{color:var(--gs-black)}
+:root[data-theme=dark] .v2 .engrave{background:#eae1d2}
+:root[data-theme=dark] .v2 .engrave small{color:#494237}
+@media (hover:hover){
+ .v2 .direct.finish:hover,.choiceZone .cta:hover,.resume:hover,#dlg #entry #confirm:hover,#sheet .actions .primary:hover{
+  background:#b99a6d;color:var(--gs-black);filter:none
+ }
 }

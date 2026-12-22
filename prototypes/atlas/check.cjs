@@ -51,6 +51,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   }
  }
  const p=await open('gs-crew-field.html')
+ await p.locator('.crewRow').first().waitFor()
  const tap=act=>p.locator('[data-act="'+act+'"]').first().tap()
  assert.equal(await p.locator('.crewRow').count(),55)
  assert.deepEqual(await p.evaluate(()=>[FLOORS.length,D.adm,D.teams.length]),[5,false,1])
