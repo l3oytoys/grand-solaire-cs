@@ -48,3 +48,4 @@
 15. **Enter in a field that opens a `<dialog>` with showModal() also presses the dialog's first button.** /crew search
     Enter opened the room sheet and the same key closed it at once (2026-12-21). Call `e.preventDefault()` first.
 16. **Android back on an open `<dialog>` is a close request, not `history.back()`** (2026-12-22, owner's video: job → floor, after we had said back worked). `page.goBack()` does not reproduce it; `keyboard.press("Escape")` does (same close-request path). Dialogs in crew.html carry `closedby="none"` so back reaches popstate; `cancel`/`close` handlers cover older Chrome. Test every "back" change both ways.
+- Flaky once (2026-12-22): "deliveries: a non-admin adds a container…" failed in a loaded full run, then passed 3 of 3 alone and in the next full run. Cause not found; if it repeats, look for a redraw between filling the ETA and saving.

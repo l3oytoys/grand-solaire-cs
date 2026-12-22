@@ -1404,6 +1404,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const cabx = async () => (await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx;
     await lp.click('.h[data-nid]', { button: "right" }); await lp.click('[data-es="p"]'); await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" });
     assert.ok(await until(async () => await cabx() === "w"), "not installed again"); assert.equal(await lp.textContent(".card.on .pill"), "ยังไม่ติดตั้ง");
+    await lp.click('.h[data-nid]', { button: "right" }); await lp.click('[data-es="g"]'); await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" }); await lp.waitForSelector(".card.on .pill.pg"); assert.equal(await cabx(), "w", "installing leaves CS alone");
     await lp.click('.h[data-nid]', { button: "right" }); await lp.click('[data-es="1"]'); await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" });
     assert.ok(await until(async () => await cabx() === "1"), "installed again"); await lp.waitForSelector(".card.on .pill >> text=ติดตั้งแล้ว");
     // Editing only the text or photos keeps the status: an installed entry stays installed.
@@ -1428,12 +1429,15 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.evaluate(() => load());
     await lp.click('[data-tab="fix"]'); await lp.waitForSelector("text=ที่ฉันแจ้งไว้ ยังไม่เสร็จ");
     await lp.waitForSelector(`.card.fx >> text=ผู้ตรวจ ${ALICE.name}`); assert.match(await lp.textContent(".card.fx"), /ขอบซิลิโคนไม่เต็ม/);
-    await lp.click('.card.fx [data-k="u506"]'); await lp.waitForSelector(`.h >> text=ผู้ตรวจ ${ALICE.name}`); await lp.evaluate(() => history.back()); await lp.waitForSelector('[data-tab="hist"]'); assert.ok(await lp.locator('#app .card[data-k="u504"]').count() >= 1, "my open problem is listed");
+    await lp.click('.card.fx [data-k="u506"]'); await lp.waitForSelector(`.h >> text=ผู้ตรวจ ${ALICE.name}`);
+    // Installing on a point to fix: it stays "to fix" with a second tag.
+    await lp.click('[data-v="g"]'); await lp.click("#save"); await lp.waitForSelector(".card .pill.px + .pill.pg"); await lp.evaluate(() => history.back()); await lp.waitForSelector('[data-tab="hist"]'); assert.ok(await lp.locator('#app .card[data-k="u504"]').count() >= 1, "my open problem is listed");
     await lp.click('[data-tab="hist"]'); assert.match(await lp.textContent(".sum"), /ฉัน/, "summary per person");
     // Several rooms at once: hold a room number (right-click here), confirm with a second tap, all marked installed.
     await lp.click('[data-tab="home"]'); await lp.click('[data-fl="5"]');
     const pick = await lp.getAttribute(".cell[data-k]:not(.k):not(.x)", "data-k");
-    await lp.click(`.cell[data-k="${pick}"]`, { button: "right" }); await lp.waitForSelector(`.cell.sel[data-k="${pick}"]`); await lp.click("#msgo"); await lp.click("#msgo"); await lp.waitForSelector("#msbar", { state: "detached" });
+    await lp.click(`.cell[data-k="${pick}"]`, { button: "right" }); await lp.waitForSelector(`.cell.sel[data-k="${pick}"]`); await lp.click("#msgi"); await lp.click("#msgi"); await lp.waitForSelector(`.cell.installing[data-k="${pick}"]`);
+    await lp.click(`.cell[data-k="${pick}"]`, { button: "right" }); await lp.click("#msgo"); await lp.click("#msgo"); await lp.waitForSelector("#msbar", { state: "detached" });
     assert.ok(await until(async () => (await docs("r2")).find((x) => x.id === pick)?.data.e.cabx === "1"), "marked installed in bulk");
     // Offline: the save waits on the phone and goes by itself once the network is back.
     await lp.route("**/api/crew/set", (r) => r.abort());
@@ -1523,6 +1527,11 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click("#shX"); await page.waitForSelector(tag); // the item behind an open sheet redraws when the sheet closes
     assert.equal((await put("igoing2", "แจ้งปัญหา\nของยังไม่มา", now - 1000)).status, 200);
     await open(); assert.equal(await page.locator("#unit .goT:not(.pbT)").count(), 0, "a later problem replaces it");
+    // On a point to fix the tag shows when the crew reported it after CS opened the fix.
+    const s0 = (await docs("r2")).find((x) => x.id === "u513").data;
+    assert.equal((await A("PUT", "/api/doc/r2/u513", { ...s0, b: s0.b.slice(0, 3) + "x" + s0.b.slice(4) })).status, 200);
+    assert.equal((await put("igoing3", "สถานะ: กำลังติดตั้ง", Date.now() + 1000)).status, 200);
+    await open(); await page.waitForSelector(tag + ":not(.pbT)");
   });
 
   await check("unit map: pick a floor, see its units; search, filter chips and the open unit lead to the right floor", async () => {

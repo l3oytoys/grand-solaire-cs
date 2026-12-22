@@ -200,3 +200,9 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
   - 2026-12-22 floor map in CS (owner "แสดงติดปัญหาบนผังชั้น"): `stuckN(u)` puts a dark-orange "!" (`.pbN`, top-left; NEW's N is top-right) on units with a "ช่างติดปัญหา" point, with the count in the tooltip, a legend entry and the filter `fShow` = `cp`.
 
 - 22 ธ.ค. 2026 เพิ่มกำลังติดตั้งใน LINE LIFF โดยใช้ผลรายจุด g เดิมของ API ช่าง ฐานจริงปรับหัวบันทึกแจ้งปัญหาที่ระบุว่าประกอบตู้เรียบร้อย 55 รายการใน 55 ห้องด้วย migrations/2026-12-22-crew-assembly.sql ตรวจจำนวนใน audit แล้ว คงข้อความ รูป ผู้เขียน เวลา และผลตรวจ CS ตามเดิม เวลาดูงานปัจจุบันให้ยึดบันทึกสถานะล่าสุดของจุดนั้นและผลตรวจห้อง
+
+- 2026-12-22 กำลังติดตั้ง everywhere for the crew (owner "ให้ใส่ทุกที่ด้วยของช่าง ยังขาดตอนแก้ไข … เอาไปใส่ status เพิ่มใน liff ด้วย"):
+  - Edit a note: fix `v:"g"` switches between done, installing and problem in both apps (going → problem on an unchecked point sets `w`, as a new problem does; done → going undoes the done).
+  - A point to fix: the button shows there too. It stays "ต้องแก้ไข" in every count (r2 untouched) and gets a second purple tag, only while the crew's note is newer than the open CS ticket: crew.html `GOX`, liff.html `fixingPoints`, index.html `ctOf`.
+  - Several rooms: crew.html `ms2go`, LIFF `#msgi` (second tap confirms). Histories name the status instead of "บันทึก".
+  - ติดปัญหา tells CS; ลงบันทึก / เพิ่มรูป changes no status. LINE still has one button for both.

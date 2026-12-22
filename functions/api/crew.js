@@ -268,7 +268,7 @@ const issOut = (id, v, u, adm, w = 1) => ({ id, k: v.k, u: v.u, i: String(v.i), 
 // Photo ids a contractor may attach: freshly uploaded ones, or ones the note already has. At most 8.
 const photoIds = (l, keep) => Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === "string" && (keep.includes(x) || /^(t_[A-Za-z0-9_.-]{10,420}|p[0-9a-z]{6,40})$/.test(x))))].slice(0, 8) : [];
 // POST {k, i, v: "1" (installed) | "p" (problem) | "n" (note: text or photos, status unchanged) | "g" (installing: assembled, not finished;
-// crew web only, CS status unchanged, owner 2026-12-22), t, ph}: v "1" sets the item done;
+// CS status unchanged, also on a point to fix, owner 2026-12-22), t, ph}: v "1" sets the item done;
 // each adds a note the CS app shows as NEW.
 const GOING = "สถานะ: กำลังติดตั้ง";
 async function setItem(request, env, u, unitsText, mb) {
@@ -364,7 +364,7 @@ async function undone(env, v, who, now) {
   return !other && await setR2(env, v.k, v.i, "1", "w", who, now) ? "w" : null;
 }
 
-// POST {id, t, v, ph} changes one note: its text, its photos (ph: the full new list), and with v "1" | "p" its status (installed, or back to a problem/log
+// POST {id, t, v, ph} changes one note: its text, its photos (ph: the full new list), and with v "1" | "p" | "g" its status (installed, installing, or back to a problem/log
 // entry: the room's item turns not installed again without deleting the entry). {id, del: true} deletes it.
 // Only the contractor who wrote it may, or an app admin (adm) for any contractor's note.
 async function fixNote(request, env, u, mb, unitsText) {
@@ -383,7 +383,7 @@ async function fixNote(request, env, u, mb, unitsText) {
     return json({ ok: true, st: v.ev === "1" ? await undone(env, v, who, now) : null, reopened: await reopen(env, v.closed, who) });
   }
   const t = String(b.t || "").trim().slice(0, 500), head0 = /^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|แจ้งปัญหา)/.exec(String(v.t || ""))?.[1] || "";
-  const head = head0 === GOING ? head0 : b.v === "1" && head0 ? "สถานะ: เสร็จ" : b.v === "p" && head0 ? "แจ้งปัญหา" : head0, flip = head !== head0;
+  const head = head0 && { 1: "สถานะ: เสร็จ", p: "แจ้งปัญหา", g: GOING }[b.v] || head0, flip = head !== head0;
   const ph = Array.isArray(b.ph) ? photoIds(b.ph, [...(v.ph || []), ...(v.ph2 || [])]).filter((x) => !(v.ph2 || []).includes(x)) : v.ph || [];
   if ((!head || head === "แจ้งปัญหา" && !flip) && !t && !ph.length && !(v.ph2 || []).length) return json({ error: "bad" }, 400);
   const nv = { ...v, i: csItem(v.i), t: head ? head + (t ? "\n" + t : "") : t, ph, edited: now };
@@ -392,7 +392,8 @@ async function fixNote(request, env, u, mb, unitsText) {
   if (!await put(env, "issues", id, nv, cur.at, who)) return json({ error: "busy" }, 409);
   let st = null;
   if (flip && head === "สถานะ: เสร็จ") { const x = (await unitList(env, unitsText)).get(v.k); if (await setR2(env, v.k, v.i, null, "1", who, now, x?.s0)) st = "1"; }
-  else if (flip) { st = await undone(env, v, who, now); reopened = await reopen(env, v.closed, who); }
+  else if (flip && head0 === "สถานะ: เสร็จ") { st = await undone(env, v, who, now); reopened = await reopen(env, v.closed, who); }
+  else if (flip && head === "แจ้งปัญหา") { const x = (await unitList(env, unitsText)).get(v.k); if (x && await toW(env, x, String(v.i), who, now)) st = "w"; }
   return json({ ok: true, iss: issOut(id, nv, u, mb.adm), st, closed, reopened });
 }
 

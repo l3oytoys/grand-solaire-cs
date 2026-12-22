@@ -180,8 +180,15 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.click('#sheet [data-act="mgok:Uwait8"]');await p.waitForSelector('#sheet [data-act="mgok:Uwait8"]',{state:"detached"});
     assert.equal((await doc("crew","Uwait8")).data.ok,true,"approved in the crew web");
     await A("DELETE","/api/doc/crew/Uwait8");await A("DELETE","/api/doc/crew/Uline1");await p.click('#sheet .handle [data-act="close"]');
+    {const d=(await doc("r2","u812")).data;await A("PUT","/api/doc/r2/u812",{...d,b:"x"+d.b.slice(1)})}
     await p.evaluate(()=>localStorage.removeItem("gsCrewUI"));await p.reload();await p.waitForSelector(".v2 main h1");
     await p.click('[data-act="v2:floor"]');await p.click('[data-act="f2:8"]');await p.click('[data-act="room2:u812"]');
+    // Installing on a point to fix: still "to fix" for CS and the crew, with a second tag; undo takes it off.
+    await p.click('#sheet [data-act="job:0"]');await p.click('#sheet [data-act="jgo:0"]');
+    await p.waitForSelector('#sheet .it2.sx[data-act="job:0"] >> text=กำลังติดตั้ง');assert.equal((await doc("r2","u812")).data.b[0],"x");
+    await p.click('#sheet [data-act="job:0"]');await p.waitForSelector("#sheet .tag2.sg");
+    p.once("dialog",d=>d.accept());await p.click('#sheet [data-act^="undo:"]');await p.waitForSelector('#sheet .it2.sx[data-act="job:0"]');
+    assert.ok(!/กำลังติดตั้ง/.test(await p.textContent('#sheet .it2[data-act="job:0"]')));
     await p.click('#sheet [data-act="job:0"]');await p.click('#sheet [data-act="jdone:0"]');
     await p.waitForSelector('#sheet .it2.s1[data-act="job:0"]');
     assert.equal((await doc("r2","u812")).data.b[0],"1","one tap เสร็จ saves");
@@ -222,6 +229,14 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.click('[data-act="fastmore:u816:1"]');await p.click('#sheet [data-act="fastprob:u816:1"]');await p.click('#sheet [data-act="reason:0"]');await p.click('#sheet [data-act="send"]');
     await p.waitForSelector("#sheet",{state:"hidden"});await p.waitForSelector("#rapid-u816 .rst.sw");
     assert.equal((await doc("r2","u816")).data.b[1],"w");
+    // Installing for several rooms at once, then the note's status changed in its edit form.
+    const u817=(await doc("r2","u817"))?.data.b;
+    await p.click('[data-act="ms2"]');await p.click('[data-act="jroom:u816"]');await p.click('[data-act="jroom:u817"]');
+    p.once("dialog",d=>d.accept());await p.click('[data-act="ms2go"]');await p.waitForSelector("#rapid-u816 .rst.sg");await p.waitForSelector("#rapid-u817 .rst.sg");
+    assert.deepEqual([(await doc("r2","u816")).data.b[1],(await doc("r2","u817"))?.data.b],["w",u817],"CS statuses unchanged");
+    const setTo=async(v,q)=>{await p.click('[data-act="jroom:u816"]');if(!await p.locator('#sheet [data-act^="edit:"]').count())await p.click('#sheet [data-act="hist:u816|1"]');await p.locator('#sheet [data-act^="edit:"]').first().click();await p.click(`#sheet [data-act="fv:${v}"]`);await p.click('#sheet [data-act="send"]');await p.waitForSelector('#sheet .it2.'+q+'[data-act="job:1"]');await p.click('#sheet .handle [data-act="close"]');await p.waitForSelector("#sheet",{state:"hidden"})};
+    await setTo("1","s1");assert.equal((await doc("r2","u816")).data.b[1],"1");
+    await setTo("g","sg");assert.equal((await doc("r2","u816")).data.b[1],"w");
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');
     const quick='[data-act="fastdone:u816:0"]',cancel='#rapid-u816 [data-act^="fastundo:"]';
     await p.click(quick);await p.click(cancel);await p.waitForSelector(quick);
@@ -329,15 +344,19 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     const going = await S("POST", "/api/crew/set", { k: "u504", i: "1", v: "g" });
     assert.deepEqual([going.status, going.body.st, (await doc("issues", going.body.id)).data.t], [200, null, "สถานะ: กำลังติดตั้ง"]);
     assert.equal((await doc("r2", "u504")).data.b, "w" + "-".repeat(28), "installing changes no CS status");
-    const goingEd = await S("POST", "/api/crew/fix", { id: going.body.id, t: "รอกระจก", v: "1" });
+    const goingEd = await S("POST", "/api/crew/fix", { id: going.body.id, t: "รอกระจก" });
     assert.deepEqual([goingEd.body.st, (await doc("issues", going.body.id)).data.t], [null, "สถานะ: กำลังติดตั้ง\nรอกระจก"], "an edit keeps the installing head");
+    const head = async () => (await doc("issues", going.body.id)).data.t.split("\n")[0], flipTo = async (v) => { const r = await S("POST", "/api/crew/fix", { id: going.body.id, t: "รอกระจก", v }); return [r.status, r.body.st, await head(), (await doc("r2", "u504")).data.b[1]]; };
+    assert.deepEqual(await flipTo("p"), [200, "w", "แจ้งปัญหา", "w"], "a problem on an unchecked point marks it not installed");
+    assert.deepEqual(await flipTo("g"), [200, null, "สถานะ: กำลังติดตั้ง", "w"]);
+    assert.deepEqual(await flipTo("1"), [200, "1", "สถานะ: เสร็จ", "1"]); assert.deepEqual(await flipTo("g"), [200, "w", "สถานะ: กำลังติดตั้ง", "w"]);
     await S("POST", "/api/crew/fix", { id: going.body.id, del: true });
-    assert.equal((await doc("r2", "u504")).data.b, "w" + "-".repeat(28));
+    assert.equal((await doc("r2", "u504")).data.b, "ww" + "-".repeat(27));
     assert.equal((await S("POST", "/api/crew/set", { k: "u504", i: "cab1", v: "p", t: "รอของ" })).status, 200);
     assert.equal((await doc("r2", "u504")).data.e.cab1, "w", "custom item");
     const basin = await S("POST", "/api/crew/set", { k: "u504", i: 0, v: "1" });
     assert.equal((await st0("u504"))["0"], "1", "installed survives a LIFF reload");
-    assert.equal((await doc("r2", "u504")).data.b, "1" + "-".repeat(28), "neighbours are unchanged");
+    assert.equal((await doc("r2", "u504")).data.b, "1w" + "-".repeat(27), "neighbours are unchanged");
     for (const [v, expected] of [["p", "w"], ["1", "1"]]) {
       const change = await S("POST", "/api/crew/fix", { id: basin.body.id, v, t: "test" });
       assert.equal(change.body.st, expected);

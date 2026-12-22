@@ -119,10 +119,10 @@ button:active:not(:disabled),.cell:active{transform:scale(.96)}
 #lv .lth button.on{border-color:#fff}#lv .lth img{width:100%;height:100%;object-fit:cover}
 .ths img,.shot img{cursor:zoom-in}
 [hidden]{display:none!important}
-.cell.installing,.pg{color:#573572;background:#f2eaf9;border-color:#ab90c1}.seg [data-v=g]{color:#573572;border-color:#ab90c1}.seg [data-v=g].ong{background:#67437f;color:white}
-:root[data-theme=dark] :is(.pg,.cell.installing,.seg [data-v=g]){background:#382a42;color:#edd9fa;border-color:#9476a4}
+.cell.installing,.pg{color:#573572;background:#f2eaf9;border-color:#ab90c1}.seg :is([data-v=g],[data-es=g]){color:#573572;border-color:#ab90c1}.seg :is([data-v=g],[data-es=g]).ong{background:#67437f;color:white}
+:root[data-theme=dark] :is(.pg,.cell.installing,.seg :is([data-v=g],[data-es=g])){background:#382a42;color:#edd9fa;border-color:#9476a4}
 :root[data-theme=dark] .cell.installing b{color:inherit}
-:root[data-theme=dark] .seg [data-v=g].ong{background:#d9b8eb;color:#30213b}
+:root[data-theme=dark] .seg :is([data-v=g],[data-es=g]).ong{background:#d9b8eb;color:#30213b}
 </style></head><body>
 <header id="hd" hidden></header>
 <main id="app"><p class="m" style="text-align:center;margin-top:40vh">กำลังโหลด… · Loading…</p></main>
@@ -245,7 +245,7 @@ function pull(now){clearTimeout(pull.t);pull.t=setTimeout(async()=>{if(BUSY||doc
   if(q&&$("q")){$("q").value=q;$("q").dispatchEvent(new Event("input",{bubbles:true}))}},now?300:Math.max(1200,(pull.at||0)+20000-Date.now()))}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){live.ws?.close();return}if(D&&TOKEN){pull(true);live();qFlush()}});
 // An item a contractor has written about is no longer "not entered yet": it shows as not installed until it is done.
-let installingPoints=new Set();
+let installingPoints=new Set(),fixingPoints=new Set();
 function indexInstalling(){
   const latest=new Map();
   for(const v of D.iss){
@@ -253,6 +253,8 @@ function indexInstalling(){
     const key=v.k+"|"+v.i;
     if(!latest.has(key)||v.at>latest.get(key).at)latest.set(key,v);
   }
+  // On a point to fix, installing counts only when it was reported after CS opened the fix; it stays "to fix" in every count.
+  fixingPoints=new Set([...latest].filter(([key,v])=>v.t.startsWith("สถานะ: กำลังติดตั้ง")&&D.by.get(v.k)?.st[v.i]==="x"&&!D.iss.some(o=>o.st==="open"&&o.k===v.k&&String(o.i)===String(v.i)&&o.at>v.at)).map(([key])=>key));
   installingPoints=new Set([...latest].filter(([,v])=>v.t.startsWith("สถานะ: กำลังติดตั้ง")).map(([key])=>key));
 }
 const pointState=(u,i)=>["-","w"].includes(u.st[i])&&installingPoints.has(u.k+"|"+i)?"installing":u.st[i];
@@ -310,19 +312,19 @@ function msTodo(){const l=[];for(const k of MS){const u=D.by.get(k);if(u)for(con
 function msBar(){const n=msTodo().length,bi=[...new Map(D.items.map(x=>[x.i,x])).values()];
   return`<div id="msbar">${bi.length>1?`<div class="chips">${bi.map(x=>`<button data-mi="${esc(x.i)}" class="${MI.has(x.i)?"on":""}">${esc(iN(x))}${iG(x)?` <small>(${esc(iG(x))})</small>`:""}</button>`).join("")}</div>`:""}
     <div class="m" style="margin-bottom:6px">${T(`เลือก ${MS.size} ห้อง · แตะห้องเพื่อเลือกเพิ่มหรือเอาออก`,`${MS.size} rooms picked · tap a room to add or remove it`)}</div>
-    <button class="go" id="msgo"${n&&!BUSY?"":" disabled"}>${BUSY?T("กำลังบันทึก…","Saving…"):T(`✓ ติดตั้งแล้ว ${MS.size} ห้อง (${n} รายการ)`,`✓ Installed: ${MS.size} rooms (${n} items)`)}</button><button class="cnl" data-ms>${T("ยกเลิก","Cancel")}</button></div>`}
+    <button class="go" id="msgo"${n&&!BUSY?"":" disabled"}>${BUSY?T("กำลังบันทึก…","Saving…"):T(`✓ ติดตั้งแล้ว ${MS.size} ห้อง (${n} รายการ)`,`✓ Installed: ${MS.size} rooms (${n} items)`)}</button><button class="cnl" id="msgi"${n&&!BUSY?"":" disabled"}>${T(`กำลังติดตั้ง ${MS.size} ห้อง`,`Installing: ${MS.size} rooms`)}</button><button class="cnl" data-ms>${T("ยกเลิก","Cancel")}</button></div>`}
 // Holding a room number on the floor starts choosing several rooms, with that room picked.
 function msStart(k){const u=D.by.get(k);if(!u)return;if(uSt(u)==="1")return toast(T(`${u.u} ติดตั้งครบแล้ว`,`${u.u} is all installed`));
   MS=new Set([k]);MI=new Set(ITF?fItems().map(x=>x.i):WEB&&D.items.length>1?[]:D.items.map(x=>x.i));navigator.vibrate?.(15);show()}
-async function msSave(btn){const l=msTodo(),n=l.length;if(!n)return;
+async function msSave(btn,v="1"){const l=msTodo().filter(([u,i])=>v==="1"||pointState(u,i)!=="installing"),n=l.length;if(!n){if(v==="g")toast(T("ลงกำลังติดตั้งไว้แล้ว","Already marked installing"));return}
   if(!btn.classList.contains("sure")){btn.classList.add("sure");btn.textContent=T(`แตะอีกครั้งเพื่อยืนยัน ${n} รายการ`,`Tap again to confirm ${n} items`);navigator.vibrate?.(10);return}
   BUSY=true;btn.disabled=true;let ok=0,q=0,bad=0;
   const run=async()=>{while(l.length){const[u,i]=l.shift();
-    try{const r=await api("POST","set",{k:u.k,i,v:"1",t:"",ph:[]});if(r.st)u.st[i]=r.st;if(r.iss)D.iss.push(r.iss);ok++}
-    catch(e){if(offline(e)){await qAdd({id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:u.k,u:u.u,i,v:"1",t:"",files:[],at:Date.now(),tm:D.team.k});q++}else bad++}
+    try{const r=await api("POST","set",{k:u.k,i,v,t:"",ph:[]});if(r.st)u.st[i]=r.st;if(r.iss)D.iss.push(r.iss);ok++}
+    catch(e){if(offline(e)){await qAdd({id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:u.k,u:u.u,i,v,t:"",files:[],at:Date.now(),tm:D.team.k});q++}else bad++}
     btn.textContent=T("กำลังบันทึก…","Saving…")+` ${ok+q+bad}/${n}`}};
   await Promise.all([run(),run(),run()]);BUSY=false;MS=null;keep();show();navigator.vibrate?.(15);
-  toast(T(`✓ ติดตั้งแล้ว ${ok} รายการ`,`✓ Installed ${ok} items`)+(q?T(` · รอส่ง ${q}`,` · ${q} waiting`):"")+(bad?T(` · ไม่สำเร็จ ${bad}`,` · ${bad} failed`):""))}
+  toast((v==="g"?T(`กำลังติดตั้ง ${ok} รายการ`,`Installing: ${ok} items`):T(`✓ ติดตั้งแล้ว ${ok} รายการ`,`✓ Installed ${ok} items`))+(q?T(` · รอส่ง ${q}`,` · ${q} waiting`):"")+(bad?T(` · ไม่สำเร็จ ${bad}`,` · ${bad} failed`):""))}
 // An item id is a team item ("cabx") or a repeat of it ("cabx~2" = the second bathroom); each has a category.
 const bOf=i=>String(i).replace(/~\d+$/,""),rOf=i=>+(/~(\d+)$/.exec(i)?.[1]||1),itm=i=>D.items.find(x=>x.i===bOf(i));
 // Item and category names in the chosen language (the server sends ne/ge, the English names).
@@ -357,8 +359,8 @@ function roomView(){
   const fp=FPLAN.find(([a,b])=>u.f>=a&&u.f<=b);
   // Owner picked mockup B (2026-12-19): tabs "not done / done / all", "not done" first; one box per category, short rows, no repeated category tag.
   const card=i=>{const it=itm(i),c=pointState(u,i),on=FORM?.i===i,h=itemHist(u.k,i);
-    return `<div class="card${on?" on":""}"><div class="row" data-it="${esc(i)}"><b>${esc(iN(it)||i)}</b>${nNotes(u.k,i)?`<span class="cmt">💬 ${nNotes(u.k,i)}</span>`:""}<span class="pill ${ST[c][1]}">${stT(c)}</span></div>
-    ${on&&!CW()?`<div class="ro">👁 ${T("ดูอย่างเดียว · ทีมนี้คุณดูได้แต่ลงงานไม่ได้","View only · you can see this team but not save work")}</div>`:""}${on&&CW()?`<div class="seg"><button data-v="p" class="${FORM.v==="p"?"onp":""}">${T("ลงบันทึก/แจ้งปัญหา","Note / problem")}</button>${["w","-"].includes(u.st[i])?`<button data-v="g" class="${FORM.v==="g"?"ong":""}" aria-pressed="${FORM.v==="g"}">${stT("installing")}</button>`:""}<button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>
+    return `<div class="card${on?" on":""}"><div class="row" data-it="${esc(i)}"><b>${esc(iN(it)||i)}</b>${nNotes(u.k,i)?`<span class="cmt">💬 ${nNotes(u.k,i)}</span>`:""}<span class="pill ${ST[c][1]}">${stT(c)}</span>${fixingPoints.has(u.k+"|"+i)?`<span class="pill pg">${stT("installing")}</span>`:""}</div>
+    ${on&&!CW()?`<div class="ro">👁 ${T("ดูอย่างเดียว · ทีมนี้คุณดูได้แต่ลงงานไม่ได้","View only · you can see this team but not save work")}</div>`:""}${on&&CW()?`<div class="seg"><button data-v="p" class="${FORM.v==="p"?"onp":""}">${T("ลงบันทึก/แจ้งปัญหา","Note / problem")}</button>${u.st[i]!=="1"?`<button data-v="g" class="${FORM.v==="g"?"ong":""}" aria-pressed="${FORM.v==="g"}">${stT("installing")}</button>`:""}<button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>
       <div class="shots">${FORM.ph.map((p,j)=>`<div class="shot"><img src="${esc(p.url)}" data-fi="${j}" alt=""><button data-rm="${j}" aria-label="${T("ลบรูป","Remove photo")}">✕</button></div>`).join("")}
         <label class="add"><b>📷</b>${T("ถ่ายรูป","Camera")}<input type="file" accept="image/*" capture="environment" data-file></label><label class="add"><b>🖼️</b>${T("คลังภาพ","Gallery")}<input type="file" accept="image/*" multiple data-file></label></div>
       <textarea id="t" placeholder="${FORM.v==="p"?T("ปัญหาคืออะไร (ต้องใส่)","What is the problem? (required)"):T("หมายเหตุ (ไม่ใส่ก็ได้)","Note (optional)")}">${esc(FORM.t)}</textarea>${(q=>q.length?`<div class="qt"><small>${T("แตะเพื่อเติมข้อความ (จากที่เคยกรอก)","Tap to add text (typed before)")}</small>${q.map(x=>`<button data-qt="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:"")(qtTexts(bOf(i)))}
@@ -480,11 +482,11 @@ function viewer(list,i,unit){$("lv")?.remove();const w=document.createElement("d
 // Press and hold one of my own entries (or right-click) to change or delete it.
 let LP=null,SW=null;
 function editNote(id,held){const v=D.iss.find(x=>x.id===id);if(!v||!(v.can??v.me)||$("ed"))return;navigator.vibrate?.(15);
-  const u=D.by.get(v.k),it=D.items.find(x=>x.i===v.i),done=/^สถานะ: เสร็จ/.test(v.t),body=v.t.replace(/^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|แจ้งปัญหา)\n?/,"");
+  const u=D.by.get(v.k),it=D.items.find(x=>x.i===v.i),done=/^สถานะ: เสร็จ/.test(v.t),e0=done?"1":/^สถานะ: กำลังติดตั้ง/.test(v.t)?"g":"p",body=v.t.replace(/^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|แจ้งปัญหา)\n?/,"");
   const el=document.createElement("div");el.id="ed";
-  el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">${T("แก้ไขรายการ","Edit entry")} ${esc(v.u)} · ${esc(iLab(v.i,u))}</b><div class="m" style="margin:2px 0 10px">${esc(when(v.at))}${done?" · ✓ "+T("ติดตั้งแล้ว","Installed"):/^แจ้งปัญหา/.test(v.t)?" · "+T("ลงบันทึก/แจ้งปัญหา","Note / problem"):""}</div>
+  el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">${T("แก้ไขรายการ","Edit entry")} ${esc(v.u)} · ${esc(iLab(v.i,u))}</b><div class="m" style="margin:2px 0 10px">${esc(when(v.at))}${done?" · ✓ "+T("ติดตั้งแล้ว","Installed"):e0==="g"?" · "+stT("installing"):/^แจ้งปัญหา/.test(v.t)?" · "+T("ลงบันทึก/แจ้งปัญหา","Note / problem"):""}</div>
     ${!v.me?`<div class="m" style="margin:-6px 0 8px">${T(`ของ ${esc(v.by)} · แก้ในฐานะแอดมิน`,`By ${esc(v.by)} · editing as admin`)}</div>`:""}
-    ${done||/^แจ้งปัญหา/.test(v.t)?`<div class="seg" id="ess"><button data-es="p" class="${done?"":"onp"}">${T("แจ้งปัญหา / ยังไม่ติดตั้ง","Problem / not installed")}</button><button data-es="1" class="${done?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>`:""}
+    ${done||e0==="g"||/^แจ้งปัญหา/.test(v.t)?`<div class="seg" id="ess"><button data-es="p" class="${e0==="p"?"onp":""}">${T("แจ้งปัญหา / ยังไม่ติดตั้ง","Problem / not installed")}</button><button data-es="g" class="${e0==="g"?"ong":""}">${stT("installing")}</button><button data-es="1" class="${done?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>`:""}
     <div class="shots" id="eph"></div>
     <textarea id="edt" placeholder="${T("ข้อความ","Text")}">${esc(body)}</textarea><button class="go" id="eds">${T("บันทึกการแก้ไข","Save changes")}</button>
     <button class="del" id="edd">🗑 ${T("ลบรายการนี้","Delete this entry")}${done?T(" (ห้องกลับเป็นยังไม่ติดตั้ง)"," (the room goes back to not installed)"):""}</button><button class="cnl" id="edc">${T("ยกเลิก","Cancel")}</button></div>`;
@@ -495,13 +497,13 @@ function editNote(id,held){const v=D.iss.find(x=>x.id===id);if(!v||!(v.can??v.me
   const drawPh=()=>{$("eph").innerHTML=EP.map((p,j)=>`<div class="shot"><img ${p.id?`data-src="blob/${encodeURIComponent(p.id)}"`:`src="${esc(p.url)}"`} data-ej="${j}" alt=""><button data-erm="${j}" aria-label="${T("ลบรูป","Remove photo")}">✕</button></div>`).join("")+(EP.length<8?`<label class="add"><b>📷</b>${T("ถ่ายรูป","Camera")}<input type="file" accept="image/*" capture="environment" data-efile></label><label class="add"><b>🖼️</b>${T("คลังภาพ","Gallery")}<input type="file" accept="image/*" multiple data-efile></label>`:"");fillImgs($("eph"))};
   drawPh();
   el.onchange=e=>{if(e.target.dataset.efile==null)return;for(const f of e.target.files)if(EP.length<8){const p={f,url:URL.createObjectURL(f)};EP.push(p);upload(p).catch(()=>{})}drawPh()};
-  const t0=Date.now();let es=done?"1":"p";
+  const t0=Date.now();let es=e0;
   el.onclick=async e=>{const t=e.target;if(held&&Date.now()-t0<500)return;if(t===el||t.id==="edc")return history.back();
     if(t.dataset.erm){EP.splice(+t.dataset.erm,1);navigator.vibrate?.(8);drawPh();return}
     if(t.dataset.ej){const j=+t.dataset.ej;viewer(EP.map(p=>p.id?{id:p.id}:{url:p.url,f:p.f}),j,v.u);return}
-    if(t.dataset.es){es=t.dataset.es;el.querySelectorAll("[data-es]").forEach(b=>b.className=b.dataset.es!==es?"":es==="1"?"on1":"onp");navigator.vibrate?.(8);return}
+    if(t.dataset.es){es=t.dataset.es;el.querySelectorAll("[data-es]").forEach(b=>b.className=b.dataset.es!==es?"":es==="1"?"on1":es==="g"?"ong":"onp");navigator.vibrate?.(8);return}
     if(t.id==="eds"){t.disabled=true;t.textContent=T("กำลังบันทึก…","Saving…");
-      try{const ph=[];for(const p of EP)ph.push(p.id||await upload(p));const r=await api("POST","fix",{id,t:$("edt").value,ph,...($("ess")&&es!==(done?"1":"p")?{v:es}:{})});Object.assign(v,r.iss);if(r.st&&u)u.st[v.i]=r.st;keep();FL=id;setTimeout(()=>FL=null,1500);history.back();
+      try{const ph=[];for(const p of EP)ph.push(p.id||await upload(p));const r=await api("POST","fix",{id,t:$("edt").value,ph,...($("ess")&&es!==e0?{v:es}:{})});Object.assign(v,r.iss);if(r.st&&u)u.st[v.i]=r.st;keep();FL=id;setTimeout(()=>FL=null,1500);history.back();
         toast(r.st==="1"?T(`✓ ${v.u} ติดตั้งแล้ว`,`✓ ${v.u} installed`):r.st==="w"?T(`${v.u} กลับเป็นยังไม่ติดตั้ง`,`${v.u} is back to not installed`):T("✓ แก้ไขแล้ว","✓ Changed"))}
       catch{t.disabled=false;t.textContent=T("บันทึกการแก้ไข","Save changes");toast(T("แก้ไม่สำเร็จ ลองใหม่","Could not change it, try again"))}}
     if(t.id==="edd"){if(!t.classList.contains("sure")){t.classList.add("sure");t.textContent=T("แตะอีกครั้งเพื่อยืนยันลบ","Tap again to delete");navigator.vibrate?.(10);return}
@@ -530,7 +532,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.fl){TYF="";go({v:"floor",f:+t.dataset.fl},"push");return}
   if(t.dataset.ms!=null){MS=null;show();return}
   if(t.dataset.mi){MI.has(t.dataset.mi)?MI.delete(t.dataset.mi):MI.add(t.dataset.mi);show();return}
-  if(t.id==="msgo"){msSave(t);return}
+  if(t.id==="msgo"){msSave(t);return}if(t.id==="msgi"){msSave(t,"g");return}
   if(t.dataset.qf!=null){qFlush();return}
   if(t.dataset.k&&MS&&V.v==="floor"&&t.classList.contains("cell")){const u=D.by.get(t.dataset.k);if(uSt(u)==="1")return;MS.has(u.k)?MS.delete(u.k):MS.add(u.k);if(!MS.size)MS=null;navigator.vibrate?.(6);show();return}
   if(t.dataset.k){openRoom(t.dataset.k);return}
