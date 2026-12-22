@@ -112,21 +112,23 @@ function cats(gset, tyi, cust) {
   const hide = tyi.hide || {}, only = tyi.only || {};
   const okType = (i, ty) => !(hide[ty] || []).map(String).includes(i) && (!Array.isArray(only[i]) || !only[i].length || only[i].includes(ty));
   const name = (k, en) => (all.find((g) => g[0] === k) || [])[en ? 2 : 1] || "", pos = (k) => { const o = ord.indexOf(k), ix = shown.findIndex((g) => g[0] === k); return o >= 0 ? o : 1000 + (ix < 0 ? 999 : ix); };
+  // Items in CS's order: category, then as arranged in it (gset.iord), then built-in items by number and added ones by age.
+  const io = gset.iord || {}, at = (i) => { const o = io[grp(i)], x = Array.isArray(o) ? o.map(String).indexOf(i) : -1; return x < 0 ? 1e6 : x; }, age = (i) => /^\d+$/.test(i) ? +i : 1e3 + (+cust[i]?.at || 0);
+  const sorted = (a) => [...a].sort((p, q) => pos(grp(p)) - pos(grp(q)) || at(p) - at(q) || age(p) - age(q));
   // The ids of one team item in a unit: "i", "i~2", … as many as its category has in this type.
   const ids = (i, u) => { if (!okType(i, u.type)) return []; const n = count(grp(i), u.type, u.fu); return Array.from({ length: n }, (_, r) => r ? `${i}~${r + 1}` : i); };
   // One unit type's ids in CS's unit-page order (owner 2026-12-21 "เรียงตาม cs แต่ละห้อง"): sections by the type's own order
   // (tyi.ord, as CS saves it from the drag or move up/down), else category order; items in a category as CS arranged them (gset.iord).
   const order = (ty, fu, team) => {
-    const io = gset.iord || {}, t = String(ty || "").replace(/#F$/, ""), secs = [];
+    const t = String(ty || "").replace(/#F$/, ""), secs = [];
     for (const g of [...shown].sort((a, b) => pos(a[0]) - pos(b[0]))) {
-      const n = count(g[0], ty, fu), o = Array.isArray(io[g[0]]) ? io[g[0]].map(String) : [];
-      const its = team.filter((i) => grp(i) === g[0]).map((i, x) => [i, o.includes(i) ? o.indexOf(i) : 1000 + x]).sort((a, b) => a[1] - b[1]).map((a) => a[0]);
+      const n = count(g[0], ty, fu), its = team.filter((i) => grp(i) === g[0]);
       for (let k = 1; k <= n; k++) secs.push([k > 1 ? `${g[0]}~${k}` : g[0], its.map((i) => k > 1 ? `${i}~${k}` : i)]);
     }
     const to = Array.isArray(tyi.ord?.[t]) ? tyi.ord[t] : [];
     return secs.map((s, x) => [s, to.includes(s[0]) ? to.indexOf(s[0]) : 1000 + x]).sort((a, b) => a[1] - b[1]).flatMap((a) => a[0][1]);
   };
-  return { grp, name, pos, ids, order, on: (k) => shown.some((g) => g[0] === k) };
+  return { grp, name, sorted, ids, order, on: (k) => shown.some((g) => g[0] === k) };
 }
 // CS stores built-in item IDs as numbers. Crew API clients use strings, including "0".
 // Repeated slots ("0~2") and custom IDs must keep their exact keys.
@@ -202,10 +204,9 @@ async function member(env, u, quick, want) {
 // the crew web's people management (adding an item to a team).
 export async function catalog(env) {
   const [hid, gs, ty, ex] = await Promise.all([get(env, "settings", "hidden"), get(env, "settings", "groups"), get(env, "settings", "typeitems"), all(env, "items_extra")]);
-  const g = gs?.d || {}, hidden = new Set((hid?.d?.ids || []).map(String)), cust = Object.fromEntries(ex), C = cats(g, ty?.d || {}, cust), io = g.iord || {};
+  const g = gs?.d || {}, hidden = new Set((hid?.d?.ids || []).map(String)), cust = Object.fromEntries(ex), C = cats(g, ty?.d || {}, cust);
   const ids = [...DEFTR.map((_, i) => String(i)), ...ex.map(([id]) => id)].filter((i) => !hidden.has(i) && C.on(C.grp(i)));
-  const at = (i) => { const o = Array.isArray(io[C.grp(i)]) ? io[C.grp(i)].map(String) : [], x = o.indexOf(i); return x < 0 ? 1000 + ids.indexOf(i) : x; };
-  return ids.sort((a, b) => C.pos(C.grp(a)) - C.pos(C.grp(b)) || at(a) - at(b)).map((i) => ({ i, n: itemName(i, cust, g), g: C.name(C.grp(i)) }));
+  return C.sorted(ids).map((i) => ({ i, n: itemName(i, cust, g), g: C.name(C.grp(i)) }));
 }
 export const floorList = async (env, unitsText) => [...new Set([...(await unitList(env, unitsText)).values()].map((u) => u.f))].sort((a, b) => a - b);
 
@@ -230,9 +231,9 @@ async function data(env, u, unitsText, mb) {
   // Each row is [id, b, e]: only the statuses of the team's items go on to the phone.
   const ce = new Set(cust), r2 = Object.fromEntries(r2rows.map(([id, b, e]) => { let o = {}; try { o = e ? JSON.parse(e) : {}; } catch {} return [id, { b: b || "", e: Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([i]) => ce.has(i))) }]; }));
   const C = cats(gsetDoc?.d || {}, tyiDoc?.d || {}, its0);
-  // Items in the unit page's order (category order), each with its category name.
-  const its = mb.items.map((i) => ({ i, n: itemName(String(i), its0, gsetDoc?.d || {}), ne: itemName(String(i), its0, gsetDoc?.d || {}, true), g: C.name(C.grp(i)), ge: C.name(C.grp(i), true), o: C.pos(C.grp(i)) })).sort((a, b) => a.o - b.o).map(({ o, ...x }) => x);
-  const list = [], ord = {}, team = mb.items.map(String).sort((a, b) => (/^\d+$/.test(a) ? +a : 1e9) - (/^\d+$/.test(b) ? +b : 1e9));
+  // Items in CS's order, each with its category name (owner 2026-12-22: the job list follows CS, not the team's own order).
+  const team = C.sorted(mb.items.map(String)), its = team.map((i) => ({ i, n: itemName(String(i), its0, gsetDoc?.d || {}), ne: itemName(String(i), its0, gsetDoc?.d || {}, true), g: C.name(C.grp(i)), ge: C.name(C.grp(i), true) }));
+  const list = [], ord = {};
   for (const x of units.values()) {
     if (!onFloor(mb, x.f)) continue;
     const st = {}; for (const it of its) for (const id of C.ids(it.i, x)) st[id] = statusOf(r2[x.k], x, id);
@@ -299,9 +300,9 @@ const photoIds = (l, keep) => Array.isArray(l) ? [...new Set(l.filter((x) => typ
 const GOING = "สถานะ: กำลังติดตั้ง";
 async function setItem(request, env, u, unitsText, mb) {
   const b = await request.json().catch(() => ({}));
-  const i = String(b.i ?? ""), v = ["1", "p", "n", "g", "w"].includes(b.v) ? (b.v === "p" && b.t?.trim?.() === "ยังไม่ติดตั้ง" ? "w" : b.v) : "", t = String(b.t || "").trim().slice(0, 500);
+  const i = String(b.i ?? ""), v = ["1", "p", "n", "g", "w"].includes(b.v) ? (b.v === "p" && String(b.t||"").split("\n")[0].trim() === "ยังไม่ติดตั้ง" ? "w" : b.v) : "", t = String(b.t || "").trim().slice(0, 500);
   const ph = photoIds(b.ph, []);
-  if (!v || (v !== "1" && v !== "g" && !t && !ph.length) || !owns(mb, i)) return json({ error: "bad" }, 400);
+  if (!v || (v === "n" && !t && !ph.length) || !owns(mb, i)) return json({ error: "bad" }, 400);
   const x = (await unitList(env, unitsText)).get(String(b.k || ""));
   if (!x || !onFloor(mb, x.f)) return json({ error: "unit" }, 404);
   // cid: an id the phone made for a job saved offline. Sent again after the signal returns, it answers the first save
@@ -442,10 +443,13 @@ async function fixNote(request, env, u, mb, unitsText) {
     return json({ ok: true, st, reopened });
   }
   const t = String(b.t || "").trim().slice(0, 500), head0 = /^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|สถานะ: ยังไม่ติดตั้ง|แจ้งปัญหา)/.exec(String(v.t || ""))?.[1] || "";
-  const head = head0 && { 1: "สถานะ: เสร็จ", p: "แจ้งปัญหา", g: GOING }[b.v] || head0, flip = head !== head0;
+  const head = head0 && { 1: "สถานะ: เสร็จ", p: "แจ้งปัญหา", w:"สถานะ: ยังไม่ติดตั้ง", g: GOING }[b.v] || head0, flip = head !== head0;
   const ph = Array.isArray(b.ph) ? photoIds(b.ph, [...(v.ph || []), ...(v.ph2 || [])]).filter((x) => !(v.ph2 || []).includes(x)) : v.ph || [];
-  if ((!head || head === "แจ้งปัญหา" && !flip) && !t && !ph.length && !(v.ph2 || []).length) return json({ error: "bad" }, 400);
-  const nv = { ...v, i: csItem(v.i), t: head ? head + (t ? "\n" + t : "") : t, ph, edited: now };
+  if (!head && !t && !ph.length && !(v.ph2 || []).length) return json({ error: "bad" }, 400);
+  // A status saves on tap and its text or photos follow (owner 2026-12-22). Finishing that save is not an edit; its time
+  // moves on so CS still sees it as new.
+  const fresh = head0 && v.crew.id === u.id && !(v.ph || []).length && now - v.at < 600000 && [head0, head0 + "\nยังไม่ติดตั้ง"].includes(v.t);
+  const nv = { ...v, i: csItem(v.i), t: head ? head + (t ? "\n" + t : "") : t, ph, ...(fresh ? { at: now } : { edited: now }) };
   let closed = [], reopened = [];
   if (flip && head === "แจ้งปัญหา") {
     const x = (await unitList(env, unitsText)).get(v.k);
@@ -462,6 +466,10 @@ async function fixNote(request, env, u, mb, unitsText) {
   if (flip && head === "สถานะ: เสร็จ") { const x = (await unitList(env, unitsText)).get(v.k); if (await setR2(env, v.k, v.i, null, "1", who, now, x?.s0)) st = "1"; }
   else if (flip && head0 === "สถานะ: เสร็จ") { reopened = await reopen(env, v.closed, who); st = await undone(env, v, who, now); }
   else if (flip && v.crewFix) st = await retract(env,v,who,now);
+  else if (flip && b.v==="w") {
+    const x=(await unitList(env,unitsText)).get(v.k);
+    if (x && await setR2(env,v.k,v.i,"-","w",who,now,x.s0)) st="w";
+  }
   return json({ ok: true, iss: issOut(id, nv, u, mb.adm), st, closed, reopened });
 }
 

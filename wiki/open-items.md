@@ -49,5 +49,11 @@ Owner: "ทำเวปช่างให้บังคับเปิดจา
 3. After sign-in, phones not in standalone mode get an install sheet: Android `beforeinstallprompt` button, iPhone three steps. It can be put off and comes back later; it is not forced, because iPhone cannot be installed by a button and a page cannot tell that it was.
 4. LIFF (/liff) and CS are not touched. The jump out of LINE cannot be tested here: try it on a real Android and iPhone.
 
-## CS: search everything (asked 2026-12-22, mockups sent, not built)
+## CS: search everything (B picked and built 2026-12-22, see features.md)
 Owner: "ใส่ functions search ทั้งหมด ให้ cs ด้วย". Same reach as `find2` in crew.html, over all teams: rooms, jobs/areas, notes, people. **A (recommended):** the box `#fQ` takes words too, results under it (phone: in place of the map); a typed number keeps working exactly as today. **B:** a magnifier in the header opens a sheet, usable from every tab; `#fQ` stays as it is. `#fQ` has `inputmode="numeric"` (A must change it) and is hidden in รายการ.
+
+## Crew web desktop, own profile photo and name, CS layout (asked 2026-12-22)
+- Crew one-job floor: phone list shipped (LIST 5, see crew-app.md). Owner on desktop: "มันยังเป็นเมือนแค่ mobile ยืดขึ้นมาเฉยๆ". Sent PC A (recommended) and PC B. Waiting for the pick.
+- Owner: "รูป avatar ระบบที่เพิ่มเข้ามา ให้เพิ่มรูปตัวเองได้", "แยกตรงรูป avatar เรากับตรงชื่อ ให้เป็นปุ่มแยก มีเปลี่ยนชื่อ อัพโหลดรูป หรือ ถ่ายรูป". For CS and the crew web; mockup first.
+- Owner: "จัดหน้า cs ใหม่ มันแยกกันเละเทะไปหมด จัดเรียงไม่สวยงาม ไม่เหมาะกับ mobile และ pc". Review every CS main page, then mockups for phone and desktop.
+- Plan floors 8-35 against 4-31 on the drawing: the same floors (data-facts.md), nothing to fix. A label "ในแบบ 4-31" was offered.

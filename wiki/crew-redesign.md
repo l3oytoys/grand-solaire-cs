@@ -250,3 +250,5 @@
 
 - 2026-12-22 §15 parity: added กำลังติดตั้ง (new, crew web only); every old job-sheet action still present (เสร็จ, ยังไม่ติดตั้ง, ติดปัญหา, ลงบันทึก/เพิ่มรูป, เสร็จ พร้อมรูป, ยกเลิกที่ลงล่าสุด, ประวัติ).
 - 2026-12-22 §15 parity, one-job floor: done, undo, pick many rooms, note/photo (now in ⋯), open the room, pending count all kept; added installing, not installed, problem.
+
+- 2026-12-22 เจ้าของ "กลับหน้าเดิมอะ ต้องเอาออกได้แล้วปะ": หน้าเดิมทั้งหมดและปุ่มสลับออกจาก crew.html แล้ว เติม "ต้องแก้ไข ตามหมวด" ในสรุป. หายไปพร้อมหน้าเดิม: ตามงาน (ปักหมุด + เตรียมข้อความ + พิมพ์ชุดนี้) และตารางชั้น × หมวด (heatmap). ถ้าต้องการให้ทำใหม่ ถามเจ้าของก่อน.

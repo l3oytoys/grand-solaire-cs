@@ -18,7 +18,12 @@ import touch from "../public/apple-touch-icon.png";
 import crew192 from "../public/crew-192.png";
 import crew512 from "../public/crew-512.png";
 import crewTouch from "../public/crew-touch.png";
-const crewIcons = { "/crew-192.png": crew192, "/crew-512.png": crew512, "/crew-touch.png": crewTouch };
+// CS installs as an app too; without a manifest Chrome keeps its title and address bar on top (owner 2026-12-22 "แถบ title").
+import cs192 from "../public/cs-192.png";
+import cs512 from "../public/cs-512.png";
+const csManifest = JSON.stringify({ id: "/", name: "Grand Solaire CS", short_name: "GS CS", lang: "th", start_url: "/", scope: "/", display: "standalone", background_color: "#f7f7f5", theme_color: "#f7f7f5",
+  icons: [{ src: "/cs-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/cs-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/cs-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] });
+const crewIcons = { "/cs-192.png": cs192, "/cs-512.png": cs512, "/crew-192.png": crew192, "/crew-512.png": crew512, "/crew-touch.png": crewTouch };
 const crewManifest = JSON.stringify({ id: "/crew", name: "GS ช่าง · Grand Solaire", short_name: "GS ช่าง", lang: "th", start_url: "/crew", scope: "/crew", display: "standalone", background_color: "#f7f5f1", theme_color: "#f7f5f1",
   icons: [{ src: "/crew-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/crew-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/crew-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] });
 import sw from "../public/sw.txt";
@@ -76,6 +81,7 @@ export default {
       if (p === "/apple-touch-icon.png") return img(touch, "image/png");
       if (Object.hasOwn(crewIcons, p)) return img(crewIcons[p], "image/png");
       if (p === "/crew.webmanifest") return new Response(crewManifest, { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=3600" } });
+      if (p === "/cs.webmanifest") return new Response(csManifest, { headers: { "content-type": "application/manifest+json", "cache-control": "public, max-age=3600" } });
       if (p === "/sw.js") return page(request, sw, "text/javascript; charset=utf-8");
       if (p === "/api/ver") return new Response(JSON.stringify({ v: app().v }), { headers: { "content-type": "application/json", "cache-control": "no-store" } });
       if (p === "/api/login" && m === "POST") return await login(request, env);

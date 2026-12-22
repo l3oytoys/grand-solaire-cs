@@ -231,3 +231,21 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-22 เจ้าของขอค้นหาทั้งหมดใน CS: ส่งแบบ A/B รอเลือก (open-items.md)
 
 - 22 ธ.ค. 2026 แก้ขอบเขตการย้าย LINE แล้วใน D1 จริง หลัง line-done คืนงานนอกอ่างด้วย restore-non-basin ครบ 106 บันทึกและ 64 ห้อง แล้ว restore-slope คืน 6 ปัญหาที่ลงผิดหมวดใต้ตู้อ่าง รวมข้อความไม่สโลปและไม่ค่อยสโลป 18 บันทึก เจ้าของยืนยันตีกลับทั้ง 7 จุดที่กดเสร็จตามหลังด้วย migrations/2026-12-22-crew-fixes.sql ใช้บันทึกเดิมล่าสุดต่อจุดเป็นใบงาน open พร้อม crewFix และตั้ง r2.e เป็น x จาก 45 รายงาน เหลือ 41 จุด 36 ห้อง เคยเสร็จ 18 รอติดตั้ง 3 ยังไม่ตรวจ 20 ทดสอบ SQL ซ้ำใน SQLite เทียบฐานจริงครบ 440 แถว ห้ามรันการย้ายที่ทำแล้วซ้ำ งานต่อคือแยกยังไม่ติดตั้งออกจากปัญหา เปิดใบงานอัตโนมัติ ตรวจประวัติและเพิ่มรูปบัญชี ยังไม่ deploy โค้ดรอบนี้
+- 2026-12-22 เจ้าของ "ตอนนี้ใหม่จากช่างพัง": รูปโปรไฟล์ช่างขยายเต็มแผ่น เพราะ 3541d24 ลบ CSS .crw ไปด้วย คืนสไตล์แล้ว เพิ่มเทสต์ที่มีรูป (traps ข้อ 17)
+- 2026-12-22 เจ้าของเลือกค้นหา CS แบบ B กำลังทำ
+- 2026-12-22 CS ค้นหาทั้งหมด (แบบ B) + เว็บช่าง: ปิดงานเดียวกลับผังชั้น แถบเลือกหลายห้องไม่ลางแล้ว ส่งแบบ list ของหน้างานเดียวรอเลือก
+- 2026-12-22 เว็บช่าง: หน้างานเดียวเป็น list เลือกสถานะเมื่อแตะห้อง ย้อนกลับได้ 5 วินาที เอากล่อง 2 คอลัมน์ออก · fade ที่แถบเลือกชั้นทั้งเว็บช่างและ CS · ส่งแบบคอม PC A/B
+
+- 2026-12-22 Crew web desktop board (owner "B"), old crew screens removed (owner "กลับหน้าเดิมอะ ต้องเอาออกได้แล้วปะ"); fixes by category added to สรุป.
+- 2026-12-22 CS new page frame (bottom menu on phones, side menu on PC, unit page option 1), CS installable without Chrome's title bar, back closes drawers downward through CloseWatcher in CS and the crew web, crew job and room lists in CS's order.
+- 2026-12-22 Owner asks for one crew job drawer like CS: history must not open over it, every status (installing and problem too) saves at once and then takes a note and photos of its own. Mockups A/B sent.
+- 2026-12-22 Owner on the crew job drawer: make the mockup clickable, bring in suggestions from texts already typed, and ติดปัญหา must work exactly like the other statuses (no separate reasons page). Clickable A/B page made; not built in the app yet.
+- 2026-12-22 Owner picked crew job drawer A. Built into the crew web for phone and desktop; server lets ติดปัญหา save without text. CS icons `cs-192.png`/`cs-512.png` are force-added because `.gitignore` skips PNG files.
+- 2026-12-22 Owner asked for nine crew web IDs (team goi). Made in D1 with audit rows; four are linked to the matching LINE members so their notes carry over.
+- 2026-12-22 Owner: crew summary must show each job on each floor, with a print button; the report goes to management, language picked before printing, corporate formats to choose from; split by job, not by room. Two clickable mockups made, nothing built yet.
+- 2026-12-22 Shipped 4449211f: CS new frame, installable app, back closes drawers downward, crew order as CS, crew job drawer A. 4 PASS on the same code.
+- 2026-12-22 CS รายการ: the item and floor pickers and the arrows line up (they were 2–6 px off) on phone and desktop.
+- 2026-12-22 Owner: "ไม่เอา points" (reports and the summary show % and rooms, never counts of points) and "A" (crew summary = list by job or by floor, unfolds). Both mockups changed to rooms; building A into the crew web. The report format is still open.
+- 2026-12-22 Crew summary A with the progress report built: by job or floor, rooms not points, ยังไม่ติดตั้ง and ยังไม่ตรวจ apart.
+- 2026-12-22 Shipped c977d9a3: crew summary A and the progress report. 4 PASS on the same code; the live page matches the repo.
+- 2026-12-22 Owner picked the formal report; asked for new top tiles and no attention box on the dashboard mockup (done, mockup only).
