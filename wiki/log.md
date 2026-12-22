@@ -242,3 +242,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-22 Owner asked for nine crew web IDs (team goi). Made in D1 with audit rows; four are linked to the matching LINE members so their notes carry over.
 - 2026-12-22 Owner: crew summary must show each job on each floor, with a print button; the report goes to management, language picked before printing, corporate formats to choose from; split by job, not by room. Two clickable mockups made, nothing built yet.
 - 2026-12-22 Shipped 4449211f: CS new frame, installable app, back closes drawers downward, crew order as CS, crew job drawer A. 4 PASS on the same code.
+- 2026-12-22 CS รายการ: the item and floor pickers and the arrows line up (they were 2–6 px off) on phone and desktop.
+- 2026-12-22 Owner: "ไม่เอา points" (reports and the summary show % and rooms, never counts of points) and "A" (crew summary = list by job or by floor, unfolds). Both mockups changed to rooms; building A into the crew web. The report format is still open.
