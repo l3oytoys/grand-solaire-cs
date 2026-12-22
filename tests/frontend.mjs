@@ -10,7 +10,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
   const docs = async (col) => (await A("GET", "/api/sync?since=0")).body.docs.filter((d) => d.col === col);
   const toFloor = async (page, f) => { await page.click(`#map [data-mfl="${f}"]`); await page.waitForSelector(`#map .fl[data-f="${f}"]`); };
   const fresh = async (page) => { await page.reload(); await page.waitForFunction(() => document.querySelector("#map .fl"), null, { timeout: 30000 }); };
-  const openUnit = async (page, u) => { if (await page.isVisible("#back")) await page.click("#back"); await page.fill("#fQ", ""); await page.fill("#fQ", u); await page.waitForSelector("#unit .pu-top"); };
+  const openUnit = async (page, u) => { if (await page.isVisible("#back")) await page.click("#back"); if (!(await page.isVisible("#fQ"))) await page.click("#fBtn"); await page.fill("#fQ", ""); await page.fill("#fQ", u); await page.waitForSelector("#unit .pu-top"); };
   // Saves leave the phone through its outbox, so the server has them a moment later.
   const until = async (f, ms = 15000) => { const end = Date.now() + ms; for (;;) { const v = await f(); if (v || Date.now() > end) return v; await new Promise((r) => setTimeout(r, 250)); } };
   // Admins (room check D) reach the photo tools through the "⋯ จัดการรูป" menu on the photo.
@@ -40,6 +40,16 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click("#tFix"); await page.goBack(); await page.waitForSelector("#vMap:not([hidden])");
     await page.goBack(); await page.goBack(); await page.waitForTimeout(300);
     assert.equal(page.url(), url, "still in the app"); assert.ok(await page.isVisible("#map .fl"));
+    // Android's back gesture is a close request while a drawer is open: the drawer goes down where it stands and history is not touched.
+    const p2 = await a.ctx.newPage(); await p2.addInitScript(() => { const C = window.CloseWatcher; window.__cw = []; window.CloseWatcher = class extends C { constructor() { super(); __cw.push(this); } destroy() { __cw.splice(__cw.indexOf(this), 1); super.destroy(); } }; });
+    await p2.goto(base); await p2.waitForSelector("#map .fl"); const back = () => p2.evaluate(() => __cw.pop().requestClose()), live = () => p2.evaluate(() => __cw.length);
+    await openUnit(p2, "512"); assert.equal(await live(), 0, "an open unit is a page: back stays with history"); await openItem(p2, 0); await p2.waitForTimeout(350); assert.equal(await live(), 1);
+    await p2.evaluate(() => { window.__pop = 0; addEventListener("popstate", () => __pop++); window.__y = []; const sh = document.getElementById("sheet"), f = () => { if (sh.hidden && getComputedStyle(sh).display !== "none") __y.push(Math.round(sh.getBoundingClientRect().top)); if (__y.length < 99) requestAnimationFrame(f); }; f(); });
+    await back(); await p2.waitForSelector("#sheet", { state: "hidden" });
+    const y = await p2.evaluate(() => __y); assert.ok(y.length > 2 && y.at(-1) > y[0] && y.every((v, i) => !i || v >= y[i - 1]), "the drawer slides down: " + y);
+    assert.deepEqual(await p2.evaluate(() => [__pop, document.body.classList.contains("uopen"), document.getElementById("sheet").inert]), [0, true, false]); assert.equal(await live(), 0);
+    // A drawer opened while the last one is still going down stays open.
+    await openItem(p2, 0); await p2.evaluate(() => { closeSheet(); menuSheet(); }); await p2.waitForTimeout(400); assert.ok(await p2.isVisible("#sheet #m-logout")); assert.equal(await live(), 1); await back(); await p2.waitForSelector("#sheet", { state: "hidden" }); await p2.close();
   });
 
   await check("the new-version bar leaves after 5 s, and its tap reopens the same unit and item after the reload", async () => {
@@ -264,16 +274,23 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click('#sK [data-sk="fix"]'); assert.doesNotMatch(await page.inputValue("#sTxt"), /🧰/);
   });
 
-  await check("work to do counts defects and not-installed everywhere: totals, tab, map mode, side list, filter, dashboard, print", async () => {
+  await check("work to do counts defects and not-installed everywhere: tab, map mode, side list, filter, dashboard, print", async () => {
     const { page } = a;
     await A("PUT", "/api/doc/r2/u1108", { b: "1111w" + "1".repeat(24), e: {}, c: false, d: "", by: "x", at: Date.now() });
     await fresh(page);
-    await page.waitForSelector("#tot .w b"); await toFloor(page, 11);
-    // On the narrowest phones the four counts do not run into each other and the search keeps its buttons on one row.
+    await toFloor(page, 11);
+    // The frame (owner 2026-12-22): one top bar and a bottom menu on a phone, with nothing cut off on the narrowest one.
     const was=page.viewportSize(); await page.setViewportSize({width:360,height:740});
-    assert.deepEqual(await page.evaluate(()=>{const r=[...document.querySelectorAll("#tot>div")].map(x=>[x.getBoundingClientRect().left,x.querySelector("b").getBoundingClientRect().left+x.querySelector("b").scrollWidth]);return [r.some((x,i)=>r[i+1]&&x[1]>r[i+1][0]),new Set(["fBtn","inboxBtn"].map(i=>Math.round(document.getElementById(i).getBoundingClientRect().top))).size]}),[false,1]);
+    assert.deepEqual(await page.evaluate(()=>{const b=i=>document.getElementById(i).getBoundingClientRect(),n=document.getElementById("nav").getBoundingClientRect(),v=document.getElementById("vt");return [new Set(["who","inboxBtn","srch","fBtn"].map(i=>Math.round(b(i).top))).size,v.scrollWidth<=v.clientWidth,Math.round(n.bottom)===innerHeight,["tDash","tMap","tItem","tFix","menu"].every(i=>b(i).width>=44&&b(i).height>=44&&b(i).top>=n.top),document.documentElement.scrollWidth<=innerWidth]}),[1,true,true,true,true]);
+    for (const [t, name] of [["tDash", "สรุป"], ["tItem", "รายการ"], ["tFix", "งานค้าง"], ["tMap", "ผังห้อง"]]) { await page.click("#" + t); assert.equal(await page.textContent("#vt"), name); assert.equal(await page.getAttribute("#" + t, "aria-selected"), "true"); }
+    // The number filter waits behind the filter button and stays in view while it is filtering.
+    if (await page.isVisible("#fQ")) await page.click("#fBtn"); assert.equal(await page.isVisible("#fQ"), false); await page.click("#fBtn"); await page.fill("#fQ", "11"); await page.click("#fBtn"); assert.equal(await page.isVisible("#fQ"), true); await page.fill("#fQ", ""); assert.equal(await page.isVisible("#fQ"), true, "it stays while being typed in"); await page.$eval("#fQ", (e) => e.blur()); assert.equal(await page.isVisible("#fQ"), false);
+    // Installed from the home screen it opens without the browser's title bar.
+    const mf = await page.evaluate(async () => { const r = await fetch(document.querySelector('link[rel="manifest"]').href), m = await r.json(); return [m.display, m.scope, (await Promise.all(m.icons.map((i) => fetch(i.src)))).every((x) => x.ok && /png/.test(x.headers.get("content-type")))]; });
+    assert.deepEqual(mf, ["standalone", "/", true]);
+    await toFloor(page, 11);
     await page.setViewportSize(was);
-    assert.ok(Number((await page.textContent("#tot .w b")).replace(/,/g, "")) > 0, "totals count units not fully installed");
+    assert.ok(Number((await page.textContent("#fixN .kr.ka")).replace(/,/g, "")) > 0, "the count of units not fully installed");
     assert.equal(await page.locator("#fixN .kr.ka").count(), 1, "the tab shows the not-installed count");
     await page.click("#mW");
     assert.equal(await page.getAttribute('#map .c[data-k="u1108"]', "style").then((x) => /--tc:var\(--sw\)/.test(x)), true, "a unit with only not-installed items is amber");
@@ -762,9 +779,9 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
       await page.click(R + '[data-srs=""]'); await page.waitForSelector(R + "[data-srp]");
       // An item opens across the floor; a full unit number and Enter opens the unit.
       await find("ห้อง"); assert.ok(await page.locator(R + "[data-srj]").count() > 1); const j = await page.getAttribute(R + "[data-srj]", "data-srj");
-      await page.click(R + '[data-srm="j"]'); assert.ok(await page.locator(R + "[data-srj]").count() > 6); await page.click(R + `[data-srj="${j}"]`); await page.waitForSelector("#vItem .bigrid"); assert.equal(await page.isVisible("#sheet"), false);
+      await page.click(R + '[data-srm="j"]'); assert.ok(await page.locator(R + "[data-srj]").count() > 6); await page.click(R + `[data-srj="${j}"]`); await page.waitForSelector("#vItem .bigrid"); await page.waitForSelector("#sheet", { state: "hidden" });
       await page.click("#srch"); await find("534"); assert.equal(await page.getAttribute(R + ".srr", "data-k"), "u534", "the exact number comes first");
-      await page.press("#srQ", "Enter"); await page.waitForSelector("#unit .pu-top"); assert.match(await page.textContent("#unit .pu-top"), /534/); assert.equal(await page.isVisible("#sheet"), false);
+      await page.press("#srQ", "Enter"); await page.waitForSelector("#unit .pu-top"); assert.match(await page.textContent("#unit .pu-top"), /534/); await page.waitForSelector("#sheet", { state: "hidden" });
       if (phone) { await page.goBack(); await page.waitForSelector("#unit .pu-top", { state: "hidden" }); }
       await page.click("#srch"); await find("zzzznothing"); assert.match(await page.textContent("#srR"), /ไม่พบ/); if (phone) await page.goBack(); else await page.keyboard.press("Escape"); await page.waitForSelector("#srQ", { state: "hidden" });
       assert.deepEqual(errors, []); await page.close();
@@ -777,7 +794,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal((await A("PUT", "/api/doc/issues/ifxsearch1", { k: "u530", u: "530", i: 2, st: "open", t: "fxsearch crack by the door", ph: [], ph2: [], by: "x", at: Date.now() })).status, 200);
     await fresh(page);
     await page.click("#tFix"); await page.waitForSelector('#fixList .fxh[data-k="u530"]');
-    await page.fill("#fQ", "fxsearch");
+    if (!(await page.isVisible("#fQ"))) await page.click("#fBtn"); await page.fill("#fQ", "fxsearch");
     await page.waitForFunction(() => document.querySelectorAll("#fixList .fxh").length === 1 && document.querySelector('#fixList .fxh[data-k="u530"]'));
     await page.click('#fixList .fxh[data-k="u530"]');
     await page.waitForSelector("#fxSide #unit .pu-top");
@@ -950,6 +967,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
   await check("the drawer closes when dragged down from its top, and springs back after a short drag", async () => {
     const { page } = a, cdp = await page.context().newCDPSession(page);
     await fresh(page); await openUnit(page, "1307"); await openItem(page, 4);
+    // Measured once the opening slide has ended: during it the title is still below the screen.
+    await page.$eval("#sheet", (e) => Promise.all(e.getAnimations().map((x) => x.finished)));
     const h = await (await page.$("#sheet #shT")).boundingBox(), x = h.x + 20, y = h.y + h.height / 2;
     const drag = async (dys) => { await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y, id: 1 }] });
       for (const dy of dys) { await cdp.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + dy, id: 1 }] }); await page.waitForTimeout(40); }
@@ -958,7 +977,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal(await page.isVisible("#sheet"), true, "a short drag keeps the drawer");
     assert.equal(await page.$eval("#sheet", (e) => e.style.transform), "", "and it springs back");
     await drag([30, 90, 180, 260]);
-    assert.equal(await page.isVisible("#sheet"), false, "a long drag closes it");
+    await page.waitForSelector("#sheet", { state: "hidden", timeout: 5000 }).catch(() => assert.fail("a long drag closes it"));
     await cdp.detach();
   });
 
@@ -1064,6 +1083,9 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
 
   await check("on desktop, an item opens as an anchored popup beside the unit with pointer arrow, menus open as centered popups, and prev/next works on both desktop and phone", async () => {
     const d = await login(ALICE);
+    // PC frame: the side menu holds the views, the tools and the account; the map has the full width until a unit opens.
+    assert.deepEqual(await d.page.evaluate(() => { const r = (i) => document.getElementById(i).getBoundingClientRect(), n = r("nav"); return [["srch", "tDash", "tMap", "tItem", "tFix", "tPlan", "inboxBtn", "copy", "xls", "prt", "menu", "who"].filter((i) => !(r(i).width >= 44 && r(i).left >= n.left && r(i).right <= n.right)), n.left, r("map").left > n.right, document.getElementById("unit").offsetWidth]; }), [[], 0, true, 0]);
+    await d.page.click("#tPlan"); assert.equal(await d.page.isVisible("#vPlan"), true); await d.page.click("#tMap");
     try {
       const p = d.page;
       await p.fill("#fQ", "1307"); await p.waitForSelector("#unit button.it");
@@ -1584,7 +1606,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // A combined unit's long number wraps inside its card.
     await toFloor(page, 38); assert.equal(await page.$$eval("#map .c > b, #map .c small", (x) => x.filter((e) => e.scrollWidth > e.clientWidth + 1).length), 0, "no text runs out of a card"); await toFloor(page, 12);
     // A partial number narrows the floors, and the shown floor always has a match.
-    await page.fill("#fQ", "330"); await fl(33); assert.ok(await page.$$eval("#map .c > b", (x) => x.length && x.every((e) => e.textContent.includes("330"))));
+    await page.click("#fBtn"); await page.fill("#fQ", "330"); await fl(33); assert.ok(await page.$$eval("#map .c > b", (x) => x.length && x.every((e) => e.textContent.includes("330"))));
     await page.fill("#fQ", "99999"); await page.waitForSelector("#map .cells .note"); await page.fill("#fQ", ""); await fl(12);
     // A chip filters, shows the same number as its floors together, and a second tap clears it.
     await page.click('[data-mshow="w"]'); assert.equal(await page.inputValue("#fShow"), "w"); await page.waitForSelector("#map .c:not(.wi)", { state: "detached" });

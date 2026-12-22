@@ -226,3 +226,7 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 - Floor page: floor list with done % (`pcFloors`), a board with one column per status (`pcBoard`), and the picked room's panel (`pcPanel`: four statuses, note/photo, history, previous/next). `WIDE()` decides; `ROPEN` is the picked point, shared with the phone list, and the same acts save it. The dock sits in the header.
 - 1000–1249px: the board wraps to three columns. `เลือกหลายห้อง` and ทั้งห้อง keep the room grid beside the floor list.
 - The old screens and กลับหน้าเดิม are gone; `localStorage.gsCrewUI` is ignored.
+
+### Order follows CS (owner 2026-12-22 "การเรียงใน list ยังคงไม่ได้เรียงตามของ cs")
+- `cats().sorted` in functions/api/crew.js orders items by CS category, then as arranged in it (`groups.iord`), then built-in items by number and added ones by age. `/api/crew/data` items (job picker, search, print, LIFF) and the people page's catalog use it. Before, the job list kept the team's own order inside a category.
+- Rooms keep the server's order (`roomOrder` = `uCmp` in CS). crew.html no longer sorts them again, which had put S-A rooms after their number.

@@ -235,3 +235,6 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-22 เว็บช่าง: หน้างานเดียวเป็น list เลือกสถานะเมื่อแตะห้อง ย้อนกลับได้ 5 วินาที เอากล่อง 2 คอลัมน์ออก · fade ที่แถบเลือกชั้นทั้งเว็บช่างและ CS · ส่งแบบคอม PC A/B
 
 - 2026-12-22 Crew web desktop board (owner "B"), old crew screens removed (owner "กลับหน้าเดิมอะ ต้องเอาออกได้แล้วปะ"); fixes by category added to สรุป.
+- 2026-12-22 CS new page frame (bottom menu on phones, side menu on PC, unit page option 1), CS installable without Chrome's title bar, back closes drawers downward through CloseWatcher in CS and the crew web, crew job and room lists in CS's order.
+- 2026-12-22 Owner asks for one crew job drawer like CS: history must not open over it, every status (installing and problem too) saves at once and then takes a note and photos of its own. Mockups A/B sent.
+- 2026-12-22 Owner on the crew job drawer: make the mockup clickable, bring in suggestions from texts already typed, and ติดปัญหา must work exactly like the other statuses (no separate reasons page). Clickable A/B page made; not built in the app yet.

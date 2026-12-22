@@ -351,10 +351,9 @@ const bodyOf=t=>String(t||'').replace(/^(สถานะ: เสร็จ|สถ
 // CS keeps its own status; this only colours the crew's view.
 // GOX: the same on a point to fix, reported after CS opened the fix. It stays "to fix" in every count; only a tag is added.
 let GO=new Set(),GOX=new Set();const goX=(u,i)=>GOX.has(u.k+'|'+i)?' · '+stWord('g'):'';const sOf=(u,i)=>GO.has(u.k+'|'+i)?'g':u.st[i];
-const roomSort=(a,b)=>a.f-b.f||a.u.localeCompare(b.u,'en',{numeric:true});
 function index(){IDX++;
  ITEM=new Map(D.items.map(x=>[String(x.i),x]));
- D.units.sort(roomSort);BY=new Map(D.units.map(u=>[u.k,u]));
+ BY=new Map(D.units.map(u=>[u.k,u]));
  // u.ids: the room's jobs in CS's order for that unit type (D.ord), since st's number keys come out in number order.
  for(const u of D.units){const o=D.ord?.[u.o]||[],r=new Map(o.map((i,x)=>[i,x]));u.ids=Object.keys(u.st).sort((p,q)=>(r.get(p)??1e6)-(r.get(q)??1e6))}
  NOTES=new Map();for(const v of D.iss){const k=v.k+'|'+v.i;if(!NOTES.has(k))NOTES.set(k,[]);NOTES.get(k).push(v)}
@@ -390,6 +389,7 @@ history.scrollRestoration='manual';
 let lastY=0,stale=false;const OWN=new WeakSet();
 function close(d,back=true){
  if(!d.open)return;
+ if(d===sheet&&CLOSING){CLOSING=false;for(const x of sheet.getAnimations({subtree:true}))x.cancel()}
  hide();OWN.add(d);d.close();
  if(d===sheet){sheetKind='';FORM=null;focus=null;FLOG=false;if(stale){stale=false;render()}window.scrollTo(0,lastY)}
  if(d===sheet){const n=1+STACK.length;STACK=[];if(back&&history.state?.popup)history.go(-n)}else if(back&&history.state?.popup)history.back()
@@ -417,16 +417,25 @@ for(const d of [sheet,photo]){
  d.oncancel=e=>{if(e.target!==d||!e.cancelable)return;e.preventDefault();step()};
  d.onclose=()=>{if(OWN.delete(d))return;if(d===sheet&&sheetKind){d.showModal();step()}else if(d===photo&&history.state?.image)history.back()};
  addEventListener('keydown',e=>{if(e.key!=='Escape'||e.isComposing||e.repeat||d.closedBy!=='none'||!d.open||d===sheet&&photo.open)return;e.preventDefault();step()});
- d.onclick=e=>{if(e.target!==d||d===sheet&&busy)return;const r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)close(d)}
+ d.onclick=e=>{if(e.target!==d||d===sheet&&busy)return;const r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)d===sheet&&D?closeAnim():close(d)}
 }
 addEventListener('popstate',e=>{if(SKIP){SKIP--;return}
- if(!photo.open&&sheet.open&&e.state?.popup&&(e.state.d||0)<STACK.length){const d=e.state.d||0,x=STACK[d];STACK.length=d;NAV=true;FORM=null;try{x.fn()}finally{NAV=false}slide(-1);return}
- if(photo.open)close(photo,false);if(sheet.open&&!e.state?.popup)close(sheet,false);
+ if(!photo.open&&sheet.open&&e.state?.popup&&(e.state.d||0)<STACK.length){const d=e.state.d||0,x=STACK[d];STACK.length=d;NAV=true;FORM=null;try{x.fn()}finally{NAV=false}if(!e.hasUAVisualTransition)slide(-1);return}
+ if(photo.open)close(photo,false);if(sheet.open&&!e.state?.popup)D&&!busy&&!e.hasUAVisualTransition?closeAnim(0,false):close(sheet,false);
  if(!e.state||e.state.root){if(!sheet.open&&!photo.open&&D&&view2!=='sum')go2('sum');gBack()}});
 // Phone back never leaves the web (owner 2026-12-21 "กด back เครื่อง แล้วมันออก"): a guard entry sits under every popup, set
 // again after each back and on the first tap (Chrome skips entries pushed before the user touched the page). Back closes the
 // photo, then each popup step, then goes to สรุป; on สรุป it stays.
 const gBack=()=>{if(!history.state||history.state.root)history.pushState({g:1},'')};addEventListener('pointerdown',gBack,{capture:true,passive:true});
+// On a touch screen back goes to a CloseWatcher while a drawer or photo is open, one for each step. Through history, Chrome
+// slides the whole page sideways instead of the drawer down (owner 2026-12-22). Without CloseWatcher history still does it.
+const BW=[],BWON='CloseWatcher' in window&&'closedBy' in HTMLDialogElement.prototype&&matchMedia('(pointer:coarse)').matches;let BWT=0;
+const bwN=()=>(sheet.open&&!CLOSING?1+STACK.length:0)+(photo.open?1:0);
+function bwSync(){if(!BWON)return;const n=bwN();
+ while(BW.length>n)BW.pop().destroy();
+ while(BW.length<n){const w=new CloseWatcher();BW.push(w);w.onclose=()=>{const i=BW.indexOf(w);if(i<0)return;BW.splice(i,1);if(!BWT)BWT=setTimeout(bwBack)}}}
+function bwBack(){BWT=0;if(bwN()<=BW.length)return;if(!photo.open&&sheet.open&&busy)return bwSync();if(history.state?.popup)history.back();else if(photo.open)close(photo);else if(sheet.open)closeAnim()}
+if(BWON){const o=new MutationObserver(bwSync);for(const d of [sheet,photo])o.observe(d,{attributeFilter:['open'],childList:true})}
 
 // ---- sign in
 function signView(change=false,name='',error=''){
@@ -834,12 +843,13 @@ function deeper(kind,k,fn){if(!sheet.open||NAV)return;STACK.push({kind,k,fn});hi
 // Coming back up by a button (or after a save) takes the steps above off history, so phone back stays in step.
 function upTo(kind,k){if(NAV)return;const j=STACK.findLastIndex(x=>x.kind===kind&&x.k===k);if(j<0)return;const n=STACK.length-j;STACK.length=j;SKIP++;history.go(-n)}
 function deeperHere(){const k=sheetKind,i=JI,r=focus;if(k==='job')deeper('job',i,()=>job2(i));else if(k==='room')deeper('room',r,()=>room2(r))}
-function closeAnim(from=0){
+function closeAnim(from=0,back=true){
  if(!sheet.open||busy||CLOSING)return;CLOSING=true;const phone=matchMedia('(max-width:650px)').matches,quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
- const done=()=>{CLOSING=false;sheet.style.transform='';sheet.style.transition='';close(sheet)};if(quiet)return done();
+ sheet.style.pointerEvents='none';
+ const done=()=>{sheet.style.pointerEvents=sheet.style.transform=sheet.style.transition='';if(!CLOSING)return;CLOSING=false;close(sheet,back)};if(quiet)return done();
  const a=sheet.animate(phone?[{transform:`translateY(${from}px)`},{transform:'translateY(100%)'}]:[{transform:`translateY(${from}px)`,opacity:1},{transform:`translateY(${from+40}px)`,opacity:0}],{duration:phone?240:180,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});
  try{sheet.animate([{opacity:1},{opacity:0}],{duration:240,pseudoElement:'::backdrop',fill:'forwards'})}catch{}
- a.onfinish=()=>{done();for(const x of sheet.getAnimations({subtree:true}))x.cancel()}
+ a.oncancel=done;a.onfinish=()=>{done();for(const x of sheet.getAnimations({subtree:true}))x.cancel()}
 }
 function drag2(head){
  let y0=0,dy=0,t0=0;

@@ -46,3 +46,16 @@ tablet, then desktop), clean, complete, not wordy, with motion where it helps. N
   checked 2026-12-15: its SKILL.md and a `--domain ux` search work offline (Python, CSV data). Not installed in this
   repo yet; ask the owner before adding it under `.claude/skills/`.
 - Item popup swipe (phone admins, 2026-12-19) was removed on 2026-12-20 (owner "หน้า cs เอาปุ่ม ถัดไป ก่อนหน้า กลับมา swipe ไม่ถูกใจ"): phones use the ‹ › buttons (`#shPrev`/`#shNext`, `stepItem`) like desktop; the `.car`, `.shGh` and `SW` code is gone.
+
+## Page frame of CS (owner's pick cs-layout-pc, 2026-12-22)
+- Phone (≤900px): `#hd` is one line (page name `#vt`, account, photo inbox, search, filter); `#nav` is the bottom menu (สรุป, ผังห้อง, รายการ, งานค้าง, เมนู). It hides while a unit is open. The number box and filters show only after the filter button, or while the number box has text.
+- PC (≥901px): `#nav` is the side menu (icons only below 1200px, 216px wide with names from 1200px). The map has the full width; an open unit is a panel on the right. Closing it brings the unit's card back into view.
+- One set of buttons: `placeNav()` moves `#vt`, `#who`, `#inboxBtn`, `#srch` and `#fBtn` between the two places at 900px. The totals strip (`#tot`) is gone; the numbers are on the tabs and in สรุป.
+- Unit page on a phone (option 1): counts in one row, items in rows that fill the width, "เสร็จ n/m" per area.
+- CS installs as an app: `/cs.webmanifest` (src/index.js `csManifest`), icons `cs-192.png` and `cs-512.png`, and เมนู → ติดตั้งแอปลงเครื่อง when the browser offers it. Without a manifest, a home-screen icon opens with Chrome's title and address bar on top. An icon made before this must be removed and installed again.
+
+## Back and drawers (owner 2026-12-22 "กด back … ดัน back slide ออก")
+- Back through history lets Chrome on Android slide the whole page sideways. While a drawer, long-press menu or photo is open on a touch screen, a `CloseWatcher` takes the back gesture instead (`bwSync`/`bwBack` in both apps), so history does not move and the drawer goes down. The crew web has one watcher per step (job → room → floor). iPhone has no CloseWatcher and keeps the history path.
+- CS: `closeSheet()` hides `#sheet` at once for the code; the class `bye` keeps it on screen for 220 ms while it slides down. `openSheet()` ends that early (`byeEnd`).
+- An open unit is a page, not a drawer: back there still uses history.
+- Not checked on a real phone yet: headless Chromium cannot show the Android gesture. Tests call `requestClose()`.

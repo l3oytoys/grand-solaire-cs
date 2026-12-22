@@ -214,6 +214,12 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       assert.equal(await p.locator('main [data-act="room2:u816"]').count(),1,"back from the room stays on the floor");
     }
     await p.evaluate(()=>document.querySelector("#sheet").setAttribute("closedby","none"));
+    // The gesture itself (a CloseWatcher per step): job → room, then the drawer goes down and the floor stays.
+    {const back=()=>p.evaluate(()=>{const w=BW.at(-1);w.requestClose()}),n=()=>p.evaluate(()=>BW.length);
+      await p.click('[data-act="room2:u816"]');await p.click('#sheet [data-act="job:0"]');assert.equal(await n(),2);
+      await back();await p.waitForSelector('#sheet [data-act="job:0"]');await p.waitForFunction(()=>BW.length===1);
+      await back();await p.waitForFunction(()=>CLOSING);await p.waitForFunction(()=>!sheet.open);assert.equal(await n(),0);
+      assert.equal(await p.locator('main [data-act="room2:u816"]').count(),1);assert.deepEqual(await p.evaluate(()=>[sheet.style.transform,sheet.style.pointerEvents,sheet.getAnimations().length]),["","",0])}
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:1"]');
     assert.equal(await p.locator('main [data-act^="fastdone:"]').count(),0,"a row has no done button to hit by accident");
@@ -377,7 +383,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await A("PUT", "/api/doc/settings/hidden", { ids: ["25"] });
     await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"], trs: ["pl"] }] });
     const sys = (await S("GET", "/api/crew/data")).body.items.map((x) => x.i);
-    assert.deepEqual(sys, ["cab1", "0", "1", "2", "3", "26"], "own item, then the plumbing items (basin, toilet, shower, bidet, kitchen tap); the hidden kitchen sink is left out");
+    assert.deepEqual(sys, ["0", "1", "2", "3", "cab1", "26"], "its own item and the plumbing items (basin, toilet, shower, bidet, kitchen tap), in CS's order; the hidden kitchen sink is left out");
     assert.equal((await S("POST", "/api/crew/set", { k: "u502", i: "26", v: "1" })).status, 200, "a trade item can be saved");
     // A problem on an item CS has not checked yet turns it "not installed" in CS too; a done item stays done.
     assert.equal((await doc("r2", "u502")).data.b[26], "1", "CS must read installed on a built-in item");
@@ -515,6 +521,14 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await A("PUT", "/api/doc/settings/typeitems", { cnt: { "1B-B": { 0: 2 } }, ord: { "1B-B": ["0~2", "0"] } });
     assert.deepEqual(ou((await S("GET", "/api/crew/data")).body), ["cab1~2", "cab1"], "CS's order for the type");
     await A("DELETE", "/api/doc/settings/typeitems");
+    // The job list follows CS too, whatever order the team was given its items in (owner 2026-12-22).
+    const gs0 = await doc("settings", "groups");
+    await A("PUT", "/api/doc/settings/groups", { ...gs0?.data, order: ["4", "0"], iord: { 0: ["5", "cab1", "1"] } });
+    await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["0", "1", "cab1", "5", "21"] }] });
+    const jl = (await S("GET", "/api/crew/data")).body;
+    assert.deepEqual(jl.items.map((x) => x.i), ["21", "5", "cab1", "1", "0"]);
+    for (const x of jl.units) assert.deepEqual(jl.ord[x.o].map((i) => i.replace(/~.*/, "")).filter((i, n, a) => a.indexOf(i) === n), ["21", "5", "cab1", "1", "0"]);
+    if (gs0) await A("PUT", "/api/doc/settings/groups", gs0.data); else await A("DELETE", "/api/doc/settings/groups");
     // One contractor in two teams works in the team the app names (x-crew-tm), and only with that team's items.
     await A("PUT", "/api/doc/settings/crews", { list: [{ k: "goi", n: "ทีม goi", items: ["cab1"] }, { k: "tb", n: "ทีม tb", items: ["7"] }] });
     await A("PATCH", "/api/doc/crew/Ugoi1", { tms: ["goi", "tb"] });
