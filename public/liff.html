@@ -337,7 +337,8 @@ function mayChangeItem(){
 function roomView(){
   const u=D.by.get(V.k);if(!u){V={v:"home"};return show()}
   const ix=i=>D.items.findIndex(x=>x.i===bOf(i)),gi=i=>D.items.findIndex(x=>x.g===itm(i)?.g);
-  const ids=Object.keys(u.st).sort((a,b)=>gi(a)-gi(b)||rOf(a)-rOf(b)||ix(a)-ix(b));if(ids.length===1&&!FORM)FORM={i:ids[0],v:"",ph:[],t:""};
+  // The job/category filter narrows the room too (owner 2026-12-22 "พอเลือกงานแล้ว ข้างในยังโชว์ทุกอย่าง"); a room without it shows everything.
+  const all=Object.keys(u.st).sort((a,b)=>gi(a)-gi(b)||rOf(a)-rOf(b)||ix(a)-ix(b)),ids=ITF&&all.some(inF)?all.filter(inF):all;if(ids.length===1&&!FORM)FORM={i:ids[0],v:"",ph:[],t:""};
   const fp=FPLAN.find(([a,b])=>u.f>=a&&u.f<=b);
   // Owner picked mockup B (2026-12-19): tabs "not done / done / all", "not done" first; one box per category, short rows, no repeated category tag.
   const card=i=>{const it=itm(i),c=u.st[i],on=FORM?.i===i,h=itemHist(u.k,i);
@@ -355,7 +356,7 @@ function roomView(){
     +(gs.map(g=>{const a=g.a.filter(vis);return a.length?`<div class="dhw"><div class="dh">${esc(g.c||T("อื่นๆ","Other"))}</div><span class="dhn">${cnt(a)}</span></div><div class="grpb">${a.map(card).join("")}</div>`:""}).join("")
     ||`<p class="m" style="text-align:center;margin:24px 0">${rt==="todo"?`✓ ${T("ครบทุกงานแล้ว","Every job is done")}`:T("ยังไม่มีงานที่เสร็จ","Nothing done yet")}</p>`);
   $("app").innerHTML=`<div class="bar"><button class="back" data-back="1">‹ ${T("ชั้น","Floor")} ${u.f}</button><b style="font-size:18px">${esc(u.u)}</b><span class="m">${T("ไทป์","Type")} ${esc(u.ty||"-")}</span></div>
-    <div class="bar">${u.ty?`<button class="pb hideErr" data-plan="u">📐 ${T("แปลนไทป์","Type plan")}</button>`:""}${fp?`<button class="pb" data-plan="f">🏢 ${T("แปลนชั้น","Floor plan")}</button>`:""}</div>${cards}`;
+    <div class="bar">${u.ty?`<button class="pb hideErr" data-plan="u">📐 ${T("แปลนไทป์","Type plan")}</button>`:""}${fp?`<button class="pb" data-plan="f">🏢 ${T("แปลนชั้น","Floor plan")}</button>`:""}</div>${itChips()}${cards}`;
   fillImgs();
 }
 function fixView(){const l=fixList(),mo=myOpen();if(!l.length&&!mo.length)return `<p class="m" style="text-align:center;margin-top:30px">${T("ไม่มีงานต้องแก้","Nothing to fix")} 👍</p>`;
