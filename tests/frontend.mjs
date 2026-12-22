@@ -1567,7 +1567,28 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.evaluate(() => itemSheet(3)); await page.click('#sheet [data-st="w"]'); await page.waitForSelector("#sheet .ish .goT");
     await page.click("#shX"); await page.waitForSelector(tag); // the item behind an open sheet redraws when the sheet closes
     assert.equal((await put("igoing2", "แจ้งปัญหา\nของยังไม่มา", now - 1000)).status, 200);
-    await open(); assert.equal(await page.locator("#unit .goT").count(), 0, "a later problem replaces it");
+    await open(); assert.equal(await page.locator("#unit .goT:not(.pbT)").count(), 0, "a later problem replaces it");
+  });
+
+  await check("a crew's problem keeps a tag in CS; plain progress from LINE does not, and CS done clears it", async () => {
+    const { page } = a, at0 = Date.now() - 60000; let n = 0;
+    const put = async (i, t, x = {}) => { const at = at0 + ++n * 1000; const r = await A("PUT", "/api/doc/issues/ipb" + n, { k: "u515", u: "515", i, st: "note", t, ph: [], by: "Alice", at, ...(x.ev ? x : { crew: { id: "demo", n: "test" } }) }); assert.equal(r.status, 200); };
+    const tag = i => `#unit .it[data-i="${i}"] .pbT`, count = i => page.locator(tag(i)).count();
+    const open = async () => { await fresh(page); await page.evaluate(() => pick("u515")); await page.waitForSelector('#unit .it[data-i="3"]'); };
+    await put(3, "แจ้งปัญหา\nของยังไม่มา");
+    await put(4, "แจ้งปัญหา\nประกอบตู้เรียบร้อย, รอติดตั้ง");
+    await put(5, "แจ้งปัญหา\nยังไม่ติดตั้ง\nรอกระจก");
+    await put(6, "แจ้งปัญหา\nรอติดตั้ง, กระเบื้องร้าว");
+    await open(); await page.waitForSelector(tag(3));
+    assert.deepEqual([await count(3), await count(4), await count(5), await count(6)], [1, 0, 0, 1], "only real problems");
+    await page.click('#unit .it[data-i="3"]'); await page.waitForSelector("#sheet .ish .pbT");
+    await page.click('#sheet [data-st="1"]'); await page.waitForSelector(tag(3), { state: "detached" });
+    await page.waitForFunction(() => !document.querySelector("#sheet .pbT"));
+    await page.waitForTimeout(1500); // the status note is written after the status
+    // Reported after CS passed it: the tag comes back on the done item, and CS done again would clear it.
+    const r = await A("PUT", "/api/doc/issues/ipbz", { k: "u515", u: "515", i: 3, st: "note", t: "แจ้งปัญหา\nกระเบื้องร้าว", ph: [], by: "Alice", at: Date.now() + 1000, crew: { id: "demo", n: "test" } });
+    assert.equal(r.status, 200); await open(); await page.waitForSelector(tag(3));
+    assert.equal(await page.locator('#unit .it[data-i="3"].st-1').count(), 1, "the CS status stays done");
   });
 
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
