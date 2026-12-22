@@ -313,11 +313,18 @@ async function setItem(request, env, u, unitsText, mb) {
     const ex = await get(env, "issues", "i" + cid);
     if (ex && ex.d?.crew?.id === u.id && ex.d.k === x.k) return json({ ok: true, id: "i" + cid, iss: issOut("i" + cid, ex.d, u), st: null, dup: true });
     if (ex) cid = "";
+    // A note its writer has deleted since: a late resend must not bring it back or change the point again.
+    else if (await deletedBy(env, "i" + cid, u.id)) return json({ ok: true, id: "i" + cid, iss: null, st: null, dup: true });
   }
   if (i.includes("~") || b.quick === true) {
     const [g, ty, c] = await Promise.all([get(env, "settings", "groups"), get(env, "settings", "typeitems"), get(env, "items_extra", baseId(i))]);
     const catalog = cats(g?.d || {}, ty?.d || {}, { [baseId(i)]: c?.d });
     if (!catalog.ids(baseId(i), x).includes(i)) return b.quick === true ? json({ error: "changed" }, 412) : json({ error: "bad" }, 400);
+  }
+  // quick: chosen before now (several rooms at once, or a save that waited for a signal). It only applies while the point
+  // is still open for it; a fix or a done from someone else in the meantime is left alone.
+  if (b.quick === true && (v === "g" || v === "w")) {
+    if ((await openTickets(env, x.k, i)).length || !["w", "-"].includes(statusOf((await get(env, "r2", x.k))?.d, x, i))) return json({ error: "changed" }, 412);
   }
   const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.team.n})`, now = Date.now(), itemsP = get(env, "items_extra", baseId(i));
   let changed = null;
@@ -331,7 +338,7 @@ async function setItem(request, env, u, unitsText, mb) {
   } else if (v === "w" && await setR2(env, x.k, i, "-", "w", who, now, x.s0)) changed = "w";
   const items = await itemsP, id = cid ? "i" + cid : "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
   const note = { k: x.k, u: x.u, i: csItem(i), st: "note", t: v === "n" ? t : (v === "1" ? "สถานะ: เสร็จ" : v === "g" ? GOING : v === "w" ? "สถานะ: ยังไม่ติดตั้ง" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
-  if (v === "1") { note.ev = "1"; const closed = b.quick === true ? [] : await closeOpen(env, x.k, i, who, now); if (closed.length) note.closed = closed; }
+  if (v === "1") { note.ev = "1"; const { closed } = b.quick === true ? { closed: [] } : await closeOpen(env, x.k, i, who, now); if (closed.length) note.closed = closed; }
   if (v === "p") {
     if (!await report(env, x, id, note, 0, who, now)) return json({ error: "busy" }, 409);
     changed = "x";
@@ -366,10 +373,25 @@ async function report(env, x, id, note, base, who, now) {
   }
   return false;
 }
-// A retracted problem only removes its own flag. A different open job still wins.
-async function retract(env, v, who, now) {
-  if (!v.crewFix || v.st !== "open" || (await openTickets(env,v.k,v.i)).length) return null;
-  return await setR2(env,v.k,v.i,"x","w",who,now) ? "w" : null;
+// Every live note on one point, oldest first. ev marks the ones that set the status (a crew done, or a CS status).
+async function pointNotes(env, k, i) {
+  const rows = (await env.DB.prepare("SELECT id,data,at FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=?").bind(k, String(csItem(i))).all()).results || [];
+  return rows.map((r) => ({ id: r.id, base: r.at, d: JSON.parse(r.data) })).sort((a, b) => a.d.at - b.d.at);
+}
+// When a problem was reported: a note switched to a problem later keeps its own time in at.
+const since = (d) => d.pat || d.at;
+const isProblem = (t) => {
+  const b = String(t || "").replace(/^แจ้งปัญหา\n?/, "");
+  return /^แจ้งปัญหา/.test(String(t || "")) && b.split("\n")[0].trim() !== "ยังไม่ติดตั้ง" && !(b.trim() && b.split(/[,\n]/).map((x) => x.trim()).filter(Boolean).every((x) => /^(รอติดตั้ง|ยังไม่ติดตั้ง|ประกอบ.*เรียบร้อย)$/.test(x)));
+};
+// A retracted problem only removes its own flag. If someone else reported the same problem while it was open, their note
+// becomes the ticket and the point stays to fix; a different open job wins too.
+async function retract(env, v, id, who, now, reopened) {
+  if (!v.crewFix || v.st !== "open" || (await openTickets(env, v.k, v.i)).length) return null;
+  const notes = await pointNotes(env, v.k, v.i), last = notes.filter((n) => n.d.ev).at(-1)?.d.at || 0;
+  for (const n of notes) if (n.id !== id && n.d.crew && n.d.st === "note" && isProblem(n.d.t) && n.d.at > last && (n.d.crewFix || n.d.at >= since(v))
+    && await put(env, "issues", n.id, { ...n.d, st: "open", crewFix: true }, n.base, who)) { reopened.push(n.id); return "x"; }
+  return await setR2(env, v.k, v.i, "x", "w", who, now) ? "w" : null;
 }
 // Use the same storage as statusOf and CS. Only the 29 original items use b.
 // Custom items and every repeated room (including "0~2") live in e.
@@ -398,29 +420,48 @@ async function setR2(env, k, i, from, to, who, now, seed) {
 async function openTickets(env, k, i) {
   return (await env.DB.prepare("SELECT id,data,at FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=? AND json_extract(data,'$.st') IN ('open','fixed')").bind(k, String(csItem(i))).all()).results || [];
 }
-async function closeOpen(env, k, i, who, now, skip) {
-  const rows = await openTickets(env, k, i);
-  const ids = [];
-  for (const r of rows) if (r.id !== skip && await put(env, "issues", r.id, { ...JSON.parse(r.data), st: "closed", cb: who, cat: now }, r.at, who)) ids.push(r.id);
-  return ids;
+// until: only tickets reported by then (an old note edited to done does not close a newer problem); left counts the others.
+async function closeOpen(env, k, i, who, now, skip, until = Infinity) {
+  const closed = []; let left = 0;
+  for (const r of await openTickets(env, k, i)) {
+    const d = JSON.parse(r.data);
+    if (r.id === skip) continue;
+    if (since(d) > until) { left++; continue; }
+    if (await put(env, "issues", r.id, { ...d, st: "closed", cb: who, cat: now }, r.at, who)) closed.push(r.id);
+  }
+  return { closed, left };
 }
-async function reopen(env, ids, who) {
-  const back = [];
-  for (const id of Array.isArray(ids) ? ids : []) {
-    const r = await get(env, "issues", id);
+// A done (v) that goes away gives back the tickets it closed, unless a later status still stands: a later crew done takes
+// them over, so deleting that one gives them back. A crew problem never comes back beside another open ticket: it waits
+// as a note (crewFix kept) and retract() can make it the ticket again.
+async function reopen(env, v, id, who) {
+  const ids = Array.isArray(v.closed) ? v.closed : [];
+  if (!ids.length) return [];
+  const later = (await pointNotes(env, v.k, v.i)).filter((n) => n.id !== id && n.d.ev && n.d.at > v.at).at(-1);
+  if (later) {
+    if (later.d.crew) await put(env, "issues", later.id, { ...later.d, closed: [...new Set([...(later.d.closed || []), ...ids])] }, later.base, who);
+    return [];
+  }
+  const back = []; let open = (await openTickets(env, v.k, v.i)).length;
+  for (const x of ids) {
+    const r = await get(env, "issues", x);
     if (r?.d?.st !== "closed") continue;
-    const { cb, cat, ...v } = r.d;
-    if (await put(env, "issues", id, { ...v, st: "open" }, r.at, who)) back.push(id);
+    const { cb, cat, ...d } = r.d, wait = d.crew && open;
+    if (await put(env, "issues", x, { ...d, st: wait ? "note" : "open", ...(d.crew ? { crewFix: true } : {}) }, r.at, who) && !wait) { back.push(x); open++; }
   }
   return back;
 }
-// After an "installed" note stops saying so (deleted, or switched to a problem), the item goes back to not installed,
-// unless another live status note still says it is done.
-async function undone(env, v, who, now) {
-  if ((await openTickets(env,v.k,v.i)).some(row=>JSON.parse(row.data).crewFix))
-    return await setR2(env,v.k,v.i,"1","x",who,now) ? "x" : null;
-  const other = await env.DB.prepare("SELECT 1 FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=? AND json_extract(data,'$.ev')='1' LIMIT 1").bind(v.k, String(v.i)).first();
-  return !other && await setR2(env, v.k, v.i, "1", "w", who, now) ? "w" : null;
+// After an "installed" note stops saying so (deleted, or switched), the point follows what still stands: to fix with a
+// ticket open, done if the last status left says done, else not installed.
+async function undone(env, v, id, who, now) {
+  if ((await openTickets(env, v.k, v.i)).length) return await setR2(env, v.k, v.i, "1", "x", who, now) ? "x" : null;
+  const last = (await pointNotes(env, v.k, v.i)).filter((n) => n.id !== id && n.d.ev).at(-1);
+  return last?.d.ev !== "1" && await setR2(env, v.k, v.i, "1", "w", who, now) ? "w" : null;
+}
+// Whether this contractor deleted the note: the deleted row keeps nothing, its audit row keeps the note.
+async function deletedBy(env, id, uid) {
+  const r = await env.DB.prepare("SELECT (SELECT data FROM audit WHERE col='issues' AND id=docs.id AND op='delete' ORDER BY n DESC LIMIT 1) data FROM docs WHERE col='issues' AND id=? AND del=1").bind(id).first();
+  try { return JSON.parse(r?.data || "null")?.crew?.id === uid; } catch { return false; }
 }
 
 // POST {id, t, v, ph} changes one note: its text, its photos (ph: the full new list), and with v "1" | "p" | "g" its status (installed, installing, or back to a problem/log
@@ -439,11 +480,14 @@ async function fixNote(request, env, u, mb, unitsText) {
       env.DB.prepare("UPDATE docs SET data='{}', del=1, at=MAX(?, at+1) WHERE col='issues' AND id=? AND at=? AND del=0").bind(now, id, cur.at),
       env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT 'issues',?,'delete',?,?,? WHERE changes() > 0").bind(id, JSON.stringify(v), now, who)]);
     if (!w.meta.changes) return json({ error: "busy" }, 409);
-    const reopened = await reopen(env,v.closed,who);
-    const st = v.ev === "1" ? await undone(env,v,who,now) : await retract(env,v,who,now);
+    const reopened = await reopen(env, v, id, who);
+    const st = v.ev === "1" ? await undone(env, v, id, who, now) : await retract(env, v, id, who, now, reopened);
     return json({ ok: true, st, reopened });
   }
-  const t = String(b.t || "").trim().slice(0, 500), head0 = /^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|สถานะ: ยังไม่ติดตั้ง|แจ้งปัญหา)/.exec(String(v.t || ""))?.[1] || "";
+  const HEAD = /^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|สถานะ: ยังไม่ติดตั้ง|แจ้งปัญหา)/, head0 = HEAD.exec(String(v.t || ""))?.[1] || "";
+  // The status head is ours to write; a page that sends it back inside the text must not double it.
+  let t = String(b.t || "").trim().slice(0, 500);
+  if (head0 && t.startsWith("สถานะ: ")) t = t.replace(HEAD, "").trim();
   const head = head0 && { 1: "สถานะ: เสร็จ", p: "แจ้งปัญหา", w:"สถานะ: ยังไม่ติดตั้ง", g: GOING }[b.v] || head0, flip = head !== head0;
   const ph = Array.isArray(b.ph) ? photoIds(b.ph, [...(v.ph || []), ...(v.ph2 || [])]).filter((x) => !(v.ph2 || []).includes(x)) : v.ph || [];
   if (!head && !t && !ph.length && !(v.ph2 || []).length) return json({ error: "bad" }, 400);
@@ -451,27 +495,28 @@ async function fixNote(request, env, u, mb, unitsText) {
   // moves on so CS still sees it as new.
   const fresh = head0 && v.crew.id === u.id && !(v.ph || []).length && now - v.at < 600000 && [head0, head0 + "\nยังไม่ติดตั้ง"].includes(v.t);
   const nv = { ...v, i: csItem(v.i), t: head ? head + (t ? "\n" + t : "") : t, ph, ...(fresh ? { at: now } : { edited: now }) };
-  let closed = [], reopened = [];
+  let closed = [], reopened = [], left = 0;
   if (flip && head === "แจ้งปัญหา") {
     const x = (await unitList(env, unitsText)).get(v.k);
     if (!x) return json({error:"unit"},404);
-    delete nv.ev; delete nv.closed;
-    if (v.closed?.length) reopened = await reopen(env,v.closed,who);
+    delete nv.ev; delete nv.closed; nv.pat = now;
+    reopened = await reopen(env, v, id, who);
     if (!await report(env,x,id,nv,cur.at,who,now)) return json({error:"busy"},409);
     return json({ok:true, iss:issOut(id,nv,u,mb.adm), st:"x",closed,reopened});
   }
-  if (flip && v.crewFix) { nv.st="note"; delete nv.crewFix; delete nv.cb; delete nv.cat; }
-  if (flip) { if (head === "สถานะ: เสร็จ") { nv.ev = "1"; closed = await closeOpen(env, v.k, v.i, who, now, id); if (closed.length) nv.closed = closed; } else { delete nv.ev; delete nv.closed; } }
+  if (flip && v.crewFix) { nv.st="note"; delete nv.crewFix; delete nv.cb; delete nv.cat; delete nv.pat; }
+  if (flip) { if (head === "สถานะ: เสร็จ") { nv.ev = "1"; ({ closed, left } = await closeOpen(env, v.k, v.i, who, now, id, since(v))); if (closed.length) nv.closed = closed; } else { delete nv.ev; delete nv.closed; } }
   if (!await put(env, "issues", id, nv, cur.at, who)) return json({ error: "busy" }, 409);
   let st = null;
-  if (flip && head === "สถานะ: เสร็จ") { const x = (await unitList(env, unitsText)).get(v.k); if (await setR2(env, v.k, v.i, null, "1", who, now, x?.s0)) st = "1"; }
-  else if (flip && head0 === "สถานะ: เสร็จ") { reopened = await reopen(env, v.closed, who); st = await undone(env, v, who, now); }
-  else if (flip && v.crewFix) st = await retract(env,v,who,now);
+  // left: a newer problem is open, so this edit changed the history only.
+  if (flip && head === "สถานะ: เสร็จ") { const x = (await unitList(env, unitsText)).get(v.k); if (!left && await setR2(env, v.k, v.i, null, "1", who, now, x?.s0)) st = "1"; }
+  else if (flip && head0 === "สถานะ: เสร็จ") { reopened = await reopen(env, v, id, who); st = await undone(env, v, id, who, now); }
+  else if (flip && v.crewFix) st = await retract(env, v, id, who, now, reopened);
   else if (flip && b.v==="w") {
     const x=(await unitList(env,unitsText)).get(v.k);
     if (x && await setR2(env,v.k,v.i,"-","w",who,now,x.s0)) st="w";
   }
-  return json({ ok: true, iss: issOut(id, nv, u, mb.adm), st, closed, reopened });
+  return json({ ok: true, iss: issOut(id, nv, u, mb.adm), st, closed, reopened, kept: left > 0 });
 }
 
 // /api/crew/*: answers the contractor app. `poke` tells open CS pages to pull.
@@ -479,6 +524,9 @@ export async function crew(request, env, p, unitsText, poke, wait = () => {}, hu
   const u = webUser || await lineUser(request, env);
   if (!u) return json({ error: "line" }, 401);
   const m = request.method;
+  // A save names the account it was written under, so work kept on a shared phone never goes out in someone else's name.
+  const own = request.headers.get("x-crew-id");
+  if (!u.web && m === "POST" && own && own !== u.id) return json({ error: "account" }, 401);
   if (p === "/api/crew/me" && m === "GET") return me(env, u);
   if (p === "/api/crew/join" && m === "POST") { const r = await join(request, env, u, wait); poke(); return r; }
   const mb = await member(env, u, !u.web && /^\/api\/crew\/(blob|plan)\//.test(p), request.headers.get("x-crew-tm") || "");

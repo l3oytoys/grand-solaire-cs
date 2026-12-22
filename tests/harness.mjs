@@ -20,7 +20,7 @@ let failed = 0;
 export async function check(name, fn) {
   if (process.env.ONLY && !process.env.ONLY.split("|").some((o) => name.includes(o))) return;
   step(name);
-  try { await fn(); } catch (e) { if (!process.env.KEEP_GOING) throw e; failed++; console.log("  FAILED: " + String(e.message).split("\n")[0] + " at " + (/tests\/\w+\.mjs:\d+/.exec(e.stack || "")?.[0] || "?") + " " + (/waiting for .*/.exec(String(e.message))?.[0] || "").slice(0, 120)); }
+  try { await fn(); } catch (e) { if (!process.env.KEEP_GOING) throw e; failed++; console.log("  FAILED: " + String(e.message).split("\n")[0] + " at " + (/tests\/[\w-]+\.mjs:\d+/.exec(e.stack || "")?.[0] || "?") + " " + (/waiting for .*/.exec(String(e.message))?.[0] || "").slice(0, 120)); }
 }
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const run = (cmd, args, input) => {

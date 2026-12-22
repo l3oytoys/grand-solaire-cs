@@ -1188,7 +1188,7 @@ function biMark(fl){const box=$("vItem");if(!box)return;box.querySelectorAll(".l
 // LINE's one button "ลงบันทึก/แจ้งปัญหา" heads plain progress ("รอติดตั้ง", "ประกอบตู้เรียบร้อย") the same way: not a problem.
 const CTC=new WeakMap();
 const crewStuck=t=>{const b=String(t).replace(/^แจ้งปัญหา\n?/,"");return b.split("\n")[0].trim()!=="ยังไม่ติดตั้ง"&&!(b.trim()&&b.split(/[,\n]/).map(x=>x.trim()).filter(Boolean).every(x=>/^(รอติดตั้ง|ยังไม่ติดตั้ง|ประกอบ.*เรียบร้อย)$/.test(x)))};
-const crewTags=k=>{const a=issOf(k);let g=CTC.get(a);if(!g){g=new Map();for(const[,v]of a){const i=String(v.i),h=v.crew&&/^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|แจ้งปัญหา)/.exec(v.t||"")?.[1],e=g.get(i)||{};g.set(i,e);
+const crewTags=k=>{const a=issOf(k);let g=CTC.get(a);if(!g){g=new Map();for(const[,v]of a){const i=String(v.i),h=v.crew&&/^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|สถานะ: ยังไม่ติดตั้ง|แจ้งปัญหา)/.exec(v.t||"")?.[1],e=g.get(i)||{};g.set(i,e);
   if(v.crewFix&&v.st==="open"){e.h="pb";e.cs=0;continue}
   if(!e.h&&h)e.h=h==="แจ้งปัญหา"?(crewStuck(v.t)?"pb":"no"):h==="สถานะ: กำลังติดตั้ง"?"go":"no";
   else if(!e.h&&(v.st!=="note"||/^[1xf]$/.test(v.ev||"")))e.cs=1;
@@ -1727,7 +1727,7 @@ document.addEventListener("click",async e=>{
   if(t.id==="fBtn"){const o=t.getAttribute("aria-expanded")!=="true";t.setAttribute("aria-expanded",o);$("fMore").classList.toggle("open",o);return}
   if(t.dataset.st!=null&&sel){const i=pI($("sheet").dataset.i),c0=sOf(st(byKey[sel]),i),at=ibvAtt(i);if(c0===t.dataset.st&&t.dataset.st!=="x"&&!at)return;await stPick(i,t.dataset.st,view==="item"&&BI.hk===sel&&BI.ids?.some(x=>String(x)===String(i))?BI.ids:null);if(t.dataset.st==="x")NTO=sel+"|"+i;itemSheet(i);render();if(t.dataset.st==="x")setTimeout(()=>$("cmT")?.focus(),30);return}
   if(t.dataset.pi!=null){OPEN=OPEN===t.dataset.pi?null:t.dataset.pi;renderUnit();return}
-  if(t.dataset.st2!=null&&sel){const i=pI(t.dataset.i);t.closest(".pin")?.querySelectorAll("button").forEach(b=>b.disabled=true);await applyStatus(i,t.dataset.st2);OPEN=null;renderUnit();return}
+  if(t.dataset.st2!=null&&sel){const i=pI(t.dataset.i);if(!fixAsk([i],t.dataset.st2))return;t.closest(".pin")?.querySelectorAll("button").forEach(b=>b.disabled=true);await applyStatus(i,t.dataset.st2);OPEN=null;renderUnit();return}
   if(t.dataset.note!=null&&sel){itemSheet(pI(t.dataset.note));return}
   if(t.id==="mapT"){document.body.classList.toggle("showmap");t.setAttribute("aria-expanded",document.body.classList.contains("showmap"));renderMap();return}
   if(t.dataset.plang){document.querySelectorAll("[data-plang]").forEach(b=>b.setAttribute("aria-pressed",b===t));LS.set("gsPLang",t.dataset.plang);return}
@@ -2014,7 +2014,7 @@ document.addEventListener("click",async e=>{const b=e.target.closest?.("#ctx [da
     if(a==="iedit"){ctxClose();editSheet(id);return}
     if(a==="ipass"){ctxClose();if(await upd(id,{st:"closed",cb:me,cat:Date.now()}))await itemAfter(ISS[id]);return}
     if(a==="idel"){if(!sure(T("แตะอีกครั้งเพื่อยืนยันการลบ","Tap again to delete")))return;ctxClose();if(await delIss(id)&&$("sheet").dataset.iss===id)closeSheet();return}}
-  if(b.dataset.cs!=null){const i=pI(box.dataset.ci);b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));navigator.vibrate?.(8);await applyStatus(i,b.dataset.cs);setTimeout(ctxClose,120);return}
+  if(b.dataset.cs!=null){const i=pI(box.dataset.ci);if(!fixAsk([i],b.dataset.cs))return;b.parentNode.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));navigator.vibrate?.(8);await applyStatus(i,b.dataset.cs);setTimeout(ctxClose,120);return}
   if(box?.dataset.ci!=null){const i=baseOf(pI(box.dataset.ci));
     if(a==="detail"){ctxClose();itemSheet(i);return}
     if(a==="byitem"){ctxClose();byItemSheet(baseOf(i),CTXU?byKey[sel]?.f:BI.f);return}
@@ -2507,11 +2507,14 @@ function wDepsOf(u,i){const s=st(u),r=repOf(i),all=new Set(allItems(s.ty).map(St
   return out}
 // A status picked for an item (popup or zone row): saves it, attaches the photos picked in the viewer and writes the status note.
 // bulk: the items of a by-item cell that change together.
-async function stPick(i,k,bulk){const u=byKey[sel],c0=sOf(st(u),i),at=ibvAtt(i);
+async function stPick(i,k,bulk){const u=byKey[sel],c0=sOf(st(u),i),at=ibvAtt(i);if((bulk||c0!==k)&&!fixAsk(bulk||[i],k))return;
   if(bulk)for(const x of bulk)await applyStatus(x,k);else if(c0!==k||k==="x")await applyStatus(i,k);
   const phs=at?await ibvUse(byKey[sel],i,k):[];
   if((c0!==k||phs.length)&&k!=="x"&&db&&me)try{await cmNote(byKey[sel],i,`${T("สถานะ","Status")}: ${P(STB[k])}`,phs,k)}catch{}
   if(k==="x"&&phs.length){const op=issOf(sel).find(([,v])=>v.i===i&&v.st==="open");if(op)await upd(op[0],cur=>({ph:[...(cur.ph||[]),...phs]}))}}
+// Back to not checked / not installed while a fix with words or photos is still open: say what happens to it first.
+const fixAsk=(is,c)=>{if(c!=="-"&&c!=="w")return true;const n=issOf(sel).filter(([,v])=>is.includes(v.i)&&(v.st==="open"||v.st==="fixed")&&(v.t||v.ph?.length||v.ph2?.length)).length;
+  return !n||confirm(T(`มีใบแก้ที่ยังเปิดอยู่ ${n} ใบ ถ้าเปลี่ยนเป็น "${P(STB[c])}" ใบแก้จะยังเปิดค้างไว้จนกว่าจะกดเสร็จ เปลี่ยนเลยไหม?`,`${n} fix ticket(s) still open. Changing to "${P(STB[c])}" leaves them open until the item is marked done. Change it?`))};
 async function applyStatus(i,c){const u=byKey[sel];if(!u)return;
   if(c==="1"){await passItem(i);return}
   if(c==="-"||c==="w")for(const[id,v]of issOf(sel))if(v.i===i&&(v.st==="open"||v.st==="fixed")&&!v.t&&!(v.ph||[]).length&&!(v.ph2||[]).length){try{await db.collection(ICOL).doc(id).delete();issDrop(id)}catch{}}
@@ -2860,7 +2863,7 @@ function crewSheet(){const nw=crewNew();
 // ===== search everything (owner 2026-12-22, version B): rooms, jobs/areas, notes and people, from any tab. #fQ keeps filtering the map.
 // Every word typed must be found. FS.ix is read once per opening; a result opened from here has ‹ back to the results.
 const FS={q:"",s:"",n:60,y:0,ix:null};
-const srBody=t=>String(t||"").replace(/^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|แจ้งปัญหา)(\n|$)/,"").replace(/\s+/g," ").trim();
+const srBody=t=>String(t||"").replace(/^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|สถานะ: ยังไม่ติดตั้ง|แจ้งปัญหา)(\n|$)/,"").replace(/\s+/g," ").trim();
 function srIndex(){const low=a=>a.filter(Boolean).join("\n").toLowerCase(),names=i=>{const g=GALL().find(x=>x[3]===itemGrp(i));return[...nm(baseOf(i)),g?.[0],g?.[1]]},ppl=new Map(),notes=[];
   for(const[id,v]of Object.entries(ISS)){const u=byKey[v.k];if(!u)continue;const who=v.crew?v.crew.n:nameOf(v.by),tn=v.crew?v.crew.tn||v.crew.tm||"":"CS",body=srBody(v.t),note=v.st!=="note"||!!body;
     if(who){const p=ppl.get(who)||{who,tn,at:0,n:0};if((v.at||0)>=p.at){p.at=v.at||0;p.k=v.k;p.tn=tn}if(note)p.n++;ppl.set(who,p)}

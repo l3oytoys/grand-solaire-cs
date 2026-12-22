@@ -551,11 +551,12 @@ async function send(){
  }catch(e){b.disabled=false;b.innerHTML=ic('done')+T('ลองส่งอีกครั้ง','Send again');say(saveErr(e))}
  finally{busy=false}
 }
-const saveErr=e=>e.status===403?T('ทีมนี้ลงงานไม่ได้','This team cannot save work'):e.status===409||e.status===503?T('มีคนแก้พร้อมกัน ลองอีกครั้ง','Someone changed it at the same time. Try again'):T('ส่งไม่สำเร็จ ตรวจสัญญาณแล้วลองอีกครั้ง ข้อความและรูปยังอยู่','Not sent. Check your signal and try again; your text and photos are kept');
+const saveErr=e=>e.status===412?T('มีคนเปลี่ยนสถานะจุดนี้ก่อนหน้า ดูข้อมูลล่าสุดแล้วเลือกอีกครั้ง','Someone changed this point first. Check it and choose again'):e.status===403?T('ทีมนี้ลงงานไม่ได้','This team cannot save work'):e.status===409||e.status===503?T('มีคนแก้พร้อมกัน ลองอีกครั้ง','Someone changed it at the same time. Try again'):T('ส่งไม่สำเร็จ ตรวจสัญญาณแล้วลองอีกครั้ง ข้อความและรูปยังอยู่','Not sent. Check your signal and try again; your text and photos are kept');
 // Photos not uploaded yet go up one by one; each keeps its id, so a second try sends only the rest.
 async function sendPics(ph,b){const ids=[];for(const p of ph){if(!p.id){b.textContent=`${T('ส่งรูป','Sending photo')} ${ids.length+1}/${ph.length}…`;p.id=(await call('POST','photo',await shrink(p.file),true)).id}ids.push(p.id)}return ids}
 // Changes one of our notes, and what follows from it: the point's status and CS's tickets.
-async function fixIss(id,i,t,ph,v=''){const n=noteById(id),r=await call('POST','fix',{id,t,ph,...(v?{v}:{})});Object.assign(n,r.iss);if(r.st)BY.get(n.k).st[i]=r.st;tickets(r);pop(n.k,i)}
+async function fixIss(id,i,t,ph,v=''){const n=noteById(id),r=await call('POST','fix',{id,t,ph,...(v?{v}:{})});Object.assign(n,r.iss);if(r.st)BY.get(n.k).st[i]=r.st;tickets(r);pop(n.k,i);
+ if(r.kept)setTimeout(()=>say(T('แก้เฉพาะประวัติ · มีคนแจ้งปัญหาใหม่กว่าอยู่ จุดนี้ยังต้องแก้','Only the note changed: someone reported a newer problem, still to fix')),350)}
 async function delIss(id,i){const n=noteById(id),r=await call('POST','fix',{id,del:true});D.iss=D.iss.filter(v=>v.id!==id);if(r.st)BY.get(n.k).st[i]=r.st;tickets(r);return r}
 async function delNote(){
  const f=FORM;if(!f?.id||busy||!confirm(T('ลบบันทึกนี้?','Delete this note?')))return;
@@ -575,7 +576,7 @@ const cidNew=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let Q=[],qBusy=false;
 const hasTicket=(k,i)=>NOTES.get(k+'|'+i)?.some(v=>v.st==='open'||v.st==='fixed');
 function qdb(){return qdb.p??=new Promise((res,rej)=>{const r=indexedDB.open('gsCrewQ',1);r.onupgradeneeded=()=>r.result.createObjectStore('jobs',{keyPath:'cid'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
-async function qTx(mode,fn){const db=await qdb();return new Promise((res,rej)=>{const t=db.transaction('jobs',mode),st=t.objectStore('jobs'),r=fn(st);t.oncomplete=()=>res(r?.result);t.onerror=()=>rej(t.error)})}
+async function qTx(mode,fn){const db=await qdb();return new Promise((res,rej)=>{const t=db.transaction('jobs',mode),st=t.objectStore('jobs'),r=fn(st);t.oncomplete=()=>res(r?.result);t.onerror=t.onabort=()=>rej(t.error)})}
 async function qLoad(){try{Q=((await qTx('readonly',st=>st.getAll()))||[]).filter(j=>j.member===ID).sort((a,b)=>a.at-b.at)}catch{Q=[]}}
 async function qAdd(j){Object.assign(j,{member:ID,tm:D.team.k,at:Date.now()});await qTx('readwrite',st=>st.put(j));Q.push(j);qBar()}
 async function qDel(cid){const x=Q.find(j=>j.cid===cid);if(x)x.gone=true;await qTx('readwrite',st=>st.delete(cid)).catch(()=>{});Q=Q.filter(j=>j.cid!==cid);qBar()}
@@ -593,9 +594,9 @@ function qBar(){
  $('main').prepend(el)
 }
 async function qFlush(){
- if(qBusy){qFlush.again=true;return}if(!Q.length||!ID||!navigator.onLine)return;qBusy=true;let sent=0,fail=0;const conflicts=[];
+ if(qBusy){qFlush.again=true;return}if(!Q.length||!ID||!navigator.onLine)return;qBusy=true;let sent=0,fail=0;const conflicts=[],held=new Set();
  try{for(const j of [...Q]){
-  if(j.gone)continue;
+  if(j.gone||held.has(j.k+'|'+j.i))continue;
   try{
    // Taken back in another tab: it is no longer stored.
    if(!await qTx('readonly',st=>st.get(j.cid))){Q=Q.filter(x=>x!==j);continue}
@@ -605,12 +606,14 @@ async function qFlush(){
    if(r.dup)pull(true);
    await qDel(j.cid);sent++
   }catch(e){
-   if(!e.status||e.status===401||e.status===409||e.status>=500)break;
+   // Busy: this one stays for the next round, and so do later saves of the same point.
+   if(e.status===409||e.status===429){held.add(j.k+'|'+j.i);continue}
+   if(!e.status||e.status===401||e.status>=500)break;
    if(e.status===412&&j.quick)conflicts.push(BY.get(j.k)?.u||j.k);
    await qDel(j.cid);fail++
   }
  }}finally{qBusy=false;if(qFlush.again){qFlush.again=false;setTimeout(qFlush,0)}}
- if(sent||fail){LASTJ='';if(D){index();if(sheet.open&&sheetKind==='room')room2(focus,true);else if(sheet.open&&sheetKind==='job'){stale=true;jobSync(focus,JI)}else if(!sheet.open)render();else stale=true}say(fail?`${T('ส่งงานที่รอแล้ว','Sent from queue:')} ${sent} ${T('· ส่งไม่ได้','· not sent:')} ${fail} ${T('รายการ (ทีมหรือสิทธิ์เปลี่ยน)','(team or rights changed)')}`:`${T('ส่งงานที่รอแล้ว','Sent from queue:')} ${sent} ${T('รายการ','items')}`)}
+ if(sent||fail){LASTJ='';if(D){index();if(sheet.open&&sheetKind==='room')room2(focus,true);else if(sheet.open&&sheetKind==='job'){stale=true;jobSync(focus,JI)}else if(!sheet.open)render();else stale=true}say(fail>conflicts.length?`${T('ส่งงานที่รอแล้ว','Sent from queue:')} ${sent} ${T('· ส่งไม่ได้','· not sent:')} ${fail-conflicts.length} ${T('รายการ (ทีมหรือสิทธิ์เปลี่ยน)','(team or rights changed)')}`:`${T('ส่งงานที่รอแล้ว','Sent from queue:')} ${sent} ${T('รายการ','items')}`)}
  if(conflicts.length){say(T('สถานะเปลี่ยนแล้ว ไม่ลงทับ · ตรวจห้อง ','Status changed. Check room ')+esc(conflicts.join(', ')));pull(true)}
  qBar()
 }
@@ -827,7 +830,9 @@ try{view2=sessionStorage.getItem('gsCrewView2')||'sum';if(!['sum','floor','log']
 const ST=[['-',T('ยังไม่ตรวจ','Not checked'),'s0'],['g',T('กำลังติดตั้ง','Installing'),'sg'],['w',T('ยังไม่ติดตั้ง','Not installed'),'sw'],['x',T('ต้องแก้ไข','To fix'),'sx'],['1',T('เสร็จ','Done'),'s1'],['p',T('ติดปัญหา','Problem'),'sp']];
 const stWord=s=>(ST.find(x=>x[0]===s)||ST[0])[1],stCls=s=>(ST.find(x=>x[0]===s)||ST[0])[2];
 const tally4=sts=>{const c={'-':0,w:0,x:0,'1':0,g:0};for(const s of sts)c[s in c?s:'-']++;return c};
-const pctOf=c=>{const n=c['-']+c.w+c.x+c['1']+(c.g||0);return n?Math.round(c['1']*100/n):0};
+// 100% only when nothing is left, as in the summary and the report (pcTxt).
+const pctN=(d,n)=>!n?0:d===n?100:Math.min(99,Math.round(d*100/n));
+const pctOf=c=>{const n=c['-']+c.w+c.x+c['1']+(c.g||0);return pctN(c['1'],n)};
 // One 100% bar in the four colours, unchecked included (owner: "ยังไม่ได้ตรวจ ในเปอร์เซนต์ยังไม่มีเอามาแสดง").
 const bar4=c=>{const n=c['-']+c.w+c.x+c['1']+(c.g||0)||1;return `<div class="b4">${['1','x','g','w'].map(k=>`<i class="${stCls(k)}" style="width:${c[k]*100/n}%"></i>`).join('')}</div>`};
 const legend4=c=>`<div class="lg4">${['1','x','w','-',...(c.g?['g']:[])].map(k=>`<span class="${stCls(k)}">${stWord(k)} ${num(c[k])}</span>`).join('')}</div>`;
@@ -976,7 +981,7 @@ WQ.addEventListener('change',()=>{if(D&&!sheet.open)render()});
 let FPM={k:'',m:null};
 // Per floor: done / all, of the picked job or of everything. Kept until the data or the job changes.
 function floorPct(){
- const k=IDX+'|'+JOB;if(FPM.k!==k){const m=new Map();for(const f of FLOORS){let d=0,n=0;for(const u of floorUnits(f))for(const i of JOB?jobIds(u,JOB):u.ids){n++;if(u.st[i]==='1')d++}m.set(f,n?Math.round(d*100/n):null)}FPM={k,m}}
+ const k=IDX+'|'+JOB;if(FPM.k!==k){const m=new Map();for(const f of FLOORS){let d=0,n=0;for(const u of floorUnits(f))for(const i of JOB?jobIds(u,JOB):u.ids){n++;if(u.st[i]==='1')d++}m.set(f,n?pctN(d,n):null)}FPM={k,m}}
  return FPM.m
 }
 const pcFloors=()=>{const m=floorPct();return FLOORS.map(f=>{const p=m.get(f);return btn('f2:'+f,`<b>${f}</b><span class="b4"><i class="s1" style="width:${p||0}%"></i></span><small>${p==null?'–':p+'%'}</small>`,f===F2?'on':'',`aria-label="${T('ชั้น','Floor')} ${f}${p==null?'':` ${p}%`}"${f===F2?' aria-current="true"':''}`)}).join('')};
@@ -999,7 +1004,7 @@ function pcPanel(){
 function jobGrid(us){
  const rows=us.map(u=>[u,jobOf(u,JOB)]).filter(r=>r[1]),c=tally4(rows.map(r=>r[1].s)),done=c['1'];
  const top=`<section class="card"><div class="between"><div><small>${T('ชั้น','Floor')} ${F2} · ${T('งานเดียวทั้งชั้น','One job, whole floor')}</small><h2>${esc(jobName(JOB))}</h2></div></div>
- <div class="between gap"><b>${T('เสร็จ','Done')} ${done} ${T('จาก','of')} ${rows.length} ${T('ห้อง','rooms')}</b><b>${rows.length?Math.round(done*100/rows.length):0}%</b></div>${bar4(c)}</section>`;
+ <div class="between gap"><b>${T('เสร็จ','Done')} ${done} ${T('จาก','of')} ${rows.length} ${T('ห้อง','rooms')}</b><b>${pctN(done,rows.length)}%</b></div>${bar4(c)}</section>`;
  const tools=CW()&&MS2?`<div class="mstools"><small class="muted grow">${T('แตะเลือกห้อง แล้วเลือกสถานะด้านล่าง','Tap rooms, then pick a status below')}</small>${MS2?btn('ms2all',T('เลือกทั้งหมด','Pick all'),'quiet'):''}</div>`:'';
  if(CW()&&!MS2){
   const ss=rows.map(([u,j])=>j.ids.map(i=>rowSt(u,i))),all=tally(ss.map(roomSt),x=>x),at=k=>all.find(x=>x[0]===k)?.[1]||0,has=k=>ss.filter(x=>x.includes(k)).length;
@@ -1134,8 +1139,8 @@ const jErr=e=>{index();return say(saveErr(e))};
 async function jPost(k,i,v,t,ph=[],files=[]){
  const cid=cidNew(),safe=v==='1'&&['w','-'].includes(BY.get(k).st[i])&&!hasTicket(k,i);
  try{if(!navigator.onLine)throw new Error('offline');if(files.length)throw new Error('files');
-  const r=await call('POST','set',{k,i,v,t,ph,cid});if(r.st)BY.get(k).st[i]=r.st;if(r.iss&&!noteById(r.iss.id))D.iss.push(r.iss);tickets(r);pop(k,i);return {cid,id:r.id,off:false}}
- catch(e){if(e.status)throw e;await qAdd({cid,k,i,v,t,files,ph,...(safe?{quick:true}:{})});return {cid,id:'i'+cid,off:true}}
+  const r=await call('POST','set',{k,i,v,t,ph,cid,...(safe?{quick:true}:{})});if(r.st)BY.get(k).st[i]=r.st;if(r.iss&&!noteById(r.iss.id))D.iss.push(r.iss);tickets(r);pop(k,i);return {cid,id:r.id,off:false}}
+ catch(e){if(e.status===412)pull(true);if(e.status)throw e;await qAdd({cid,k,i,v,t,files,ph,...(safe?{quick:true}:{})});return {cid,id:'i'+cid,off:true}}
 }
 async function jSet(k,i,v,b){
  const u=BY.get(k),key=jKey(k,i);if(!CW()||busy||!u||!(i in u.st)||onSt(u,i)===v)return;
@@ -1243,12 +1248,15 @@ function prob2(f){
 // Several jobs in one go (an area of a room, or one job in the rooms picked): done, or not installed with one reason
 // and the same photos. No signal keeps them queued.
 async function bulkDone(pairs,v='1',t='',ph=[],files=[]){
- if(busy||!pairs.length)return;busy=true;let ok=0,bad=0,wait=0;
- for(const [k,i] of pairs){const u=BY.get(k),cid=cidNew();say(`${T('กำลังลง','Saving')} ${ok+bad+wait+1}/${pairs.length}…`);
-  try{if(!navigator.onLine)throw new Error('offline');const r=await call('POST','set',{k,i,v,t,ph,cid});if(r.st)u.st[i]=r.st;if(r.iss&&!noteById(r.iss.id))D.iss.push(r.iss);tickets(r);pop(k,i);ok++}
-  catch(e){if(e.status)bad++;else{await qAdd({cid,k,i,v,t,files,ph});wait++}}}
+ if(busy||!pairs.length)return;busy=true;let ok=0,bad=0,wait=0,n=0;const skip=new Set();
+ // quick: a point that got a fix or a done since it was picked is skipped. Photos still on this phone (files) never go
+ // missing: the saves wait in the queue with them, each with its own list.
+ for(const [k,i] of pairs){const cid=cidNew();say(`${T('กำลังลง','Saving')} ${++n}/${pairs.length}…`);
+  try{if(!navigator.onLine||files.length)throw new Error('offline');const r=await call('POST','set',{k,i,v,t,ph,cid,quick:true}),u=BY.get(k);if(u&&r.st)u.st[i]=r.st;if(r.iss&&!noteById(r.iss.id))D.iss.push(r.iss);tickets(r);pop(k,i);ok++}
+  catch(e){if(e.status===412)skip.add(BY.get(k)?.u||k);else if(e.status&&e.status!==409&&e.status<500)bad++;else try{await qAdd({cid,k,i,v,t,files:[...files],ph:[...ph],quick:true});wait++}catch{bad++}}}
  busy=false;MS2=null;LASTJ='';index();render();if(sheet.open&&sheetKind==='room')room2(focus,true);
- say(`${v==='1'?T('ตั้งเป็นเสร็จ','Set done'):v==='g'?T('ตั้งเป็นกำลังติดตั้ง','Set installing'):T('ตั้งเป็นยังไม่ติดตั้ง','Set not installed')} ${ok} ${T('งาน','jobs')}${wait?` · ${T('รอส่ง','waiting')} ${wait} (${T('ไม่มีสัญญาณ','no signal')})`:''}${bad?` · ${T('ไม่สำเร็จ','failed')} ${bad}`:''}`)
+ say(`${v==='1'?T('ตั้งเป็นเสร็จ','Set done'):v==='g'?T('ตั้งเป็นกำลังติดตั้ง','Set installing'):T('ตั้งเป็นยังไม่ติดตั้ง','Set not installed')} ${ok} ${T('งาน','jobs')}${wait?` · ${T('รอส่ง','waiting')} ${wait}${navigator.onLine?'':` (${T('ไม่มีสัญญาณ','no signal')})`}`:''}${bad?` · ${T('ไม่สำเร็จ','failed')} ${bad}`:''}${skip.size?` · ${T('ข้ามห้อง','skipped room')} ${esc([...skip].join(', '))} ${T('มีคนเปลี่ยนสถานะแล้ว','the status changed')}`:''}`);
+ if(skip.size)pull(true);if(wait&&navigator.onLine)setTimeout(qFlush,1500)
 }
 
 // ---- สรุป (owner 2026-12-22 "แต่ละงาน แต่ละชั้น ความคืบหน้า", picked A; "แบ่งตามงาน ไม่ใช่ตามห้อง"; "ไม่เอา points"):

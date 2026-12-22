@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { suite, check, run, root, ALICE, BOB, who } from "./harness.mjs";
+import { crewBugs } from "./crew-bugs.mjs";
 
 suite("backend: doc writes, audit, login, caching, scripts", async ({ base, persist, session, browser, login }) => {
   const A = await session(ALICE), B = await session(BOB);
@@ -594,6 +595,8 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await A("DELETE", "/api/doc/crew/Ugoi1")).status, 200);
     assert.equal((await S("GET", "/api/crew/data")).status, 403, "a removed member sees nothing");
   });
+
+  await check("crew bug review: the 16 symptom groups stay fixed", () => crewBugs({ session, login, browser, base }));
 
   await check("PATCH after DELETE is 404 and leaves no edit row after the delete", async () => {
     const id = "pd" + Date.now();
