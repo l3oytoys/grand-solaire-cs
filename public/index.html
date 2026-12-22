@@ -799,7 +799,7 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
 .map.team .c{background:color-mix(in srgb,var(--tc,var(--tX)) 14%,var(--card));border-left:4px solid var(--tc)}
 .mchips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.mchips>button,#mcl>button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:14px;white-space:nowrap;flex:none}#mcl{display:contents}#mcl i{width:9px;height:9px;border-radius:50%;background:var(--c)}#mcl b{font-variant-numeric:tabular-nums}#mcl>button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .crw{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border-top:1px solid var(--line);border-radius:0}.crw img{flex:none;width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--line)}.crw>div{min-width:0}
-#mchips>.crewBar{background:#fff0f3;border-color:#fecdd3;color:#9f1239}
+#mchips>.crewBar,.dac>.crewBar{background:#fff0f3;border-color:#fecdd3;color:#9f1239}
 @media(max-width:900px){
   #vMap>section{display:flex;flex-direction:column}#key{order:2;margin:14px 0 0}#key .mode{margin:0;width:100%}#key .mode button{flex:1;padding:0 4px}#vMap>section>.note{order:3}
   .map{grid-template-columns:minmax(0,1fr);gap:8px}
@@ -836,7 +836,7 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
 /* Page frame (owner's pick, 2026-12-22): phone = one top bar and a bottom menu, PC = a side menu and the full width. */
 #nav button,#hd button{display:inline-flex;align-items:center;justify-content:center;gap:12px;position:relative}
 #nav .ic,#hd .ic{width:20px;height:20px;pointer-events:none}#nav span,#nav b{pointer-events:none}
-#nav .tabs button,#nav .ntools button,#nav>button{border:0;background:none;color:var(--ink);font-weight:500}
+#nav button{border:0;background:none;color:var(--ink);font-weight:500}
 #vt{font-size:22px;font-weight:650;white-space:nowrap;margin:0}.wband{padding-top:0;padding-bottom:0}
 .ghr{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:5px}.ghr h3{margin:0}.ghr small{color:var(--mute);font-size:12.5px}
 @media(max-width:900px){
@@ -844,7 +844,7 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
   #hd #fN{position:absolute;top:0;right:0}body.vdash #fBtn,body.vplan #fBtn{display:none!important}
   .filters:not(:has(.more.open)):not(:has(#fQ:not(:placeholder-shown))):not(:focus-within){display:none}
   #nav{position:fixed;left:0;right:0;bottom:0;z-index:8;display:grid;grid-template-columns:4fr 1fr;padding:5px 6px calc(var(--sab) + 6px);background:var(--bg);border-top:1px solid var(--line)}
-  #nav .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#nav .tabs button,#nav #menu{flex-direction:column;gap:2px;min-height:50px;padding:0;font-size:12px;border-radius:12px;color:var(--mute);min-width:0}
+  #nav .nbt{display:grid}#nav .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#nav .tabs button,#nav #menu{flex-direction:column;gap:2px;min-height:50px;padding:0;font-size:12px;border-radius:12px;color:var(--mute);min-width:0}
   #nav [aria-selected=true]{background:var(--s-)!important;color:var(--ink)!important;font-weight:650!important}
   #nav #fixN,#hd .ibBdg{position:absolute;top:1px;left:calc(50% + 5px)}#nav .kr{font-size:11px;padding:0 5px;line-height:17px}#nav .kr.ka{display:none}
   body:not(.uopen){padding-bottom:calc(var(--sab) + 72px)}body:not(.uopen) :is(.svT,.offb){bottom:calc(var(--sab) + 74px)}
@@ -852,21 +852,55 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
   #unit .grp{margin-top:10px}#unit .items{gap:5px}#unit .it{flex:1 1 auto;min-height:44px;padding:3px 9px;font-size:14.5px;border-radius:10px}#unit .it small{font-size:12px}#unit .it.inw::before{top:-7px;z-index:1}#unit .addIt{flex:0 0 44px}
 }
 @media(max-width:374px){#hd .logo{display:none}#hd{gap:4px}#unit .cnt>* small{font-size:11px}#unit .cnt>*{padding:0 2px;font-size:14px}}
+/* Desktop layout B (owner 2026-12-22 "เอาแบบ B"): side menu that folds to icons, one top bar (page, search, filter, export),
+   one row under it (floor, then the page's own controls), and the content over the full width. --tp = height of both rows. */
+.dtop,.dtb,.dpop,.dOn,#navMin{display:none}
 @media(min-width:901px){
-  :root{--nw:68px}#hd{display:none}body{padding-left:var(--nw)}.band{padding-inline:24px}
-  #nav{position:fixed;left:0;top:0;bottom:0;width:var(--nw);z-index:8;display:flex;flex-direction:column;gap:3px;padding:16px 10px 12px;background:var(--card);border-right:1px solid var(--line);overflow-y:auto;scrollbar-width:none}
-  .nlogo{display:flex;align-items:center;gap:10px;padding:0 6px 12px;font-size:16px;white-space:nowrap}.nlogo .logo{width:36px;height:36px;flex:none}
-  #nav .tabs,#nav .ntools{display:grid;gap:3px}#nav button{width:100%;min-height:44px;padding:0 13px;border-radius:11px;font-size:15px;justify-content:flex-start;flex:none}#nav h6{flex:none!important;margin:12px 13px 2px;font-size:12.5px;font-weight:600;color:var(--mute)}
+  body{--nw:236px;padding-left:var(--nw)}body.mini{--nw:68px}#hd,.pOn{display:none!important}.dOn{display:inline-block}.band{padding-inline:24px}
+  #nav{position:fixed;left:0;top:0;bottom:0;width:var(--nw);z-index:8;display:flex;flex-direction:column;gap:2px;padding:12px;background:var(--card);border-right:1px solid var(--line);overflow-y:auto;scrollbar-width:none}
+  .nlogo{display:flex;align-items:center;gap:10px;padding:0 0 12px 6px;font-size:16px;white-space:nowrap}.nlogo .logo{width:30px;height:30px;flex:none}.nlogo b{flex:1}
+  #nav .tabs,#nav .ntools,#nav .nbt{display:grid;gap:2px}#nav button{width:100%;min-height:42px;padding:0 12px;border-radius:10px;font-size:14.5px;justify-content:flex-start;flex:none}#nav h6{flex:none!important;margin:14px 12px 4px;font-size:12.5px;font-weight:600;color:var(--mute)}
+  #nav #navMin{display:inline-flex;width:38px;min-width:38px;min-height:38px;padding:0;justify-content:center;color:var(--mute)}
   #nav button:not([aria-selected=true]):hover{background:var(--s-)}#nav [aria-selected=true]{background:var(--ink)!important;color:var(--bg)!important}
-  #nav .nl{flex:1;text-align:left;white-space:nowrap}#nav #who{margin-top:auto;border:0;border-radius:11px;padding:0 8px;min-height:48px;text-align:left;overflow:hidden;white-space:nowrap}
+  #nav .nl{flex:1;text-align:left;white-space:nowrap}#nav .nbt{margin-top:auto;padding-top:8px;border-top:1px solid var(--line)}#nav #who{border:0;padding:0 7px;min-height:46px;text-align:left;overflow:hidden;white-space:nowrap}
   #nav #fixN,#nav .ibBdg{position:static}
-  .filters{gap:10px;min-height:65px}.filters #fQ{flex:0 1 320px}#vt{margin-right:8px}body.vitem .filters{border-bottom:0}
-  body:not(.uopen) #vMap{grid-template-columns:minmax(0,1fr)}body:not(.uopen) #vMap #unit{display:none}
+  body.mini #nav{padding-inline:10px}body.mini #nav :is(.nl,.logo,.kr.ka){display:none}body.mini #nav button{justify-content:center;padding:0}body.mini .nlogo{padding:0 0 8px}body.mini #nav #navMin{width:100%}body.mini #nav #fixN,body.mini #nav .ibBdg{position:absolute;top:-1px;right:-3px}body.mini #nav :is(#fixN .kr,.ibBdg){font-size:10px;line-height:15px;padding:0 4px;min-width:0}body.mini #nav #who{font-size:0;gap:0}body.mini #nav .ntools{border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+  .dtop{position:sticky;top:0;z-index:7;display:flex;align-items:center;gap:16px;height:60px;padding:0 24px;background:var(--bg);border-bottom:1px solid var(--line)}
+  .dtop #vt{font-size:20px;min-width:88px}.dac{display:flex;gap:8px;flex:none}
+  .dtop button,.dtb :is(.stp2 button,#tbX>button){display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font-size:14px;font-weight:500;white-space:nowrap}
+  .dtop .ic,.dtb .ic{width:17px;height:17px;flex:none;pointer-events:none}.dtop button :is(span,b,i,kbd),.dtb button :is(span,i){pointer-events:none}
+  .dtop #srch{flex:0 1 520px;min-width:0;margin:0 auto;padding:0 10px 0 14px;color:var(--mute);justify-content:flex-start}#srch .nl{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis}#srch kbd{font:600 12px/20px inherit;font-family:inherit;border:1px solid var(--line);border-radius:5px;padding:0 6px}
+  body:is(.vdash,.vitem,.vplan,.vfix) .dac>.crewBar,body:is(.vdash,.vitem,.vplan) .dac>#fBtn{display:none!important}
+  .cv{width:7px;height:7px;margin:-4px 2px 0;border:solid var(--mute);border-width:0 1.6px 1.6px 0;transform:rotate(45deg);flex:none}
+  .dtop button[aria-expanded=true],.dtb button[aria-expanded=true]{background:var(--s-);border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+  .dtb{position:sticky;top:60px;z-index:6;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 24px;background:var(--bg)}body:is(.vdash,.vfix,.vplan,.ibvOn) .dtb{display:none}
+  .stp2{display:inline-flex;flex:none;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}.dtb .stp2 button{border:0;border-radius:0;background:none;box-shadow:none;min-width:40px;min-height:38px;padding:0}.dtb .stp2 #tbF{min-width:100px;padding:0 10px;font-size:15px;font-weight:650;border-inline:1px solid var(--line)}.stp2 button:disabled{opacity:.3}
+  body:not(.vitem) :is(#tbI,#tbX),body.vitem .dtb>:is(#mchips,.mode){display:none}
+  .dtb #mchips{margin:0;gap:6px}.dtb #mchips>button,.dtb #mcl>button{min-height:40px;padding:0 9px;font-size:13.5px;border-radius:10px;gap:6px}.dtb .mode{margin-left:auto;flex:none}.dtb .mode button{min-height:36px;padding:0 9px}
+  #tbX{display:flex;align-items:center;gap:14px;margin-left:auto}#tbX .bkey{margin:0;display:flex;flex-wrap:wrap;gap:4px 14px}#tbI .bisel{margin:0}#tbI .bisel summary{min-height:40px;font-size:14px;border-radius:10px}
+  .dpop{position:fixed;z-index:9;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:0 14px 40px #00000033}.dpop.open{display:block}
+  #tbP{left:calc(var(--nw) + 24px);top:114px;width:492px;max-height:calc(100dvh - 130px);overflow:auto}
+  .tph{display:flex;align-items:center;gap:8px;margin:0 2px 10px;font-size:12.5px;color:var(--mute)}.tph b{flex:1;color:var(--ink);font-size:14px}.tph i{width:64px;height:7px;border-radius:4px;background:linear-gradient(90deg,var(--s-),color-mix(in srgb,var(--s1) 55%,var(--s-)))}
+  .tpg{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px}.tpg button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:44px;padding:0;border:0;border-radius:9px;line-height:1.2;color:var(--ink);background:color-mix(in srgb,var(--s1) calc(var(--v)*.5%),var(--s-));font-variant-numeric:tabular-nums}
+  .tpg b{font-size:15px}.tpg small{font-size:11px;opacity:.8;white-space:nowrap}.tpg button:hover{box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--ink) 45%,transparent)}.tpg [aria-pressed=true]{background:var(--ink);color:var(--bg)}.tpg button:disabled{opacity:.3}
+  .tpg u{position:absolute;top:-4px;right:-3px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#b45309;color:#fff;font-size:11px;line-height:17px;text-decoration:none;font-weight:700}.tpg .nw::after{content:"N";position:absolute;top:-4px;left:-3px;width:16px;height:16px;border-radius:50%;background:#e11d48;color:#fff;font-size:10.5px;font-weight:700;line-height:16px;text-align:center}
+  #xpP{right:24px;top:54px;padding:6px;width:210px}#xpP button{display:flex;align-items:center;gap:12px;width:100%;min-height:42px;padding:0 12px;border:0;border-radius:9px;background:none;color:var(--ink);font-size:14.5px;font-weight:500}#xpP button:hover{background:var(--s-)}#xpP :is(.ic,span){pointer-events:none}#xpP .ic{width:18px;height:18px}
+  .filters{display:none;position:fixed;top:54px;right:24px;left:auto;z-index:9;width:340px;max-height:calc(100dvh - 70px);overflow:auto;gap:8px;padding:12px;background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none;border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px #00000033}.filters.open{display:grid}.filters .more,.filters .more.open{display:contents}.filters :is(#fQ,select,#fClr){width:100%;min-height:42px;margin:0}.filters #fClr{justify-content:center}
+  .band.main,#vItem{padding-top:4px}#vFix,#vPlan,#vDash{padding-top:16px!important}#key:not(.team){display:none}#key{margin:0 0 12px}.map{grid-template-columns:minmax(0,1fr)}.mfs{display:none}
+  #vMap>section>*,.c{scroll-margin-top:calc(var(--tp) + 10px)}.c{scroll-margin-bottom:12px}.side{top:calc(var(--tp) + 4px);max-height:calc(100dvh - var(--tp) - 20px)}#ibv{top:calc(var(--tp) + 12px);height:calc(100dvh - var(--tp) - 28px)}
+  body:not(.uopen) #vMap{grid-template-columns:minmax(0,1fr)}body:not(.uopen) #vMap #unit{display:none}body:not(.uopen) #vMap .side{position:static;max-height:none;overflow:visible}
   .side #unit .items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}.side #unit .it{min-width:0;overflow-wrap:anywhere;padding:4px 10px}
+  /* By item: the table scrolls in its own box, so the unit numbers, the floor and the category stay in view. */
+  #vItem .bimx{overflow:auto;max-height:calc(100dvh - var(--tp) - 20px);border-radius:12px;background:var(--card);overscroll-behavior:contain}
+  #vItem .bimx thead th{z-index:4;height:42px}#vItem .bimx tbody th{z-index:2}#vItem .bimx thead th.bmh{z-index:5;padding:0 12px;font-size:14px;font-weight:650;color:var(--ink);white-space:nowrap}.bmh small{font-size:12.5px;font-weight:500;color:var(--mute)}
+  #vItem .bimx tr.bmg th{position:sticky;top:42px;z-index:3;padding:7px 12px 5px;font-size:12.5px;text-transform:none;letter-spacing:0}#vItem .bimx tr.bmg th span{left:12px}#vItem .bimx tbody th button{padding:0 12px}#vItem .bmc{scroll-margin:84px 12px 12px 200px}
+  .sheet.srT{top:66px;left:calc(var(--nw) + (100vw - var(--nw))/2);transform:translateX(-50%);width:min(620px,calc(100vw - var(--nw) - 32px));max-height:min(720px,calc(100dvh - 86px));animation:none}
 }
-@media(min-width:901px) and (max-width:1199px){#vItem .bimx thead th button{font-size:10px;letter-spacing:-.05em}#nav .nl{display:none}#nav #fixN,#nav .ibBdg{position:absolute;top:1px;right:0}#nav .kr.ka{display:none}#nav #who{font-size:0;gap:0}#nav .tabs,#nav .ntools{border-bottom:1px solid var(--line);padding-bottom:6px;margin-bottom:3px}}
-@media(min-width:1200px){:root{--nw:216px}.main{grid-template-columns:minmax(0,1fr) minmax(0,440px)}}
-@media print{#nav{display:none}body{padding:0!important}}
+@media(min-width:901px) and (prefers-reduced-motion:no-preference){.dpop.open,.filters.open{animation:dpi .14s ease-out}.sheet.srT{animation:srd .16s ease-out}@keyframes dpi{from{opacity:0;translate:0 -6px}}@keyframes srd{from{opacity:0;translate:0 -8px}}}
+@media(min-width:901px) and (max-width:1199px){#vItem .bimx thead th button{font-size:10px;letter-spacing:-.05em}}
+@media(min-width:901px) and (max-width:1365px){.dtb{gap:6px}.dtb #mchips{gap:4px}.dtb #mchips>button,.dtb #mcl>button{padding:0 7px;font-size:12.5px;gap:5px}.dtb .mode button{padding:0 7px;font-size:12.5px}.dtb .stp2 #tbF{min-width:88px;padding:0 6px}.dtb .stp2 button{min-width:34px}}
+@media(min-width:1200px){.main{grid-template-columns:minmax(0,1fr) minmax(0,440px)}}
+@media print{#nav,.dtop,.dtb,.dpop{display:none!important}body{padding:0!important}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-plan" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 12h8V4M11 9h4M15 4v8h6"/></symbol><symbol id="i-types" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
@@ -904,15 +938,19 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
 <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 </defs></svg>
 <nav id="nav" aria-label="เมนูหลัก / Main menu">
-  <div class="nlogo"><img class="logo lg-l" src="/gs-logo-gold.png" alt="" width="36" height="36"><img class="logo lg-d" src="/gs-logo.png" alt="" width="36" height="36"><b class="nl">Grand Solaire</b></div>
+  <div class="nlogo"><img class="logo lg-l" src="/gs-logo-gold.png" alt="" width="36" height="36"><img class="logo lg-d" src="/gs-logo.png" alt="" width="36" height="36"><b class="nl">Grand Solaire</b><button type="button" id="navMin" title="ย่อ / ขยายแถบเมนู · Collapse / expand the menu" aria-label="ย่อ / ขยายแถบเมนู"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/></svg></button></div>
   <div class="tabs" role="tablist"><button type="button" id="tDash" title="สรุป / Summary" role="tab" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-dash"/></svg><span class="nl" data-en="Summary">สรุป</span></button><button type="button" id="tMap" title="ผังห้อง / Unit map" role="tab" aria-selected="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-map"/></svg><span class="nl" data-en="Unit map">ผังห้อง</span></button><button type="button" id="tItem" title="รายการ / By item" role="tab" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-byitem"/></svg><span class="nl" data-en="By item">รายการ</span></button><button type="button" id="tFix" title="งานค้าง / To do" role="tab" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fix"/></svg><span class="nl" data-en="To do">งานค้าง</span> <span id="fixN"></span></button></div>
   <h6 class="nl" data-en="Tools">เครื่องมือ</h6>
-  <div class="ntools"><button type="button" id="tPlan" title="แปลน / Plans" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plan"/></svg><span class="nl" data-en="Plans">แปลน</span></button><button type="button" id="inboxBtn" title="คัดรูป / Photo inbox"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span class="nl" data-en="Photo inbox">คัดรูป</span><b class="ibBdg" id="inboxN" hidden></b></button><button type="button" id="copy" title="สรุปข้อความ / Text summary"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-jobs"/></svg><span class="nl" data-en="Text summary">สรุปข้อความ</span></button><button type="button" id="xls" title="Excel / Excel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-xlsx"/></svg><span class="nl" data-en="Excel">Excel</span></button><button type="button" id="prt" title="พิมพ์ / Print"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-print"/></svg><span class="nl" data-en="Print">พิมพ์</span></button></div>
-  <button type="button" id="menu" title="เมนู / Menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span class="nl" data-en="Menu">เมนู</span></button>
+  <div class="ntools"><button type="button" id="tPlan" title="แปลน / Plans" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plan"/></svg><span class="nl" data-en="Plans">แปลน</span></button><button type="button" id="inboxBtn" title="คัดรูป / Photo inbox"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span class="nl" data-en="Photo inbox">คัดรูป</span><b class="ibBdg" id="inboxN" hidden></b></button></div>
+  <div class="nbt"><button type="button" id="menu" title="เมนู ตั้งค่า / Menu, settings"><svg class="ic pOn" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><svg class="ic dOn" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg><span class="nl pOn" data-en="Menu">เมนู</span><span class="nl dOn" data-en="Settings">ตั้งค่า</span></button></div>
 </nav>
-<header class="band" id="hd"><img class="logo lg-l" src="/gs-logo-gold.png" alt="Grand Solaire" width="32" height="32"><img class="logo lg-d" src="/gs-logo.png" alt="Grand Solaire" width="32" height="32"><h1 id="vt">ผังห้อง</h1><button id="who" aria-label="บัญชีของฉัน / My account"></button><button id="srch" class="hbtn" aria-label="ค้นหาทั้งหมด / Search everything" title="ค้นหาทั้งหมด / Search everything"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><span class="nl" data-en="Search all">ค้นหาทั้งหมด</span></button><button id="fBtn" aria-expanded="false" aria-controls="fMore" aria-label="ตัวกรอง / Filter" title="ตัวกรอง / Filter"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-filter"/></svg><b id="fN" hidden></b></button><button id="lang" hidden>EN</button></header>
+<header class="band" id="hd"><img class="logo lg-l" src="/gs-logo-gold.png" alt="Grand Solaire" width="32" height="32"><img class="logo lg-d" src="/gs-logo.png" alt="Grand Solaire" width="32" height="32"><h1 id="vt">ผังห้อง</h1><button id="who" aria-label="บัญชีของฉัน / My account"></button><button id="srch" class="hbtn" aria-label="ค้นหาทั้งหมด / Search everything" title="ค้นหาทั้งหมด / Search everything"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg><span class="nl" data-en="Search units, items or notes">ค้นหาห้อง รายการ หรือบันทึก</span><kbd class="dOn">/</kbd></button><button id="fBtn" aria-expanded="false" aria-controls="fMore" aria-label="ตัวกรอง / Filter" title="ตัวกรอง / Filter"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-filter"/></svg><span class="nl" data-en="Filter">ตัวกรอง</span><b id="fN" hidden></b></button><button id="lang" hidden>EN</button></header>
+<div class="dtop" id="dtop"><div class="dac" id="dac"><button type="button" id="xpB" aria-expanded="false" aria-controls="xpP"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-xlsx"/></svg><span data-en="Export">ส่งออก</span><i class="cv"></i></button></div></div>
+<div class="dtb" id="dtb"><div class="stp2" role="group" aria-label="ชั้น / Floor"><button type="button" data-tbs="-1" aria-label="ชั้นล่าง / Floor down" title="ชั้นล่าง / Floor down"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 6-6 6 6 6"/></svg></button><button type="button" id="tbF" aria-expanded="false" aria-controls="tbP"><span id="tbL"></span><i class="cv"></i></button><button type="button" data-tbs="1" aria-label="ชั้นบน / Floor up" title="ชั้นบน / Floor up"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div><div id="tbI"></div><div id="tbX"></div></div>
+<div class="dpop" id="tbP" role="group" aria-label="เลือกชั้น / Pick a floor"></div>
+<div class="dpop" id="xpP"><button type="button" id="copy" title="สรุปข้อความ / Text summary"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-jobs"/></svg><span class="nl" data-en="Text summary">สรุปข้อความ</span></button><button type="button" id="xls" title="Excel / Excel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-xlsx"/></svg><span class="nl" data-en="Excel">Excel</span></button><button type="button" id="prt" title="พิมพ์ / Print"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-print"/></svg><span class="nl" data-en="Print">พิมพ์</span></button></div>
 <button id="offB" class="offb" type="button" hidden></button>
-<div class="band filters">
+<div class="band filters" id="dfil">
   <input id="fQ" type="search" placeholder="พิมพ์เลขห้อง เช่น 1205" data-en-ph="Unit number, e.g. 1205" aria-label="ค้นหาห้อง" inputmode="numeric">
   <div class="more" id="fMore"><button id="fClr" type="button" data-en="Clear filters">ล้างตัวกรอง</button><select id="fFloor" aria-label="ชั้น"></select><select id="fTeam" aria-label="ทีม"></select><select id="fType" aria-label="Type"></select><select id="fCs" class="cs-only" aria-label="CS"></select><select id="fShow" aria-label="แสดง"><option value="" data-en="All units">ทุกห้อง</option><option value="inbox" data-en="📥 Has unsorted photos">📥 มีรูปรอคัด</option><option value="un" data-en="Not checked yet">ยังไม่ได้ตรวจ</option><option value="open" data-en="Not all passed">ยังไม่ผ่านครบ</option><option value="x" data-en="Has defects">มีงานต้องแก้</option><option value="w" data-en="Has items not installed">มีของยังไม่ติดตั้ง</option><option value="cp" data-en="Crew has a problem">ช่างติดปัญหา</option><option value="pr" data-en="⭐ Priority rooms">⭐ ห้อง priority</option><option value="sold" data-en="Sold">ขายแล้ว (SOLD)</option><option value="fu" data-en="Has furniture package">มีเฟอร์นิเจอร์</option><option value="cb" data-en="Combined rooms">Combine room</option></select></div>
 </div>
@@ -1156,7 +1194,8 @@ function renderMap(){
   const q=fQv(),L1=q?L.filter(f=>hit.get(f).some(u=>u.u.startsWith(q))):L,P0=L1.length?L1:L,cur=P0.find(f=>String(f)===MF)??[...P0].sort((a,b)=>Math.abs(a-(+MF||0))-Math.abs(b-(+MF||0)))[0];
   if(!m.querySelector(":scope>.fl")){m.innerHTML=`<div class="mfs" role="group" aria-label="${T("เลือกชั้น","Pick a floor")}"></div><div class="fl"><div class="flh"></div><span class="mb"></span><div class="cells"></div></div>`;const fs=m.firstElementChild,fade=()=>{const v=fs.scrollHeight>fs.clientHeight+2&&!phone();fs.classList.toggle("f0",v?fs.scrollTop>2:fs.scrollLeft>2);fs.classList.toggle("f1",v?fs.scrollTop+fs.clientHeight<fs.scrollHeight-2:fs.scrollLeft+fs.clientWidth<fs.scrollWidth-2)};fs.onscroll=fade;new ResizeObserver(fade).observe(fs);new MutationObserver(fade).observe(fs,{childList:true})}
   const [box,fl]=m.children,sum=us=>{const t={d:0,x:0,w:0,n:0,p:0,pb:0};for(const u of us){const r=uStats(u);t.d+=r.d;t.x+=r.x;t.w+=r.w;t.n+=r.n;t.p+=r.p;if(stuckN(u))t.pb++}return t};
-  mPatch(box,L.join()+ph,L.map(f=>{const us=byFl.get(f),t=sum(us),h=hit.get(f).length,pc=pcs(t.p/us.length);return `<button type="button" class="mf" data-mfl="${f}" aria-pressed="${f===cur}" aria-label="${T("ชั้น","Floor")} ${f} · ${hasF?`${h} ${T("ห้อง","units")}`:`${T("ผ่าน","passed")} ${pc}%`}${t.pb?` · ${T("ช่างติดปัญหา","crew problems")} ${t.pb} ${T("ห้อง","units")}`:""}"><b>${f}</b>${mBar(t.d,t.x,t.w,t.n)}<small>${hasF?`${h} ${T("ห้อง","u.")}`:pc+"%"}</small>${t.pb?`<u>${t.pb}</u>`:""}</button>`}));
+  if(!ph)tbFloor([...L].reverse(),cur,f=>{const us=byFl.get(f),t=sum(us),h=hit.get(f).length,pc=pcs(t.p/us.length);return{v:pc,s:hasF?h:pc+"%",pb:t.pb,t:`${T("ผ่าน","passed")} ${pc}% · ${hasF?`${h} / `:""}${us.length} ${T("ห้อง","units")}${t.x?` · ${T("ต้องแก้","to fix")} ${t.x}`:""}${t.w?` · ${T("ยังไม่ติดตั้ง","not installed")} ${t.w}`:""}${t.pb?` · ${T("ช่างติดปัญหา","crew problems")} ${t.pb} ${T("ห้อง","units")}`:""}`}});
+  else mPatch(box,L.join()+ph,L.map(f=>{const us=byFl.get(f),t=sum(us),h=hit.get(f).length,pc=pcs(t.p/us.length);return `<button type="button" class="mf" data-mfl="${f}" aria-pressed="${f===cur}" aria-label="${T("ชั้น","Floor")} ${f} · ${hasF?`${h} ${T("ห้อง","units")}`:`${T("ผ่าน","passed")} ${pc}%`}${t.pb?` · ${T("ช่างติดปัญหา","crew problems")} ${t.pb} ${T("ห้อง","units")}`:""}"><b>${f}</b>${mBar(t.d,t.x,t.w,t.n)}<small>${hasF?`${h} ${T("ห้อง","u.")}`:pc+"%"}</small>${t.pb?`<u>${t.pb}</u>`:""}</button>`}));
   const sk=`${cur}|${ph}`;if(box._s!==sk){box._s=sk;const b=box.querySelector("[aria-pressed=true]");if(b){if(ph)box.scrollLeft=b.offsetLeft-box.offsetLeft-(box.clientWidth-b.offsetWidth)/2;else box.scrollTop=b.offsetTop-(box.clientHeight-b.offsetHeight)/2}}
   fl.dataset.f=cur??"";
   if(cur==null){fl.children[0].innerHTML="";fl.children[1].hidden=true;fl.children[2]._h=null;fl.children[2].innerHTML=`<p class="note" style="grid-column:1/-1">${T("ไม่มีห้องตรงกับที่ค้นหรือกรองไว้","No unit matches the search or filter.")}</p>`;crewMark();return}
@@ -1432,7 +1471,7 @@ const teamOpts=v=>[...new Set(U.map(u=>u.team).filter(Boolean))].sort().map(t=>`
 const dropPhotos=()=>{for(const k of Object.keys(STASH))if(k!=="pfP")delete STASH[k]};
 // A sheet's HTML is built before it opens, so its photo pickers may show the last sheet's photos: clear them and redraw the pickers empty.
 function byeEnd(){clearTimeout(BYE);for(const e of[$("sheet"),$("scrim")]){e.classList.remove("bye");e.inert=false}$("sheet").style.removeProperty("--y")}let BYE=0;
-function openSheet(html,opt){byeEnd();const sh=$("sheet"),wasOpen=!sh.hidden,wasDock=sh.classList.contains("dock"),dock=!!(opt?.dock&&!phone());delete sh.dataset.iss;delete sh.dataset.shid;delete sh.dataset.cspop;dropPhotos();sh.classList.toggle("dock",dock);sh.classList.toggle("wideS",!!opt?.wide);if(!dock)sh.classList.remove("dock-r");sh.classList.toggle("swap",wasOpen&&dock&&wasDock);sh.innerHTML=html;for(const g of sh.querySelectorAll("[data-phg]"))phCount(g.dataset.phg);sh.hidden=false;$("scrim").hidden=dock;sh.querySelector("button,textarea,input")?.focus({preventScroll:true,focusVisible:false});sh.scrollTop=0;shTrack(opt?.fresh?false:wasOpen)}
+function openSheet(html,opt){byeEnd();const sh=$("sheet"),wasOpen=!sh.hidden,wasDock=sh.classList.contains("dock"),dock=!!(opt?.dock&&!phone());delete sh.dataset.iss;delete sh.dataset.shid;delete sh.dataset.cspop;dropPhotos();sh.classList.toggle("dock",dock);sh.classList.toggle("wideS",!!opt?.wide);sh.classList.remove("srT");if(!dock)sh.classList.remove("dock-r");sh.classList.toggle("swap",wasOpen&&dock&&wasDock);sh.innerHTML=html;for(const g of sh.querySelectorAll("[data-phg]"))phCount(g.dataset.phg);sh.hidden=false;$("scrim").hidden=dock;sh.querySelector("button,textarea,input")?.focus({preventScroll:true,focusVisible:false});sh.scrollTop=0;shTrack(opt?.fresh?false:wasOpen)}
 // sheet history: when a sheet opens from another sheet, show a back button
 let SHST=[],SHCUR=null,SHPEND=null,SHBACK=false,SHFORCE=false;
 const shWrap=f=>function(...a){const prev=SHPEND;SHPEND={f,a};try{return f.apply(this,a)}finally{SHPEND=prev}};
@@ -1601,9 +1640,35 @@ function bwBack(){BWT=0;if(bwN()<=BW.length)return;if(document.querySelector("#c
 if("CloseWatcher"in window&&matchMedia("(pointer:coarse)").matches){const o=new MutationObserver(bwSync);o.observe(document.body,{childList:true});o.observe($("sheet"),{attributeFilter:["hidden"]})}
 function placeUnit(){const open=!!byKey[sel]&&document.body.classList.contains("uopen"),on=view==="item"&&!phone()&&open,fx=view==="fix"&&open,to=on?$("biSide"):fx?$("fxSide"):document.querySelector("#vMap .side");$("vItem").classList.toggle("main",on);$("vFix").classList.toggle("main",fx||view==="fix"&&!phone());if($("unit").parentNode!==to)to.prepend($("unit"))}
 const VT={dash:["สรุป","Summary"],map:["ผังห้อง","Unit map"],item:["รายการ","By item"],fix:["งานค้าง","To do"],plan:["แปลน","Plans"]};
-// One set of header buttons: on a phone they sit in the top bar, on a PC in the side menu and the filter bar (owner 2026-12-22).
-function placeNav(){const p=phone(),hd=$("hd"),nv=$("nav"),fl=document.querySelector(".filters");
-  if(p)hd.append($("vt"),$("who"),$("inboxBtn"),$("srch"),$("fBtn"));else{nv.append($("who"));nv.querySelector(".nlogo").after($("srch"));$("tPlan").after($("inboxBtn"));fl.prepend($("vt"));$("fQ").after($("fBtn"))}}
+// One set of controls: on a phone they sit in the top bar, on a PC in the side menu, the top bar and the row under it (owner 2026-12-22).
+function placeNav(){const p=phone(),hd=$("hd"),md=$("mP").parentNode;dpSet("");navFold();
+  if(p){hd.append($("vt"),$("who"),$("inboxBtn"),$("srch"),$("fBtn"));$("key").before($("mchips"));$("key").append(md);$("fBtn").setAttribute("aria-expanded",$("fMore").classList.contains("open"))}
+  else{$("dtop").prepend($("vt"),$("srch"));$("dac").prepend($("fBtn"));$("menu").after($("who"));$("tPlan").after($("inboxBtn"));$("tbI").before($("mchips"));$("tbX").after(md)}}
+// The side menu folds to icons. The choice is remembered on wide screens; under 1200px it starts folded.
+let NAVX=false;const navW=matchMedia("(min-width:1200px)");
+function navFold(){const m=navW.matches?LS.get("gsNav")==="mini":!NAVX;document.body.classList.toggle("mini",m);$("navMin").setAttribute("aria-expanded",!m)}
+$("navMin").onclick=()=>{if(navW.matches)LS.set("gsNav",document.body.classList.contains("mini")?"":"mini");else NAVX=!NAVX;navFold()};
+navW.addEventListener("change",navFold);
+// Desktop popovers: floors, filters, export. One at a time; a press outside or Esc closes it.
+const DP={tbP:"tbF",dfil:"fBtn",xpP:"xpB"},dpOn=()=>Object.keys(DP).find(p=>$(p).classList.contains("open"));
+function dpSet(id){for(const p in DP){const on=p===id;$(p).classList.toggle("open",on);if(on||p!=="dfil"||!phone())$(DP[p]).setAttribute("aria-expanded",on)}
+  if(id==="tbP"){tbPanel();($("tbP").querySelector("[aria-pressed=true]")||$("tbP").querySelector("button:not(:disabled)"))?.focus({focusVisible:false})}if(id==="dfil")$("fQ").focus({preventScroll:true})}
+for(const p in DP)if(p!=="dfil")$(DP[p]).onclick=()=>dpSet(dpOn()===p?"":p);
+$("xpP").addEventListener("click",e=>{if(e.target.closest("button"))dpSet("")});
+document.addEventListener("pointerdown",e=>{const o=dpOn();if(o&&!$(o).contains(e.target)&&!$(DP[o]).contains(e.target))dpSet("")},true);
+document.addEventListener("keydown",e=>{const o=dpOn();if(o&&e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();dpSet("");$(DP[o]).focus();return}
+  if(o==="tbP"){const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[e.key],a=[...$("tbP").querySelectorAll("button")],i=a.indexOf(document.activeElement);if(d&&i>=0){e.preventDefault();for(let j=i+d;a[j];j+=d)if(!a[j].disabled){a[j].focus();break}}return}
+  if(phone()||(e.key!=="/"&&e.key!=="ฝ")||e.ctrlKey||e.metaKey||e.altKey||!$("scrim").hidden||$("lb")||$("ctx")||$("rgW")||e.target.closest?.("input,textarea,select,[contenteditable]"))return;e.preventDefault();$("srch").click()},true);
+// The floor picker of the unit map and of the by-item table. fs = floors to step through, info(f) = what its tile shows.
+let TB={fs:[],cur:null,info:null};
+function tbFloor(fs,cur,info,nt){TB={fs,cur,info,nt};const i=fs.indexOf(cur),[a,b]=document.querySelectorAll("[data-tbs]");$("tbL").textContent=`${T("ชั้น","Floor")} ${cur??"–"}`;a.disabled=i<1;b.disabled=i<0||i>fs.length-2;if(dpOn()==="tbP")tbPanel()}
+function tbPanel(){const nw=new Set(crewNew().map(([,v])=>byKey[v.k].f)),fk=$("tbP").contains(document.activeElement)&&document.activeElement.dataset.tbf;
+  $("tbP").innerHTML=`<div class="tph"><b>${T("เลือกชั้น","Pick a floor")}</b>${TB.nt?`<span>${TB.nt}</span>`:""}${T("ผ่าน","Passed")} 0%<i></i>100%</div><div class="tpg">${[...byFl.keys()].sort((a,b)=>a-b).map(f=>{const x=TB.info(f);return `<button type="button" data-tbf="${f}" aria-pressed="${f===TB.cur}"${TB.fs.includes(f)?"":" disabled"}${nw.has(f)?' class="nw"':""} style="--v:${x.v}" title="${T("ชั้น","Floor")} ${f} · ${esc(x.t)}${nw.has(f)?` · ${T("มีใหม่จากช่าง","new from contractors")}`:""}"><b>${f}</b><small>${x.s}</small>${x.pb?`<u>${x.pb}</u>`:""}</button>`}).join("")}</div>`;
+  if(fk)$("tbP").querySelector(`[data-tbf="${fk}"]`)?.focus({focusVisible:false})}
+function tbGo(f){setMF(f);BI.f=+f;BI.s="";if(view==="item")biView(1);else renderMap()}
+$("tbP").addEventListener("click",e=>{const b=e.target.closest("[data-tbf]");if(b){dpSet("");tbGo(b.dataset.tbf);$("tbF").focus({focusVisible:false})}});
+document.querySelectorAll("[data-tbs]").forEach(b=>b.onclick=()=>{const f=TB.fs[TB.fs.indexOf(TB.cur)+ +b.dataset.tbs];if(f!=null)tbGo(f)});
+new ResizeObserver(()=>document.body.style.setProperty("--tp",60+$("dtb").offsetHeight+"px")).observe($("dtb"));
 placeNav();
 function setView(v){view=v;if(!$("sheet").hidden&&$("sheet").classList.contains("dock"))closeSheet();if(v==="item"&&document.body.classList.contains("uopen")){document.body.classList.remove("uopen");if(!phone())sel=null}for(const[t,m,k]of[["tMap","vMap","map"],["tFix","vFix","fix"],["tItem","vItem","item"],["tDash","vDash","dash"],["tPlan","vPlan","plan"]]){$(t)?.setAttribute("aria-selected",v===k);$(m).hidden=v!==k}document.body.classList.toggle("vdash",v==="dash");document.body.classList.toggle("vitem",v==="item");document.body.classList.toggle("vfix",v==="fix");document.body.classList.toggle("vplan",v==="plan");{const[th,en]=VT[v],h=$("vt");h.dataset.th=th;h.dataset.en=en;h.textContent=T(th,en)}$("fQ").inputMode=v==="fix"?"text":"numeric";$("fQ").placeholder=v==="fix"?T("ค้นหา ห้อง / รายการ","Search unit or item"):T("พิมพ์เลขห้อง เช่น 1205","Unit number, e.g. 1205");render()}
 for(const[t,v]of[["tMap","map"],["tFix","fix"],["tDash","dash"],["tItem","item"],["tPlan","plan"]])$(t).onclick=()=>{setView(v);if(phone())scrollTo(0,0)};
@@ -1641,7 +1706,7 @@ function posDock(arrowOnly){const sh=$("sheet");if(sh.hidden||!sh.classList.cont
   const sr=sh.getBoundingClientRect(),inBox=!box||(cb&&cb.bottom>box.top&&cb.top<box.bottom),vis=!!cb&&inBox&&cy>=sr.top+18&&cy<=sr.bottom-18;
   sh.style.setProperty("--at",Math.round(cy-7)+"px");sh.style.setProperty("--ao",vis?"1":"0")}
 addEventListener("resize",()=>{if(!$("sheet").hidden&&$("sheet").classList.contains("dock")){$("scrim").hidden=!phone();posDock()}});
-document.addEventListener("scroll",e=>{if(!$("sheet").hidden&&$("sheet").classList.contains("dock")){if(e.target.classList?.contains("side"))posDock(true);else if(e.target===document)posDock(true)}},{capture:true,passive:true});
+document.addEventListener("scroll",e=>{if(!$("sheet").hidden&&$("sheet").classList.contains("dock")){if(e.target.classList?.contains("side")||e.target.classList?.contains("bimx"))posDock(true);else if(e.target===document)posDock(true)}},{capture:true,passive:true});
 /* A modal sheet (scrim shown) owns every touch: the page behind never scrolls or drags. iOS ignores overflow:hidden for
    touch scrolling and passes a scroll the sheet cannot use (too short, or already at its end) on to the page, so a touch
    move is stopped unless something under the finger inside the sheet can still scroll that way. */
@@ -1734,13 +1799,14 @@ document.addEventListener("click",async e=>{
     if(m==="fix"){if(document.body.classList.contains("uopen"))unpick();setView("fix");scrollTo({top:0})}
     if(m==="dash"){if(document.body.classList.contains("uopen"))unpick();setView("dash");scrollTo({top:0})}
     if(m==="map"){if(document.body.classList.contains("uopen"))unpick();setView("map");document.body.classList.add("showmap");renderMap()}
-    if(m==="filter"){$("fMore").classList.add("open");$("fBtn").setAttribute("aria-expanded",true);scrollTo({top:0})}
+    if(m==="filter"&&!phone())dpSet("dfil");else if(m==="filter"){$("fMore").classList.add("open");$("fBtn").setAttribute("aria-expanded",true);scrollTo({top:0})}
     if(m==="add"){if(document.body.classList.contains("uopen"))unpick();document.body.classList.add("showadd");const d=document.querySelector(".side>details");d.open=true;d.scrollIntoView({block:"start"})}
     if(m==="install"){const e=INST;INST=null;e?.prompt()}if(m==="cfg")cfgSheet();if(m==="deps")depsSheet();if(m==="pw")pwSheet();if(m==="users")usersSheet();if(m==="logout")logout();if(m==="lang")$("lang").click();return}
-  if(t.id==="fClr"){for(const id of["fFloor","fTeam","fShow","fType"])$(id).value="";fCount();renderMap();renderFix();renderRecent();return}
+  if(t.id==="fClr"){for(const id of["fFloor","fTeam","fShow","fType"])$(id).value="";if(!phone())$("fQ").value="";fCount();renderMap();renderFix();renderRecent();return}
   if(t.dataset.ok!=null&&sel){await passItem(pI(t.dataset.ok));return}
   if(t.dataset.no!=null&&sel){const i=pI(t.dataset.no);for(const[id,v]of issOf(sel))if(v.i===i&&v.st==="fixed")await upd(id,{st:"open",cat:0,fat:0});await setItem(byKey[sel],i,"x");itemSheet(i);showForm("note",i);return}
   if(t.id==="back"){if(history.state?.u)history.back();else unpick();return}
+  if(t.id==="fBtn"&&!phone()){dpSet(dpOn()==="dfil"?"":"dfil");return}
   if(t.id==="fBtn"){const o=t.getAttribute("aria-expanded")!=="true";t.setAttribute("aria-expanded",o);$("fMore").classList.toggle("open",o);return}
   if(t.dataset.ibgo!=null&&sel){const i=pI($("sheet").dataset.i);k0=sel,bk=k0+"|"+i;if(RGBUSY.has(bk))return;rgBusy(bk,1);try{await ibAttach(i)}finally{rgBusy(bk,0)}if(sel===k0&&String(ibvCur())===String(i))itemKeep(i);render();return}
   if(t.dataset.st!=null&&sel){const i=pI($("sheet").dataset.i),c0=sOf(st(byKey[sel]),i),at=rgPicks(i).length,k0=sel,bk=k0+"|"+i;if(RGBUSY.has(bk)||c0===t.dataset.st&&t.dataset.st!=="x"&&!at)return;if(at)rgBusy(bk,1);try{await stPick(i,t.dataset.st,view==="item"&&BI.hk===sel&&BI.ids?.some(x=>String(x)===String(i))?BI.ids:null)}finally{rgBusy(bk,0)}
@@ -1817,10 +1883,10 @@ document.addEventListener("change",e=>{
   if(e.target.id==="csD")save(u,()=>({d:e.target.value}));
 });
 const tyAcc=()=>{const el=$("fType");el.classList.toggle("tya",!!el.value);if(el.value)el.style.cssText=tyVars(el.value);else el.style.cssText=""};
-const fCount=()=>{tyAcc();const n=["fFloor","fTeam","fShow","fType"].filter(id=>$(id).value).length;$("fN").textContent=n||"";$("fN").hidden=!n};
+const fCount=()=>{tyAcc();const n=["fFloor","fTeam","fShow","fType"].filter(id=>$(id).value).length+(!phone()&&fQv()?1:0);$("fN").textContent=n||"";$("fN").hidden=!n};
 for(const id of["fFloor","fTeam","fCs","fShow","fSt","fType","fTr"])$(id).addEventListener("change",()=>{fCount();renderMap();renderFix()});
-matchMedia("(max-width:900px)").addEventListener("change",()=>{placeNav();render()});
-$("fQ").addEventListener("input",()=>{const q=$("fQ").value.trim(),hit=U.find(u=>u.u===q||u.u===q.replace(/-s$/i,"S"))||(q.includes("/")?U.find(u=>u.hn===q):null);if(hit&&view==="map")return pick(hit.k);renderMap();renderFix()});
+matchMedia("(max-width:900px)").addEventListener("change",()=>{placeNav();fCount();render()});
+$("fQ").addEventListener("input",()=>{const q=$("fQ").value.trim(),hit=U.find(u=>u.u===q||u.u===q.replace(/-s$/i,"S"))||(q.includes("/")?U.find(u=>u.hn===q):null);if(hit&&view==="map"){dpSet("");pick(hit.k);fCount();return}fCount();renderMap();renderFix()});
 function fillTr(){const el=$("fTr"),v=el.value;el.innerHTML=`<option value="">${T("ทุกช่าง","All contractors")}</option>`+trOpts("");el.value=v}
 const MSTR=["type","team","cs","view","sale","sqm","fu","own","sm","res","con"];
 const MLBL={type:["Type","Type"],team:["ทีม","Team"],cs:["CS","CS"],view:["วิว","View"],sale:["สถานะขาย","Sale status"],sqm:["พื้นที่ (ตร.ม.)","Size (sqm)"],fu:["เฟอร์นิเจอร์","Furniture"],own:["โควตา","Ownership"],sm:["เซล","Salesman"],res:["วันจอง","Reservation date"],con:["วันทำสัญญา","Contract date"],pr:["Priority","Priority"],hn:["บ้านเลขที่","House no."]};
@@ -2801,7 +2867,7 @@ function itemSt(u,b){const s=st(u),ids=allItems(s.ty).filter(i=>String(baseOf(i)
   const cs=ids.map(i=>sOf(s,i));
   if(cs.includes("x"))return"x";if(cs.includes("f"))return"f";if(cs.includes("w"))return"w";return cs.every(c=>c==="1")?"1":"-"}
 function byItemSheet(b,f){
-  if(b!=null)BI.one=b;if(f!=null)BI.f=+f;BI.s="";if(!$("sheet").hidden)closeSheet();if(document.body.classList.contains("uopen"))unpick();setView("item");scrollTo({top:0});
+  if(b!=null)BI.one=b;if(f!=null){BI.f=+f;if(!phone())setMF(f)}BI.s="";if(!$("sheet").hidden)closeSheet();if(document.body.classList.contains("uopen"))unpick();setView("item");scrollTo({top:0});
 }
 document.addEventListener("pointerdown",e=>{const d=document.querySelector(".bisel[open]");if(d&&!d.contains(e.target)){d.open=false;BI.gdo=false}});
 function biCell(k,b){const u=byKey[k];if(!u)return;const s=st(u),ids=allItems(s.ty).filter(i=>String(baseOf(i))===String(b));if(!ids.length)return;
@@ -2814,7 +2880,7 @@ function biCross(el){const box=document.querySelector("#vItem .bimx");if(!box)re
   if(b!=null){const tr=box.querySelector(`[data-bii="${CSS.escape(String(b))}"]`)?.closest("tr");tr?.classList.add("ch")}
   if(k&&b!=null)box.querySelector(`[data-bk="${k}"][data-bi="${CSS.escape(String(b))}"]`)?.classList.add("cc")}
 function biView(force){const box=$("biMain");if(!box||!force&&box.contains(document.activeElement)&&document.activeElement.tagName==="SELECT")return;
-  const fls=[...byFl.keys()].sort((a,c)=>a-c);if(!fls.includes(BI.f))BI.f=byKey[sel]?.f??fls[0];
+  const fls=[...byFl.keys()].sort((a,c)=>a-c);const ph=phone();if(!ph&&fls.includes(+MF))BI.f=+MF;if(!fls.includes(BI.f))BI.f=byKey[sel]?.f??fls[0];
   const its=ordItems(),G=GRP(),HI=biHI(),GS=G.filter(g=>its.some(i=>itemGrp(i)===g[3]));for(const k of[...HI])if(!its.some(i=>String(i)===k))HI.delete(k);
   const vis=its.filter(i=>!HI.has(String(i)));if(BI.one!=null&&!its.some(i=>String(i)===String(BI.one)))BI.one=null;BI.i=BI.one??(vis.length===1?vis[0]:"*");
   const tm=TODO(),nF=f=>{const a=byFl.get(f)||[];return BI.i==="*"?a.filter(u=>openOf(u.k)||has(uStats(u).s,"x")).length:a.filter(u=>["x","f"].includes(itemSt(u,BI.i))).length},wF=f=>{const a=byFl.get(f)||[];return BI.i==="*"?a.filter(u=>tm.get(u.k)?.w).length:a.filter(u=>itemSt(u,BI.i)==="w").length},flt=HI.size>0||BI.one!=null;
@@ -2824,22 +2890,26 @@ function biView(force){const box=$("biMain");if(!box||!force&&box.contains(docum
     if(full&&vGs.length<=3)return `${vGs.map(g=>esc(P(g))).join(", ")} <small>(${vis.length})</small>`;
     if(vGs.length===1)return `${esc(P(vGs[0]))} <small>(${vis.length}/${its.filter(i=>itemGrp(i)===vGs[0][3]).length})</small>`;
     return `${vis.length}/${its.length} ${T("รายการ","items")}`};
-  box.innerHTML=`<div class="bitop"><div class="lb">${T("รายการ","Item")}<details class="bisel"${BI.gdo?" open":""}><summary${flt?' class="flt"':""}>${sumLbl()}</summary><div class="bisp">
+  const y0=document.querySelector(".bisel .bisp")?.scrollTop||0,pk=`<details class="bisel"${BI.gdo?" open":""}><summary${flt?' class="flt"':""}>${sumLbl()}</summary><div class="bisp">
     <div class="bstop"><label class="bsa"><input type="checkbox" data-ba${!HI.size?" checked":""}>${T("เลือกทั้งหมด","Select all")}</label><button type="button" data-bclr${flt?"":" disabled"}>${T("ล้างตัวกรอง","Clear filter")}</button></div>
-    ${GS.map(g=>`<div class="bsg"><div class="bsgr"><label class="bsgh"><input type="checkbox" data-bg="${esc(g[3])}">${esc(P(g))}</label><button type="button" data-bgonly="${esc(g[3])}">${T("เฉพาะ","Only")}</button></div>${its.filter(i=>itemGrp(i)===g[3]).map(i=>`<div class="bsi"><label><input type="checkbox" data-bit="${esc(i)}"${HI.has(String(i))?"":" checked"}>${esc(iName(i))}</label><button type="button" data-bonly="${esc(i)}">${T("เฉพาะ","Only")}</button></div>`).join("")}</div>`).join("")}</div></details></div>
+    ${GS.map(g=>`<div class="bsg"><div class="bsgr"><label class="bsgh"><input type="checkbox" data-bg="${esc(g[3])}">${esc(P(g))}</label><button type="button" data-bgonly="${esc(g[3])}">${T("เฉพาะ","Only")}</button></div>${its.filter(i=>itemGrp(i)===g[3]).map(i=>`<div class="bsi"><label><input type="checkbox" data-bit="${esc(i)}"${HI.has(String(i))?"":" checked"}>${esc(iName(i))}</label><button type="button" data-bonly="${esc(i)}">${T("เฉพาะ","Only")}</button></div>`).join("")}</div>`).join("")}</div></details>`;
+  // On a PC the item picker and the floor sit in the row under the top bar, shared with the unit map.
+  $("tbI").innerHTML=ph?"":pk;$("tbX").textContent="";
+  if(!ph)tbFloor(fls,BI.f,f=>{const n=nF(f),w=wF(f),a=byFl.get(f),pc=pcs(a.reduce((t,u)=>t+uStats(u).p,0)/a.length);return{v:pc,s:n?`✗${n}`:w?`${T("รอ","wait")} ${w}`:pc+"%",t:`${T("ผ่าน","passed")} ${pc}%${flTm(f)}${n?` · ${T("ต้องแก้","to fix")} ${n} ${T("ห้อง","units")}`:""}${w?` · ${T("ยังไม่ติดตั้ง","not installed")} ${w} ${T("ห้อง","units")}`:""}`}},T("✗ = ห้องต้องแก้ ·","✗ = units to fix ·"));
+  box.innerHTML=!ph?'<div id="biB"></div>':`<div class="bitop"><div class="lb">${T("รายการ","Item")}${pk}</div>
   <label class="lb lbf2">${T("ชั้น","Floor")}<select id="biF">${fls.map(f=>{const n=nF(f),w=wF(f);return `<option value="${f}"${f===BI.f?" selected":""}>${T("ชั้น","Fl.")} ${f}${esc(flTm(f))}${n?` · ✗${n}`:""}${w?` · ${T("ยังไม่ติดตั้ง","not installed")} ${w}`:""}</option>`}).join("")}</select></label>
   <div class="bifl"><button type="button" data-bistep="-1" aria-label="${T("ชั้นล่าง","Floor down")}">↓</button><button type="button" data-bistep="1" aria-label="${T("ชั้นบน","Floor up")}">↑</button></div></div><div id="biB"></div>`;
-  const sd=box.querySelector(".bisel");sd.ontoggle=()=>{BI.gdo=sd.open};
+  const sd=document.querySelector(".bisel");if(y0)sd.querySelector(".bisp").scrollTop=y0;sd.ontoggle=()=>{BI.gdo=sd.open};
   const setInd=x=>{const ch=[...x.closest(".bsg").querySelectorAll("[data-bit]")],n=ch.filter(c=>c.checked).length;x.checked=n===ch.length;x.indeterminate=n>0&&n<ch.length};
   sd.querySelectorAll("[data-bg]").forEach(setInd);{const a=sd.querySelector("[data-ba]");a.indeterminate=HI.size>0&&vis.length>0}
-  const apply=(keep=true)=>{localStorage.setItem("gsBiHideI",JSON.stringify([...HI]));BI.one=null;BI.gdo=keep;BI.s="";const sc=sd.querySelector(".bisp").scrollTop;biView(1);if(keep)box.querySelector(".bisp").scrollTop=sc};
+  const apply=(keep=true)=>{localStorage.setItem("gsBiHideI",JSON.stringify([...HI]));BI.one=null;BI.gdo=keep;BI.s="";const sc=sd.querySelector(".bisp").scrollTop;biView(1);if(keep)document.querySelector(".bisel .bisp").scrollTop=sc};
   sd.querySelector("[data-ba]").onchange=e=>{HI.clear();if(!e.target.checked)its.forEach(i=>HI.add(String(i)));apply()};
   sd.querySelector("[data-bclr]").onclick=()=>{HI.clear();apply(false)};
   sd.querySelectorAll("[data-bg]").forEach(x=>x.onchange=()=>{its.filter(i=>itemGrp(i)===x.dataset.bg).forEach(i=>x.checked?HI.delete(String(i)):HI.add(String(i)));apply()});
   sd.querySelectorAll("[data-bgonly]").forEach(x=>x.onclick=()=>{HI.clear();its.forEach(i=>{if(itemGrp(i)!==x.dataset.bgonly)HI.add(String(i))});apply(false)});
   sd.querySelectorAll("[data-bit]").forEach(x=>x.onchange=()=>{x.checked?HI.delete(x.dataset.bit):HI.add(x.dataset.bit);apply()});
   sd.querySelectorAll("[data-bonly]").forEach(x=>x.onclick=()=>{HI.clear();its.forEach(i=>{if(String(i)!==x.dataset.bonly)HI.add(String(i))});apply(false)});
-  $("biF").onchange=e=>{BI.f=+e.target.value;BI.s="";biView(1)};
+  if(ph)$("biF").onchange=e=>{BI.f=+e.target.value;BI.s="";biView(1)};
   box.querySelectorAll("[data-bistep]").forEach(x=>x.onclick=()=>{const ix=fls.indexOf(BI.f)+ +x.dataset.bistep;if(ix>=0&&ix<fls.length){BI.f=fls[ix];BI.s="";biView(1)}});
   BI.go=i=>{BI.one=i;BI.s="";biView(1);scrollTo({top:0})};biRender();biCross();box.onpointerover=e=>{const x=e.target.closest("[data-bk],[data-bii],thead [data-k]");if(x)biCross(x)};box.onpointerleave=()=>biCross();
 }
@@ -2850,7 +2920,7 @@ function biMatrix(box){const us=U.filter(u=>u.f===BI.f),its=ordItems(),G=GRP(),r
     return `<tr class="bmg"><th colspan="${us.length+1}"><span data-gk="${g[3]}">${esc(P(g))}</span></th></tr>`+a.map(([i,S])=>{const nx=S.filter(c=>c==="x"||c==="f").length;
       return `<tr><th><button data-bii="${esc(i)}" title="${esc(iName(i))}"><span class="bimn">${esc(iName(i))}</span>${nx?`<b>${nx}</b>`:""}</button></th>${S.map((c,j)=>c==null?`<td class="na"></td>`:`<td><button class="bmc bs-${c==="-"?"0":c}" data-bk="${us[j].k}" data-bi="${esc(i)}" aria-label="${esc(us[j].u)} ${esc(iName(i))}: ${P(ST[c])}"></button></td>`).join("")}</tr>`}).join("")}).join("");
   box.innerHTML=`<div class="bis bkey">${BIO.map(c=>`<span class="bs-${c==="-"?"0":c}"><i></i>${P(ST[c])}</span>`).join("")}<span class="bna"><i></i>${T("ไม่มีในแบบ","Not in type")}</span></div>
-  <div class="bimx${us.length>30?" dense":""}"><table><thead><tr><th class="bmh">${T("ห้อง","Unit")} →</th>${us.map(u=>`<th><button data-k="${u.k}" title="${esc(u.u)}">${esc(rn(u))}</button></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>${rows?`<div class="row" style="margin-top:12px"><button class="pri" id="biCopyA">${icon("jobs")} ${"Copy text"}</button></div>`:""}${rows?"":`<p class="note">${T("ยังไม่ได้เลือกรายการ กดช่อง \"รายการ\" ด้านบนเพื่อเลือก","No items selected. Pick some in the Item box above.")}</p>`}`;
+  <div class="bimx${us.length>30?" dense":""}"><table><thead><tr><th class="bmh">${phone()?`${T("ห้อง","Unit")} →`:`${T("ชั้น","Fl.")} ${BI.f} <small>· ${us.length} ${T("ห้อง","units")}</small>`}</th>${us.map(u=>`<th><button data-k="${u.k}" title="${esc(u.u)}">${esc(rn(u))}</button></th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>${rows?`<div class="row" style="margin-top:12px"><button class="pri" id="biCopyA">${icon("jobs")} ${"Copy text"}</button></div>`:""}${rows?"":`<p class="note">${T("ยังไม่ได้เลือกรายการ กดช่อง \"รายการ\" ด้านบนเพื่อเลือก","No items selected. Pick some in the Item box above.")}</p>`}`;
   box.querySelectorAll("[data-bii]").forEach(x=>x.onclick=e=>{e.stopPropagation();BI.go(pI(x.dataset.bii))});
   const ca=$("biCopyA");if(ca)ca.onclick=async()=>{try{await navigator.clipboard.writeText(biTextAll());ca.textContent="Copied ✓"}catch{warn(T("คัดลอกไม่ได้","Copy failed"))}};
 }
@@ -2868,7 +2938,10 @@ function biText(){const b=BI.i,us=U.filter(u=>u.f===BI.f),td=today(),g=GRP().fin
   for(const u of bad){const iss=Object.values(ISS).filter(v=>v.k===u.k&&String(baseOf(v.i))===String(b)&&(v.st==="open"||v.st==="fixed"));
     L.push(`▪ ${u.u}${u.type?` (${u.type})`:""} — ${P(ST[itemSt(u,b)])}`);for(const v of iss)L.push(`  - ${repOf(v.i)>1?iName(v.i)+": ":""}${(trS(v.t)||T("(ไม่มีรายละเอียด)","(no details)")).replace(/\s+/g," ").slice(0,100)}${v.due?` (${T("กำหนด","due")} ${fmtD(v.due)}${v.due<td?T(" เลยกำหนด!"," overdue!"):""})`:""}`)}
   return L.join("\n")}
-function biRender(){const box=$("biB");if(!box)return;if(BI.i==="*"){biMatrix(box);biMark();return}const b=BI.i,us=U.filter(u=>u.f===BI.f),S=new Map(us.map(u=>[u.k,itemSt(u,b)])),td=today();
+// PC: the legend and the copy button go to the row under the top bar, and the table keeps its scroll place when it is drawn again.
+function biBar(box){if(phone())return;$("tbX").replaceChildren(...box.querySelectorAll(".bkey,.row>button"));box.querySelector(".row")?.remove();
+  const m=box.querySelector(".bimx");if(m){m.scrollTop=BI.y||0;m.scrollLeft=BI.x||0;m.onscroll=()=>{BI.y=m.scrollTop;BI.x=m.scrollLeft}}}
+function biRender(){const box=$("biB");if(!box)return;if(BI.i==="*"){biMatrix(box);biBar(box);biMark();return}const b=BI.i,us=U.filter(u=>u.f===BI.f),S=new Map(us.map(u=>[u.k,itemSt(u,b)])),td=today();
   const cnt=c=>us.filter(u=>S.get(u.k)===c).length,na=us.filter(u=>S.get(u.k)==null).length,on=c=>!BI.s||BI.s===c;
   const bad=us.filter(u=>(BI.s==="w"?["w"]:["x","f"]).includes(S.get(u.k))&&on(S.get(u.k))).sort((a,c)=>BIO.indexOf(S.get(a.k))-BIO.indexOf(S.get(c.k)));
   box.innerHTML=`<div class="bis">${[["","ทั้งหมด","All",us.length-na],...BIO.map(c=>[c,...ST[c],cnt(c)])].map(([c,th,en,n])=>`<button type="button" data-bis="${c}" class="${c?"bs-"+(c==="-"?"0":c):""}" aria-pressed="${BI.s===c}"${n||!c?"":" disabled"}><i></i>${T(th,en)} <b>${n}</b></button>`).join("")}</div>
@@ -2881,13 +2954,13 @@ function biRender(){const box=$("biB");if(!box)return;if(BI.i==="*"){biMatrix(bo
   <div class="row" style="margin-top:12px"><button class="pri" id="biCopy">${icon("jobs")} ${"Copy text"}</button></div>`;
   box.querySelectorAll("[data-bis]").forEach(x=>x.onclick=()=>{BI.s=BI.s===x.dataset.bis?"":x.dataset.bis;biRender()});
   $("biCopy").onclick=async()=>{try{await navigator.clipboard.writeText(biText());$("biCopy").textContent="Copied ✓"}catch{warn(T("คัดลอกไม่ได้","Copy failed"))}};
-  biMark()
+  biBar(box);biMark()
 }
 // Chrome offers the install itself once; the menu keeps it (owner 2026-12-22: no browser title bar on top, as in the crew web).
 let INST=null;addEventListener("beforeinstallprompt",e=>{e.preventDefault();INST=e});addEventListener("appinstalled",()=>{INST=null});
 function menuSheet(){
   const it=(id,ic,th,en)=>`<button class="mi" id="${id}"><span>${icon(id.slice(2))}</span>${T(th,en)}</button>`,th=LS.get("gsTheme")||"auto",tb=(k,i,a,b)=>`<button data-theme-set="${k}" aria-pressed="${th===k}">${icon(i)}${T(a,b)}</button>`;
-  openSheet(`<div class="uh"><h2 id="shT">${T("เมนู","Menu")}</h2>${xBtn}</div>
+  openSheet(`<div class="uh"><h2 id="shT">${phone()?T("เมนู","Menu"):T("ตั้งค่า","Settings")}</h2>${xBtn}</div>
   <h4 class="mh">${T("หน้าตา","Appearance")}</h4><div class="seg3" role="group" aria-label="${T("ธีม","Theme")}">${tb("light","sun","สว่าง","Light")}${tb("dark","moon","มืด","Dark")}${tb("auto","auto","ตามเครื่อง","System")}</div>
   <div class="mwork"><h4 class="mh">${T("งาน","Work")}</h4><div class="mgrid">
   <button class="mi" id="m-inbox"><span>${icon("image")}</span>${T("คัดรูป / โยนรูป (AI)","Photo inbox (AI)")}${inboxTotal()?` (${inboxTotal()})`:""}</button>${it("m-ship","🚚","ของเข้า (ตู้คอนเทนเนอร์)","Deliveries (containers)")}${it("m-jobs","🛠","ใบงานส่งช่าง","Send to contractors")}${it("m-plan","📐","แปลน (ชั้น / Type)","Plans (floor / type)")}${it("m-byitem","▦","ดูตามรายการ ทั้งชั้น","One item, whole floor")}${it("m-print","🖨","พิมพ์","Print")}${it("m-xlsx","📊","ส่งออก Excel","Export Excel")}</div></div>
@@ -2910,8 +2983,8 @@ function crewMark(){const m=$("map");if(!m)return;const nw=crewNew(),ks=new Set(
   m.querySelectorAll(".c.cnw").forEach(c=>{if(!ks.has(c.dataset.k))c.classList.remove("cnw")});
   for(const k of ks)m.querySelector(`.c[data-k="${CSS.escape(k)}"]`)?.classList.add("cnw");
   const nf=new Set([...ks].map(k=>String(byKey[k].f)));m.querySelectorAll(".mf").forEach(b=>b.classList.toggle("nw",nf.has(b.dataset.mfl)));
-  let b=$("crewBar");if(!nw.length){b?.remove();return}
-  if(!b){b=document.createElement("button");b.id="crewBar";b.className="crewBar";b.onclick=crewSheet;$("mcl").before(b)}
+  let b=$("crewBar");const at=phone()?$("mcl"):$("fBtn");if(b&&b.nextElementSibling!==at){b.remove();b=null}if(!nw.length){b?.remove();return}
+  if(!b){b=document.createElement("button");b.id="crewBar";b.className="crewBar";b.onclick=crewSheet;at.before(b)}
   const h=`🛠️ ${T("ใหม่จากช่าง","New from contractors")} <b>${nw.length}</b>`;if(b.innerHTML!==h)b.innerHTML=h}
 // Opening an item clears its NEW for the rest of this visit (owner 2026-12-19: "เข้าดูแล้ว ต้องเอา noti ออก").
 function crewSeeItem(i){if(CREWK?.k!==sel)return;(CREWK.seen??=new Set).add(String(i));document.querySelector(`#unit .it.inw[data-i="${CSS.escape(String(i))}"]`)?.classList.remove("inw")}
@@ -2955,7 +3028,7 @@ function srHTML(){const ks=FS.q.toLowerCase().split(/\s+/).filter(Boolean);
     return `<section><h3>${l}<span>${n.toLocaleString()}</span></h3>${F[k].slice(0,m).map(row).join("")}${n>m?`<button type="button" class="srm" data-srm="${k}">${FS.s?T("แสดงเพิ่ม","Show more"):`${T("ดูทั้งหมด","See all")} ${n.toLocaleString()}`}</button>`:""}</section>`}).join("")}
 function searchSheet(){const back=SHBACK,y=FS.y;FS.ix=srIndex();
   openSheet(`<div class="uh"><h2 id="shT">${T("ค้นหาทั้งหมด","Search everything")}</h2>${xBtn}</div><input id="srQ" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${T("ค้นหาทั้งหมด","Search everything")}" placeholder="${T("ห้อง งาน บันทึก หรือชื่อคน","Unit, item, note or name")}" value="${esc(FS.q)}"><div id="srR">${srHTML()}</div>`);
-  const sh=$("sheet"),q=$("srQ"),R=$("srR"),draw=()=>{R.innerHTML=srHTML()};let tm;
+  const sh=$("sheet"),q=$("srQ"),R=$("srR");sh.classList.add("srT");const draw=()=>{R.innerHTML=srHTML()};let tm;
   if(back)sh.scrollTop=y;else{q.focus({preventScroll:true});q.select()}
   q.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{FS.q=q.value.trim();FS.n=60;draw();sh.scrollTop=0},120)};
   q.onkeydown=e=>{if(e.key!=="Enter"||e.isComposing)return;e.preventDefault();clearTimeout(tm);FS.q=q.value.trim();draw();const n=FS.q.toLowerCase(),u=U.find(u=>u.u.toLowerCase()===n||u.hn&&u.hn===n);if(u){closeSheet();pick(u.k)}else q.blur()};

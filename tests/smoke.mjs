@@ -36,7 +36,7 @@ suite("smoke: fresh local database, two users (alice is admin)", async (t) => {
   let held = 0, release;
   const gate = new Promise((r) => (release = r));
   for (const { page } of [a, b]) {
-    await page.fill("#fQ", unit);
+    await page.click("#srch"); await page.fill("#srQ", unit); await page.press("#srQ", "Enter");
     await page.waitForSelector("#unit button.it");
     // hold each user's first checklist save until both are on their way, so both are based on the same copy of the unit
     let first = true;

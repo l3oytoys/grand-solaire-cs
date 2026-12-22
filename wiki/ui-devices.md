@@ -49,7 +49,7 @@ tablet, then desktop), clean, complete, not wordy, with motion where it helps. N
 
 ## Page frame of CS (owner's pick cs-layout-pc, 2026-12-22)
 - Phone (≤900px): `#hd` is one line (page name `#vt`, account, photo inbox, search, filter); `#nav` is the bottom menu (สรุป, ผังห้อง, รายการ, งานค้าง, เมนู). It hides while a unit is open. The number box and filters show only after the filter button, or while the number box has text.
-- PC (≥901px): `#nav` is the side menu (icons only below 1200px, 216px wide with names from 1200px). The map has the full width; an open unit is a panel on the right. Closing it brings the unit's card back into view.
+- PC (≥901px): layout B, see below. The map has the full width; an open unit is a panel on the right. Closing it brings the unit's card back into view.
 - One set of buttons: `placeNav()` moves `#vt`, `#who`, `#inboxBtn`, `#srch` and `#fBtn` between the two places at 900px. The totals strip (`#tot`) is gone; the numbers are on the tabs and in สรุป.
 - Unit page on a phone (option 1): counts in one row, items in rows that fill the width, "เสร็จ n/m" per area.
 - CS installs as an app: `/cs.webmanifest` (src/index.js `csManifest`), icons `cs-192.png` and `cs-512.png`, and เมนู → ติดตั้งแอปลงเครื่อง when the browser offers it. Without a manifest, a home-screen icon opens with Chrome's title and address bar on top. An icon made before this must be removed and installed again.
@@ -59,3 +59,14 @@ tablet, then desktop), clean, complete, not wordy, with motion where it helps. N
 - CS: `closeSheet()` hides `#sheet` at once for the code; the class `bye` keeps it on screen for 220 ms while it slides down. `openSheet()` ends that early (`byeEnd`).
 - An open unit is a page, not a drawer: back there still uses history.
 - Not checked on a real phone yet: headless Chromium cannot show the Android gesture. Tests call `requestClose()`.
+
+## CS on a PC: layout B (owner 2026-12-22 "เอาแบบ B")
+Only `@media(min-width:901px)`; phones keep their own layout. `placeNav()` moves the same elements between the two, so ids and handlers are single.
+- `#nav`: 236px with names, 68px icons when folded (`body.mini`, `#navMin`). At ≥1200px the choice is kept in `gsNav`; from 901 to 1199px it starts folded every time. ตั้งค่า (`#menu`) and the account (`#who`) sit at the bottom.
+- `#dtop` (60px, sticky): page name, search (`#srch`, key `/`, opens `searchSheet` as `.sheet.srT`), ใหม่จากช่าง (map only), ตัวกรอง (map and งานค้าง), ส่งออก (`#xpP`: สรุปข้อความ, Excel, พิมพ์).
+- `#dtb` (sticky under it, map and รายการ only): floor stepper `[data-tbs]` + `#tbF`, then map: chips and mode; รายการ: item picker (`#tbI`), legend and Copy text (`#tbX`). `--tp` is the height of both rows; sticky things below use it.
+- Floor panel `#tbP`: every floor, tinted by % passed, with %, or units found when filtering, or ✗ units to fix on รายการ; crew problems count and N. `tbFloor(fs,cur,info)` is called by `renderMap` and `biView`. Both pages share the floor (`MF`). The old floor column `.mfs` is phone only.
+- `DP`/`dpSet`: one popover at a time; a press outside or Esc closes it. `#fQ` lives in the filter popover; a full number still opens the unit at once.
+- รายการ: `.bimx` scrolls in its own box, with unit numbers, item names, category and "ชั้น N · n ห้อง" always in view. The scroll place is kept in `BI.y`/`BI.x` because every sync draws the table again.
+
+Parity with the old PC screen: five pages and badges ✓, search all ✓ (one box), unit filter ✓ (in ตัวกรอง), filters, count and clear ✓, text/Excel/print ✓ (ส่งออก), menu and account ✓, floors with % / found / crew problems / new ✓ (panel; the small bar per floor became the tint and the tooltip), floor plan ✓, team/stage legend ✓, recent updates and add rooms ✓, item picker ✓, floor counts ✗ and ยังไม่ติดตั้ง ✓ (✗ on the tile, both in the tooltip), status filter ✓, copy text ✓.

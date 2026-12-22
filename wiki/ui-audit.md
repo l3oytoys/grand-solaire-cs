@@ -13,7 +13,7 @@ Method: test data, Chromium, phone 390 light/dark and desktop light; contrast, t
 ## CS map A: old functions against the new map
 | old map | new map |
 |---|---|
-| all floors at once, % per floor | floor list (`.mf`, desktop column / phone strip) with bar and %; units of one floor (`MF`, kept in `gsMapFl`) |
+| all floors at once, % per floor | floor list (phone strip `.mf`; on a PC the panel `#tbP`, see [ui-devices](ui-devices.md) layout B) with %; units of one floor (`MF`, kept in `gsMapFl`) |
 | cell fill, red ring, yellow corner, "!" | card with number, bar and words: ! ปัญหา / แก้ / รอติด / รอตรวจ / ครบแล้ว (at most two lines; the tooltip has all) |
 | priority dot, NEW badge, new-from-contractors bar | dot after the number, N on the card, red dot on the floor, first chip (`#crewBar`) |
 | combined rooms (`.pair`, `.wide`), bedroom width | outline kept; width replaced by the type on desktop cards |

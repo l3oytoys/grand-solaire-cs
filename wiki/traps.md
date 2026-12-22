@@ -54,3 +54,4 @@
 - **PNG files are gitignored** (2026-12-22): a new icon in `public/` must be added with `git add -f`, or the deploy from another checkout lacks it.
 - **A drag test must wait for the sheet's opening animation** (2026-12-22): measured while the sheet still slides up, the grab point is below the screen and the test fails with no app bug. Await `getAnimations()` first.
 - **Never run two full suites at once** (2026-12-22): under that load taps time out on elements that hide themselves, and the shared logs mix.
+- Tests on a PC-width page: `#fQ` is inside the filter popover (click `#fBtn` first), the item picker is `#tbI .bisel`, floors are `#tbF` → `#tbP [data-tbf]`; `#biF`, `[data-bistep]` and `#map .mf` exist only at ≤900px. A check that fails after changing the viewport leaves page `a` wide, and later phone checks then fail too: read the first failure only.

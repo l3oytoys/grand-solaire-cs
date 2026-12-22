@@ -8,7 +8,7 @@ const PNG = { name: "red.png", mimeType: "image/png", buffer: Buffer.from("iVBOR
 suite("frontend: phone UI", async ({ session, login, persist, base, browser }) => {
   const A = await session(ALICE);
   const docs = async (col) => (await A("GET", "/api/sync?since=0")).body.docs.filter((d) => d.col === col);
-  const toFloor = async (page, f) => { await page.click(`#map [data-mfl="${f}"]`); await page.waitForSelector(`#map .fl[data-f="${f}"]`); };
+  const toFloor = async (page, f) => { if (await page.isVisible("#tbF")) { await page.click("#tbF"); await page.click(`#tbP [data-tbf="${f}"]`); } else await page.click(`#map [data-mfl="${f}"]`); await page.waitForSelector(`#map .fl[data-f="${f}"]`); };
   const fresh = async (page) => { await page.reload(); await page.waitForFunction(() => document.querySelector("#map .fl"), null, { timeout: 30000 }); };
   const openUnit = async (page, u) => { if (await page.isVisible("#back")) await page.click("#back"); if (!(await page.isVisible("#fQ"))) await page.click("#fBtn"); await page.fill("#fQ", ""); await page.fill("#fQ", u); await page.waitForSelector("#unit .pu-top"); };
   // Saves leave the phone through its outbox, so the server has them a moment later.
@@ -494,7 +494,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
       assert.equal(await page.locator(".pgp").count(), w > 999 ? 1 : 0, "the parts sit beside the list only on a computer");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (w < 999) { await b.click(); await page.waitForSelector(".pgr.on", { state: "detached" }); await b.click(); }
-      await cell.click(); await page.waitForSelector("#biMain"); assert.equal(await page.getAttribute("#tItem", "aria-selected"), "true"); assert.match(await page.textContent("#biMain .bisel summary"), new RegExp(name.replace(/[^ก-๙a-zA-Z ]/g, ".")));
+      await cell.click(); await page.waitForSelector("#biMain"); assert.equal(await page.getAttribute("#tItem", "aria-selected"), "true"); assert.match(await page.textContent(".bisel summary"), new RegExp(name.replace(/[^ก-๙a-zA-Z ]/g, "."))); if (w > 999) assert.equal(await page.textContent("#tbL"), "ชั้น 58");
       await page.click("#tDash"); const n = await page.locator(".pgr").count(); await page.click("[data-pgall]"); assert.ok(await page.locator(".pgr").count() > n);
       await page.click("[data-pgleft]"); const ps = await page.$$eval(".pgr .pgv", (x) => x.map((e) => parseFloat(e.textContent.replace("<", "")))); assert.ok(ps.every((x, i) => !i || x >= ps[i - 1]), "most left first"); await page.click("[data-pgleft]");
       await page.click('[data-pgby="fl"]'); await page.click("[data-pgall]"); const row = page.locator(".pgr", { hasText: /^ชั้น 58/ }), pc = await row.locator(".pgv").textContent(); await row.locator("button").first().click();
@@ -1116,11 +1116,11 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
   await check("on desktop, an item opens as an anchored popup beside the unit with pointer arrow, menus open as centered popups, and prev/next works on both desktop and phone", async () => {
     const d = await login(ALICE);
     // PC frame: the side menu holds the views, the tools and the account; the map has the full width until a unit opens.
-    assert.deepEqual(await d.page.evaluate(() => { const r = (i) => document.getElementById(i).getBoundingClientRect(), n = r("nav"); return [["srch", "tDash", "tMap", "tItem", "tFix", "tPlan", "inboxBtn", "copy", "xls", "prt", "menu", "who"].filter((i) => !(r(i).width >= 44 && r(i).left >= n.left && r(i).right <= n.right)), n.left, r("map").left > n.right, document.getElementById("unit").offsetWidth]; }), [[], 0, true, 0]);
+    assert.deepEqual(await d.page.evaluate(() => { const r = (i) => document.getElementById(i).getBoundingClientRect(), n = r("nav"); return [["tDash", "tMap", "tItem", "tFix", "tPlan", "inboxBtn", "menu", "who"].filter((i) => !(r(i).width >= 44 && r(i).left >= n.left && r(i).right <= n.right)), n.left, r("map").left > n.right && r("srch").left > n.right, document.getElementById("unit").offsetWidth]; }), [[], 0, true, 0]);
     await d.page.click("#tPlan"); assert.equal(await d.page.isVisible("#vPlan"), true); await d.page.click("#tMap");
     try {
       const p = d.page;
-      await p.fill("#fQ", "1307"); await p.waitForSelector("#unit button.it");
+      await openUnit(p, "1307"); await p.waitForSelector("#unit button.it"); assert.equal(await p.isVisible("#fQ"), false, "the filter box closes when the unit opens");
       const ids = await p.$$eval("#unit button.it[data-i]", (bs) => bs.slice(0, 3).map((x) => x.dataset.i));
       await p.click(`#unit button.it[data-i="${ids[0]}"]`);
       await p.waitForSelector("#sheet.dock #shT");
@@ -1715,8 +1715,37 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     for (const m of ["mT", "mS", "mW", "mP"]) { await page.click("#" + m); await page.waitForSelector(`#${m}[aria-pressed=true]`); assert.ok(await page.locator("#map .c").count() > 20); assert.equal(await page.locator("#map .c .tp").count(), 0, "no team name on every card"); }
     // By item: the two pickers sit side by side.
     await page.click("#tItem"); await page.waitForSelector("#biF"); const a = await box(".bisel"), b = await box("#biF"); assert.ok(a[1] - a[0] > 80 && a[1] <= b[0] + 1, "item and floor pickers do not overlap");
-    const d = (await login(ALICE)).page; await d.click("#tItem"); await d.waitForSelector("#biF");
+    const d = (await login(ALICE)).page; await d.click("#tItem"); await d.waitForSelector("#vItem .bimx");
     assert.equal(await d.$eval("#tDash", (e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.id; }), "tDash", "nothing covers the summary tab");
+  });
+  await check("desktop layout: floor picker, filters, export and folding menu; the by-item table keeps units, floor and scroll place in view", async () => {
+    const { page: d, errors } = await login(ALICE), lab = () => d.textContent("#tbL"), open = (q) => d.$eval(q, (e) => e.classList.contains("open"));
+    // Floors: a panel with every floor, a step up or down, and the same floor on both pages.
+    await toFloor(d, 12); assert.equal(await lab(), "ชั้น 12"); await d.click('[data-tbs="1"]'); await d.waitForSelector('#map .fl[data-f="13"]'); await d.click('[data-tbs="-1"]'); await d.waitForSelector('#map .fl[data-f="12"]');
+    await d.click("#tbF"); assert.ok(await d.locator("#tbP [data-tbf]").count() > 50); assert.equal(await d.getAttribute('#tbP [aria-pressed=true]', "data-tbf"), "12"); await d.keyboard.press("ArrowRight"); await d.keyboard.press("Enter"); await d.waitForSelector('#map .fl[data-f="13"]'); assert.equal(await open("#tbP"), false);
+    await d.click("#tbF"); await d.keyboard.press("Escape"); assert.equal(await open("#tbP"), false); await d.click("#tbF"); await d.mouse.click(700, 850); assert.equal(await open("#tbP"), false, "a press outside closes it");
+    // Filters: a part of a number narrows floors and shows on the button; clearing brings every floor back.
+    await d.keyboard.press("Escape"); if (await d.isVisible("#back")) await d.click("#back"); await d.click("#fBtn"); await d.fill("#fQ", "330"); await d.waitForSelector('#map .fl[data-f="33"]'); assert.equal(await d.textContent("#fN"), "1"); await d.keyboard.press("Escape"); assert.equal(await d.isVisible("#fN"), true);
+    await d.click("#tbF"); assert.ok(await d.locator("#tbP button:disabled").count() > 40, "floors without a match cannot be picked"); await d.click("#fBtn"); assert.equal(await open("#tbP"), false, "one panel at a time"); await d.click("#fClr"); assert.equal(await d.isVisible("#fN"), false); await d.keyboard.press("Escape");
+    // Export holds the three outputs.
+    for (const [b, q] of [["#copy", "#sTxt"], ["#xls", "#exF"], ["#prt", "#prF"]]) { await d.click("#xpB"); await d.click("#xpP " + b); await d.waitForSelector(q); assert.equal(await open("#xpP"), false); await d.click("#shX"); await d.waitForSelector("#sheet", { state: "hidden" }); }
+    // By item: the table scrolls inside its box with its head in view, and a redraw keeps the place.
+    await toFloor(d, 12); await d.click("#tItem"); await d.waitForSelector("#vItem .bimx"); assert.equal(await lab(), "ชั้น 12"); assert.match(await d.textContent("#vItem .bmh"), /^ชั้น 12 · 53 ห้อง$/);
+    await d.setViewportSize({ width: 1100, height: 500 }); await d.locator(".bimx").evaluate((e) => { e.scrollTop = 200; }); await d.waitForTimeout(100);
+    const at = () => d.evaluate(() => { const b = document.querySelector(".bimx"), h = b.querySelector(".bmh"), r = (e) => e.getBoundingClientRect(); return [b.scrollTop, Math.abs(r(h).top - r(b).top) < 3, r(b).bottom <= innerHeight]; });
+    assert.deepEqual(await at(), [200, true, true]); await d.evaluate(() => render()); assert.deepEqual(await at(), [200, true, true]); await d.click("#tMap"); await d.click("#tItem"); assert.deepEqual(await at(), [200, true, true], "still there after another page");
+    await d.setViewportSize({ width: 1100, height: 900 });
+    await d.click('[data-tbs="1"]'); await d.waitForFunction(() => document.querySelector("#vItem .bmh")?.textContent.startsWith("ชั้น 13")); await d.click("#tMap"); await d.waitForSelector('#map .fl[data-f="13"]');
+    // One item: status buttons in the page, copy in the row above; "clear" returns to the table.
+    await d.click("#tItem"); await d.click("#tbI summary"); await d.locator("#tbI [data-bonly]").nth(2).click(); await d.waitForSelector("#vItem .bigrid"); assert.equal(await d.locator("#tbX #biCopy").count(), 1); await d.locator("#vItem [data-bis]").nth(1).click({ force: true }).catch(() => {}); assert.equal(await d.locator("#tbX button").count(), 1); await d.click("#tbI summary"); await d.click("#tbI [data-bclr]"); await d.waitForSelector("#vItem .bimx");
+    // "/" opens the search from any page, but not while typing.
+    await d.click("#tDash"); await d.keyboard.press("/"); await d.waitForSelector("#srQ:focus"); await d.keyboard.type("a/b"); assert.equal(await d.inputValue("#srQ"), "a/b"); await d.keyboard.press("Escape"); await d.waitForSelector("#sheet", { state: "hidden" });
+    // The menu folds; on a wide screen the choice is remembered.
+    const nav = () => d.$eval("#nav", (e) => e.offsetWidth); assert.equal(await nav(), 68); await d.click("#navMin"); assert.equal(await nav(), 236); await d.setViewportSize({ width: 1440, height: 900 }); assert.equal(await nav(), 236); await d.click("#navMin"); assert.equal(await nav(), 68); await d.reload(); await d.waitForSelector("#map .fl"); assert.equal(await nav(), 68); await d.click("#navMin"); assert.equal(await nav(), 236);
+    // Down to a phone and back: every control returns to its place.
+    await d.setViewportSize({ width: 390, height: 800 }); await d.waitForSelector("#hd #fBtn"); await d.waitForSelector("#map .mf"); assert.deepEqual(await d.evaluate(() => [!!document.querySelector("#hd #srch"), !!document.querySelector("#hd #who"), !!document.querySelector("#key .mode"), document.querySelector("#mchips").parentNode.tagName, ["dtop", "dtb", "tbP", "xpP"].every((i) => !document.getElementById(i).offsetWidth), document.documentElement.scrollWidth <= innerWidth]), [true, true, true, "SECTION", true, true]);
+    await d.click("#tItem"); await d.waitForSelector("#biF"); assert.equal(await d.locator(".bisel").count(), 1); await d.setViewportSize({ width: 1100, height: 900 }); await d.waitForSelector("#tbI .bisel"); assert.equal(await d.locator(".bisel").count(), 1);
+    assert.deepEqual(errors, []); await d.close();
   });
   await check("a crew's problem keeps a tag in CS; plain progress from LINE does not, and CS done clears it", async () => {
     const { page } = a, at0 = Date.now() - 60000; let n = 0;
