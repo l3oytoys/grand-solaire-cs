@@ -1534,6 +1534,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.reload(); await fl(12);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scroll");
     const [l, r] = await box("#map .mf[aria-pressed=true]"); assert.ok(l >= 0 && r <= 390, "the chosen floor is in view");
+    // A combined unit's long number wraps inside its card.
+    await toFloor(page, 38); assert.equal(await page.$$eval("#map .c > b, #map .c small", (x) => x.filter((e) => e.scrollWidth > e.clientWidth + 1).length), 0, "no text runs out of a card"); await toFloor(page, 12);
     // A partial number narrows the floors, and the shown floor always has a match.
     await page.fill("#fQ", "330"); await fl(33); assert.ok(await page.$$eval("#map .c > b", (x) => x.length && x.every((e) => e.textContent.includes("330"))));
     await page.fill("#fQ", "99999"); await page.waitForSelector("#map .cells .note"); await page.fill("#fQ", ""); await fl(12);
