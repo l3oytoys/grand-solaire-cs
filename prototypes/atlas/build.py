@@ -36,13 +36,14 @@ def cut(start,end,repl=''):
 cut('const [data,names,tr]', '\n', 'const [data,names,tr]='+dump(data))
 cut('const seed=', 'let db=seed()', 'const assigned='+dump(owned)+'\nconst seed=()=>({events:[],delivered:[],niti:false})\n')
 motion=(p/'motion.js').read_text()
-skin=(p/'surfaces.css').read_text()
+skin=(p/'surfaces.css').read_text()+(p/'workspace.css').read_text()
 theme=(p/'theme.js').read_text()
 s=s.replace('</style>','</style><script>'+theme.replace('APP_NAME','cs')+'</script>',1)
 s=s.replace("+(page===start?switcher(...alternatives)", "+appearance.control()+(page===start?switcher(...alternatives)")
 cut('function sheet(t,body)', 'function find()', motion+(p/'panels.js').read_text())
 cut('const pages=', 'function menu(){',(p/'atlas.js').read_text()+'\n')
-s=s.replace("function setF(f){F=f;", "function setF(f){if(page===0||page===2)return toLevel(f);F=f;")
+s=s.replace("function setF(f){F=f;", "function setF(f){if(page===0||page===1)return switchFloor(f);if(page===2)return toLevel(f);F=f;")
+s=s.replace('if(page===start)savePlace()', 'if(page===start)savePlace();if(page===0||page===1)alignRail()')
 cut('function dashboard()', 'function action(')
 cut('function allFloors()', 'function grid(')
 cut('function grid(', 'function pointRow(')
@@ -61,7 +62,22 @@ s=s.replace("function resetDemo(){if(confirm('ล้างผลและรู�
 s=s.replace("function deliver(r){if(ready(rooms[r])&&confirm('จำลองส่งมอบห้อง '+rooms[r].u+' ให้ลูกค้า?'))", "async function deliver(r){if(ready(rooms[r])&&await askDecision('ส่งมอบห้อง '+rooms[r].u+'?', 'บันทึกการส่งมอบเฉพาะในตัวอย่างนี้','ส่งมอบ','ยกเลิก'))")
 s=s.replace('</style>',(p/'atlas.css').read_text()+skin+'</style>',1).replace('STAMP',stamp.strftime('%d/%m/%Y · %H:%M'))
 s=s.replace('<meta charset=utf-8>',"""<meta charset=utf-8><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: blob:; font-src data:; connect-src blob: data:">""")
-(out/'GS-Project.html').write_text(s)
+def interaction_styles(page):
+ # Scope the original templates to their own layer. Drop inherited pointer rules
+ # here so desktop emulation on touch devices cannot leave a sticky highlight.
+ start=page.index('<style>')+len('<style>')
+ end=page.index('</style>',start)
+ base=page[start:end]
+ for rule in (
+  'button:hover{filter:brightness(.96);box-shadow:0 1px 4px #102c4116}',
+  '.compare tr:hover td{background:#faf9f6}',
+  '@media(hover:hover){.room:hover,button:hover:not(:disabled),a.link:hover{box-shadow:0 0 0 2px #a8885b55}}',
+  'button:active{transform:scale(.96)}','button:active{transform:scale(.98)}',
+  '.v2 button:active:not(:disabled),:root:has(.v2) #sheet button:active:not(:disabled){transform:scale(.95)}',
+ ):base=base.replace(rule,'')
+ return page[:start]+'@layer screens {\n'+base+'\n}\n'+(p/'interactions.css').read_text()+page[end:]
+
+(out/'GS-Project.html').write_text(interaction_styles(s))
 # Project only furniture on the selected sample floors. Never include another team's issues.
 crew=[]
 for r,(u,f,t,ids,st) in enumerate(rows):
@@ -75,20 +91,15 @@ cutat=c.index("iss:[{id:'demo-fix'")
 c=c[:cutat]+"""iss:sampleUnits.flatMap(u=>Object.keys(u.st).filter(i=>u.st[i]==='x').map(i=>({id:u.k+'-'+i,k:u.k,u:u.u,i,st:'open',t:'ดูจุดที่ต้องแก้หน้างาน',ph:[],at:"""+str(d['at'])+""",by:'CS'})))}"""+c[c.index('\n',cutat):]
 c=c.replace("{'u1002|22':true,'u1037|22~2':true}",'{}').replace('gs-trial-db',version+'-crew').replace('gsCrewStudio',version+'-crew').replace('gs-crew-sample-assembly-2',version+'-asm')
 c=c.replace('ยังไม่ติดตั้ง','รอติดตั้ง').replace('ต้องแก้ไข','ต้องแก้')
-c=c.replace("'+done+'/'+total+' '+T('จุดเสร็จ','done')","'+T(rows.length+' ห้อง · '+done+'/'+total+' จุดเสร็จ',done+'/'+total+' done')")
-c=c.replace("case 'flipDeck':", "case 'partsOnly':partsOnly=!partsOnly;render();scrollTo(0,0);return;case 'flipDeck':partsOnly=false;")
-c=c.replace("function trialFloor(us){",(p/'crew.js').read_text()+"function trialFloor(us){")
-c=c.replace('const rows=us.map(u=>[u,jobIds(u,JOB)])','let rows=us.map(u=>[u,jobIds(u,JOB)])')
-c=c.replace('const top=\'<div class="crewPin"', 'let top=\'<div class="crewPin"')
-c=c.replace('if(!rows.length)return top+', '''const parts=assembledRows(rows)
- if(!parts.length)partsOnly=false
- if(compact&&parts.length)top+=btn('partsOnly',partsOnly?T('ดูทั้งหมด','Show all'):T('ประกอบไว้ '+parts.length+' ห้อง','Assembled · '+parts.length),'wide partsBtn')
- if(partsOnly)rows=parts
- if(!rows.length)return top+''')
+c=c.replace("case 'flipDeck':", '''case 'partsOnly':return crewScope('parts');
+ case 'remainingOnly':return crewScope('pending');
+ case 'allWork':return crewScope('all');
+ case 'flipDeck':partsOnly=remainingOnly=false;''')
+c=c[:c.index('function trialFloor(us){')]+motion+(p/'crew.js').read_text()+c[c.index('function trialAssembly(b)'): ]
 c=c.replace("if(!confirm(`${T('ตั้งเป็นเสร็จ','Set done:')} ${jobName(JOB)} ${MS2.size} ${T('ห้อง?','rooms?')}`))", "if(!await askDecision(T('ยืนยันงานเสร็จ','Confirm completion'),jobName(JOB)+' · '+MS2.size+T(' ห้อง',' rooms'),T('เสร็จ','Done'),T('ยกเลิก','Cancel')))")
-c=c.replace('function assembledRows(rows){',motion+'function assembledRows(rows){')
+
 c=c[:c.index('const themeKey=')]+theme.replace('APP_NAME','crew')+c[c.index('// ---- server'):]
 c=c[:c.index("case 'night':")]+"case 'night':appearance.toggle();if(sheetKind==='menu')menu();return;"+c[c.index('\n',c.index("case 'night':")):]
 c=c.replace("$('.tools').innerHTML=icon('find'", "$('.tools').innerHTML=appearance.control()+icon('find'")
 c=c.replace('</style>', (p/'crew.css').read_text()+skin+'</style>',1)
-(out/'gs-crew-field.html').write_text(c)
+(out/'gs-crew-field.html').write_text(interaction_styles(c))

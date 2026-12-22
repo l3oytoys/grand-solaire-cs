@@ -26,6 +26,11 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
   const lightBase='rgb(246, 245, 242)',darkBase='rgb(20, 20, 22)'
   const darkButton=['rgb(230, 197, 145)','rgb(37, 29, 20)'],lightButton=['rgb(34, 34, 34)','rgb(255, 255, 255)']
   const lightSelection='rgb(244, 235, 220)',darkSelection='rgb(64, 53, 40)'
+  assert.equal(await run('matchMedia("(hover:hover) and (pointer:fine)").matches'),false)
+  await p.locator('.floorLine[onclick="switchFloor(11)"]').tap()
+  assert.equal(await run('F'),11)
+  await p.locator('.floorLine[onclick="switchFloor(10)"]').tap()
+  assert.equal(await run('F'),10)
   assert.deepEqual(await colors('.resume'),darkButton)
   assert.equal((await colors('nav .active'))[0],darkSelection)
   await run('chooseRoom(roomNo(1002));checklist()')

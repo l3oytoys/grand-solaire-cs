@@ -32,7 +32,6 @@ body:has(dialog[open]){overflow:hidden;overscroll-behavior:none}
 body:has(#dlg){background:var(--ivory);background-attachment:fixed;min-height:100svh}
 button,input,select,textarea{font-variant-numeric:tabular-nums;-webkit-tap-highlight-color:transparent}
 button{touch-action:manipulation}
-:where(button,select,input,textarea):focus-visible{outline:3px solid var(--gs-gold);outline-offset:2px}
 .top,.v2 header{background:var(--porcelain);border-bottom:1px solid var(--hair)}
 .brand strong,.identity strong{color:var(--heading-color)}
 .brand img,.identity .logo{box-shadow:0 0 0 2px var(--porcelain),0 0 0 3px #a8885b70}
@@ -125,13 +124,7 @@ nav button,#dock button{font-weight:600}
  .areaTile{padding:10px}.areaTile b{font-size:14px}.areaTile .zoneFoot{font-size:12px}.areaTile .zoneHead{margin-bottom:5px}
  #dlg h2,#sheet .handle h2{font-size:18px}.areaTile .ribbon{margin:7px 0}.zoneIcon{width:30px;height:30px}
 }
-@media(hover:hover){
- .areaTile:hover,.floorLine:hover,.unitTile:hover,#dlg .zoneItem:hover,#dlg .act:hover{background:var(--tint);border-color:var(--gs-gold)}
- .v2 .crewRow:hover{background:var(--mist)}
-}
 @media(prefers-reduced-motion:no-preference){
- button:not(:disabled){transition:transform .16s var(--polish),background-color .2s,border-color .18s,box-shadow .2s}
- button:active:not(:disabled){transform:scale(.968)}
  #dlg[open],#decision[open]{animation:arrive .29s var(--polish)}
  #dlg[open]::backdrop,#decision[open]::backdrop{animation:veil .21s ease-out}
  .sheetContent,.announce,.roomEnd{animation:reveal .23s var(--polish)}
@@ -166,7 +159,6 @@ nav button,#dock button{font-weight:600}
 #sheet .chips .it2{font-size:16px;padding:11px;min-height:64px;gap:4px}
 #sheet .handle .grow{min-width:0}
 #dlg .titleRow .panelPrev{color:var(--heading-color);background:var(--mist);border-radius:50%;flex:none;width:44px;padding:0;min-height:44px}
-#dlg .sheetContent .areaTile:active{background:var(--selected)}
 #dlg #search{position:sticky;top:0;background:var(--tile);z-index:1;box-shadow:0 -18px var(--ivory),0 7px var(--ivory)}
 #dlg .rooms.gap{margin-top:15px}
 #dlg .sheetContent .act .grow small{overflow-wrap:anywhere}
@@ -199,12 +191,6 @@ nav .active .ico,.v2 #dock button.selected svg,.zoneIcon,.areaTile .zoneFoot .ic
 #dlg #entry label{border-color:var(--gs-gold)}
 body:has(#dlg) .soft:not(.primary,.badge,.round),.switcher{background:var(--muted-surface)}
 #dlg .rooms button.primary{background:var(--gs-black)}
-@media (hover:hover){
- .v2 .direct.finish:hover,.choiceZone .cta:hover,.resume:hover,#dlg #entry #confirm:hover,#sheet .actions .primary:hover{
-  background:var(--action-hover);color:var(--on-action);filter:none
- }
-}
-
 /* Both applications read the same tokens, including content inherited from studio. */
 html[data-theme] body{background:var(--ivory);color:var(--copy)}
 html .top,html .v2 header,html #dock,html nav{background:var(--porcelain);border-color:var(--hair)}
@@ -245,8 +231,6 @@ html .resume .ico,html .choiceZone .cta .ico,.v2 .direct.finish svg{color:var(--
 html .resume,html .choiceZone .cta{border-radius:16px;font-weight:600}
 .v2 .crewRow .direct.finish{background:var(--selected);color:var(--selected-ink);border:1px solid transparent;box-shadow:none;font-weight:600}
 .v2 .crewRow .direct.finish svg{color:var(--brass)}
-.v2 .crewRow .direct.finish:active{background:var(--action);color:var(--on-action)}
-.v2 .crewRow .direct.finish:active svg{color:var(--action-icon)}
 .v2 .labelRoom .under{color:var(--quiet)}
 .v2 .compactList.rapid{border-color:var(--hair)}
 .v2 .crewRow .camera{color:var(--quiet)}
@@ -263,7 +247,6 @@ html .worktable,html table.compare th,html table.compare td:first-child,html .ta
 html .floorLine,html .compare td,html .drawerRow,html .act{border-color:var(--hair)}
 html .floorLine .lno{color:var(--heading-color);background:var(--muted-surface)}
 html .subhead,html .metaInfo,html .bodyMore,.unitTile small,html .areaTile small{color:var(--quiet)}
-html .compare tr:hover td,html .compare tr:hover td:first-child{background:var(--tint)}
 html .tabs button.active,html #dlg .rooms button.primary,html #sheet .picks button.on{background:var(--action);color:var(--on-action)}
 html #sheet .inside .picks .on small{color:var(--on-action)}
 html .display .tag{border:1px solid var(--hair);background:var(--tile)}
@@ -323,7 +306,6 @@ html .v2 header .bar{padding-inline:14px}
 [data-theme=dark] .drawing g [fill]:not([fill=none]){fill:#40382d}
 [data-theme=dark] .drawing g [fill^="#ff"]{fill:#2f2d2a}
 [data-theme=dark] .drawing g path[fill="#eadfc9"]{fill:#66523c}
-[data-theme=dark] #dlg .sheetContent .act:hover{background:var(--muted-surface)}
 [data-theme=dark] .v2 .engrave b{color:var(--brass)}
 html .v2 header .identity .who{color:var(--quiet)}
 html .v2 header .identity strong{color:var(--heading-color)}
