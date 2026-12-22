@@ -150,7 +150,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await note812();p.once("dialog",d=>d.accept());await p.click('#sheet [data-act="delnote"]');await p.waitForSelector("#sheet .jb");await toRoom();
     await p.waitForSelector('#sheet [data-act="job:0"]:not(.s1)');
     assert.equal((await doc("issues","ifix812")).data.st,"open","deleting the done note reopens it");
-    assert.equal((await doc("r2","u812")).data.b[0],"w");
+    assert.equal((await doc("r2","u812")).data.b[0],"x","its ticket is open again: to fix");
     // Offline queue (owner 2026-12-21): a job sent again with its cid answers the first save, no second note.
     const twice=await p.evaluate(async()=>{const b={k:"u812",i:"0",v:"p",t:"cid test",ph:[],cid:"cidtest00001"};const a=await call("POST","set",b),c=await call("POST","set",b);await call("POST","fix",{id:a.id,del:true});return [a.id,c.id,!!a.dup,c.dup]});
     assert.deepEqual(twice,["icidtest00001","icidtest00001",false,true],"a resend with the same cid is the same note");
@@ -239,8 +239,8 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.click('#sheet .jt2 [data-tip="ของยังไม่มา"]');assert.equal(await p.inputValue("#sheet .jc textarea"),"ของยังไม่มา");await note("ของยังไม่มา, รอของ","u812","1");
     assert.deepEqual(await probs(),["แจ้งปัญหา\nของยังไม่มา, รอของ"]);assert.ok(await p.evaluate(()=>reasonOf(NOTES.get("u812|1")[0])==="ของยังไม่มา"),"the first part is the reason");
     await toRoom();await p.click('#sheet [data-act="job:0"]');p.once("dialog",d=>d.accept());await p.click('#sheet '+J("jundo","u812","0"));await p.waitForSelector("#sheet .st4 .s1:not(.on)");await toRoom();
-    await p.waitForSelector('#sheet .it2.sw[data-act="job:0"]');
-    assert.equal((await doc("r2","u812")).data.b[0],"w","undo takes the done back");
+    await p.waitForSelector('#sheet .it2.sx[data-act="job:0"]');
+    assert.equal((await doc("r2","u812")).data.b[0],"x","undo takes the done back: CS's ticket is open again");
     await p.click('#sheet [data-act="close"]');await p.waitForFunction(()=>!sheet.open);
     assert.equal((await pc("POST","set",{k:"u812",i:"0",v:"1",quick:true})).s,412,"queued tap cannot close an open CS ticket");
     assert.equal((await doc("issues","ifix812")).data.st,"open");
