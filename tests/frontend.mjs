@@ -1371,6 +1371,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await fresh(b.page);
     await b.page.click("#inboxBtn");
     await b.page.waitForSelector("[data-psort]");
+    await b.page.$eval("#sheet", (e) => Promise.all(e.getAnimations().map((x) => x.finished)));
     await b.page.click("[data-psort]");
     await b.page.waitForSelector('#bsCommit');
     assert.equal(await b.page.isChecked("#bsSkipD"), false, "door photos are kept by default (owner: อย่าเอารูปหน้าห้องออก)");
