@@ -113,6 +113,18 @@ simple = simple.replace("loadLast();frame2();", "loadLast();frame2();$('main').c
 simple = simple.replace("view2!=='sum')go2('sum')", "view2!=='floor')go2('floor')")
 simple = simple.replace("if(b.quick&&", """if(b.v==='reopen' && before!=='1')throw Object.assign(Error(),{status:412})
   if(b.quick&&""").replace("const st=b.v==='1'?", "const st=b.v==='reopen'?'w':b.v==='1'?")
+# A private snapshot may include active installation markers from the crew history.
+# Match the real item to the exact catalog position, then to the preview's grouped job.
+positions={str(key):idx for idx,key in enumerate(d['keys'])}
+markers=[]
+for k,item,at in d.get('installationNotes',[]):
+ idx=positions.get(str(item))
+ if idx is None or d['tr'][idx]!='fu':continue
+ name,area=d['names'][idx].split(' · ')
+ suffix=re.search(r' (\d+)$',area)
+ markers.append([k,name,re.sub(r' \d+$','',area),suffix[1] if suffix else '1',at])
+simple=simple.replace('function rememberCrew(){', 'restoreInstallations('+dump(markers)+');\nfunction rememberCrew(){')
+simple=simple.replace("b.v==='p'?'แจ้งปัญหา", "b.v==='g'?'สถานะ: กำลังติดตั้ง\\n':b.v==='p'?'แจ้งปัญหา")
 simple = simple.replace('boot();', (p/'simple-floor.js').read_text()+'\nboot();')
 simple = simple.replace('</style>', (p/'simple-floor.css').read_text()+'</style>', 1)
 (out/'gs-crew-simple.html').write_text(interaction_styles(simple))

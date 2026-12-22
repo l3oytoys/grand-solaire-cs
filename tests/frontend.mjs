@@ -1355,6 +1355,13 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click("[data-back]"); assert.equal(await lp.textContent('.cell[data-k="u503"] .bdg'), "1");
     // The floor shows its progress, and rooms with nothing entered yet are grey.
     assert.match(await lp.textContent("#ftot"), /^1\/\d+ห้องเสร็จ · ชั้น \d+/); assert.ok(await lp.locator(".cell.g[data-k]").count() > 0, "grey rooms");
+    await lp.click('[data-k="u505"]');
+    await lp.click('[data-v="g"]');
+    await lp.click("#save");
+    await lp.waitForSelector(".card .pill.pg");
+    await lp.click("[data-back]");
+    await lp.waitForSelector('.cell.installing[data-k="u505"]');
+    assert.equal((await docs("issues")).filter(x=>x.data.k==="u505"&&x.data.t==="สถานะ: กำลังติดตั้ง").length,1);
     // Live: a change saved in CS reaches the open contractor app without a reload.
     await A("PUT", "/api/doc/r2/u505", { b: "-".repeat(29), e: { cabx: "1" }, c: false, d: "" });
     await A("PUT", "/api/doc/issues/icsnote1", { k: "u504", u: "504", i: "cabx", st: "note", t: "บานไม่ตรง", team: "", tr: "fu", due: "", ph: [], ph2: [], by: "Alice", at: Date.now() });

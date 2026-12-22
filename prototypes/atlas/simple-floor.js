@@ -1,3 +1,17 @@
+function restoreInstallations(markers){
+ for(const [room,name,area,repeat,at] of markers){
+  const unit=sampleUnits.find(u=>u.k===room)
+  const job=sampleItems.find(j=>j.n===name&&j.g===area)
+  if(!unit||!job)continue
+  const i=job.i+(repeat==='1'?'':'~'+repeat)
+  const id='installation-'+room+'-'+i+'-'+at
+  if(!(i in unit.st)||crewStore.iss.some(n=>n.id===id))continue
+  crewStore.iss.push({id,k:room,u:unit.u,i,at,st:'note',by:'ช่าง',t:'สถานะ: กำลังติดตั้ง',ph:[]})
+ }
+}
+function inInstallation(u,i){
+ return ['-','w'].includes(u.st[i])&&!hasTicket(u.k,i)&&(GO.has(u.k+'|'+i)||assembled[u.k+'|'+i])
+}
 // Review variant. The working list and its expanded point share the same floor, job and scroll.
 let expandedRoom='', pickedPoint='', filterOpen=false, filterParts=false, floorDraft=null
 function discardFloorDraft(){
@@ -10,14 +24,14 @@ function resetFloorSelection(){
 }
 function visiblePoints(u){
  return jobIds(u,JOB).filter(i=>{
-  if(filterParts)return assembled[u.k+'|'+i]&&['-','w'].includes(u.st[i])&&!hasTicket(u.k,i)
+  if(filterParts)return inInstallation(u,i)
   return !filterOpen||u.st[i]!=='1'||hasTicket(u.k,i)||qHas(u.k,i)
  })
 }
 function workLabel(u,i){
  if(qHas(u.k,i))return T('รอส่ง','Queued')
  if(hasTicket(u.k,i))return stWord('x')
- if(assembled[u.k+'|'+i]&&['-','w'].includes(u.st[i]))return T('ประกอบไว้','Assembled')
+ if(inInstallation(u,i))return T('กำลังติดตั้ง','Installing')
  return stWord(u.st[i])
 }
 function workPointButton(u,i){
@@ -39,7 +53,7 @@ function floorEditor(u,i){
  }else if(can){
   controls='<div class="inlineControls">'+btn('newFloorNote',ic('snap')+T('จด / รูป','Note / photo'))+
     (u.st[i]==='1'?btn('floorState:reopen',T('เปิดงานอีกครั้ง','Reopen')):
-     hasTicket(u.k,i)||u.st[i]==='x'?btn('floorState:1',T('แก้เสร็จแล้ว','Fix complete')):btn('assembled:'+u.k+':'+i,assembled[u.k+'|'+i]?T('ยกเลิกประกอบไว้','Undo assembly'):T('ประกอบไว้แล้ว','Assembled')))+
+     hasTicket(u.k,i)||u.st[i]==='x'?btn('floorState:1',T('แก้เสร็จแล้ว','Fix complete')):(inInstallation(u,i)?'':btn('floorState:g',T('กำลังติดตั้ง','Installing'))))+
     (u.st[i]!=='1'?btn('floorProblem',T('แจ้งปัญหา','Report problem')):'')+'</div>'
  }
  return controls+(history?'<details class="pointHistory" '+(f?.id?'open':'')+'><summary>'+T('บันทึกและรูป','Notes and photos')+' · '+notes.length+'</summary>'+history+'</details>':'')
@@ -74,7 +88,7 @@ function renderWorkFloor(){
  }
  const ids=units.flatMap(u=>jobIds(u,JOB).map(i=>[u,i]))
  const done=ids.filter(([u,i])=>u.st[i]==='1'&&!hasTicket(u.k,i)).length
- const hasParts=ids.some(([u,i])=>assembled[u.k+'|'+i]&&['-','w'].includes(u.st[i])&&!hasTicket(u.k,i))
+ const hasParts=ids.some(([u,i])=>inInstallation(u,i))
  frame2()
  const main=$('main')
  main.className='workFloor'
@@ -82,7 +96,7 @@ function renderWorkFloor(){
  const select=(id,label,options)=>'<label>'+label+'<select id="'+id+'">'+options+'</select></label>'
  const more='<details class="floorMore"><summary>'+T('เครื่องมือ','Tools')+'</summary><div>'+btn('v2:sum',T('สรุปทีม','Team summary'))+btn('v2:log',T('ประวัติทีม','Team history'))+(CW()&&JOB?btn('ms2',T('เลือกหลายห้อง','Select rooms')):'')+'</div></details>'
  const header='<section class="floorControls"><div class="between"><h1>'+T('ผังชั้น','Floor')+'</h1>'+more+'</div><div class="floorSelects">'+select('workLevel',T('ชั้น','Floor'),FLOORS.map(f=>opt(f,f,F2)).join(''))+select('workJob',T('งาน','Job'),jobs.map(x=>opt(x.i,iN(x),JOB)).join(''))+'</div></section>'
- const filters='<div class="floorScopes">'+[['all',T('ทั้งหมด','All'),!filterOpen&&!filterParts],['left',T('ยังไม่เสร็จ','Open'),filterOpen],...(hasParts||filterParts?[['parts',T('ประกอบไว้','Assembled'),filterParts]]:[])].map(([key,label,on])=>btn('floorScope:'+key,label,on?'chosen':'','aria-pressed="'+on+'"')).join('')+'</div>'
+ const filters='<div class="floorScopes">'+[['all',T('ทั้งหมด','All'),!filterOpen&&!filterParts],['left',T('ยังไม่เสร็จ','Open'),filterOpen],...(hasParts||filterParts?[['parts',T('กำลังติดตั้ง','Installing'),filterParts]]:[])].map(([key,label,on])=>btn('floorScope:'+key,label,on?'chosen':'','aria-pressed="'+on+'"')).join('')+'</div>'
  main.innerHTML=header+(MS2?jobGrid(units)+msBar2():filters+'<div class="between floorCount"><b>'+rows.length+T(' ห้อง',' rooms')+'</b><small>'+T('เสร็จ ','Done ')+done+' / '+ids.length+T(' จุด',' points')+'</small></div><div class="rapid floorList">'+(rows.map(([u,ids])=>roomLine(u,ids)).join('')||'<p class="empty">'+T('ไม่มีงานตามที่เลือก','No matching work')+'</p>')+'</div>')
  $('#workLevel').onchange=e=>{resetFloorSelection();filterParts=false;setF2(e.target.value);render();scrollTo(0,0)}
  $('#workJob').onchange=e=>{resetFloorSelection();filterParts=false;MS2=null;JOB=e.target.value;render();scrollTo(0,0)}
