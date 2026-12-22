@@ -241,3 +241,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-22 Owner picked crew job drawer A. Built into the crew web for phone and desktop; server lets ติดปัญหา save without text. CS icons `cs-192.png`/`cs-512.png` are force-added because `.gitignore` skips PNG files.
 - 2026-12-22 Owner asked for nine crew web IDs (team goi). Made in D1 with audit rows; four are linked to the matching LINE members so their notes carry over.
 - 2026-12-22 Owner: crew summary must show each job on each floor, with a print button; the report goes to management, language picked before printing, corporate formats to choose from; split by job, not by room. Two clickable mockups made, nothing built yet.
+- 2026-12-22 Shipped 4449211f: CS new frame, installable app, back closes drawers downward, crew order as CS, crew job drawer A. 4 PASS on the same code.
