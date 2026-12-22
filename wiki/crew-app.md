@@ -221,3 +221,8 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
   - A done room changes only through the note that made it done (`rowFix`), after a confirm. Without the right to that note the row says who can change it. A room to fix opens the job sheet, as before.
   - Filter chips `RF2`; เลือกหลายห้อง is unchanged. Floor strip and chips fade at the side with more (`edgeFade`); the CS floor picker `.mfs` does too.
   - Desktop still shows this list. PC A (three columns, floors left, status panel right) and PC B (board by status) were sent; waiting for the pick.
+
+## Desktop, 1000px and wider (owner picked PC B, 2026-12-22)
+- Floor page: floor list with done % (`pcFloors`), a board with one column per status (`pcBoard`), and the picked room's panel (`pcPanel`: four statuses, note/photo, history, previous/next). `WIDE()` decides; `ROPEN` is the picked point, shared with the phone list, and the same acts save it. The dock sits in the header.
+- 1000–1249px: the board wraps to three columns. `เลือกหลายห้อง` and ทั้งห้อง keep the room grid beside the floor list.
+- The old screens and กลับหน้าเดิม are gone; `localStorage.gsCrewUI` is ignored.

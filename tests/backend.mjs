@@ -91,13 +91,11 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.fill("#login","crewtest");await p.fill("#pass",first);await p.click("#entry button[type=submit]");
     await p.fill("#newpass","new-crew-test");await p.fill("#repeat","new-crew-test");await p.click("#entry button[type=submit]");
     // The rebuilt /crew (owner 2026-12-21 "ให้สร้างใหม่เลย"): its own page in the GPT Easy design, overview apart from the room list.
-    // The new screens are every contractor's main screens; the menu's กลับหน้าเดิม still opens the old ones checked below.
+    // The only screens since owner 2026-12-22 took กลับหน้าเดิม out; a phone that had picked the old ones opens these too.
     await p.waitForSelector(".v2 main h1");assert.equal(await p.textContent('#dock .selected'),"สรุป","summary opens first");
-    await p.click('[data-act="menu"]');await p.click('[data-act="ui:old"]');
-    await p.click('[data-act="go:overview"]');
-    assert.match(await p.textContent(".stat.fix b"),/^1/,"overview counts the one point to fix");
-    await p.click('[data-act="drill:fix"]');await p.waitForSelector("#result .room");
-    assert.deepEqual(await p.$$eval("#result .room h2",x=>x.map(e=>e.textContent)),["ห้อง 812"],"the fix list has room 812 only");
+    await p.evaluate(()=>localStorage.setItem("gsCrewUI","old"));await p.reload();await p.waitForSelector(".v2 main h1");
+    await p.click('[data-act="menu"]');assert.equal(await p.locator('#sheet [data-act^="ui:"]').count(),0);await p.click('#sheet .handle [data-act="close"]');await p.waitForSelector("#sheet",{state:"hidden"});
+    assert.match(await p.textContent(".kpi2 b.sx"),/^1$/,"summary counts the one point to fix");assert.ok(await p.locator('main h3:text-is("ต้องแก้ไข ตามหมวด")').count(),"fixes by category");
     // Print (owner 2026-12-21): one button in the header, then pick what. Pages go to #print.
     await p.evaluate(()=>{window.print=()=>{window.__pr=(window.__pr||0)+1}});
     const printed=async n=>{await p.waitForFunction(n=>window.__pr===n,n);return p.locator("#print")};
@@ -114,22 +112,22 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.match(await pr.locator(".pg").first().locator("h1").textContent(),/ใบตรวจตามรายการ/);
     assert.equal(await pr.locator(".pg .mk").count(),0,"no app status when grey is off");
     // Several rooms done at once: pick an item, then the rooms.
-    await p.click('[data-act="mode:todo"]');await p.selectOption('select[data-set="fl"]',"8");await p.selectOption("#item","0");
-    await p.click('[data-act="multi"]');await p.click('[data-act="open:u816"]');await p.click('[data-act="open:u817"]');
-    assert.equal(await p.locator(".room.sel").count(),2);
-    await p.click('[data-act="msave"]');await p.waitForSelector(".msbar",{state:"detached"});
+    await p.click('[data-act="v2:floor"]');await p.click('[data-act="f2:8"]');await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');
+    await p.click('[data-act="ms2"]');await p.click('[data-act="jroom:u816"]');await p.click('[data-act="jroom:u817"]');
+    p.once("dialog",d=>d.accept());await p.click('[data-act="ms2save"]');await p.waitForSelector(".msbar",{state:"detached"});
     assert.equal((await doc("r2","u816")).data.b[0],"1");assert.equal((await doc("r2","u817")).data.b[0],"1");
     // One point with a note: room 812's fix, then the contractor changes the note.
-    await p.click('[data-act="mode:fix"]');await p.fill("#q","812");await p.press("#q","Enter");
-    await p.click('[data-act="done:0"]');await p.fill("#t","เปลี่ยนแล้ว");await p.click('[data-act="send"]');
-    await p.waitForSelector('#sheet [data-act^="edit:"]');
+    const note812=async()=>{await p.click('#sheet [data-act="job:0"]');if(!await p.locator('#sheet [data-act^="edit:"]').count())await p.click('#sheet [data-act="hist:u812|0"]');await p.locator('#sheet [data-act^="edit:"]').first().click()};
+    await p.click('[data-act="job2:"]');await p.click('[data-act="room2:u812"]');await p.click('#sheet [data-act="job:0"]');
+    await p.click('#sheet [data-act="done:0"]');await p.fill("#t","เปลี่ยนแล้ว");await p.click('#sheet [data-act="send"]');
+    await p.waitForSelector('#sheet .it2.s1[data-act="job:0"]');
     assert.equal((await doc("r2","u812")).data.b[0],"1");
-    await p.click('#sheet [data-act^="edit:"]');await p.fill("#t","เปลี่ยนอะไหล่แล้ว");await p.click('[data-act="send"]');
-    await p.waitForSelector('#sheet .note p:text("เปลี่ยนอะไหล่แล้ว")');
+    await note812();await p.fill("#t","เปลี่ยนอะไหล่แล้ว");await p.click('#sheet [data-act="send"]');await p.waitForSelector('#sheet [data-act="job:0"]');
+    assert.ok((await A("GET","/api/sync?since=0")).body.docs.some(x=>x.col==="issues"&&/เปลี่ยนอะไหล่แล้ว/.test(x.data?.t||"")),"the note was changed");
     // Owner 2026-12-21 "ปิดใบงานเองเลย": the contractor's done closed the CS ticket; deleting that note reopens it.
     assert.equal((await doc("issues","ifix812")).data.st,"closed","done closes the open CS ticket");
-    p.once("dialog",d=>d.accept());await p.click('#sheet [data-act^="edit:"]');await p.click('[data-act="delnote"]');
-    await p.waitForSelector('#sheet [data-act^="edit:"]',{state:"detached"});
+    await note812();p.once("dialog",d=>d.accept());await p.click('#sheet [data-act="delnote"]');
+    await p.waitForSelector('#sheet [data-act="job:0"]:not(.s1)');
     assert.equal((await doc("issues","ifix812")).data.st,"open","deleting the done note reopens it");
     assert.equal((await doc("r2","u812")).data.b[0],"w");
     // Offline queue (owner 2026-12-21): a job sent again with its cid answers the first save, no second note.
@@ -167,7 +165,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await A("PATCH","/api/doc/crew/"+mid,{adm:false});assert.equal((await pc("GET","tgadm")).s,403,"not an admin");await A("PATCH","/api/doc/crew/"+mid,{adm:true});
     // The screens themselves: a web ID for a LINE member, approve a request, floors and teams of one person.
     await A("PUT","/api/doc/crew/Uwait8",{n:"รอเข้าสอง",tm:"supply",ok:false,at:Date.now()});
-    await p.evaluate(()=>localStorage.removeItem("gsCrewUI"));await p.reload();await p.waitForSelector(".v2 main h1");
+    await p.reload();await p.waitForSelector(".v2 main h1");
     await p.click('[data-act="menu"]');await p.click('#sheet [data-act="mg"]');
     await p.click('#sheet [data-act="mged:Uline1"]');await p.click('#sheet [data-act="mglink:Uline1"]');await p.fill("#mgl","lineone");
     const lp=await p.inputValue("#mgpw");await p.click('#sheet [data-act="mgsend:link:Uline1"]');await p.waitForSelector("#mgmsg");
@@ -181,7 +179,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await doc("crew","Uwait8")).data.ok,true,"approved in the crew web");
     await A("DELETE","/api/doc/crew/Uwait8");await A("DELETE","/api/doc/crew/Uline1");await p.click('#sheet .handle [data-act="close"]');
     {const d=(await doc("r2","u812")).data;await A("PUT","/api/doc/r2/u812",{...d,b:"x"+d.b.slice(1)})}
-    await p.evaluate(()=>localStorage.removeItem("gsCrewUI"));await p.reload();await p.waitForSelector(".v2 main h1");
+    await p.reload();await p.waitForSelector(".v2 main h1");
     await p.click('[data-act="v2:floor"]');await p.click('[data-act="f2:8"]');await p.click('[data-act="room2:u812"]');
     // Installing on a point to fix: still "to fix" for CS and the crew, with a second tag; undo takes it off.
     await p.click('#sheet [data-act="job:0"]');await p.click('#sheet [data-act="jgo:0"]');
@@ -259,6 +257,20 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     // เลือกชั้น (shown with a mouse) lists every floor.
     await p.click('[data-act="v2:floor"]');await p.$eval('[data-act="floorpick"]',x=>x.click());await p.click('#sheet [data-act="f2go:8"]');await p.waitForSelector("#sheet",{state:"hidden"});
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');
+    // Desktop (owner picked PC B 2026-12-22): floors, a board by status and the picked room's panel, saving through the same acts.
+    {const col=(u,c)=>`.pcb section.${c} [data-act="rowopen:${u}:0"]`,head=()=>p.textContent(".pct h2");
+      await p.setViewportSize({width:1000,height:760});await p.waitForSelector(".pcb");assert.equal(await p.locator("main .rrow,.strip").count(),0,"no phone list on a desktop");
+      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll(".pcb .cc button")].every(b=>b.getBoundingClientRect().right<=b.closest("section").getBoundingClientRect().right)),"cards stay in their column");
+      await p.setViewportSize({width:1366,height:800});
+      assert.equal(await p.locator(".pcp button").count(),0);await p.click(col("u816","sw"));assert.equal(await head(),"816");assert.equal(await p.locator(".pcp .r4 button").count(),4);
+      await p.click('.pcp [data-act="fastgo:u816:0"]');await p.waitForSelector(col("u816","sg"));assert.equal(await p.locator(".pcp .r4").count(),0,"no second tap while it waits");
+      await p.click('.unbar [data-act^="fastundo:"]');await p.waitForSelector(col("u816","sw"));assert.equal(await head(),"816");
+      await p.click('.pcp [data-act="rowstep:1"]');assert.equal(await head(),"817");await p.click('.pcp [data-act="rowstep:-1"]');assert.equal(await head(),"816");
+      await p.click('.pcp [data-act="fastprob:u816:0"]');await p.waitForSelector('#sheet [data-act="reason:0"]');await p.click('#sheet .handle [data-act="close"]');await p.waitForFunction(()=>!sheet.open);
+      await p.click('.pcp [data-act="hit:u816:0"]');await p.waitForFunction(()=>sheet.open);await p.click('#sheet .handle [data-act="close"]');await p.waitForFunction(()=>!sheet.open);
+      assert.deepEqual([await head(),await p.evaluate(()=>[view2,JOB].join())],["816","floor,0"]);
+      await p.click('.pcf [data-act="f2:9"]');await p.waitForSelector('.pcf .on >> text="9"');assert.equal(await p.locator(".pcp button").count(),0,"another floor clears the pick");await p.click('.pcf [data-act="f2:8"]');
+      await p.setViewportSize({width:390,height:844});await p.waitForSelector("#rapid-u816");assert.equal((await doc("r2","u816")).data.b[0],"w")}
     const quick='[data-act="fastdone:u816:0"]',cancel='.unbar [data-act^="fastundo:"]',row='[data-act="rowopen:u816:0"]';
     await p.click(row);await p.click(quick);await p.click(cancel);await p.waitForSelector(row);
     assert.equal(await p.evaluate(()=>Q.length),0);
