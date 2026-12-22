@@ -1554,5 +1554,21 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal(texts.filter(t => /รายการที่ลบแล้ว|removed item/.test(t)).length, 1);
   });
 
+  await check("a crew's installing note shows beside the CS status and leaves with done or a later problem", async () => {
+    const { page } = a, put = (id, t, at) => A("PUT", "/api/doc/issues/" + id, { k: "u513", u: "513", i: 3, st: "note", t, ph: [], by: "Alice", at, crew: { id: "demo", n: "test" } });
+    const now = Date.now(), tag = '#unit .it[data-i="3"] .goT', open = async () => { await fresh(page); await page.evaluate(() => pick("u513")); await page.waitForSelector('#unit .it[data-i="3"]'); };
+    assert.equal((await put("igoing1", "สถานะ: กำลังติดตั้ง\nรอกระจก", now - 2000)).status, 200);
+    await open(); await page.waitForSelector(tag);
+    assert.equal(await page.locator("#unit .goT").count(), 1, "only that item");
+    const main = await page.locator('#unit .it[data-i="3"] small').textContent();
+    assert.match(main, /ยังไม่|Not /, "the CS status stays");
+    await page.click('#unit .it[data-i="3"]'); await page.waitForSelector("#sheet .ish .goT");
+    await page.click('#sheet [data-st="1"]'); await page.waitForSelector(tag, { state: "detached" });
+    await page.evaluate(() => itemSheet(3)); await page.click('#sheet [data-st="w"]'); await page.waitForSelector("#sheet .ish .goT");
+    await page.click("#shX"); await page.waitForSelector(tag); // the item behind an open sheet redraws when the sheet closes
+    assert.equal((await put("igoing2", "แจ้งปัญหา\nของยังไม่มา", now - 1000)).status, 200);
+    await open(); assert.equal(await page.locator("#unit .goT").count(), 0, "a later problem replaces it");
+  });
+
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
 });

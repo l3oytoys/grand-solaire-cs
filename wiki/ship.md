@@ -39,3 +39,5 @@ Schema changes:
 works, only switching the live version fails. Run `npx wrangler versions upload`, then retry
 `POST /accounts/<acct>/workers/scripts/cs/deployments` with `{"strategy":"percentage","versions":[{"version_id":"<id>","percentage":100}]}`
 (curl through the proxy) until it says `"success": true`, then check the live page.
+
+- Faster full test (2026-12-22): the suites use their own port, database and browser, so run three lanes at once: lint-xss + telegram + smoke, `tests/backend.mjs`, `tests/frontend.mjs`. The 4 PASS lines must still all appear. Start the lanes about 15 s apart: started together, two `wrangler dev` took the same port and one exited ("Address already in use"). Do not edit code meanwhile.

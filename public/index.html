@@ -525,6 +525,7 @@ header.band{padding-top:clamp(14px,2.4vw,28px)}
 .grp h3,.ps h3,h3{letter-spacing:.01em}
 .it{border-radius:12px;border:1px solid var(--line);background:var(--card);font-weight:500;transition:transform .12s var(--ease),background .2s,border-color .2s}
 .it small{opacity:.75}
+.goT{display:inline-block;font-size:11px;font-weight:700;line-height:1.3;padding:1px 7px;border-radius:8px;color:#fff;background:#7c4dde}.it .goT{display:table;margin-top:3px}
 .it.st-w,.it.st-x,.it.st-f,.it.st-1{--c:var(--sw);background:color-mix(in srgb,var(--c) var(--itm,11%),var(--card));border-color:color-mix(in srgb,var(--c) 38%,transparent);color:color-mix(in srgb,var(--c) 78%,var(--ink))}
 .it.st-x{--c:var(--sx)}.it.st-f{--c:var(--sf)}.it.st-1{--c:var(--s1)}
 .it.pop{animation:pop .35s var(--ease)}
@@ -1187,7 +1188,13 @@ let LASTI=null,BILAST=null;
 function biMark(fl){const box=$("vItem");if(!box)return;box.querySelectorAll(".last").forEach(x=>x.classList.remove("last"));if(!BILAST)return;
   const b=CSS.escape(String(BILAST.b)),els=box.querySelectorAll(`[data-bk="${BILAST.k}"][data-bi="${b}"],.bir[data-rk="${BILAST.k}"][data-ri="${b}"]`);
   els.forEach((el,j)=>{el.classList.add("last");if(!fl)return;if(!j)el.scrollIntoView({block:"nearest",behavior:"smooth"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1300)})}
-function chip(s,i){const c=sOf(s,i);return `<button class="it st-${c==="-"?"0":c}${LASTI&&LASTI.k===sel&&String(LASTI.i)===String(i)?" last":""}" data-i="${esc(i)}" aria-label="${esc(iName(i))}: ${P(ST[c])}">${esc(P(nm(baseOf(i))))}${qty(i,s.ty)}<small>${P(ST[c])}</small></button>`}
+// กำลังติดตั้ง (owner 2026-12-22 "แสดงหน้า cs ด้วย"): shown beside the CS status, which stays as it is. Same rule as crew.html GO:
+// the crew's latest done/problem/installing note on a point CS has as not checked or not installed.
+const GOC=new WeakMap();
+const goingOf=k=>{const a=issOf(k);let g=GOC.get(a);if(!g){const seen=new Set();g=new Set();for(const[,v]of a){const i=String(v.i),h=v.crew&&/^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|แจ้งปัญหา)/.exec(v.t||"")?.[1];if(!h||seen.has(i))continue;seen.add(i);if(h==="สถานะ: กำลังติดตั้ง")g.add(i)}GOC.set(a,g)}return g};
+const isGoing=(k,i,c)=>(c==="-"||c==="w")&&goingOf(k).has(String(i));
+const goTag=()=>`<span class="goT">${T("ช่างกำลังติดตั้ง","Crew installing")}</span>`;
+function chip(s,i){const c=sOf(s,i),go=isGoing(sel,i,c);return `<button class="it st-${c==="-"?"0":c}${LASTI&&LASTI.k===sel&&String(LASTI.i)===String(i)?" last":""}" data-i="${esc(i)}" aria-label="${esc(iName(i))}: ${P(ST[c])}${go?` · ${T("ช่างกำลังติดตั้ง","Crew installing")}`:""}">${esc(P(nm(baseOf(i))))}${qty(i,s.ty)}<small>${P(ST[c])}</small>${go?goTag():""}</button>`}
 // A redraw (sync, another save) must not lose what is being typed in a zone row's details box: its text, focus and caret come back.
 function renderUnit(){ibvKeep(renderUnit0);crewItems();csPopSync()}
 function renderUnit0(){
@@ -1450,7 +1457,7 @@ function itemSheet(i){crewSeeItem(i);const ntOpen=NTO===sel+"|"+i,sh=$("sheet"),
   // Phone admins: the walk photos sit on top of the popup (owner picked mockup B, 2026-12-19); the unit page keeps only the strip.
   const ibvTop=phone()&&ibvV5()&&ibvOn();if(ibvTop)$("unit").querySelector("#ibvU")?.remove();
   openSheet(`${ibvTop?`<div class="ibv ibvSh" id="ibvU">${ibvBody()}</div>`:""}<div class="uh"><h2 id="shT" class="sht"><span class="shk2"><span class="shu">${esc(u.u)}</span>${grp?`<span class="shsep">›</span><span>${esc(grp)}</span>`:""}</span><span class="shm">${esc(nmI)}${subI?` <small>${esc(subI)}</small>`:""}</span></h2>${nav}${xBtn}</div>
-  <h3 class="ish">${T("สถานะ","Status")}</h3>
+  <h3 class="ish">${T("สถานะ","Status")}${isGoing(u.k,i,c)?" "+goTag():""}</h3>
   <div class="stbtns">${ORD.map(k=>`<button class="${k==="-"?"":"st-"+k}" data-st="${k}" aria-pressed="${c===k}" title="${P(STB[k])} (${STK[k]})">${P(STB[k])}</button>`).join("")}</div>${ibvAtHTML(i)}
   ${wd.length?`<p class="wdepH">🔗 ${T(`ถ้ากด "ยังไม่ติดตั้ง" จะพ่วงอีก ${wd.length} รายการ:`, `Marking "Not installed" also marks ${wd.length}:`)} ${esc(wd.map(x=>P(nm(baseOf(x)))).join(", "))}</p>`:""}
   ${ntOpen?"":`<button type="button" class="ntAdd" id="ntOpen">${icon("plus")}<span>${T("เพิ่มบันทึก / รูป","Add note / photo")}</span>${icon("camera")}</button>`}

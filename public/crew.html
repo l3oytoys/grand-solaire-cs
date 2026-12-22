@@ -193,7 +193,7 @@ html[data-theme=dark] .tools [data-act=night]{background:var(--soft);color:var(-
 /* ---- new screens (UI2): status colours as CS (--s1 done, --sx to fix, --sw not installed, --s0 not checked) */
 :root{--s1:#11917f;--sx:#e5541b;--sw:#d9ad45;--s0:#9a948a;--sg:#7c4dde}
 @media screen{:root[data-theme=dark]{--s1:#35c8b0;--sx:#ff8a5c;--sw:#e2bd5e;--s0:#8d877d;--sg:#a98bf5}}
-.sg{--c:var(--sg)}.s1{--c:var(--s1)}.sx{--c:var(--sx)}.sw{--c:var(--sw)}.s0{--c:var(--s0)}
+.cnt4>.sg{grid-column:1/-1}.sg{--c:var(--sg)}.s1{--c:var(--s1)}.sx{--c:var(--sx)}.sw{--c:var(--sw)}.s0{--c:var(--s0)}
 .v2 main{padding-top:12px;padding-bottom:110px;max-width:900px}
 .v2 .bar{min-height:66px;gap:8px}.v2 .identity strong{font-size:19px;white-space:nowrap}
 @media(max-width:520px){.v2 .identity strong{display:none}.v2 .who{font-weight:600;font-size:15px;color:var(--ink);max-width:34vw}}
@@ -205,7 +205,7 @@ html[data-theme=dark] .tools [data-act=night]{background:var(--soft);color:var(-
 .strip button{flex:none;min-width:50px;min-height:40px;border-radius:22px;padding:4px 12px;position:relative;font-variant-numeric:tabular-nums}
 .strip button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .strip button b{position:absolute;top:-3px;right:-2px;width:9px;height:9px;border-radius:50%;background:var(--sx)}
-.v2 #dock button{white-space:nowrap}.v2 .tile2 em.tw,.v2 .tile2 em.tx{font-style:normal;font-weight:700}.v2 .tile2 em.tx{color:var(--sx)}.v2 .tile2 small.two{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.v2 .kpi2{grid-template-columns:repeat(4,1fr)!important}@media(max-width:680px){.v2 .kpi2{grid-template-columns:1fr 1fr!important}}
+.v2 #dock button{white-space:nowrap}.v2 .tile2 em.tw,.v2 .tile2 em.tx,.v2 .tile2 em.tg{font-style:normal;font-weight:700}.v2 .tile2 em.tg{color:var(--sg)}.v2 .tile2 em.tx{color:var(--sx)}.v2 .tile2 small.two{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}.v2 .kpi2{grid-template-columns:repeat(4,1fr)!important}@media(max-width:680px){.v2 .kpi2{grid-template-columns:1fr 1fr!important}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
 .fcard h1{font-size:28px;line-height:1.2}
 .pill{display:inline-flex;font-size:13px;font-weight:600;padding:2px 10px;border-radius:20px;margin-top:6px;background:var(--soft);color:var(--accent)}
@@ -1000,13 +1000,15 @@ const POP=new Set();function pop(k,i){POP.add(k+'|'+i);POP.add('m:'+k)}
 try{view2=sessionStorage.getItem('gsCrewView2')||'sum';if(!['sum','floor','log'].includes(view2))view2='sum';F2=+localStorage.getItem('gsCrewF2')||0}catch{}
 const ST=[['-',T('ยังไม่ตรวจ','Not checked'),'s0'],['g',T('กำลังติดตั้ง','Installing'),'sg'],['w',T('ยังไม่ติดตั้ง','Not installed'),'sw'],['x',T('ต้องแก้ไข','To fix'),'sx'],['1',T('เสร็จ','Done'),'s1']];
 const stWord=s=>(ST.find(x=>x[0]===s)||ST[0])[1],stCls=s=>(ST.find(x=>x[0]===s)||ST[0])[2];
-const tally4=sts=>{const c={'-':0,w:0,x:0,'1':0};for(const s of sts)c[s in c?s:'-']++;return c};
-const pctOf=c=>{const n=c['-']+c.w+c.x+c['1'];return n?Math.round(c['1']*100/n):0};
+const tally4=sts=>{const c={'-':0,w:0,x:0,'1':0,g:0};for(const s of sts)c[s in c?s:'-']++;return c};
+const pctOf=c=>{const n=c['-']+c.w+c.x+c['1']+(c.g||0);return n?Math.round(c['1']*100/n):0};
 // One 100% bar in the four colours, unchecked included (owner: "ยังไม่ได้ตรวจ ในเปอร์เซนต์ยังไม่มีเอามาแสดง").
-const bar4=c=>{const n=c['-']+c.w+c.x+c['1']||1;return `<div class="b4">${['1','x','w'].map(k=>`<i class="${stCls(k)}" style="width:${c[k]*100/n}%"></i>`).join('')}</div>`};
-const legend4=c=>`<div class="lg4">${['w','-','1','x'].map(k=>`<span class="${stCls(k)}">${stWord(k)} ${num(c[k])}</span>`).join('')}</div>`;
+const bar4=c=>{const n=c['-']+c.w+c.x+c['1']+(c.g||0)||1;return `<div class="b4">${['1','x','g','w'].map(k=>`<i class="${stCls(k)}" style="width:${c[k]*100/n}%"></i>`).join('')}</div>`};
+const legend4=c=>`<div class="lg4">${['w','-','1','x',...(c.g?['g']:[])].map(k=>`<span class="${stCls(k)}">${stWord(k)} ${num(c[k])}</span>`).join('')}</div>`;
 const ring=p=>`<div class="ring" style="--p:${p}"><span>${p}%</span></div>`;
 const unitC=u=>tally4(Object.values(u.st));
+// Counts as the crew sees them: กำลังติดตั้ง (sOf) taken out of not checked / not installed (owner 2026-12-22 "นับด้วย").
+const crewSts=us=>us.flatMap(u=>u.ids.map(i=>sOf(u,i))),gOf=u=>u.ids.filter(i=>GO.has(u.k+'|'+i)).length;
 const floorUnits=f=>D.units.filter(u=>u.f===f);
 const sideOf=f=>{const m=tally(floorUnits(f).filter(u=>u.s),u=>u.s);return m[0]?.[0]||''};
 // Working now: saves in the last 15 minutes (server), aged here while the page stays open.
@@ -1050,7 +1052,7 @@ function setF2(f){if(F2!==+f)ENTER=true;F2=+f;MS2=null;try{localStorage.setItem(
 const strip2=(act,on)=>`<div class="strip">${FLOORS.map(f=>btn(act+':'+f,String(f),f===on?'on':'')).join('')}</div>`;
 const leftOf=f=>floorUnits(f).reduce((a,u)=>a+Object.values(u.st).filter(s=>s==='w'||s==='-').length,0),hasLeft=f=>leftOf(f)>0;
 function floor2(){
- const us=floorUnits(F2),c=tally4(us.flatMap(u=>Object.values(u.st))),side=sideOf(F2);
+ const us=floorUnits(F2),c=tally4(crewSts(us)),side=sideOf(F2);
  const head=`<section class="card fcard"><div class="between"><div><h1>${T('ชั้น','Floor')} ${F2}</h1>${side?`<span class="pill side ${/^(POY|MOTI)$/.test(side)?side:''}">${esc(side)}</span>`:''}</div>${ring(pctOf(c))}</div>${bar4(c)}${legend4(c)}
  </section>`;
  const seg=`<div class="seg2">${btn('job2:',T('ทั้งห้อง','Whole room'),JOB?'':'on')}${btn('jobpick',(JOB?esc(jobName(JOB)):T('งานเดียว','One job'))+' ▾',JOB?'on':'')}</div>`;
@@ -1083,8 +1085,8 @@ function found2(){
 }
 function tile(u){
  // Who saved work in this room in the last 15 minutes shows on its tile (owner 2026-12-21: on the room badge, not in the room).
- const c=unitC(u),p=pctOf(c),ws=liveNow().filter(x=>x.k===u.k),who=ws[0];
- return btn('room2:'+u.k,`<b>${esc(u.u)}</b>${bar4(c)}<small class="two">${c.w+c['-']?`<em class="tw">${T('เหลือ','left')} ${c.w+c['-']}</em>`:`${p}%`}${c.x?`<br><em class="tx">${T('แก้','fix')} ${c.x}</em>`:''}</small>${who?`<span class="lv" title="${esc(ws.map(x=>x.n+' · '+ago(x.at)).join(', '))}">${av(who)}${ws.length>1?`<span class="av more">+${ws.length-1}</span>`:''}</span>`:''}`,`tile2${p===100?' done':''}${POP.has('m:'+u.k)?' pop':''}${u.k===LASTR?' last':''}`)
+ const c=unitC(u),p=pctOf(c),g=gOf(u),ws=liveNow().filter(x=>x.k===u.k),who=ws[0];
+ return btn('room2:'+u.k,`<b>${esc(u.u)}</b>${bar4(g?tally4(crewSts([u])):c)}<small class="two">${c.w+c['-']?`<em class="tw">${T('เหลือ','left')} ${c.w+c['-']}</em>`:`${p}%`}${c.x?`<br><em class="tx">${T('แก้','fix')} ${c.x}</em>`:''}${g?`<br><em class="tg" title="${T('กำลังติดตั้ง','Installing')}">${T('กำลังทำ','doing')} ${g}</em>`:''}</small>${who?`<span class="lv" title="${esc(ws.map(x=>x.n+' · '+ago(x.at)).join(', '))}">${av(who)}${ws.length>1?`<span class="av more">+${ws.length-1}</span>`:''}</span>`:''}`,`tile2${p===100?' done':''}${POP.has('m:'+u.k)?' pop':''}${u.k===LASTR?' last':''}`)
 }
 const roomGrid=us=>`<div class="tiles">${us.map(tile).join('')}</div>`;
 // One job across the floor (CS "รายการเดียวทั้งชั้น"): each room shows that job's status; a room with the job twice
@@ -1184,7 +1186,7 @@ function job2(i,keep=false){
  const what=v=>{const h=headOf(v.t);return !crewNote(v)?(v.st==='open'?T('CS เปิดงานแก้','CS opened a fix'):v.st==='closed'?T('งานแก้ปิดแล้ว','Fix closed'):T('CS บันทึก','CS note')):h==='done'?T('เสร็จ','Done'):h==='problem'?T('ติดปัญหา','Problem'):h==='going'?T('กำลังติดตั้ง','Installing'):T('บันทึก','Note')};
  const hist=ns.map(v=>`<div class="h2 ${!crewNote(v)?'sx':headOf(v.t)==='done'?'s1':headOf(v.t)==='going'?'sg':'sw'}"><i></i><div class="grow"><b>${what(v)}</b> · ${esc(crewNote(v)?v.by:v.cs||v.by)}<small> · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${bodyOf(v.t)?`<p>${esc(bodyOf(v.t))}</p>`:''}${pics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`).join('');
  const acts=CW()&&qHas(u.k,i)?`<p class="tip">${T('รอส่งผลจากเครื่องนี้','Pending on this phone')}</p>`:CW()?`<div class="big2${s==='-'?' three':''}">${s!=='1'?btn('jdone:'+i,ic('done')+T('เสร็จ','Done'),'ok'):''}${s==='-'?btn('jni:'+i,'○ '+T('ยังไม่ติดตั้ง','Not installed'),'ni'):''}${btn('jprob:'+i,ic('warn')+T('ติดปัญหา','Problem'),'prob')}</div>
-   ${(s==='-'||s==='w')&&!GO.has(u.k+'|'+i)?btn('jgo:'+i,`<i class="gdot"></i><span>${T('กำลังติดตั้ง','Installing')}<small>${T('ประกอบไว้ ยังไม่เสร็จ · CS ไม่เปลี่ยน','Assembled, not finished · CS unchanged')}</small></span>`,'note2 go2'):''}
+   ${(s==='-'||s==='w')&&!GO.has(u.k+'|'+i)?btn('jgo:'+i,`<i class="gdot"></i><span>${T('กำลังติดตั้ง','Installing')}<small>${T('ประกอบไว้ ยังไม่เสร็จ','Assembled, not finished')}</small></span>`,'note2 go2'):''}
    ${btn('jnote:'+i,ic('photo')+`<span>${T('ลงบันทึก / เพิ่มรูป','Add a note / photo')}<small>${T('ไม่เปลี่ยนสถานะงาน','Status stays the same')}</small></span>`,'note2')}
    <div class="between gap">${s!=='1'?btn('done:'+i,ic('done')+T('เสร็จ พร้อมรูป','Done with a photo'),'quiet'):'<span></span>'}${undo?btn('undo:'+mine.id,ic('back')+T('ยกเลิกที่ลงล่าสุด','Undo my last'),'quiet'):''}</div>`:'';
  show('job',esc(jobName(i)),`${T('ห้อง','Room')} ${esc(u.u)} · ${esc(catOf(i,u))}`,
@@ -1234,7 +1236,7 @@ async function bulkDone(pairs,v='1',t='',ph=[],files=[]){
 
 // ---- สรุป: the whole team in one 100% bar, today's work, who is working, why jobs are stuck, fixes by floor
 function sum2(){
- const c=tally4(D.units.flatMap(u=>Object.values(u.st))),n=c['-']+c.w+c.x+c['1']||1,pc=k=>Math.round(c[k]*100/n);
+ const c=tally4(crewSts(D.units)),n=c['-']+c.w+c.x+c['1']+c.g||1,pc=k=>Math.round(c[k]*100/n);
  const day=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'}),today=v=>new Date(v.at).toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'})===day;
  const t=LOGS.filter(today),dn=t.filter(v=>headOf(v.t)==='done').length,pr=t.filter(v=>headOf(v.t)==='problem').length;
  const RS=new Set(reasons()),stuck=tally(D.iss.filter(v=>RS.has(reasonOf(v))&&BY.get(v.k)?.st[v.i]!=='1'&&(NOTES.get(v.k+'|'+v.i)||[]).find(crewNote)===v),reasonOf).slice(0,6);
@@ -1244,14 +1246,14 @@ function sum2(){
  const L=liveNow(),rk=(rows,cls,act)=>{const m=rows[0]?.[1]||1;return rows.map(([k,v,label])=>{const inner=`<span>${esc(label??k)}</span><div class="b4"><i class="${cls}" style="width:${v*100/m}%"></i></div><b>${num(v)}</b>`;return act?btn(act+':'+k,inner,'rk2'):`<div class="rk2">${inner}</div>`}).join('')};
  return `<h1>${T('สรุป','Summary')} · ${esc(teamName())}</h1><p class="muted">${num(D.units.length)} ${T('ห้อง','rooms')} · ${num(n)} ${T('งาน','jobs')}</p>
  <section class="card gap"><div class="between"><b>${T('ความคืบหน้า','Progress')}</b><b class="big">${pc('1')}%</b></div>${bar4(c)}
- <div class="cnt4 gap">${['w','-','1','x'].map(k=>`<span class="${stCls(k)}"><b>${pc(k)}%</b>${stWord(k)}<br>${num(c[k])}</span>`).join('')}</div></section>
+ <div class="cnt4 gap">${['w','-','1','x',...(c.g?['g']:[])].map(k=>`<span class="${stCls(k)}"><b>${pc(k)}%</b>${stWord(k)}<br>${num(c[k])}</span>`).join('')}</div></section>
  <h3 class="gap">${T('วันนี้ (ช่างลง)','Today (crew)')}</h3><div class="kpi2"><div><small>${T('เสร็จ','Done')}</small><b class="s1">+${dn}</b></div><div><small>${T('ติดปัญหา','Problems')}</small><b class="sw">+${pr}</b></div><div><small>${T('ยังไม่ติดตั้ง','Not installed')}</small><b class="sw">${num(c.w)}</b></div><div><small>${T('งานแก้ค้าง','Fixes open')}</small><b class="sx">${num(ROWS.fix.length)}</b></div></div>
  <section class="card gap"><h3>${T('กำลังทำงาน','Working now')} ${L.length?`· ${L.length} ${T('คน','people')}`:''}</h3>${L.length?L.map(p=>`<div class="pp">${av(p)}<div class="grow"><b>${esc(p.n)}</b> <small>${p.cs?'CS':T('ช่าง','crew')}</small><br><small>${T('ชั้น','Floor')} ${p.f} · ${T('ห้อง','room')} ${esc(p.u)}</small></div><small>${ago(p.at)}</small></div>`).join(''):`<p class="muted">${T('ยังไม่มีใครลงงานใน 15 นาทีล่าสุด','Nobody saved work in the last 15 minutes')}</p>`}</section>
  ${stuck.length?`<section class="card gap"><h3>${T('ติดปัญหาเพราะอะไร','Why jobs are stuck')}</h3>${rk(stuck.map(([r,v])=>[r,v,reasonLabel(r)]),'sw')}</section>`:''}
  <section class="card gap"><h3>${T('ยังไม่ติดตั้งมากที่สุด','Most left to install')}</h3>${rk(lf.map(([f,v])=>[f,v,T('ชั้น','Floor')+' '+f]),'sw','f2go')}</section>
  ${fx.length?`<section class="card gap"><h3>${T('ต้องแก้ไขมากที่สุด','Most fixes')}</h3>${rk(fx.map(([f,v])=>[f,v,T('ชั้น','Floor')+' '+f]),'sx','f2go')}</section>`:''}
  <section class="card gap"><h3>${T('ยังไม่ติดตั้ง ตามหมวด','Left to install by category')}</h3>${rk(lc,'sw')}</section>
- <section class="card gap"><div class="between"><h3>${T('ทุกชั้น','All floors')}</h3><small class="muted">${T('แตะเพื่อเปิดชั้น','Tap to open')}</small></div><div class="allg">${FLOORS.map(f=>{const c=tally4(floorUnits(f).flatMap(u=>Object.values(u.st)));return btn('f2go:'+f,`<span><b>${f}</b><small>${pctOf(c)}%</small></span>${bar4(c)}`,'allf')}).join('')}</div></section>`
+ <section class="card gap"><div class="between"><h3>${T('ทุกชั้น','All floors')}</h3><small class="muted">${T('แตะเพื่อเปิดชั้น','Tap to open')}</small></div><div class="allg">${FLOORS.map(f=>{const c=tally4(crewSts(floorUnits(f)));return btn('f2go:'+f,`<span><b>${f}</b><small>${pctOf(c)}%</small></span>${bar4(c)}`,'allf')}).join('')}</div></section>`
 }
 // ---- ประวัติ (owner 2026-12-21 "ประวัติการบันทึกหละ ปุ่มหายไปไหน ว่าใครทำอะไรบ้าง"): every note of the team, CS and
 // crew, newest first, like the old "บันทึกจากช่าง" page: by floor, category and person, with photos and แก้ไข.
