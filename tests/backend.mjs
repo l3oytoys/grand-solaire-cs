@@ -297,6 +297,14 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await doc("r2", "u504")).data.b, "w" + "-".repeat(28), "a note changes no status");
     assert.equal((await S("POST", "/api/crew/fix", { id: plain.body.id, t: "" })).status, 400, "an edit cannot empty a note");
     await S("POST", "/api/crew/fix", { id: plain.body.id, del: true });
+    // กำลังติดตั้ง (v "g"): a crew-only entry; CS keeps its status.
+    const going = await S("POST", "/api/crew/set", { k: "u504", i: "1", v: "g" });
+    assert.deepEqual([going.status, going.body.st, (await doc("issues", going.body.id)).data.t], [200, null, "สถานะ: กำลังติดตั้ง"]);
+    assert.equal((await doc("r2", "u504")).data.b, "w" + "-".repeat(28), "installing changes no CS status");
+    const goingEd = await S("POST", "/api/crew/fix", { id: going.body.id, t: "รอกระจก", v: "1" });
+    assert.deepEqual([goingEd.body.st, (await doc("issues", going.body.id)).data.t], [null, "สถานะ: กำลังติดตั้ง\nรอกระจก"], "an edit keeps the installing head");
+    await S("POST", "/api/crew/fix", { id: going.body.id, del: true });
+    assert.equal((await doc("r2", "u504")).data.b, "w" + "-".repeat(28));
     assert.equal((await S("POST", "/api/crew/set", { k: "u504", i: "cab1", v: "p", t: "รอของ" })).status, 200);
     assert.equal((await doc("r2", "u504")).data.e.cab1, "w", "custom item");
     const basin = await S("POST", "/api/crew/set", { k: "u504", i: 0, v: "1" });

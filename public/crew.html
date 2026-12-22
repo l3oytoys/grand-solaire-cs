@@ -191,9 +191,9 @@ html[data-theme=dark] .tools [data-act=night]{background:var(--soft);color:var(-
 }
 [lang=en] .thumb.error:after{content:'No photo'}
 /* ---- new screens (UI2): status colours as CS (--s1 done, --sx to fix, --sw not installed, --s0 not checked) */
-:root{--s1:#11917f;--sx:#e5541b;--sw:#d9ad45;--s0:#9a948a}
-@media screen{:root[data-theme=dark]{--s1:#35c8b0;--sx:#ff8a5c;--sw:#e2bd5e;--s0:#8d877d}}
-.s1{--c:var(--s1)}.sx{--c:var(--sx)}.sw{--c:var(--sw)}.s0{--c:var(--s0)}
+:root{--s1:#11917f;--sx:#e5541b;--sw:#d9ad45;--s0:#9a948a;--sg:#7c4dde}
+@media screen{:root[data-theme=dark]{--s1:#35c8b0;--sx:#ff8a5c;--sw:#e2bd5e;--s0:#8d877d;--sg:#a98bf5}}
+.sg{--c:var(--sg)}.s1{--c:var(--s1)}.sx{--c:var(--sx)}.sw{--c:var(--sw)}.s0{--c:var(--s0)}
 .v2 main{padding-top:12px;padding-bottom:110px;max-width:900px}
 .v2 .bar{min-height:66px;gap:8px}.v2 .identity strong{font-size:19px;white-space:nowrap}
 @media(max-width:520px){.v2 .identity strong{display:none}.v2 .who{font-weight:600;font-size:15px;color:var(--ink);max-width:34vw}}
@@ -268,7 +268,7 @@ html[data-theme=dark] .tools [data-act=night]{background:var(--soft);color:var(-
 .v2 .find2{justify-content:flex-start;font-weight:500;color:var(--dim);text-align:left}.v2 .find2 span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #sheet .list2 p{margin:4px 0 0;font-size:14px;color:var(--dim);overflow-wrap:anywhere}#sheet .list2 .av{flex:none}.hint{font-size:13.5px;margin:8px 2px 0}
 .v2 main:has(.msbar){padding-bottom:190px}
-.note2{width:100%;margin-top:10px;justify-content:flex-start;text-align:left;min-height:54px}.note2 span{display:flex;flex-direction:column;line-height:1.25}.note2 small{font-weight:500;color:var(--dim);font-size:12.5px}
+.go2{border-color:color-mix(in srgb,var(--sg) 45%,transparent);background:color-mix(in srgb,var(--sg) 10%,var(--card))}.go2 .gdot{flex:none;width:18px;height:18px;margin:0 2px;border-radius:50%;border:2px solid var(--sg);background:linear-gradient(90deg,var(--sg) 50%,transparent 50%)}.note2{width:100%;margin-top:10px;justify-content:flex-start;text-align:left;min-height:54px}.note2 span{display:flex;flex-direction:column;line-height:1.25}.note2 small{font-weight:500;color:var(--dim);font-size:12.5px}
 .logf select{flex:1;min-width:120px;min-height:44px}
 .tile2.last,.mark.last{outline:2.5px solid var(--brand);outline-offset:2px}
 .hhead{width:100%;display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left}.hhead svg{transition:transform .2s}.hhead.on svg{transform:rotate(90deg)}
@@ -340,8 +340,11 @@ const bOf=i=>String(i).replace(/~\d+$/,''),rOf=i=>+(/~(\d+)$/.exec(i)?.[1]||1),i
 const iN=x=>(EN&&x?.ne)||x?.n||'',iG=x=>(EN&&x?.ge)||x?.g||'';
 function catOf(i,u){const n=u?u.ids.filter(x=>bOf(x)===bOf(i)).length:1;return iG(itm(i))+(n>1||rOf(i)>1?' '+rOf(i):'')}
 const crewNote=v=>v.by!=='CS';
-const headOf=t=>/^สถานะ: เสร็จ/.test(t||'')?'done':/^แจ้งปัญหา/.test(t||'')?'problem':'';
-const bodyOf=t=>String(t||'').replace(/^(สถานะ: เสร็จ|แจ้งปัญหา)\n?/,'');
+const headOf=t=>/^สถานะ: เสร็จ/.test(t||'')?'done':/^แจ้งปัญหา/.test(t||'')?'problem':/^สถานะ: กำลังติดตั้ง/.test(t||'')?'going':'';
+const bodyOf=t=>String(t||'').replace(/^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|แจ้งปัญหา)\n?/,'');
+// กำลังติดตั้ง (owner 2026-12-22, crew web only): the latest done/problem/installing entry on a point not done or to fix in CS.
+// CS keeps its own status; this only colours the crew's view.
+let GO=new Set();const sOf=(u,i)=>GO.has(u.k+'|'+i)?'g':u.st[i];
 const roomSort=(a,b)=>a.f-b.f||a.u.localeCompare(b.u,'en',{numeric:true});
 function index(){
  ITEM=new Map(D.items.map(x=>[String(x.i),x]));
@@ -352,6 +355,7 @@ function index(){
  for(const a of NOTES.values())a.sort((x,y)=>y.at-x.at);
  // Only a problem can mark an unchecked point as not installed. A photo or plain note leaves it alone.
  for(const v of D.iss){const u=crewNote(v)&&headOf(v.t)==='problem'&&BY.get(v.k);if(u&&u.st[v.i]==='-')u.st[v.i]='w'}
+ GO=new Set();for(const [k,a] of NOTES){const v=a.find(v=>crewNote(v)&&headOf(v.t)),u=BY.get(v?.k);if(u&&headOf(v.t)==='going'&&(u.st[v.i]==='-'||u.st[v.i]==='w'))GO.add(k)}
  ROWS={fix:[],todo:[],ok:[]};
  for(const u of D.units)for(const i of u.ids){
   const s=u.st[i],k=s==='x'?'fix':s==='1'?'ok':'todo',ns=NOTES.get(u.k+'|'+i)||[],open=ns.filter(v=>v.st==='open');
@@ -652,7 +656,7 @@ async function send(){
  // A one-tap เสร็จ (new screens) has no form: no text box and no send button.
  const f=FORM,b=$('[data-act=send]')||{};if(!f||busy)return;
  f.t=String($('#t')?.value??f.t).trim();if(f.r)f.t=f.r+(f.t?'\n'+f.t:'');if(f.ni&&!f.note&&!f.t&&!f.ph.length)f.t=NI;
- if(f.v!=='1'&&!f.t&&!f.ph.length)return say(T('ใส่ข้อความหรือรูปอย่างน้อย 1 อย่าง','Add text or a photo'));
+ if(f.v!=='1'&&f.v!=='g'&&!f.t&&!f.ph.length)return say(T('ใส่ข้อความหรือรูปอย่างน้อย 1 อย่าง','Add text or a photo'));
  busy=true;b.disabled=true;const u=BY.get(f.k);
  // No signal: a new done/problem waits on this phone and goes by itself later. Changing a note needs the signal.
  if(!f.id&&!navigator.onLine){busy=false;return queueForm(f)}
@@ -663,7 +667,7 @@ async function send(){
   else{f.cid??=cidNew();r=await call('POST','set',{k:f.k,i:f.i,v:f.v,t:f.t,ph,cid:f.cid});if(r.iss&&!noteById(r.iss.id))D.iss.push(r.iss)}
   if(r.st)u.st[f.i]=r.st;tickets(r);pop(f.k,f.i);
   if(f.rapid){LASTJ='';index();close(sheet);render();say(T('บันทึกแล้ว · ห้อง ','Saved · room ')+esc(u.u));return}
-  after(T('ห้อง','Room')+' '+u.u+' · '+(f.id?T('บันทึกแล้ว','saved'):f.v==='1'?T('ลงเสร็จแล้ว','marked done'):f.v==='n'?T('บันทึกแล้ว','note saved'):T('ส่งปัญหาแล้ว','problem sent')))
+  after(T('ห้อง','Room')+' '+u.u+' · '+(f.id?T('บันทึกแล้ว','saved'):f.v==='1'?T('ลงเสร็จแล้ว','marked done'):f.v==='g'?T('ลงกำลังติดตั้งแล้ว','marked installing'):f.v==='n'?T('บันทึกแล้ว','note saved'):T('ส่งปัญหาแล้ว','problem sent')))
  }catch(e){if(!e.status&&!f.id){busy=false;return queueForm(f)}b.disabled=false;b.innerHTML=ic('done')+T('ลองส่งอีกครั้ง','Send again');say(e.status===403?T('ทีมนี้ลงงานไม่ได้','This team cannot save work'):e.status===409||e.status===503?T('มีคนแก้พร้อมกัน ลองอีกครั้ง','Someone changed it at the same time. Try again'):T('ส่งไม่สำเร็จ ตรวจสัญญาณแล้วกดส่งอีกครั้ง ข้อความและรูปยังอยู่','Not sent. Check your signal and send again; your text and photos are kept'))}
  finally{busy=false}
 }
@@ -994,7 +998,7 @@ let view2='sum',F2=0,JOB='',MS2=null,roomF='',q2='',ENTER=true,ROOMY=null,JI='',
 // A job just saved bounces once where it shows next: its chip in the room, its room in the one-job map.
 const POP=new Set();function pop(k,i){POP.add(k+'|'+i);POP.add('m:'+k)}
 try{view2=sessionStorage.getItem('gsCrewView2')||'sum';if(!['sum','floor','log'].includes(view2))view2='sum';F2=+localStorage.getItem('gsCrewF2')||0}catch{}
-const ST=[['-',T('ยังไม่ตรวจ','Not checked'),'s0'],['w',T('ยังไม่ติดตั้ง','Not installed'),'sw'],['x',T('ต้องแก้ไข','To fix'),'sx'],['1',T('เสร็จ','Done'),'s1']];
+const ST=[['-',T('ยังไม่ตรวจ','Not checked'),'s0'],['g',T('กำลังติดตั้ง','Installing'),'sg'],['w',T('ยังไม่ติดตั้ง','Not installed'),'sw'],['x',T('ต้องแก้ไข','To fix'),'sx'],['1',T('เสร็จ','Done'),'s1']];
 const stWord=s=>(ST.find(x=>x[0]===s)||ST[0])[1],stCls=s=>(ST.find(x=>x[0]===s)||ST[0])[2];
 const tally4=sts=>{const c={'-':0,w:0,x:0,'1':0};for(const s of sts)c[s in c?s:'-']++;return c};
 const pctOf=c=>{const n=c['-']+c.w+c.x+c['1'];return n?Math.round(c['1']*100/n):0};
@@ -1140,7 +1144,7 @@ function room2(k,keep=false){
  const counts=`<div class="cnt4">${['-','w','x','1'].map(s=>btn('rf:'+s,`<b>${c[s]}</b>${stWord(s)}`,`${stCls(s)}${roomF===s?' on':''}`)).join('')}</div>`;
  const plans=planOpts(u.f,u.ty).map(o=>btn('planroom:'+o[0],ic('grid')+esc(o[1]),'quiet')).join('');
  let n=0;const zones=[...areas].map(([g,a],z)=>{const shown=roomF?a.filter(i=>u.st[i]===roomF):a;if(!shown.length)return '';
-  return `<div class="zone"><div class="between"><h3>${esc(g)}</h3></div><div class="chips">${shown.map(i=>{n++;const s=u.st[i];
+  return `<div class="zone"><div class="between"><h3>${esc(g)}</h3></div><div class="chips">${shown.map(i=>{n++;const s=sOf(u,i);
    return btn('job:'+i,`${esc(jobName(i))}<small>${stWord(s)}</small>${qHas(u.k,i)?'<i class="qdot"></i>':''}`,'it2 '+stCls(s)+(POP.has(u.k+'|'+i)?' pop':''))}).join('')}</div></div>`}).join('');
  // The room's notes, newest first, as the old room page listed them: what CS and the crew wrote, with แก้ไข on your own.
  const rn=D.iss.filter(v=>v.k===u.k&&v.i in u.st).sort((a,b)=>b.at-a.at),rshow=HALL===u.k?rn:rn.slice(0,5);
@@ -1177,13 +1181,14 @@ function job2(i,keep=false){
  const s=u.st[i],ns=NOTES.get(u.k+'|'+i)||[],cs=ns.filter(v=>!crewNote(v)&&v.st==='open'),ids=u.ids,at=ids.indexOf(i);
  const mine=ns.find(crewNote),undo=CW()&&mine?.me&&mine.can;
  const pics=notePics;
- const what=v=>{const h=headOf(v.t);return !crewNote(v)?(v.st==='open'?T('CS เปิดงานแก้','CS opened a fix'):v.st==='closed'?T('งานแก้ปิดแล้ว','Fix closed'):T('CS บันทึก','CS note')):h==='done'?T('เสร็จ','Done'):h==='problem'?T('ติดปัญหา','Problem'):T('บันทึก','Note')};
- const hist=ns.map(v=>`<div class="h2 ${!crewNote(v)?'sx':headOf(v.t)==='done'?'s1':'sw'}"><i></i><div class="grow"><b>${what(v)}</b> · ${esc(crewNote(v)?v.by:v.cs||v.by)}<small> · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${bodyOf(v.t)?`<p>${esc(bodyOf(v.t))}</p>`:''}${pics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`).join('');
+ const what=v=>{const h=headOf(v.t);return !crewNote(v)?(v.st==='open'?T('CS เปิดงานแก้','CS opened a fix'):v.st==='closed'?T('งานแก้ปิดแล้ว','Fix closed'):T('CS บันทึก','CS note')):h==='done'?T('เสร็จ','Done'):h==='problem'?T('ติดปัญหา','Problem'):h==='going'?T('กำลังติดตั้ง','Installing'):T('บันทึก','Note')};
+ const hist=ns.map(v=>`<div class="h2 ${!crewNote(v)?'sx':headOf(v.t)==='done'?'s1':headOf(v.t)==='going'?'sg':'sw'}"><i></i><div class="grow"><b>${what(v)}</b> · ${esc(crewNote(v)?v.by:v.cs||v.by)}<small> · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${bodyOf(v.t)?`<p>${esc(bodyOf(v.t))}</p>`:''}${pics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`).join('');
  const acts=CW()&&qHas(u.k,i)?`<p class="tip">${T('รอส่งผลจากเครื่องนี้','Pending on this phone')}</p>`:CW()?`<div class="big2${s==='-'?' three':''}">${s!=='1'?btn('jdone:'+i,ic('done')+T('เสร็จ','Done'),'ok'):''}${s==='-'?btn('jni:'+i,'○ '+T('ยังไม่ติดตั้ง','Not installed'),'ni'):''}${btn('jprob:'+i,ic('warn')+T('ติดปัญหา','Problem'),'prob')}</div>
+   ${(s==='-'||s==='w')&&!GO.has(u.k+'|'+i)?btn('jgo:'+i,`<i class="gdot"></i><span>${T('กำลังติดตั้ง','Installing')}<small>${T('ประกอบไว้ ยังไม่เสร็จ · CS ไม่เปลี่ยน','Assembled, not finished · CS unchanged')}</small></span>`,'note2 go2'):''}
    ${btn('jnote:'+i,ic('photo')+`<span>${T('ลงบันทึก / เพิ่มรูป','Add a note / photo')}<small>${T('ไม่เปลี่ยนสถานะงาน','Status stays the same')}</small></span>`,'note2')}
    <div class="between gap">${s!=='1'?btn('done:'+i,ic('done')+T('เสร็จ พร้อมรูป','Done with a photo'),'quiet'):'<span></span>'}${undo?btn('undo:'+mine.id,ic('back')+T('ยกเลิกที่ลงล่าสุด','Undo my last'),'quiet'):''}</div>`:'';
  show('job',esc(jobName(i)),`${T('ห้อง','Room')} ${esc(u.u)} · ${esc(catOf(i,u))}`,
-  `<div class="between"><span class="tag2 ${stCls(s)}">${stWord(s)}</span>${qHas(u.k,i)?`<small class="muted">${T('รอส่ง','Waiting to send')}</small>`:''}</div>
+  `<div class="between"><span class="tag2 ${stCls(sOf(u,i))}">${stWord(sOf(u,i))}</span>${qHas(u.k,i)?`<small class="muted">${T('รอส่ง','Waiting to send')}</small>`:''}</div>
   ${cs.map(v=>`<div class="csnote"><small>${T('CS แจ้ง','CS reported')} · ${esc(v.cs||v.by)} · ${date(v.at)}</small>${v.t?`<p>${esc(v.t)}</p>`:''}${pics(v)}</div>`).join('')}
   ${acts}${hist?btn('hist:'+u.k+'|'+i,`<b>${T('ประวัติ','History')}</b> <small class="muted">${ns.length}</small><span class="grow"></span><small class="muted">${HOPEN===u.k+'|'+i?T('ย่อ','Hide'):T('ดู','Show')}</small>${ic('right')}`,'hhead gap'+(HOPEN===u.k+'|'+i?' on':''))+(HOPEN===u.k+'|'+i?`<div class="hist2">${hist}</div>`:''):''}`,
   (at>0?btn('job:'+ids[at-1],ic('back')+T('งานก่อนหน้า','Previous job')):btn('room2:'+u.k,ic('back')+T('ห้อง','Room')))+(ids[at+1]?btn('job:'+ids[at+1],T('งานถัดไป','Next job')+ic('right')):btn('room2:'+u.k,T('กลับห้อง','Back to room'))),keep);
@@ -1304,6 +1309,7 @@ async function act2(a,k,b){
  // A note or photos on a job not done: the status stays as it is (the server changes only "-" on a problem note).
  case 'jnote':return prob2({k:focus,i:k,v:'n',t:'',ph:[],r:'',ni:true,note:true});
  case 'jdone':FORM={k:focus,i:k,v:'1',t:'',ph:[]};return send();
+ case 'jgo':FORM={k:focus,i:k,v:'g',t:'',ph:[]};return send();
  case 'jprob':return prob2({k:focus,i:k,v:'p',t:'',ph:[],r:''});
  case 'reason':{FORM.t=$('#t').value;if(k==='other'){FORM.r='';FORM.other=true}else{const r=FORM.rs[+k];FORM.r=FORM.r===r?'':r;FORM.other=false}return prob2(FORM)}
  case 'undo':{const n=noteById(k);if(!n)return;FORM={id:n.id,k:n.k,i:n.i};return delNote()}
@@ -1344,7 +1350,7 @@ async function act(b){
  case 'multi':MS=MS?null:new Set();return results();
  case 'msave':return multiSave();
  case 'done':case 'report':return form({k:focus,i:k,v:a==='done'?'1':'p',t:'',ph:[]});
- case 'edit':{const n=noteById(k);if(!n)return;if(!sheet.open)focus=n.k;const h=headOf(n.t);return form({id:n.id,k:n.k,i:n.i,head:!!h,v:h==='done'?'1':'p',v0:h==='done'?'1':'p',t:bodyOf(n.t),ph:(n.ph||[]).map(id=>({id}))})}
+ case 'edit':{const n=noteById(k);if(!n)return;if(!sheet.open)focus=n.k;const h=headOf(n.t);return form({id:n.id,k:n.k,i:n.i,head:h==='done'||h==='problem',note:h==='going'||undefined,v:h==='done'?'1':'p',v0:h==='done'?'1':'p',t:bodyOf(n.t),ph:(n.ph||[]).map(id=>({id}))})}
  case 'fv':FORM.v=k;FORM.t=$('#t').value;return form(FORM);
  case 'rmpic':FORM.t=$('#t').value;FORM.ph.splice(+k,1);return FORM.p2?prob2(FORM):form(FORM);
  case 'cancelform':{if(busy)return;const i=FORM?.i;FORM=null;if(UI2()&&i!=null&&BY.get(focus)?.st&&i in BY.get(focus).st)return job2(i);return openRoom(focus,true)}

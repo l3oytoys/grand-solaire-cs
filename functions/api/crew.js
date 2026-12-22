@@ -267,13 +267,15 @@ async function working(env, units, mb) {
 const issOut = (id, v, u, adm, w = 1) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", me: v.crew?.id === u.id, can: !!w && (v.crew?.id === u.id || (!!adm && !!v.crew)), ed: !!v.edited });
 // Photo ids a contractor may attach: freshly uploaded ones, or ones the note already has. At most 8.
 const photoIds = (l, keep) => Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === "string" && (keep.includes(x) || /^(t_[A-Za-z0-9_.-]{10,420}|p[0-9a-z]{6,40})$/.test(x))))].slice(0, 8) : [];
-// POST {k, i, v: "1" (installed) | "p" (problem) | "n" (note: text or photos, status unchanged), t, ph}: v "1" sets the item done;
+// POST {k, i, v: "1" (installed) | "p" (problem) | "n" (note: text or photos, status unchanged) | "g" (installing: assembled, not finished;
+// crew web only, CS status unchanged, owner 2026-12-22), t, ph}: v "1" sets the item done;
 // each adds a note the CS app shows as NEW.
+const GOING = "สถานะ: กำลังติดตั้ง";
 async function setItem(request, env, u, unitsText, mb) {
   const b = await request.json().catch(() => ({}));
-  const i = String(b.i ?? ""), v = b.v === "1" || b.v === "p" || b.v === "n" ? b.v : "", t = String(b.t || "").trim().slice(0, 500);
+  const i = String(b.i ?? ""), v = ["1", "p", "n", "g"].includes(b.v) ? b.v : "", t = String(b.t || "").trim().slice(0, 500);
   const ph = photoIds(b.ph, []);
-  if (!v || (v !== "1" && !t && !ph.length) || !owns(mb, i)) return json({ error: "bad" }, 400);
+  if (!v || (v !== "1" && v !== "g" && !t && !ph.length) || !owns(mb, i)) return json({ error: "bad" }, 400);
   const x = (await unitList(env, unitsText)).get(String(b.k || ""));
   if (!x || !onFloor(mb, x.f)) return json({ error: "unit" }, 404);
   // cid: an id the phone made for a job saved offline. Sent again after the signal returns, it answers the first save
@@ -300,7 +302,7 @@ async function setItem(request, env, u, unitsText, mb) {
     changed = "1";
   } else if (v === "p" && await toW(env, x, i, who, now)) changed = "w";
   const items = await itemsP, id = cid ? "i" + cid : "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
-  const note = { k: x.k, u: x.u, i: csItem(i), st: "note", t: v === "n" ? t : (v === "1" ? "สถานะ: เสร็จ" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
+  const note = { k: x.k, u: x.u, i: csItem(i), st: "note", t: v === "n" ? t : (v === "1" ? "สถานะ: เสร็จ" : v === "g" ? GOING : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
   if (v === "1") { note.ev = "1"; const closed = b.quick === true ? [] : await closeOpen(env, x.k, i, who, now); if (closed.length) note.closed = closed; }
   await put(env, "issues", id, note, 0, who);
   // The app updates itself from this answer instead of loading everything again.
@@ -380,8 +382,8 @@ async function fixNote(request, env, u, mb, unitsText) {
     if (!w.meta.changes) return json({ error: "busy" }, 409);
     return json({ ok: true, st: v.ev === "1" ? await undone(env, v, who, now) : null, reopened: await reopen(env, v.closed, who) });
   }
-  const t = String(b.t || "").trim().slice(0, 500), head0 = /^(สถานะ: เสร็จ|แจ้งปัญหา)/.exec(String(v.t || ""))?.[1] || "";
-  const head = b.v === "1" && head0 ? "สถานะ: เสร็จ" : b.v === "p" && head0 ? "แจ้งปัญหา" : head0, flip = head !== head0;
+  const t = String(b.t || "").trim().slice(0, 500), head0 = /^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|แจ้งปัญหา)/.exec(String(v.t || ""))?.[1] || "";
+  const head = head0 === GOING ? head0 : b.v === "1" && head0 ? "สถานะ: เสร็จ" : b.v === "p" && head0 ? "แจ้งปัญหา" : head0, flip = head !== head0;
   const ph = Array.isArray(b.ph) ? photoIds(b.ph, [...(v.ph || []), ...(v.ph2 || [])]).filter((x) => !(v.ph2 || []).includes(x)) : v.ph || [];
   if ((!head || head === "แจ้งปัญหา" && !flip) && !t && !ph.length && !(v.ph2 || []).length) return json({ error: "bad" }, 400);
   const nv = { ...v, i: csItem(v.i), t: head ? head + (t ? "\n" + t : "") : t, ph, edited: now };
