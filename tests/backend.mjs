@@ -290,9 +290,9 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll(".pcb .cc button")].every(b=>b.getBoundingClientRect().right<=b.closest("section").getBoundingClientRect().right)),"cards stay in their column");
       await p.setViewportSize({width:1366,height:800});
       assert.equal(await p.locator(".pcp button").count(),0);await p.click(col("u816","sw"));assert.equal(await head(),"816");assert.equal(await p.locator(".pcp .st4 button").count(),4);
-      await set("u816","0","p",".pcp ");await p.waitForSelector(col("u816","sp"));assert.equal(await head(),"816");await note("เทส","u816","0",".pcp ");await p.waitForSelector(".pcp .hist2 >> text=เทส");
+      await set("u816","0","p",".pcp ");await p.waitForSelector(col("u816","sx"));assert.equal(await head(),"816");await note("เทส","u816","0",".pcp ");await p.waitForSelector(".pcp .hist2 >> text=เทส");
       await p.fill(".pcp textarea","ค้าง");await p.evaluate(()=>render());assert.deepEqual(await p.evaluate(()=>[document.activeElement.value,document.activeElement.selectionStart]),["ค้าง",4],"a redraw keeps the text and the caret");await p.fill(".pcp textarea","");
-      await p.click(".pcp "+J("jset","u816","0","g"));await p.waitForSelector(col("u816","sg"));await p.click(".pcp "+J("jundo","u816","0"));await p.waitForSelector(col("u816","sp"));
+      await p.click(".pcp "+J("jset","u816","0","g"));await p.waitForSelector(".pcp .st4 .sg.on");await p.waitForSelector(col("u816","sx"));await p.click(".pcp "+J("jundo","u816","0"));await p.waitForSelector(".pcp .st4 .sp.on");await p.waitForSelector(col("u816","sx"));
       p.once("dialog",d=>d.accept());await p.click(".pcp "+J("jundo","u816","0"));await p.waitForSelector(col("u816","sw"));
       await p.click('.pcp [data-act="rowstep:1"]');assert.equal(await head(),"817");await p.click('.pcp [data-act="rowstep:-1"]');assert.equal(await head(),"816");
       assert.deepEqual([await head(),await p.evaluate(()=>[view2,JOB].join())],["816","floor,0"]);
@@ -427,7 +427,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await S("POST", "/api/crew/fix", { id: going.body.id, t: "รอกระจก 2" })).body.iss.ed, true, "changing them later is an edit");
     // ติดปัญหา saves with no reason, like the other statuses (owner 2026-12-22).
     const bareP = await S("POST", "/api/crew/set", { k: "u504", i: "2", v: "p" });
-    assert.deepEqual([bareP.status, bareP.body.st, bareP.body.iss.t], [200, "w", "แจ้งปัญหา"]);
+    assert.deepEqual([bareP.status, bareP.body.st, bareP.body.iss.t], [200, "x", "แจ้งปัญหา"]);
     await S("POST", "/api/crew/fix", { id: bareP.body.id, del: true });
     { const d = (await doc("r2", "u504")).data; await A("PUT", "/api/doc/r2/u504", { ...d, b: d.b.slice(0, 2) + "-".repeat(27) }); }
     const head = async () => (await doc("issues", going.body.id)).data.t.split("\n")[0], flipTo = async (v) => { const r = await S("POST", "/api/crew/fix", { id: going.body.id, t: "รอกระจก", v }); return [r.status, r.body.st, await head(), (await doc("r2", "u504")).data.b[1]]; };

@@ -384,8 +384,8 @@ function index(){IDX++;
  for(const u of D.units){const o=D.ord?.[u.o]||[],r=new Map(o.map((i,x)=>[i,x]));u.ids=Object.keys(u.st).sort((p,q)=>(r.get(p)??1e6)-(r.get(q)??1e6))}
  NOTES=new Map();for(const v of D.iss){const k=v.k+'|'+v.i;if(!NOTES.has(k))NOTES.set(k,[]);NOTES.get(k).push(v)}
  for(const a of NOTES.values())a.sort((x,y)=>y.at-x.at);
- // Only a problem can mark an unchecked point as not installed. A photo or plain note leaves it alone.
- for(const v of D.iss){const u=crewNote(v)&&headOf(v.t)==='problem'&&BY.get(v.k);if(u&&u.st[v.i]==='-')u.st[v.i]='w'}
+ // Earlier clients logged some waiting items without changing the checklist.
+ for(const v of D.iss){const u=crewNote(v)&&codeOf(v)==='w'&&BY.get(v.k);if(u&&u.st[v.i]==='-')u.st[v.i]='w'}
  GO=new Set();GOX=new Set();for(const [k,a] of NOTES){const t=a.find(v=>crewNote(v)?headOf(v.t):v.st==='open'),x=t&&BY.get(t.k);if(x&&crewNote(t)&&headOf(t.t)==='going'&&x.st[t.i]==='x')GOX.add(k);const v=a.find(v=>crewNote(v)&&headOf(v.t)),u=BY.get(v?.k);if(u&&headOf(v.t)==='going'&&(u.st[v.i]==='-'||u.st[v.i]==='w'))GO.add(k)}
  ROWS={fix:[],todo:[],ok:[]};
  for(const u of D.units)for(const i of u.ids){
@@ -1080,11 +1080,12 @@ function tipsOf(i,s){
 }
 const parts=t=>t.split(/[,\n]/).map(x=>x.trim()).filter(Boolean);
 // Done by someone else or by CS: only they take it back. A problem can still be reported on it; CS keeps its done and sees the tag.
+const freshProblem=t=>t?.me&&t.can&&t.st==='open'&&codeOf(t)==='p'&&Date.now()-t.at<120000;
 const doneLock=(u,i)=>{const t=topNote(u,i),c=curOf(jKey(u.k,i));return rowSt(u,i)==='1'&&!qLast(u.k,i)&&!(t?.can&&codeOf(t)==='1')&&!(c?.undo&&codeOf(noteById(c.id)||{t:''})==='1')};
 function jobBody(u,i,fold=true){
  const key=jKey(u.k,i),ns=NOTES.get(key)||[],s=rowSt(u,i),on=onSt(u,i),top=topNote(u,i),c=curOf(key),q=qLast(u.k,i),at=u.k+':'+i,open=HOPEN===key;
  const cs=ns.filter(v=>!crewNote(v)&&v.st==='open'),lock=doneLock(u,i),mine=ns.find(crewNote);
- const pick=lock?['p','1']:['w','g','p','1'].filter(k=>k!=='w'||s!=='x'||(c?.undo&&top?.id===c.id&&top.st==='open'&&Date.now()-c.at<120000)),said=on?stWord(on):'';
+ const pick=lock?['p','1']:['w','g','p','1'].filter(k=>k!=='w'||s!=='x'||freshProblem(top)),said=on?stWord(on):'';
  const ok=!CW()?'':c?`<span class="grow"><b>✓ ${c.off&&qHas(u.k,i)?T('เก็บในเครื่องแล้ว','Kept on this phone'):T('บันทึกแล้ว','Saved')}</b> ${esc(c.msg)}${c.off&&qHas(u.k,i)?' · '+T('ส่งเองเมื่อมีสัญญาณ','sends when there is signal'):''}</span>${c.undo?btn('jundo:'+at,T('เลิกทำ','Undo')):''}`
   :qHas(u.k,i)?`<span class="grow">${T('รอส่งจากเครื่องนี้','Waiting to send from this phone')}</span>`
   :mine?.me&&mine.can?`<span class="grow">${T('คุณลงล่าสุด','Your last')}: ${whatOf(mine)} · ${shortAt(mine.at)}</span>${btn('jundo:'+at,T('ยกเลิก','Take back'))}`:lock?`<span class="grow">${T('เปลี่ยนจากเสร็จได้เฉพาะคนที่ลงหรือ CS แต่แจ้งปัญหาได้','Only the person who saved it or CS can undo Done. You can still report a problem')}</span>`:`<span class="grow">${T('แตะสถานะ แล้วบันทึกทันที','Tap a status to save it')}</span>`;
@@ -1137,7 +1138,7 @@ async function jSet(k,i,v,b){
  try{
   await qIdle();q=qLast(k,i);
   // Done goes back only through the note that made it done.
-  if(old){await fixIss(top.id,i,textOf(top),top.ph||[],v);CUR={key,id:top.id,msg:msg()}}
+  if(old||v==='w'&&freshProblem(top)){await fixIss(top.id,i,textOf(top),top.ph||[],v);CUR={key,id:top.id,msg:msg()}}
   // Changing one's mind within two minutes changes that save, so a wrong tap leaves no trace in the history.
   else if(c?.undo&&Date.now()-c.at<120000&&(q?.cid===c.cid||noteById(c.id))){
    if(q?.cid===c.cid){q.v=v;q.t='';if(v!=='1')delete q.quick;await qTx('readwrite',st=>st.put(q))}

@@ -1485,11 +1485,12 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await A("PUT", "/api/doc/r2/u506", { b: "-".repeat(29), e: { cabx: "x" }, c: false, d: "" });
     await A("PUT", "/api/doc/issues/icsx1", { k: "u506", u: "506", i: "cabx", st: "open", t: "ขอบซิลิโคนไม่เต็ม", ph: [], ph2: [], by: ALICE.id, at: Date.now() });
     await lp.evaluate(() => load());
-    await lp.click('[data-tab="fix"]'); await lp.waitForSelector("text=ที่ฉันแจ้งไว้ ยังไม่เสร็จ");
-    await lp.waitForSelector(`.card.fx >> text=ผู้ตรวจ ${ALICE.name}`); assert.match(await lp.textContent(".card.fx"), /ขอบซิลิโคนไม่เต็ม/);
+    await lp.click('[data-tab="fix"]'); await lp.waitForSelector('.card.fx:has([data-k="u504"]) >> text=รอของ');
+    assert.equal(await lp.locator('#app [data-k="u504"]').count(),1,"a crew problem appears once");
+    await lp.waitForSelector(`.card.fx >> text=ผู้ตรวจ ${ALICE.name}`); assert.match(await lp.textContent('.card.fx:has([data-k="u506"])'), /ขอบซิลิโคนไม่เต็ม/);
     await lp.click('.card.fx [data-k="u506"]'); await lp.waitForSelector(`.h >> text=ผู้ตรวจ ${ALICE.name}`);
     // Installing on a point to fix: it stays "to fix" with a second tag.
-    await lp.click('[data-v="g"]'); await lp.click("#save"); await lp.waitForSelector(".card .pill.px + .pill.pg"); await lp.evaluate(() => history.back()); await lp.waitForSelector('[data-tab="hist"]'); assert.ok(await lp.locator('#app .card[data-k="u504"]').count() >= 1, "my open problem is listed");
+    await lp.click('[data-v="g"]'); await lp.click("#save"); await lp.waitForSelector(".card .pill.px + .pill.pg"); await lp.evaluate(() => history.back()); await lp.waitForSelector('[data-tab="hist"]'); assert.ok(await lp.locator('#app .card.fx [data-k="u504"]').count() === 1, "my open problem is listed");
     await lp.click('[data-tab="hist"]'); assert.match(await lp.textContent(".sum"), /ฉัน/, "summary per person");
     // Several rooms at once: hold a room number (right-click here), confirm with a second tap, all marked installed.
     await lp.click('[data-tab="home"]'); await lp.click('[data-fl="5"]');

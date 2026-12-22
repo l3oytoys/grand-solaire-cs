@@ -249,3 +249,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-22 Crew summary A with the progress report built: by job or floor, rooms not points, ยังไม่ติดตั้ง and ยังไม่ตรวจ apart.
 - 2026-12-22 Shipped c977d9a3: crew summary A and the progress report. 4 PASS on the same code; the live page matches the repo.
 - 2026-12-22 Owner picked the formal report; asked for new top tiles and no attention box on the dashboard mockup (done, mockup only).
+
+- 22 ธ.ค. 2026 รวมโค้ดถึง 2cf3f7c แล้ว คงหน้าลงงานช่างและรายงานพิมพ์ใหม่ไว้ เพิ่มประวัติรายห้อง CS และค้นบันทึกในเว็บช่าง รูปบัญชีและคนลงงาน 15 นาทีล่าสุด เปิดงานแก้อัตโนมัติเมื่อช่างกดติดปัญหา รวมจุดที่เสร็จแล้ว แยกยังไม่ติดตั้งและจดโน้ตออกจากปัญหา ชุดทดสอบ tests/crew-fixes.mjs ผ่านใน Chromium ด้วยบัญชีจำลองทั้งสามช่องทาง เพิ่มตาราง profile_photos บน D1 แล้ว migrations/2026-12-22-line-followup.sql เปิดงานกระจกแตกและเปลี่ยนประกอบตู้ 3 รายการเป็นกำลังติดตั้ง ตรวจย้อนหลังได้ใบงานเปิด 42 จุด 37 ห้อง ตรงกับ x ทุกจุด ยังไม่ deploy รอบนี้ รอทดสอบครบ

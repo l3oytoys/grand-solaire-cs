@@ -47,7 +47,7 @@ h2{font-size:20px;margin:6px 0 8px}
 .row{display:flex;align-items:center;gap:10px}
 .pill{margin-left:auto;font-size:12px;font-weight:600;padding:3px 9px;border-radius:9px;flex:none;white-space:nowrap}
 .p1{background:#0b8f881c;color:var(--k)}.pw{background:#d9ad4530;color:#8a6a16}.px{background:#e8710a22;color:#c45a00}.p-{background:var(--card);color:var(--mute)}
-.seg{display:flex;gap:8px;margin:12px 0}.seg button{flex:1;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700}
+.seg{display:flex;gap:8px;margin:12px 0}.seg:has([data-v="n"]){display:grid;grid-template-columns:1fr 1fr}.seg [data-v=n].onp{background:var(--ink);color:var(--bg)}.seg button{flex:1;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700}
 .seg [data-v="1"],.seg [data-es="1"]{border:2px solid var(--k);color:var(--k);background:#0b8f8814}.seg [data-v="p"],.seg [data-es="p"]{border:2px solid #e8710a99;color:#c45a00;background:#e8710a0d}
 .seg .on1{background:var(--k)!important;border-color:var(--k);color:#fff!important;box-shadow:0 3px 10px #0b8f8855}.seg .onp{background:var(--x)!important;border-color:var(--x);color:#fff!important;box-shadow:0 3px 10px #e8710a55}
 .ct{font-size:11.5px;font-weight:600;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1px 7px;margin-left:6px;white-space:nowrap}
@@ -282,13 +282,13 @@ const done=u=>sv(u).filter(c=>c==="1").length;
 const fixList=()=>D.units.filter(u=>Object.values(u.st).includes("x"));
 // Problems I reported whose item is still not installed: my latest entry on that item is a problem, newest first.
 function myOpen(){const last=new Map();for(const v of D.iss)if(v.me){const key=v.k+"|"+v.i,o=last.get(key);if(!o||v.at>o.at)last.set(key,v)}
-  return [...last.values()].filter(v=>/^แจ้งปัญหา/.test(v.t)&&D.by.get(v.k)&&D.by.get(v.k).st[v.i]!=="1").sort((a,b)=>b.at-a.at)}
+  return [...last.values()].filter(v=>/^แจ้งปัญหา/.test(v.t)&&D.by.get(v.k)&&!["1","x"].includes(D.by.get(v.k).st[v.i])).sort((a,b)=>b.at-a.at)}
 // A redraw keeps each row of chips scrolled where it was (owner 2026-12-19: picking a chip made the row jump back to the first).
 function show(){if(D)indexInstalling();const key=c=>[...new Set([...c.querySelectorAll("button")].flatMap(b=>Object.keys(b.dataset)))].join(),x=new Map([...document.querySelectorAll("#app .chips")].map(c=>[key(c),c.scrollLeft]));
   show0();for(const c of document.querySelectorAll("#app .chips")){const v=x.get(key(c));if(v)c.scrollLeft=v}}
 function show0(){if(WEB)return webShow();prog();
   if(V.v==="room")return roomView();if(V.v==="floor")return floorView();
-  const nf=fixList().length+myOpen().length;if(V.v!=="floor")MS=null;
+  const nf=fixList().reduce((n,u)=>n+Object.values(u.st).filter(s=>s==="x").length,0)+myOpen().length;if(V.v!=="floor")MS=null;
   const tabs=`<div class="tabs"><button data-tab="home" class="${V.v==="home"?"on":""}">${T("งานติดตั้ง","Installation")}</button><button data-tab="fix" class="${V.v==="fix"?"on":""}">${T("ต้องแก้","To fix")}${nf?`<em>${nf}</em>`:""}</button><button data-tab="hist" class="${V.v==="hist"?"on":""}">${T("ประวัติ","History")}</button></div>`;
   $("app").innerHTML=tabs+(V.v==="fix"?fixView():V.v==="hist"?histView():homeView());fillImgs();
 }
@@ -319,8 +319,8 @@ function msStart(k){const u=D.by.get(k);if(!u)return;if(uSt(u)==="1")return toas
 async function msSave(btn,v="1"){const l=msTodo().filter(([u,i])=>v==="1"||pointState(u,i)!=="installing"),n=l.length;if(!n){if(v==="g")toast(T("ลงกำลังติดตั้งไว้แล้ว","Already marked installing"));return}
   if(!btn.classList.contains("sure")){btn.classList.add("sure");btn.textContent=T(`แตะอีกครั้งเพื่อยืนยัน ${n} รายการ`,`Tap again to confirm ${n} items`);navigator.vibrate?.(10);return}
   BUSY=true;btn.disabled=true;let ok=0,q=0,bad=0;
-  const run=async()=>{while(l.length){const[u,i]=l.shift();
-    try{const r=await api("POST","set",{k:u.k,i,v,t:"",ph:[]});if(r.st)u.st[i]=r.st;if(r.iss)D.iss.push(r.iss);ok++}
+  const run=async()=>{while(l.length){const[u,i]=l.shift(),cid="q"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    try{const r=await api("POST","set",{k:u.k,i,v,t:"",ph:[],cid});if(r.st)u.st[i]=r.st;if(r.iss)D.iss.push(r.iss);ok++}
     catch(e){if(offline(e)){await qAdd({id:cid,k:u.k,u:u.u,i,v,t:"",files:[],at:Date.now(),tm:D.team.k});q++}else bad++}
     btn.textContent=T("กำลังบันทึก…","Saving…")+` ${ok+q+bad}/${n}`}};
   await Promise.all([run(),run(),run()]);BUSY=false;MS=null;keep();show();navigator.vibrate?.(15);
@@ -379,9 +379,9 @@ function roomView(){
 function fixView(){const l=fixList(),mo=myOpen();if(!l.length&&!mo.length)return `<p class="m" style="text-align:center;margin-top:30px">${T("ไม่มีงานต้องแก้","Nothing to fix")} 👍</p>`;
   // Each item CS marked to fix, with what CS wrote: inspector, date, text and photos (tap a photo to see it full screen).
   const rows=l.flatMap(u=>Object.keys(u.st).filter(i=>u.st[i]==="x").map(i=>[u,i]));
-  return (rows.length?`<div class="dh"><span>${T("CS แจ้งต้องแก้","CS asks to fix")} (${rows.length})</span></div>`:"")+rows.map(([u,i])=>{const cs=D.iss.filter(v=>v.k===u.k&&v.i===i&&v.by==="CS").sort((a,b)=>b.at-a.at).slice(0,3);
+  return (rows.length?`<div class="dh"><span>${T("ต้องแก้ไข","To fix")} (${rows.length})</span></div>`:"")+rows.map(([u,i])=>{const cs=D.iss.filter(v=>v.k===u.k&&v.i===i&&(v.by==="CS"||v.st==="open"||v.st==="fixed")).sort((a,b)=>Number(b.st==="open")-Number(a.st==="open")||b.at-a.at).slice(0,3);
     return `<div class="card fx"><button class="row" style="width:100%;background:none;border:0;padding:0;text-align:left" data-k="${esc(u.k)}"><div><b>${esc(u.u)}</b> ${esc(iLab(i,u))}</div><span class="pill px">${stT("x")}</span></button>
-      ${cs.map(v=>`<div class="fxn"><small>${T("ผู้ตรวจ","Inspector")} <b>${esc(v.cs||"CS")}</b> · ${esc(when(v.at))}</small>${v.t?`<div>${esc(noteTx(v.t))}</div>`:""}${v.ph.length?`<div class="ths">${v.ph.slice(0,6).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div>`).join("")||`<div class="fxn"><small>${T("ไม่มีรายละเอียดจาก CS","No details from CS")}</small></div>`}</div>`}).join("")
+      ${cs.map(v=>`<div class="fxn"><small>${v.by==="CS"?T("ผู้ตรวจ","Inspector"):T("ช่าง","Crew")} <b>${esc(v.cs||v.by)}</b> · ${esc(when(v.at))}</small>${v.t?`<div>${esc(noteTx(v.t))}</div>`:""}${v.ph.length?`<div class="ths">${v.ph.slice(0,6).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div>`).join("")||`<div class="fxn"><small>${T("ไม่มีรายละเอียดจาก CS","No details from CS")}</small></div>`}</div>`}).join("")
     +(mo.length?`<div class="dh"><span>${T("ที่ฉันแจ้งไว้ ยังไม่เสร็จ","My open problems")} (${mo.length})</span></div>`+mo.map(v=>{const u=D.by.get(v.k);return `<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}"><div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12.5px">${esc(when(v.at))} · ${esc(v.t.replace(/^แจ้งปัญหา\n?/,"").slice(0,80))}</div></div><span class="pill pw">${T("ยังไม่เสร็จ","Not done")}</span></button>`}).join(""):"")}
 // Contractors' entries for the team's items (CS notes are left out, so the daily count is the contractors' work). The search box matches room, person,
 // item and text; the date box picks one day; the chips split mine from others. Typing redraws only #hl so focus stays.
@@ -439,7 +439,7 @@ async function save(){
     show();
   }catch(e){BUSY=false;
     if(!offline(e)){show();return toast(T("บันทึกไม่สำเร็จ ลองใหม่","Could not save, try again"))}
-    const v=FORM.v;await qAdd({id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:u.k,u:u.u,i:FORM.i,v,t:FORM.t,files:FORM.ph.map(p=>p.f),at:Date.now(),tm:D.team.k});
+    const v=FORM.v;await qAdd({id:cid,k:u.k,u:u.u,i:FORM.i,v,t:FORM.t,files:FORM.ph.map(p=>p.f),at:Date.now(),tm:D.team.k});
     FORM=null;toast(T(`📴 ไม่มีสัญญาณ · เก็บ ${u.u} ไว้ส่งเองทีหลัง`,`📴 No signal · ${u.u} is kept and sent later`));
     if(v==="1"&&(!WEB||uSt(u)==="1")){const us=D.units.filter(x=>x.f===u.f),ix=us.findIndex(x=>x.k===u.k),nx=[...us.slice(ix+1),...us.slice(0,ix)].find(x=>uSt(x)!=="1"&&(!TYF||x.ty===TYF));return nx?openRoom(nx.k,"replace"):go({v:"floor",f:u.f},"replace")}
     show()}
