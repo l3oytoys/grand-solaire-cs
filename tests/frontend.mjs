@@ -1536,6 +1536,14 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const r = await A("PUT", "/api/doc/issues/ipbz", { k: "u515", u: "515", i: 3, st: "note", t: "แจ้งปัญหา\nกระเบื้องร้าว", ph: [], by: "Alice", at: Date.now() + 1000, crew: { id: "demo", n: "test" } });
     assert.equal(r.status, 200); await open(); await page.waitForSelector(tag(3));
     assert.equal(await page.locator('#unit .it[data-i="3"].st-1').count(), 1, "the CS status stays done");
+    // The floor map marks the unit, counts the points (3 and 6), and can show only such units; progress notes do not count.
+    await fresh(page); await page.waitForSelector('#map .c[data-k="u515"] .pbN');
+    assert.match(await page.getAttribute('#map .c[data-k="u515"]', "title"), /ช่างติดปัญหา 2/);
+    await page.evaluate(() => { const f = document.getElementById("fShow"); f.value = "cp"; f.dispatchEvent(new Event("change")); });
+    await page.waitForSelector('#map .c[data-k="u515"]:not(.dim)'); assert.equal(await page.locator("#map .c:not(.dim):not(.cpb)").count(), 0, "only units with a crew problem stay lit");
+    await page.evaluate(() => { const f = document.getElementById("fShow"); f.value = ""; f.dispatchEvent(new Event("change")); });
+    for (const i of [3, 6]) assert.equal((await A("PUT", "/api/doc/issues/ipbd" + i, { k: "u515", u: "515", i, st: "note", t: "สถานะ: เสร็จ", ev: "1", ph: [], by: "Alice", at: Date.now() + 5000, crew: { id: "demo", n: "test" } })).status, 200);
+    await page.waitForSelector('#map .c[data-k="u515"] .pbN', { state: "detached", timeout: 20000 });
   });
 
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
