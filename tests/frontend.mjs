@@ -269,6 +269,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await A("PUT", "/api/doc/r2/u1108", { b: "1111w" + "1".repeat(24), e: {}, c: false, d: "", by: "x", at: Date.now() });
     await fresh(page);
     await page.waitForSelector("#tot .w b"); await toFloor(page, 11);
+    // On the narrowest phones the four counts do not run into each other and the search keeps its buttons on one row.
+    const was=page.viewportSize(); await page.setViewportSize({width:360,height:740});
+    assert.deepEqual(await page.evaluate(()=>{const r=[...document.querySelectorAll("#tot>div")].map(x=>[x.getBoundingClientRect().left,x.querySelector("b").getBoundingClientRect().left+x.querySelector("b").scrollWidth]);return [r.some((x,i)=>r[i+1]&&x[1]>r[i+1][0]),new Set(["fBtn","inboxBtn"].map(i=>Math.round(document.getElementById(i).getBoundingClientRect().top))).size]}),[false,1]);
+    await page.setViewportSize(was);
     assert.ok(Number((await page.textContent("#tot .w b")).replace(/,/g, "")) > 0, "totals count units not fully installed");
     assert.equal(await page.locator("#fixN .kr.ka").count(), 1, "the tab shows the not-installed count");
     await page.click("#mW");

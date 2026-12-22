@@ -31,3 +31,9 @@ Open, needs the owner's pick (layout or meaning):
 4. The room's four filter buttons count CS statuses, so a point shown as กำลังติดตั้ง is counted under ยังไม่ติดตั้ง / ยังไม่ตรวจ there; สรุป and the floor count it apart. Tiles say "กำลังทำ".
 5. Next room is a filled button, next job is plain.
 6. The menu still offers กลับหน้าเดิม, the old screens with the old words.
+
+## Look-through of every screen, 2026-12-22 (owner "ไล่หาจุดที่ควรแก้ ปรับแต่งจัดเรียง ให้สวยงาม เหมาะสม ใช้งานง่าย ดูสะอาดตา")
+Phone and desktop, light and dark, from screenshots. Fixed, nothing removed:
+- CS: the four counts on phones use short labels and no longer run into each other; room header, inbox and deliveries use the line icons (were emoji); the dashboard ring was a filled disc (it inherited the room ring's background) and its legend is a 2×2 grid; room status counts stack number over label on phones as on the crew web; ยังไม่ติดตั้ง and badge text are darker; at 360px the search and its buttons stay on one row (`#fQ` basis 250px was overriding the phone rule); the inbox button is hidden on รายการ on phones only (it took a row alone; it is in the menu).
+- Crew: legend and สรุป tiles follow the order of the bar; job list is left aligned; room tools fit one row; ห้องถัดไป is centred in the first room.
+Left for a mockup: crew web on desktop uses a middle column only and rooms open over the floor; the job sheet (A/B waits for the pick).
