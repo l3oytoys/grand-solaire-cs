@@ -67,7 +67,7 @@ Writes:
 
 **Rendering**
 - `render()` redraws:
-  - `renderTotals`, `renderMap` (2,541 cells, diffed per floor);
+  - `renderTotals`, `renderMap` (floor list + unit cards of one floor, `mPatch` replaces only changed children);
   - `renderUnit`, only when a phone has the unit open;
   - `renderFix`, `renderDash`, `biView`, `renderPlans`.
 - `openSheet(html)` / `closeSheet()`: the bottom drawer. It closes by:

@@ -47,7 +47,7 @@ Rules that always apply (details in [owner](owner.md) and [ship](ship.md)):
 | [photo-inbox](photo-inbox.md) | floor photo walk → AI room cut → room checking; R2 staging; AI cost |
 | [crew-redesign](crew-redesign.md) | crew web redesign draft: pain points, causes, status words, flows; waiting for the owner's answers |
 | [crew-app](crew-app.md) | contractor browser accounts, LINE LIFF, team assignments, NEW badge and office-v2 bot |
-| [ui-audit](ui-audit.md) | UI/UX findings for CS and the crew web, not fixed yet |
+| [ui-audit](ui-audit.md) | UI/UX findings for CS and the crew web, what is fixed, CS map A parity list |
 | [features](features.md) | what was built and why (history) |
 | [data-facts](data-facts.md) | live data facts: floors, numbering, counts |
 | [verify-live](verify-live.md) | checking on the live site with Playwright |

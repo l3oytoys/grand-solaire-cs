@@ -8,6 +8,7 @@ const PNG = { name: "red.png", mimeType: "image/png", buffer: Buffer.from("iVBOR
 suite("frontend: phone UI", async ({ session, login, persist, base, browser }) => {
   const A = await session(ALICE);
   const docs = async (col) => (await A("GET", "/api/sync?since=0")).body.docs.filter((d) => d.col === col);
+  const toFloor = async (page, f) => { await page.click(`#map [data-mfl="${f}"]`); await page.waitForSelector(`#map .fl[data-f="${f}"]`); };
   const fresh = async (page) => { await page.reload(); await page.waitForFunction(() => document.querySelector("#map .fl"), null, { timeout: 30000 }); };
   const openUnit = async (page, u) => { if (await page.isVisible("#back")) await page.click("#back"); await page.fill("#fQ", ""); await page.fill("#fQ", u); await page.waitForSelector("#unit .pu-top"); };
   // Saves leave the phone through its outbox, so the server has them a moment later.
@@ -267,14 +268,14 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const { page } = a;
     await A("PUT", "/api/doc/r2/u1108", { b: "1111w" + "1".repeat(24), e: {}, c: false, d: "", by: "x", at: Date.now() });
     await fresh(page);
-    await page.waitForSelector("#tot .w b");
+    await page.waitForSelector("#tot .w b"); await toFloor(page, 11);
     assert.ok(Number((await page.textContent("#tot .w b")).replace(/,/g, "")) > 0, "totals count units not fully installed");
     assert.equal(await page.locator("#fixN .kr.ka").count(), 1, "the tab shows the not-installed count");
     await page.click("#mW");
     assert.equal(await page.getAttribute('#map .c[data-k="u1108"]', "style").then((x) => /--tc:var\(--sw\)/.test(x)), true, "a unit with only not-installed items is amber");
     assert.match(await page.textContent("#tleg"), /ยังไม่ติดตั้งครบ/);
     await page.click("#mP");
-    assert.match(await page.getAttribute('#map .c[data-k="u1108"]', "class"), /\bwi\b/, "progress mode marks a unit with items not installed (yellow corner)");
+    assert.match(await page.getAttribute('#map .c[data-k="u1108"]', "class"), /\bwi\b/, "progress mode marks a unit with items not installed (class wi)");
     assert.match(await page.getAttribute('#map .c[data-k="u1108"]', "title"), /ยังไม่ติดตั้ง 1/);
     assert.deepEqual(await page.$$eval("#recent h3", (h) => h.map((x) => x.textContent.replace(/\s*\(.*$/, ""))), ["อัปเดตล่าสุด"], "side list shows recently updated only (work-to-do list removed)");
     assert.equal(await page.locator('#fShow option[value="w"]').count(), 1);
@@ -450,7 +451,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await fresh(page); await page.click("#tDash"); await page.waitForSelector('#dash [data-dfl="57"]');
     const t = await page.getAttribute('#dash [data-dfl="57"]', "aria-label");
     assert.match(t, /99\.\d%/); assert.doesNotMatch(t, /100%/);
-    await page.click("#tMap");
+    await page.click('#dash [data-dfl="57"]'); await page.waitForSelector('#map .fl[data-f="57"]');
   });
 
   await check("a contractor name with script in it shows as text", async () => {
@@ -1378,7 +1379,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // The app opens from the last data at once, and keeps it when the network fails.
     await lp.route("**/api/crew/data", (r) => r.abort()); await lp.reload();
     await lp.waitForSelector('[data-fl="5"]'); await lp.waitForSelector("text=แสดงข้อมูลล่าสุด"); await lp.unroute("**/api/crew/data");
-    await page.waitForSelector('#map .c.cnw[data-k="u503"]'); await page.waitForSelector("#crewBar");
+    await page.waitForSelector('#map .mf.nw[data-mfl="5"]'); await toFloor(page, 5); await page.waitForSelector('#map .c.cnw[data-k="u503"]'); await page.waitForSelector("#crewBar");
     await openUnit(page, "503");
     await page.waitForSelector('#unit .it.inw[data-i="cabx"]');
     await openItem(page, "cabx");
@@ -1387,7 +1388,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click("#back");
     await page.waitForSelector('#map .c.cnw[data-k="u503"]', { state: "detached" });
     await fresh(b.page);
-    await b.page.waitForSelector('#map .c.cnw[data-k="u503"]'); await b.page.waitForSelector("#crewBar");
+    await toFloor(b.page, 5); await b.page.waitForSelector('#map .c.cnw[data-k="u503"]'); await b.page.waitForSelector("#crewBar");
     // Press and hold (right-click here) on one's own entry: change its text, then delete it, which undoes "installed".
     await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
     // A real finger hold opens the editor, and lifting the finger does not close it again.
@@ -1524,6 +1525,30 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await open(); assert.equal(await page.locator("#unit .goT:not(.pbT)").count(), 0, "a later problem replaces it");
   });
 
+  await check("unit map: pick a floor, see its units; search, filter chips and the open unit lead to the right floor", async () => {
+    const { page } = await login(ALICE, { phone: true });
+    const fl = (f) => page.waitForSelector(`#map .fl[data-f="${f}"]`), box = (q) => page.$eval(q, (e) => { const r = e.getBoundingClientRect(); return [r.left, r.right, r.top, r.bottom]; });
+    await toFloor(page, 12);
+    const ks = await page.$$eval("#map .c > b", (x) => x.map((e) => e.firstChild.data)); assert.ok(ks.length > 20 && ks.every((k) => k.startsWith("12")), "only this floor's units");
+    assert.equal(await page.locator("#map .mf[aria-pressed=true]").count(), 1);
+    await page.reload(); await fl(12);
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scroll");
+    const [l, r] = await box("#map .mf[aria-pressed=true]"); assert.ok(l >= 0 && r <= 390, "the chosen floor is in view");
+    // A partial number narrows the floors, and the shown floor always has a match.
+    await page.fill("#fQ", "330"); await fl(33); assert.ok(await page.$$eval("#map .c > b", (x) => x.length && x.every((e) => e.textContent.includes("330"))));
+    await page.fill("#fQ", "99999"); await page.waitForSelector("#map .cells .note"); await page.fill("#fQ", ""); await fl(12);
+    // A chip filters, shows the same number as its floors together, and a second tap clears it.
+    await page.click('[data-mshow="w"]'); assert.equal(await page.inputValue("#fShow"), "w"); await page.waitForSelector("#map .c:not(.wi)", { state: "detached" });
+    const n = await page.$eval('[data-mshow="w"] b', (e) => +e.textContent.replace(/,/g, "")); assert.equal(await page.$$eval("#map .mf small", (x) => x.reduce((a, e) => a + parseInt(e.textContent), 0)), n);
+    await page.click('[data-mshow="w"]'); assert.equal(await page.inputValue("#fShow"), "");
+    // Opening a unit on another floor and going back stays on that floor.
+    await openUnit(page, "2005"); await page.click("#back"); await fl(20); await page.waitForSelector('#map .c.sel[data-k="u2005"]'); assert.equal(await page.inputValue("#fQ"), "", "the number that opened the unit does not stay as a filter");
+    for (const m of ["mT", "mS", "mW", "mP"]) { await page.click("#" + m); await page.waitForSelector(`#${m}[aria-pressed=true]`); assert.ok(await page.locator("#map .c").count() > 20); assert.equal(await page.locator("#map .c .tp").count(), 0, "no team name on every card"); }
+    // By item: the two pickers sit side by side.
+    await page.click("#tItem"); await page.waitForSelector("#biF"); const a = await box(".bisel"), b = await box("#biF"); assert.ok(a[1] - a[0] > 80 && a[1] <= b[0] + 1, "item and floor pickers do not overlap");
+    const d = (await login(ALICE)).page; await d.click("#tItem"); await d.waitForSelector("#biF");
+    assert.equal(await d.$eval("#tDash", (e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.id; }), "tDash", "nothing covers the summary tab");
+  });
   await check("a crew's problem keeps a tag in CS; plain progress from LINE does not, and CS done clears it", async () => {
     const { page } = a, at0 = Date.now() - 60000; let n = 0;
     const put = async (i, t, x = {}) => { const at = at0 + ++n * 1000; const r = await A("PUT", "/api/doc/issues/ipb" + n, { k: "u515", u: "515", i, st: "note", t, ph: [], by: "Alice", at, ...(x.ev ? x : { crew: { id: "demo", n: "test" } }) }); assert.equal(r.status, 200); };
@@ -1544,13 +1569,13 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal(r.status, 200); await open(); await page.waitForSelector(tag(3));
     assert.equal(await page.locator('#unit .it[data-i="3"].st-1').count(), 1, "the CS status stays done");
     // The floor map marks the unit, counts the points (3 and 6), and can show only such units; progress notes do not count.
-    await fresh(page); await page.waitForSelector('#map .c[data-k="u515"] .pbN');
+    await fresh(page); await page.waitForSelector('#map .c.cpb[data-k="u515"]');
     assert.match(await page.getAttribute('#map .c[data-k="u515"]', "title"), /ช่างติดปัญหา 2/);
     await page.evaluate(() => { const f = document.getElementById("fShow"); f.value = "cp"; f.dispatchEvent(new Event("change")); });
-    await page.waitForSelector('#map .c[data-k="u515"]:not(.dim)'); assert.equal(await page.locator("#map .c:not(.dim):not(.cpb)").count(), 0, "only units with a crew problem stay lit");
+    await page.waitForSelector("#map .c:not(.cpb)", { state: "detached" }); assert.equal(await page.locator('#map .c[data-k="u515"]').count(), 1, "only units with a crew problem stay");
     await page.evaluate(() => { const f = document.getElementById("fShow"); f.value = ""; f.dispatchEvent(new Event("change")); });
     for (const i of [3, 6]) assert.equal((await A("PUT", "/api/doc/issues/ipbd" + i, { k: "u515", u: "515", i, st: "note", t: "สถานะ: เสร็จ", ev: "1", ph: [], by: "Alice", at: Date.now() + 5000, crew: { id: "demo", n: "test" } })).status, 200);
-    await page.waitForSelector('#map .c[data-k="u515"] .pbN', { state: "detached", timeout: 20000 });
+    await page.waitForSelector('#map .c.cpb[data-k="u515"]', { state: "detached", timeout: 20000 });
   });
 
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");

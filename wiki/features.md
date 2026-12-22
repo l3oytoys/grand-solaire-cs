@@ -80,7 +80,7 @@
 
 ### Performance optimizations (2026-12-13)
 - `uStats(u)` caches per-unit `st`/`pct`/`touched`/`w` count in `STCACHE` keyed on `live[k]` reference + `SVER` (bumped on `rebuild`, `HID`, `TYI`, `GSET`, `CUST`), eliminating 75k-item rescans and 40k object allocations in `TODO()` / `renderTotals()`.
-- `renderMap()` uses pre-grouped `byFl` + per-cell HTML cache `CELLC` + CSS `content-visibility: auto` on `.fl` rows.
+- `renderMap()` uses pre-grouped `byFl`; since 2026-12-22 only one floor's units are drawn (see [ui-audit](ui-audit.md)).
 - `renderRecent()` skips when hidden and sorts via precomputed `u._ord` (`UCOLL`) instead of per-compare `localeCompare`; `biView()` uses `byFl` instead of scanning all 2,541 units per floor; `snapDoc` returns stored docs directly without deep cloning.
 
 ### Unit page tidy-up (2026-12-19, admins first)
