@@ -571,7 +571,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal(await defect(text, false), undefined, "the defect waits for its photo");
     assert.match(await page.textContent("#offB"), /2/, "the defect and its photo wait to be sent");
     await page.unroute("**/api/upload*");
-    await page.click("#offB");
+    // The app also retries by itself, so the button may be gone before the tap.
+    await Promise.race([page.click("#offB"), page.waitForSelector("#offB", { state: "hidden" })]);
     const d = await defect(text);
     assert.equal(d?.data.ph.length, 1, "saved with the photo on retry");
     assert.equal(d.data.ph[0].startsWith("l-"), false);

@@ -51,3 +51,6 @@
 - Flaky once (2026-12-22): "deliveries: a non-admin adds a container…" failed in a loaded full run, then passed 3 of 3 alone and in the next full run. Cause not found; if it repeats, look for a redraw between filling the ETA and saving.
 
 17. **Removing a feature can take CSS that another screen still uses.** Moving contractor admin out of CS (3541d24, 2026-12-22) dropped `.crw`, which "ใหม่จากช่าง" also used: each LINE profile photo filled the sheet. No test had a photo, so all passed. After deleting CSS, search `public/index.html` for each class name first, and give test records a `crew.pic`.
+- **PNG files are gitignored** (2026-12-22): a new icon in `public/` must be added with `git add -f`, or the deploy from another checkout lacks it.
+- **A drag test must wait for the sheet's opening animation** (2026-12-22): measured while the sheet still slides up, the grab point is below the screen and the test fails with no app bug. Await `getAnimations()` first.
+- **Never run two full suites at once** (2026-12-22): under that load taps time out on elements that hide themselves, and the shared logs mix.

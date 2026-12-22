@@ -182,7 +182,7 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 
 โค้ดจริงใน public/crew.html และ functions/api/crew.js ยังไม่ได้ deploy เปิด ผังชั้น → งานเดียว → เลือกรายการ เมื่อมีสิทธิ์เขียนจะเห็น rapidGrid แสดงงานเดียวทุกตำแหน่งตามแบบ แยกยอดห้องและจุด เลขห้องเปิดรายละเอียด ปุ่มกล้องเข้าแบบบันทึกธรรมดา (v=n) ที่ไม่เปลี่ยนผล แล้วกลับผังเดิม งานแก้ต้องเปิดดูทีละจุด หน้าดูอย่างเดียวและการเลือกหลายห้องยังใช้แบบเดิม
 
-- แตะเสร็จเก็บลงคิว IndexedDB เดิมด้วย cid และ quick=true รอ 5 วินาทีให้ย้อนกลับก่อนส่ง ขณะไม่มีสัญญาณยังยกเลิกได้ในผัง ถ้าปิดเว็บต้องกลับมาเปิดจึงส่งต่อได้ ยอดเสร็จขึ้นเมื่อเซิร์ฟเวอร์ตอบสำเร็จ
+- (แทนที่แล้วด้วย "One job's drawer" 2026-12-22) แตะเสร็จเก็บลงคิว IndexedDB เดิมด้วย cid และ quick=true รอ 5 วินาทีให้ย้อนกลับก่อนส่ง ขณะไม่มีสัญญาณยังยกเลิกได้ในผัง ถ้าปิดเว็บต้องกลับมาเปิดจึงส่งต่อได้ ยอดเสร็จขึ้นเมื่อเซิร์ฟเวอร์ตอบสำเร็จ
 - Endpoint set ตอบ 412 เมื่อมีใบ open/fixed หรือสถานะเปลี่ยนเป็นแก้/เสร็จ ตรวจสถานะซ้ำใน setR2 ตอน retry และไม่เรียกปิดใบงานจากทางลัด ส่วนการปิดงานโดยตั้งใจผ่านรายละเอียดใช้เส้นทางปกติ ตรวจใบและแก้สถานะเป็นคำสั่งแยกกัน ต้องทดสอบสองคนลงพร้อมกันเพิ่มเติม
 - tests/backend.mjs ชุด browser crew ตรวจเปิดใบค้าง บันทึกจุดยังไม่ตรวจ ย้อนก่อนส่ง ตัดเน็ตแล้วกลับมาส่งผ่าน Worker/D1 จำลอง แยกไฟล์ GS-Fast.html สำหรับให้เจ้าของลองโดยใช้ UI จริงกับข้อมูลสังเคราะห์ 53 ห้อง ไม่เชื่อมฐานจริงและไม่มีการส่งให้ทีม
 - ขอบเขตรอบนี้ยังไม่มีสถานะประกอบไว้แยกเฉพาะช่าง การเปลี่ยนทีมในใบงาน หรือหน้า CS ใหม่ ก่อนเปิดจริงรัน npm test ซ้ำจากรุ่นที่จะปล่อยและทดสอบมือถือหน้างาน
@@ -216,7 +216,7 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 - 2026-12-22 one-job floor: a job opened there (room head, a result, ⋯ → history) closes back to the floor by ✕, back or saving (`jobHere` sets `FLOG`, as from ประวัติ), not to the room's checklist (owner "เวลากดปิดแล้วมันพาไป checklist เต็มหน้า"). The pick-rooms bar has a solid background and shows its status buttons only once a room is picked (owner "มันขึ้นลางๆ").
 
 - 2026-12-22 **one-job floor is a list** (owner picked LIST 5; the two-column boxes with a เสร็จ button are gone: "มันทำให้คนเผลอกด เสร็จกันหมด"). A row (`rapidRow`) shows the room, its status (`rowSt`), photos and the last save. A tap opens it in place (`ROPEN`, `rowToggle`): ยังไม่ติดตั้ง, กำลังติดตั้ง, ติดปัญหา, เสร็จ in equal size, then บันทึก / เพิ่มรูป and ประวัติ.
-  - The three one-tap statuses go through `quickSet` and wait 5 s on the phone; `unBar` shows the newest with ย้อนกลับ, older ones keep ย้อน on their row. ติดปัญหา asks for the reason.
+  - (Superseded by "One job's drawer", 2026-12-22) The three one-tap statuses go through `quickSet` and wait 5 s on the phone; `unBar` shows the newest with ย้อนกลับ, older ones keep ย้อน on their row. ติดปัญหา asks for the reason.
   - `rowSt` adds `p` (ติดปัญหา): still not installed, and our newest status note is a problem other than "ยังไม่ติดตั้ง". CS data does not change.
   - A done room changes only through the note that made it done (`rowFix`), after a confirm. Without the right to that note the row says who can change it. A room to fix opens the job sheet, as before.
   - Filter chips `RF2`; เลือกหลายห้อง is unchanged. Floor strip and chips fade at the side with more (`edgeFade`); the CS floor picker `.mfs` does too.
@@ -230,3 +230,14 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 ### Order follows CS (owner 2026-12-22 "การเรียงใน list ยังคงไม่ได้เรียงตามของ cs")
 - `cats().sorted` in functions/api/crew.js orders items by CS category, then as arranged in it (`groups.iord`), then built-in items by number and added ones by age. `/api/crew/data` items (job picker, search, print, LIFF) and the people page's catalog use it. Before, the job list kept the team's own order inside a category.
 - Rooms keep the server's order (`roomOrder` = `uCmp` in CS). crew.html no longer sorts them again, which had put S-A rooms after their number.
+
+## One job's drawer (owner picked A, 2026-12-22)
+- `jobBody(u,i)` in `public/crew.html` draws the phone drawer (`job2`) and the desktop panel (`pcPanel`): CS notes, four status buttons, result line with เลิกทำ, note/photo box, history folded in place. `jobSync` redraws the parts without touching the text box.
+- A status tap (`jSet`) saves at once. Text and photos (`jSave`) join the status saved in the same visit (`CUR`) through `fix`; without one they are a plain note. Leaving the job ends the visit. A second status tap within 2 minutes changes that save instead of adding one.
+- What is typed and not saved stays per point in `DR` until the page closes; the lists show ยังไม่บันทึก.
+- ยังไม่ติดตั้ง is stored as a problem note whose first line is `NI`; `codeOf`/`textOf` read it back. ติดปัญหา may have no text (server `setItem` allows it).
+- Done by someone else or by CS (`doneLock`): only ติดปัญหา can be reported on it; CS keeps its done. A point to fix has no ยังไม่ติดตั้ง.
+- Server: completing a bare status within 10 minutes is not an edit and moves `at`, so CS still sees it as new.
+- Suggestions (`tipsOf`): phrases the team typed at least twice under the same status, this job's first, plus the ready-made reasons for ติดปัญหา.
+- Gone with it: the 5-second undo bar, quick buttons in the one-job rows, the separate ติดปัญหา page for one point (`prob2` stays for several rooms).
+- Accounts made outside the app (2026-12-22, owner's request) are written straight to D1 with audit rows `(owner request)`; `must=1` forces a new password at first sign-in.

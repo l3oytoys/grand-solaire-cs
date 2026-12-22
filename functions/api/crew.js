@@ -276,7 +276,7 @@ async function setItem(request, env, u, unitsText, mb) {
   const b = await request.json().catch(() => ({}));
   const i = String(b.i ?? ""), v = ["1", "p", "n", "g"].includes(b.v) ? b.v : "", t = String(b.t || "").trim().slice(0, 500);
   const ph = photoIds(b.ph, []);
-  if (!v || (v !== "1" && v !== "g" && !t && !ph.length) || !owns(mb, i)) return json({ error: "bad" }, 400);
+  if (!v || (v === "n" && !t && !ph.length) || !owns(mb, i)) return json({ error: "bad" }, 400);
   const x = (await unitList(env, unitsText)).get(String(b.k || ""));
   if (!x || !onFloor(mb, x.f)) return json({ error: "unit" }, 404);
   // cid: an id the phone made for a job saved offline. Sent again after the signal returns, it answers the first save
@@ -386,8 +386,11 @@ async function fixNote(request, env, u, mb, unitsText) {
   const t = String(b.t || "").trim().slice(0, 500), head0 = /^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|แจ้งปัญหา)/.exec(String(v.t || ""))?.[1] || "";
   const head = head0 && { 1: "สถานะ: เสร็จ", p: "แจ้งปัญหา", g: GOING }[b.v] || head0, flip = head !== head0;
   const ph = Array.isArray(b.ph) ? photoIds(b.ph, [...(v.ph || []), ...(v.ph2 || [])]).filter((x) => !(v.ph2 || []).includes(x)) : v.ph || [];
-  if ((!head || head === "แจ้งปัญหา" && !flip) && !t && !ph.length && !(v.ph2 || []).length) return json({ error: "bad" }, 400);
-  const nv = { ...v, i: csItem(v.i), t: head ? head + (t ? "\n" + t : "") : t, ph, edited: now };
+  if (!head && !t && !ph.length && !(v.ph2 || []).length) return json({ error: "bad" }, 400);
+  // A status saves on tap and its text or photos follow (owner 2026-12-22). Finishing that save is not an edit; its time
+  // moves on so CS still sees it as new.
+  const fresh = head0 && v.crew.id === u.id && !(v.ph || []).length && now - v.at < 600000 && [head0, head0 + "\nยังไม่ติดตั้ง"].includes(v.t);
+  const nv = { ...v, i: csItem(v.i), t: head ? head + (t ? "\n" + t : "") : t, ph, ...(fresh ? { at: now } : { edited: now }) };
   let closed = [], reopened = [];
   if (flip) { if (head === "สถานะ: เสร็จ") { nv.ev = "1"; closed = await closeOpen(env, v.k, v.i, who, now); if (closed.length) nv.closed = closed; } else { delete nv.ev; delete nv.closed; } }
   if (!await put(env, "issues", id, nv, cur.at, who)) return json({ error: "busy" }, 409);

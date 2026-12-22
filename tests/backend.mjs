@@ -117,16 +117,22 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     p.once("dialog",d=>d.accept());await p.click('[data-act="ms2save"]');await p.waitForSelector(".msbar",{state:"detached"});
     assert.equal((await doc("r2","u816")).data.b[0],"1");assert.equal((await doc("r2","u817")).data.b[0],"1");
     // One point with a note: room 812's fix, then the contractor changes the note.
-    const note812=async()=>{await p.click('#sheet [data-act="job:0"]');if(!await p.locator('#sheet [data-act^="edit:"]').count())await p.click('#sheet [data-act="hist:u812|0"]');await p.locator('#sheet [data-act^="edit:"]').first().click()};
+    // The job's drawer (owner picked A 2026-12-22): a status saves on tap, then its note joins it; an edit comes back to the drawer.
+    const J=(a,k,i,x="")=>`[data-act="${a}:${k}:${i}${x&&":"+x}"]`,set=async(k,i,v,root="#sheet ")=>{await p.click(root+J("jset",k,i,v));await p.waitForSelector(`${root}${J("jset",k,i,v)}.on:not(.wait)`)},
+      note=async(t,k,i,root="#sheet ")=>{await p.fill(root+".jc textarea",t);await p.click(root+J("jsave",k,i));await p.waitForFunction(()=>!DR.size&&!busy)},toRoom=async()=>{await p.click('#sheet .handle [data-act="close"]');await p.waitForSelector("#sheet .rhead")},
+      hist=async key=>{const h=`#sheet [data-act="hist:${key}"]`;if(await p.getAttribute(h,"aria-expanded")==="false")await p.click(h)};
+    const note812=async()=>{await p.click('#sheet [data-act="job:0"]');await hist("u812|0");await p.locator('#sheet [data-act^="edit:"]').first().click()};
     await p.click('[data-act="job2:"]');await p.click('[data-act="room2:u812"]');await p.click('#sheet [data-act="job:0"]');
-    await p.click('#sheet [data-act="done:0"]');await p.fill("#t","เปลี่ยนแล้ว");await p.click('#sheet [data-act="send"]');
-    await p.waitForSelector('#sheet .it2.s1[data-act="job:0"]');
+    assert.equal(await p.locator("#sheet .csnote").count(),1);assert.equal(await p.locator("#sheet .st4 button").count(),3,"a point to fix has no ยังไม่ติดตั้ง");
+    await set("u812","0","1");await note("เปลี่ยนแล้ว","u812","0");assert.equal(await p.evaluate(()=>NOTES.get("u812|0").filter(v=>v.me).length),1,"the note joins the status it was written under");
+    assert.equal(await p.evaluate(()=>NOTES.get("u812|0").find(v=>v.me).ed),false,"finishing a save is not an edit");
+    await toRoom();await p.waitForSelector('#sheet .it2.s1[data-act="job:0"]');
     assert.equal((await doc("r2","u812")).data.b[0],"1");
-    await note812();await p.fill("#t","เปลี่ยนอะไหล่แล้ว");await p.click('#sheet [data-act="send"]');await p.waitForSelector('#sheet [data-act="job:0"]');
+    await note812();await p.fill("#t","เปลี่ยนอะไหล่แล้ว");await p.click('#sheet [data-act="send"]');await p.waitForSelector("#sheet .hist2 >> text=เปลี่ยนอะไหล่แล้ว");await toRoom();
     assert.ok((await A("GET","/api/sync?since=0")).body.docs.some(x=>x.col==="issues"&&/เปลี่ยนอะไหล่แล้ว/.test(x.data?.t||"")),"the note was changed");
     // Owner 2026-12-21 "ปิดใบงานเองเลย": the contractor's done closed the CS ticket; deleting that note reopens it.
     assert.equal((await doc("issues","ifix812")).data.st,"closed","done closes the open CS ticket");
-    await note812();p.once("dialog",d=>d.accept());await p.click('#sheet [data-act="delnote"]');
+    await note812();p.once("dialog",d=>d.accept());await p.click('#sheet [data-act="delnote"]');await p.waitForSelector("#sheet .jb");await toRoom();
     await p.waitForSelector('#sheet [data-act="job:0"]:not(.s1)');
     assert.equal((await doc("issues","ifix812")).data.st,"open","deleting the done note reopens it");
     assert.equal((await doc("r2","u812")).data.b[0],"w");
@@ -182,22 +188,24 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.reload();await p.waitForSelector(".v2 main h1");
     await p.click('[data-act="v2:floor"]');await p.click('[data-act="f2:8"]');await p.click('[data-act="room2:u812"]');
     // Installing on a point to fix: still "to fix" for CS and the crew, with a second tag; undo takes it off.
-    await p.click('#sheet [data-act="job:0"]');await p.click('#sheet [data-act="jgo:0"]');
+    await p.click('#sheet [data-act="job:0"]');await set("u812","0","g");await toRoom();
     await p.waitForSelector('#sheet .it2.sx[data-act="job:0"] >> text=กำลังติดตั้ง');assert.equal((await doc("r2","u812")).data.b[0],"x");
-    await p.click('#sheet [data-act="job:0"]');await p.waitForSelector("#sheet .tag2.sg");
-    p.once("dialog",d=>d.accept());await p.click('#sheet [data-act^="undo:"]');await p.waitForSelector('#sheet .it2.sx[data-act="job:0"]');
+    await p.click('#sheet [data-act="job:0"]');await p.waitForSelector("#sheet .st4 .sg.on");
+    p.once("dialog",d=>d.accept());await p.click('#sheet '+J("jundo","u812","0"));await p.waitForSelector("#sheet .st4 .sg:not(.on)");await toRoom();
     assert.ok(!/กำลังติดตั้ง/.test(await p.textContent('#sheet .it2[data-act="job:0"]')));
-    await p.click('#sheet [data-act="job:0"]');await p.click('#sheet [data-act="jdone:0"]');
+    await p.click('#sheet [data-act="job:0"]');await set("u812","0","1");await toRoom();
     await p.waitForSelector('#sheet .it2.s1[data-act="job:0"]');
     assert.equal((await doc("r2","u812")).data.b[0],"1","one tap เสร็จ saves");
-    await p.click('#sheet [data-act="job:1"]');await p.click('#sheet [data-act="jprob:1"]');await p.click('#sheet [data-act="reason:0"]');await p.fill("#t","รอของ");await p.click('#sheet [data-act="send"]');
-    await p.waitForSelector('#sheet .it2[data-act="job:1"]');
-    const probs=(await A("GET","/api/sync?since=0")).body.docs.filter(x=>x.col==="issues"&&x.data?.k==="u812"&&String(x.data?.i)==="1"&&/^แจ้งปัญหา/.test(x.data?.t||""));
-    assert.deepEqual(probs.map(x=>x.data.t),["แจ้งปัญหา\nของยังไม่มา\nรอของ"],"the reason is the note's first line");
-    p.once("dialog",d=>d.accept());await p.click('#sheet [data-act="job:0"]');await p.click('#sheet [data-act^="undo:"]');
+    // ติดปัญหา works as the others do: saved with no reason first, then a suggestion and words join it.
+    const probs=async()=>(await A("GET","/api/sync?since=0")).body.docs.filter(x=>x.col==="issues"&&x.data?.k==="u812"&&String(x.data?.i)==="1"&&/^แจ้งปัญหา/.test(x.data?.t||"")).map(x=>x.data.t);
+    // CS marked this one done: the crew cannot take that back, but can still report a problem on it.
+    await p.click('#sheet [data-act="job:1"]');assert.deepEqual(await p.$$eval("#sheet .st4 button",x=>x.map(b=>b.dataset.act.split(":")[3])),["p","1"]);await set("u812","1","p");assert.equal((await doc("r2","u812")).data.b[1],"1");assert.deepEqual(await probs(),["แจ้งปัญหา"]);
+    await p.click('#sheet .jt2 [data-tip="ของยังไม่มา"]');assert.equal(await p.inputValue("#sheet .jc textarea"),"ของยังไม่มา");await note("ของยังไม่มา, รอของ","u812","1");
+    assert.deepEqual(await probs(),["แจ้งปัญหา\nของยังไม่มา, รอของ"]);assert.ok(await p.evaluate(()=>reasonOf(NOTES.get("u812|1")[0])==="ของยังไม่มา"),"the first part is the reason");
+    await toRoom();await p.click('#sheet [data-act="job:0"]');p.once("dialog",d=>d.accept());await p.click('#sheet '+J("jundo","u812","0"));await p.waitForSelector("#sheet .st4 .s1:not(.on)");await toRoom();
     await p.waitForSelector('#sheet .it2.sw[data-act="job:0"]');
     assert.equal((await doc("r2","u812")).data.b[0],"w","undo takes the done back");
-    await p.click('#sheet [data-act="close"]');
+    await p.click('#sheet [data-act="close"]');await p.waitForFunction(()=>!sheet.open);
     assert.equal((await pc("POST","set",{k:"u812",i:"0",v:"1",quick:true})).s,412,"queued tap cannot close an open CS ticket");
     assert.equal((await doc("issues","ifix812")).data.st,"open");
     await A("PUT","/api/doc/r2/u816",{b:"w"+"-".repeat(28),e:{},c:false,d:"",by:"test",at:Date.now()});
@@ -207,13 +215,14 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     // (owner's video 2026-12-22). "native": Chrome before closedby, where the dialog itself gets the request.
     for(const native of [false,true]){
       if(native)await p.evaluate(()=>document.querySelector("#sheet").removeAttribute("closedby"));
-      await p.click('[data-act="room2:u816"]');await p.click('#sheet [data-act="job:0"]');await p.click('#sheet [data-act="jprob:0"]');await p.waitForSelector("#sheet .reasons");
-      await p.keyboard.press("Escape");await p.waitForSelector('#sheet [data-act="jprob:0"]');
+      await p.click('[data-act="room2:u816"]');await p.click('#sheet [data-act="job:0"]');if(!native)await set("u816","0","g");await hist("u816|0");await p.click('#sheet [data-act^="edit:"]');await p.waitForSelector("#sheet #t");
+      await p.keyboard.press("Escape");await p.waitForSelector("#sheet .jb");
       await p.keyboard.press("Escape");await p.waitForSelector('#sheet [data-act="job:0"]');
       await p.keyboard.press("Escape");await p.waitForSelector("#sheet",{state:"hidden"});
       assert.equal(await p.locator('main [data-act="room2:u816"]').count(),1,"back from the room stays on the floor");
     }
     await p.evaluate(()=>document.querySelector("#sheet").setAttribute("closedby","none"));
+    await p.click('[data-act="room2:u816"]');await p.click('#sheet [data-act="job:0"]');p.once("dialog",d=>d.accept());await p.click('#sheet '+J("jundo","u816","0"));await p.waitForSelector("#sheet .st4 .sg:not(.on)");await toRoom();await p.click('#sheet .handle [data-act="close"]');await p.waitForFunction(()=>!sheet.open);
     // The gesture itself (a CloseWatcher per step): job → room, then the drawer goes down and the floor stays.
     {const back=()=>p.evaluate(()=>{const w=BW.at(-1);w.requestClose()}),n=()=>p.evaluate(()=>BW.length);
       await p.click('[data-act="room2:u816"]');await p.click('#sheet [data-act="job:0"]');assert.equal(await n(),2);
@@ -222,40 +231,38 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       assert.equal(await p.locator('main [data-act="room2:u816"]').count(),1);assert.deepEqual(await p.evaluate(()=>[sheet.style.transform,sheet.style.pointerEvents,sheet.getAnimations().length]),["","",0])}
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:1"]');
-    assert.equal(await p.locator('main [data-act^="fastdone:"]').count(),0,"a row has no done button to hit by accident");
-    await p.click('[data-act="rowopen:u816:1"]');assert.deepEqual(await p.$$eval(".r4 button",x=>x.map(b=>b.dataset.act.split(":")[0]+(b.ariaPressed==="true"?"*":""))),["fastni","fastgo","fastprob","fastdone"]);await p.click('[data-act="fastnote:u816:1"]');assert.equal(await p.locator("#sheet .reasons").count(),0);await p.fill("#t","บันทึกก่อนตรวจ");await p.click('#sheet [data-act="send"]');
-    await p.waitForSelector("#sheet",{state:"hidden"});
-    assert.equal(await p.evaluate(()=>BY.get("u816").st["1"]),"-","plain note cannot mark unchecked as not installed");
-    assert.equal((await doc("r2","u816")).data.b[1],"-");
-    // The other statuses from the one-job floor: installing leaves CS alone, not installed reaches it; both stay on the floor.
-    const settled=()=>p.waitForFunction(()=>!Q.length,null,{timeout:12000});
-    await p.click('[data-act="rowopen:u816:1"]');await p.click('[data-act="fastgo:u816:1"]');
-    await p.waitForSelector("#rapid-u816 .rst.sg");await p.click(".unbar button");await p.waitForSelector("#rapid-u816 .rst.s0");await p.waitForSelector(".unbar",{state:"detached"});
-    await p.click('[data-act="rowopen:u816:1"]');await p.click('[data-act="fastgo:u816:1"]');await settled();await p.waitForSelector("#rapid-u816 .rst.sg");
-    assert.equal((await doc("r2","u816")).data.b[1],"-");
-    await p.click('[data-act="rowopen:u816:1"]');await p.click('[data-act="fastprob:u816:1"]');await p.click('#sheet [data-act="reason:0"]');await p.click('#sheet [data-act="send"]');
-    await p.waitForSelector("#sheet",{state:"hidden"});await p.waitForSelector("#rapid-u816 .rst.sp");
-    // One status at a time; ยังไม่ติดตั้ง is one tap too and takes the ติดปัญหา mark away.
+    assert.equal(await p.locator('main [data-act^="jset:"]').count(),0,"a row has no status button to hit by accident");
+    const row=(u,i)=>`main [data-act="hit:${u}:${i}"]`,shut=async()=>{await p.click('#sheet .handle [data-act="close"]');await p.waitForFunction(()=>!sheet.open)},settled=()=>p.waitForFunction(()=>!Q.length,null,{timeout:12000}),b816=async i=>(await doc("r2","u816")).data.b[i];
+    await p.click(row("u816","1"));assert.deepEqual(await p.$$eval("#sheet .st4 button",x=>x.map(b=>b.dataset.act.split(":")[3]+(b.ariaPressed==="true"?"*":""))),["w","g","p","1"]);
+    await note("บันทึกก่อนตรวจ","u816","1");assert.equal(await p.evaluate(()=>BY.get("u816").st["1"]),"-","plain note cannot mark unchecked as not installed");assert.equal(await b816(1),"-");
+    // Installing leaves CS alone; undo takes it back; not installed reaches CS. The drawer stays open all along.
+    await set("u816","1","g");await p.click("#sheet "+J("jundo","u816","1"));await p.waitForSelector("#sheet .st4 .sg:not(.on)");assert.equal(await p.evaluate(()=>NOTES.get("u816|1").length),1);
+    await set("u816","1","g");assert.equal(await b816(1),"-");
+    // A wrong tap changed at once leaves one note, not two.
+    await set("u816","1","p");assert.deepEqual(await p.evaluate(()=>NOTES.get("u816|1").map(codeOf)),["p",""]);
+    // Typed and not saved: it is still there after closing, and the row says so.
+    await p.fill("#sheet .jc textarea","ค้าง");await shut();await p.waitForSelector("#rapid-u816 .rst.sp");await p.waitForSelector("#rapid-u816 .rmeta >> text=ยังไม่บันทึก");
     await p.click('[data-act="rf2:p"]');assert.deepEqual(await p.$$eval(".rapid article",x=>x.map(e=>e.id)),["rapid-u816"]);
-    await p.click('[data-act="rowopen:u816:1"]');await p.click('[data-act="fastni:u816:1"]');await p.waitForSelector("#rapid-u816",{state:"detached"});await p.click('[data-act="rf2:"]');await p.waitForSelector("#rapid-u816 .rst.sw");await settled();
-    assert.equal((await doc("r2","u816")).data.b[1],"w");
+    await p.click(row("u816","1"));assert.equal(await p.inputValue("#sheet .jc textarea"),"ค้าง");await p.fill("#sheet .jc textarea","");
+    // ยังไม่ติดตั้ง takes the ติดปัญหา mark away, and a note under it does not bring it back.
+    await set("u816","1","w");await note("รอกระจก","u816","1");await p.waitForSelector("#sheet .st4 .sw.on");await shut();await p.waitForSelector("#rapid-u816",{state:"detached"});await p.click('[data-act="rf2:"]');await p.waitForSelector("#rapid-u816 .rst.sw");
+    assert.equal(await b816(1),"w");
     // Installing for several rooms at once, then the note's status changed in its edit form.
     const u817=(await doc("r2","u817"))?.data.b;
-    // A job opened from the one-job floor closes to that floor, from its ✕, back, and ⋯ → history (owner 2026-12-22).
-    {const shut=()=>p.waitForFunction(()=>!sheet.open),at=()=>p.evaluate(()=>[sheetKind,view2,JOB]);
-      const open=async()=>{if(!await p.locator('main [data-act="hit:u816:1"]').count())await p.click('[data-act="rowopen:u816:1"]');await p.click('main [data-act="hit:u816:1"]')};
-      await open();assert.deepEqual(await at(),["job","floor","1"]);await p.click('#sheet .handle [data-act="close"]');await shut();assert.deepEqual(await at(),["","floor","1"]);
-      await open();await p.goBack();await shut();assert.deepEqual(await at(),["","floor","1"])}
+    // A job opened from the one-job floor closes to that floor, from its ✕ and back; its arrows go room by room (owner 2026-12-22).
+    {const at=()=>p.evaluate(()=>[sheetKind,view2,JOB]);
+      await p.click(row("u816","1"));assert.deepEqual(await at(),["job","floor","1"]);await p.click('#sheet [data-act="jstep:1"]');assert.equal(await p.evaluate(()=>focus),"u817");await p.click('#sheet [data-act="jstep:-1"]');assert.equal(await p.evaluate(()=>focus),"u816");await shut();assert.deepEqual(await at(),["","floor","1"]);
+      await p.click(row("u816","1"));await p.goBack();await p.waitForFunction(()=>!sheet.open);assert.deepEqual(await at(),["","floor","1"])}
     await p.click('[data-act="ms2"]');assert.equal(await p.locator(".msbar button").count(),1,"no faded buttons before a room is picked");assert.notEqual(await p.evaluate(()=>getComputedStyle(document.querySelector(".msbar")).backgroundColor),"rgba(0, 0, 0, 0)");
     await p.click('[data-act="jroom:u816"]');await p.click('[data-act="jroom:u817"]');
     p.once("dialog",d=>d.accept());await p.click('[data-act="ms2go"]');await p.waitForSelector("#rapid-u816 .rst.sg");await p.waitForSelector("#rapid-u817 .rst.sg");
     assert.deepEqual([(await doc("r2","u816")).data.b[1],(await doc("r2","u817"))?.data.b],["w",u817],"CS statuses unchanged");
-    const setTo=async(v,q)=>{if(!await p.locator('main [data-act="hit:u816:1"]').count())await p.click('[data-act="rowopen:u816:1"]');await p.click('main [data-act="hit:u816:1"]');if(!await p.locator('#sheet [data-act^="edit:"]').count())await p.click('#sheet [data-act="hist:u816|1"]');await p.locator('#sheet [data-act^="edit:"]').first().click();await p.click(`#sheet [data-act="fv:${v}"]`);await p.click('#sheet [data-act="send"]');await p.waitForSelector("#sheet",{state:"hidden"});await p.waitForSelector("#rapid-u816 ."+q)};
-    await setTo("1","s1");assert.equal((await doc("r2","u816")).data.b[1],"1");
-    // Done goes back from the row only after a yes.
-    if(!await p.locator(".r4").count())await p.click('[data-act="rowopen:u816:1"]');p.once("dialog",d=>d.dismiss());await p.click('[data-act="fastgo:u816:1"]');assert.equal((await doc("r2","u816")).data.b[1],"1");
-    p.once("dialog",d=>d.accept());await p.click('[data-act="fastgo:u816:1"]');await p.waitForSelector("#rapid-u816 .rst.sg");assert.equal((await doc("r2","u816")).data.b[1],"w");
-    await setTo("1","s1");await setTo("g","sg");assert.equal((await doc("r2","u816")).data.b[1],"w");
+    const setTo=async(v,q)=>{await p.click(row("u816","1"));await hist("u816|1");await p.locator('#sheet [data-act^="edit:"]').first().click();await p.click(`#sheet [data-act="fv:${v}"]`);await p.click('#sheet [data-act="send"]');await p.waitForSelector("#sheet .jb");await shut();await p.waitForSelector("#rapid-u816 .rst."+q)};
+    await setTo("1","s1");assert.equal(await b816(1),"1");
+    // Done goes back only after a yes.
+    await p.click(row("u816","1"));p.once("dialog",d=>d.dismiss());await p.click("#sheet "+J("jset","u816","1","g"));assert.equal(await b816(1),"1");
+    p.once("dialog",d=>d.accept());await set("u816","1","g");await shut();await p.waitForSelector("#rapid-u816 .rst.sg");assert.equal(await b816(1),"w");
+    await setTo("1","s1");await setTo("w","sw");await setTo("g","sg");assert.equal(await b816(1),"w");
     // From the ประวัติ tab a job opens on its own: ✕ and a save both return to the list, not to a room.
     await p.click('[data-act="v2:log"]');await p.click('main [data-act="hit:u816:1"]');await p.waitForSelector('#sheet [data-act^="hist:"]');await p.click('#sheet .handle [data-act="close"]');
     await p.waitForSelector("#sheet",{state:"hidden"});assert.equal(await p.textContent("main h1"),"ประวัติ");
@@ -268,30 +275,21 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       await p.setViewportSize({width:1000,height:760});await p.waitForSelector(".pcb");assert.equal(await p.locator("main .rrow,.strip").count(),0,"no phone list on a desktop");
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll(".pcb .cc button")].every(b=>b.getBoundingClientRect().right<=b.closest("section").getBoundingClientRect().right)),"cards stay in their column");
       await p.setViewportSize({width:1366,height:800});
-      assert.equal(await p.locator(".pcp button").count(),0);await p.click(col("u816","sw"));assert.equal(await head(),"816");assert.equal(await p.locator(".pcp .r4 button").count(),4);
-      await p.click('.pcp [data-act="fastgo:u816:0"]');await p.waitForSelector(col("u816","sg"));assert.equal(await p.locator(".pcp .r4").count(),0,"no second tap while it waits");
-      await p.click('.unbar [data-act^="fastundo:"]');await p.waitForSelector(col("u816","sw"));assert.equal(await head(),"816");
+      assert.equal(await p.locator(".pcp button").count(),0);await p.click(col("u816","sw"));assert.equal(await head(),"816");assert.equal(await p.locator(".pcp .st4 button").count(),4);
+      await set("u816","0","p",".pcp ");await p.waitForSelector(col("u816","sp"));assert.equal(await head(),"816");await note("เทส","u816","0",".pcp ");await p.waitForSelector(".pcp .hist2 >> text=เทส");
+      await p.fill(".pcp textarea","ค้าง");await p.evaluate(()=>render());assert.deepEqual(await p.evaluate(()=>[document.activeElement.value,document.activeElement.selectionStart]),["ค้าง",4],"a redraw keeps the text and the caret");await p.fill(".pcp textarea","");
+      await p.click(".pcp "+J("jset","u816","0","g"));await p.waitForSelector(col("u816","sg"));await p.click(".pcp "+J("jundo","u816","0"));await p.waitForSelector(col("u816","sp"));
+      p.once("dialog",d=>d.accept());await p.click(".pcp "+J("jundo","u816","0"));await p.waitForSelector(col("u816","sw"));
       await p.click('.pcp [data-act="rowstep:1"]');assert.equal(await head(),"817");await p.click('.pcp [data-act="rowstep:-1"]');assert.equal(await head(),"816");
-      await p.click('.pcp [data-act="fastprob:u816:0"]');await p.waitForSelector('#sheet [data-act="reason:0"]');await p.click('#sheet .handle [data-act="close"]');await p.waitForFunction(()=>!sheet.open);
-      await p.click('.pcp [data-act="hit:u816:0"]');await p.waitForFunction(()=>sheet.open);await p.click('#sheet .handle [data-act="close"]');await p.waitForFunction(()=>!sheet.open);
       assert.deepEqual([await head(),await p.evaluate(()=>[view2,JOB].join())],["816","floor,0"]);
       await p.click('.pcf [data-act="f2:9"]');await p.waitForSelector('.pcf .on >> text="9"');assert.equal(await p.locator(".pcp button").count(),0,"another floor clears the pick");await p.click('.pcf [data-act="f2:8"]');
       await p.setViewportSize({width:390,height:844});await p.waitForSelector("#rapid-u816");assert.equal((await doc("r2","u816")).data.b[0],"w")}
-    const quick='[data-act="fastdone:u816:0"]',cancel='.unbar [data-act^="fastundo:"]',row='[data-act="rowopen:u816:0"]';
-    await p.click(row);await p.click(quick);await p.click(cancel);await p.waitForSelector(row);
-    assert.equal(await p.evaluate(()=>Q.length),0);
-    assert.equal((await doc("r2","u816")).data.b[0],"w");
-    assert.equal(await p.evaluate(async()=>{
-      const j={cid:cidNew(),quick:true,k:"u816",i:"0",v:"1",until:Date.now()+5000};
-      await qAdd(j);const secondTab={...j};await quickUndo(j.cid);
-      return claimQuick(secondTab,false)
-    }),"gone","a stale copy cannot submit a cancelled point");
-    await p.context().setOffline(true);await p.click(row);await p.click(quick);await p.waitForSelector(cancel);
-    await p.waitForTimeout(5100);
-    assert.equal((await doc("r2","u816")).data.b[0],"w");
-    await p.context().setOffline(false);
-    await p.waitForFunction(()=>!Q.length);await p.waitForSelector("#rapid-u816 .rst.s1");
-    assert.equal((await doc("r2","u816")).data.b[0],"1","floor tap syncs after reconnect");
+    // No signal: the status and then its note wait as one save, undo takes it off the phone, and it goes by itself later.
+    await p.context().setOffline(true);await p.click(row("u816","0"));await set("u816","0","g");await p.click("#sheet "+J("jundo","u816","0"));await p.waitForFunction(()=>!Q.length&&!busy);
+    await set("u816","0","1");await note("ไม่มีสัญญาณ","u816","0");assert.deepEqual(await p.evaluate(()=>Q.map(j=>[j.v,j.t,j.quick])),[["1","ไม่มีสัญญาณ",true]]);
+    assert.equal(await b816(0),"w");
+    await p.context().setOffline(false);await settled();await p.waitForSelector("#sheet .st4 .s1.on");await shut();await p.waitForSelector("#rapid-u816 .rst.s1");
+    assert.equal(await b816(0),"1","a waiting save syncs after reconnect");
     assert.equal((await pc("POST","set",{k:"u816",i:"0",v:"1",quick:true})).s,412,"another floor tap cannot close an already finished point");
     // Outside LINE, and the install sheet (owner 2026-12-22): crew app admins only while they try it.
     {const state=await p.context().storageState(),opened=[];
@@ -367,7 +365,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.deepEqual(u0, { k: "u501", u: "501", f: 5, ty: "1B-B", st: { cab1: "-" }, o: "1B-B|0" }, "number, floor, type, the order key and the team's status only");
     assert.equal(typeof side, "string", "and the floor's side (POY/MOTI)");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "7", v: "1" })).status, 400, "an item of another team");
-    assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p" })).status, 400, "a problem needs text or a photo");
+    assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "n" })).status, 400, "a plain note needs text or a photo");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "1", t: "ประกอบครบ" })).status, 200);
     const r2 = await doc("r2", "u501");
     assert.equal(r2.data.e.cab1, "1");
@@ -408,6 +406,13 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await doc("r2", "u504")).data.b, "w" + "-".repeat(28), "installing changes no CS status");
     const goingEd = await S("POST", "/api/crew/fix", { id: going.body.id, t: "รอกระจก" });
     assert.deepEqual([goingEd.body.st, (await doc("issues", going.body.id)).data.t], [null, "สถานะ: กำลังติดตั้ง\nรอกระจก"], "an edit keeps the installing head");
+    assert.equal(goingEd.body.iss.ed, false, "words added to a fresh bare status finish that save");
+    assert.equal((await S("POST", "/api/crew/fix", { id: going.body.id, t: "รอกระจก 2" })).body.iss.ed, true, "changing them later is an edit");
+    // ติดปัญหา saves with no reason, like the other statuses (owner 2026-12-22).
+    const bareP = await S("POST", "/api/crew/set", { k: "u504", i: "2", v: "p" });
+    assert.deepEqual([bareP.status, bareP.body.st, bareP.body.iss.t], [200, "w", "แจ้งปัญหา"]);
+    await S("POST", "/api/crew/fix", { id: bareP.body.id, del: true });
+    { const d = (await doc("r2", "u504")).data; await A("PUT", "/api/doc/r2/u504", { ...d, b: d.b.slice(0, 2) + "-".repeat(27) }); }
     const head = async () => (await doc("issues", going.body.id)).data.t.split("\n")[0], flipTo = async (v) => { const r = await S("POST", "/api/crew/fix", { id: going.body.id, t: "รอกระจก", v }); return [r.status, r.body.st, await head(), (await doc("r2", "u504")).data.b[1]]; };
     assert.deepEqual(await flipTo("p"), [200, "w", "แจ้งปัญหา", "w"], "a problem on an unchecked point marks it not installed");
     assert.deepEqual(await flipTo("g"), [200, null, "สถานะ: กำลังติดตั้ง", "w"]);
