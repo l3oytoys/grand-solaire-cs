@@ -277,3 +277,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-22 Owner: photo sorting splits words and photos, the strip shows only sometimes, the big photo cannot be attached; "ไล่จนกว่าจะได้ flow ที่ดีที่สุด เอามาให้ใช้งาน". Admin and user screens merged into one flow ([photo-inbox](photo-inbox.md), "One flow for everyone"). Old split records were not changed. Races found under load and fixed: a used photo dropped from the strip, a tap lost on a repainted strip, a double tap during sending, the read-only message wiped at once.
 
 - 2026-12-22 Owner: "จัดเรียงหน้า cs desktop ใหม่ ทั้งหมด … ขอความมาตรฐานหน่อย … แล้วอย่าทำให้ mobile พัง" (search place, floor numbers on the map, empty top and lost floor/room on รายการ, hamburger, collapsing the sidebar). Mockups A (floor panel always at the left) and B (floor stepper with a pop-up panel) made; waiting for the pick. Desktop (≥901 px) only.
+
+- 2026-12-22 Live: `86abddc9` (CS summary as the crew web, one photo flow). Test lesson: in the crew web wait for `#sheet` to be hidden after ✕ before opening another page; the drawer slides for 240 ms and takes a page opened meanwhile with it.
