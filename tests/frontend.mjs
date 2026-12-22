@@ -1505,13 +1505,16 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
   await check("CS names legacy crew string IDs, numeric IDs and repeated items in NEW", async () => {
     const { page } = a;
     for (const [n, i] of ["0", 0, "0~2", "cabsent"].entries()) {
-      const r = await A("PUT", "/api/doc/issues/ilegacy" + n, { k: "u512", u: "512", i, st: "note", t: "test", ph: [], by: "Alice", at: Date.now(), crew: { id: "demo", n: "test" } });
+      const r = await A("PUT", "/api/doc/issues/ilegacy" + n, { k: "u512", u: "512", i, st: "note", t: "test", ph: [], by: "Alice", at: Date.now(), crew: { id: "demo", n: "test", pic: "https://profile.line-scdn.net/big" } });
       assert.equal(r.status, 200);
     }
+    await page.route("https://profile.line-scdn.net/**", (r) => r.fulfill({ contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900"><rect width="900" height="900" fill="#888"/></svg>' }));
     await page.evaluate(() => localStorage.removeItem("gsCrewSeen"));
     await fresh(page);
     await page.waitForSelector("#crewBar");
     await page.evaluate(() => crewSheet());
+    // The rows lost their style on 2026-12-22: each LINE profile photo filled the sheet.
+    await page.waitForFunction(() => { const x = [...document.querySelectorAll('#sheet [data-crk="u512"]')]; return x.length > 3 && x.every((b) => { const i = b.querySelector("img"); return i.complete && i.offsetWidth === 36 && i.offsetHeight === 36 && b.offsetHeight < 100; }); });
     const texts = await page.locator('#sheet [data-crk="u512"]').allTextContents();
     assert.equal(texts.filter(t => /อ่างล้างหน้า|Basin/.test(t)).length, 3);
     assert.equal(texts.filter(t => /รายการที่ลบแล้ว|removed item/.test(t)).length, 1);

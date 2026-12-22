@@ -49,3 +49,5 @@
     Enter opened the room sheet and the same key closed it at once (2026-12-21). Call `e.preventDefault()` first.
 16. **Android back on an open `<dialog>` is a close request, not `history.back()`** (2026-12-22, owner's video: job → floor, after we had said back worked). `page.goBack()` does not reproduce it; `keyboard.press("Escape")` does (same close-request path). Dialogs in crew.html carry `closedby="none"` so back reaches popstate; `cancel`/`close` handlers cover older Chrome. Test every "back" change both ways.
 - Flaky once (2026-12-22): "deliveries: a non-admin adds a container…" failed in a loaded full run, then passed 3 of 3 alone and in the next full run. Cause not found; if it repeats, look for a redraw between filling the ETA and saving.
+
+17. **Removing a feature can take CSS that another screen still uses.** Moving contractor admin out of CS (3541d24, 2026-12-22) dropped `.crw`, which "ใหม่จากช่าง" also used: each LINE profile photo filled the sheet. No test had a photo, so all passed. After deleting CSS, search `public/index.html` for each class name first, and give test records a `crew.pic`.
