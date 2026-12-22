@@ -75,22 +75,13 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     const ch=await (await fetch(base+"/crew")).text();assert.ok(ch.includes('rel="manifest" href="/crew.webmanifest"')&&ch.includes('href="/crew-touch.png"'),"crew page links its manifest and icon");
     assert.ok(!(await (await fetch(base+"/")).text()).includes("crew.webmanifest"),"CS stays without the crew manifest");
     await A("PUT","/api/doc/crew/Uline1",{n:"Line One",tm:"supply",ok:true,at:Date.now()});
+    // CS has no contractor admin any more (owner 2026-12-22): people, teams and web IDs live in the crew web.
     const admin=await login(ALICE,{phone:true}),cs=admin.page;
     cs.setDefaultTimeout(6500);
-    await cs.click("#who");await cs.click("#m-crew");await cs.click("#wcManage");
-    await cs.fill("#wcLogin","crewtest");await cs.fill("#wcName","ช่างทดสอบ");
-    await cs.selectOption("#wcTeam","supply");
-    const first=await cs.inputValue("#wcPw");
-    await cs.click("#wcF button[type=submit]");await cs.waitForSelector("#wcCopy");
-    assert((await cs.innerText("#wcText")).includes(first));
-    await cs.click("#wcDone");await cs.waitForSelector("[data-wreset]");
-    // Back to the team page lands on the people tab, with the new account listed.
-    await cs.click("#wcBack");await cs.waitForSelector('#sheet [data-crtab="p"].on');await cs.waitForSelector("#crQ");await cs.click("#wcManage");await cs.waitForSelector("[data-wreset]");
-    // LINE contractors without a web ID: one button makes them all, linked to the same member (owner 2026-12-21).
-    await cs.click("#wcLineAll");await cs.waitForSelector("#wcText");
-    assert.match(await cs.innerText("#wcText"),/Line One[\s\S]*ID {2}lineone/);
-    await cs.waitForSelector("#wcLineAll",{state:"detached"});
-    await cs.click("#wcDone");
+    await cs.click("#who");await cs.waitForSelector("#m-users");
+    assert.equal(await cs.locator("#m-crew").count(),0,"no contractor menu in CS");await cs.keyboard.press("Escape");
+    const first="temp-pass-1x",json0={"content-type":"application/json"};
+    assert.equal((await A("POST","/api/crew-accounts",{login:"crewtest",name:"ช่างทดสอบ",tm:"supply",pw:first},json0)).status,200);
     const p=await browser.newPage({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
     const errors=[],line=[];
     p.on("pageerror",e=>errors.push(e.message));
@@ -170,6 +161,25 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await pc("POST","people",{op:"teams",list:[{k:"supply",n:"ทีมประปา",items:["0","1","2"],trs:[]}]})).ok,true);
     assert.deepEqual((await doc("settings","crews")).data.list[0].items,["0","1","2"]);
     await A("PUT","/api/doc/settings/crews",{list:[{k:"supply",n:"ทีมประปา",items:["0","1"]}]});await A("DELETE","/api/doc/crew/"+nm.id);
+    // Join requests in Telegram, moved from CS: the same right as the people screen.
+    assert.deepEqual((await pc("GET","tgadm")).b,{chats:[],bot:false,name:""});
+    assert.equal(await p.evaluate(()=>fetch("/api/crew-web/tgadm").then(r=>r.status)),403,"only this app's own calls");
+    await A("PATCH","/api/doc/crew/"+mid,{adm:false});assert.equal((await pc("GET","tgadm")).s,403,"not an admin");await A("PATCH","/api/doc/crew/"+mid,{adm:true});
+    // The screens themselves: a web ID for a LINE member, approve a request, floors and teams of one person.
+    await A("PUT","/api/doc/crew/Uwait8",{n:"รอเข้าสอง",tm:"supply",ok:false,at:Date.now()});
+    await p.evaluate(()=>localStorage.removeItem("gsCrewUI"));await p.reload();await p.waitForSelector(".v2 main h1");
+    await p.click('[data-act="menu"]');await p.click('#sheet [data-act="mg"]');
+    await p.click('#sheet [data-act="mged:Uline1"]');await p.click('#sheet [data-act="mglink:Uline1"]');await p.fill("#mgl","lineone");
+    const lp=await p.inputValue("#mgpw");await p.click('#sheet [data-act="mgsend:link:Uline1"]');await p.waitForSelector("#mgmsg");
+    const lm=await p.textContent("#mgmsg");assert.ok(lm.includes("lineone")&&lm.includes(lp),"the login message shows once");
+    await p.click('#sheet [data-act="mgfin"]');await p.waitForSelector('#sheet [data-act="mged:Uline1"] .mgtg.web');
+    await p.fill("#mgq","zzz");await p.waitForSelector("#mgnone:not([hidden])");await p.fill("#mgq","lineone");await p.click('#sheet [data-act="mged:Uline1"]');
+    await p.click('#sheet [data-act="mgfa:1"]');await p.selectOption('#sheet [data-mgrg="0|0"]',"5");await p.selectOption('#sheet [data-mgrg="0|1"]',"6");await p.click('#sheet [data-act="mgsave"]');
+    await p.waitForSelector('#sheet [data-act="mged:Uline1"] >> text=5');assert.deepEqual([(await doc("crew","Uline1")).data.fl,(await doc("crew","Uline1")).data.tms],["5-6",["supply"]]);
+    await p.click('#sheet [data-act="mgt:w"]');await p.waitForSelector("#mgtg >> text=ยังไม่ได้ตั้งบอท Telegram");
+    await p.click('#sheet [data-act="mgok:Uwait8"]');await p.waitForSelector('#sheet [data-act="mgok:Uwait8"]',{state:"detached"});
+    assert.equal((await doc("crew","Uwait8")).data.ok,true,"approved in the crew web");
+    await A("DELETE","/api/doc/crew/Uwait8");await A("DELETE","/api/doc/crew/Uline1");await p.click('#sheet .handle [data-act="close"]');
     await p.evaluate(()=>localStorage.removeItem("gsCrewUI"));await p.reload();await p.waitForSelector(".v2 main h1");
     await p.click('[data-act="v2:floor"]');await p.click('[data-act="f2:8"]');await p.click('[data-act="room2:u812"]');
     await p.click('#sheet [data-act="job:0"]');await p.click('#sheet [data-act="jdone:0"]');

@@ -83,7 +83,7 @@ body:has(dialog[open]){overflow:hidden}dialog{color:inherit;border:none;padding:
 .mgtabs em{font-style:normal;background:#e5484d;color:#fff;border-radius:9px;padding:0 6px;margin-left:4px;font-size:12px}
 .mgbar{display:flex;gap:8px;margin-bottom:10px}.mgbar input{flex:1;min-width:0}.mgbar button{flex:none}
 .mg .mgp,.mgw{display:flex;gap:12px;align-items:center;width:100%;text-align:left;justify-content:flex-start;padding:12px;margin-bottom:8px;font-weight:400}
-.mgw{border:1px solid var(--line);border-radius:14px;background:var(--card);flex-wrap:wrap}.mgw select{width:auto}
+.mgtgr{display:flex;align-items:center;gap:8px;padding:4px 0}#mgtgo{display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px;border:1px solid var(--line);border-radius:12px;font-weight:600;color:var(--ink);text-decoration:none}.mgw{border:1px solid var(--line);border-radius:14px;background:var(--card);flex-wrap:wrap}.mgw select{width:auto}
 .mg .mgp small,.mgw small{display:block;color:var(--dim);font-size:13px;margin-top:2px}.mg .mgp b{font-weight:700}
 .mgav{width:40px;height:40px;font-size:16px;flex:none}.mgav:after{display:none}.mgw .grow{flex:1 1 180px;min-width:150px}
 .mgtg{display:inline-block;font-size:11.5px;font-weight:600;padding:1px 8px;border-radius:9px;margin-left:6px;background:var(--track);color:var(--dim);white-space:nowrap}.mgtg.ld{background:#c9a86a33;color:#b8913f}.mgtg.ad{background:#5b93f533;color:#3f7be0}.mgtg.web{background:#2fc8b033;color:#1f9e8b}.mgtg.line{background:#06c75533;color:#06a548}
@@ -861,11 +861,16 @@ async function mg(tab,keep=false,fetch=!keep){
    <small class="muted">${T('ช่างที่เห็นทีมนี้','Who sees this team')}: ${who.length?esc(who.join(', ')):'–'}</small></div>`}).join('')+btn('mgnt',T('+ เพิ่มทีมช่าง','+ Add a team'),'quiet mgwide');
  if(PT==='w')body=(wait.map(m=>`<div class="mgw">${mgAv(m)}<span class="grow"><b>${esc(m.n)}</b> <span class="mgtg ${m.web?'web':'line'}">${m.web?T('เว็บ','Web'):'LINE'}</span><small>${mgTeams().some(t=>t.k===m.tm)?T('ขอเข้า ','Asks to join ')+esc(mgTeam(m.tm)):T('ขอเข้า · เลือกทีมก่อนอนุมัติ','Asks to join · pick a team first')}${m.at?' · '+date(m.at):''}</small></span>
    ${mgTeams().length>1||!mgTeams().some(t=>t.k===m.tm)?`<select data-mgtm="${esc(m.id)}">${mgTeams().some(t=>t.k===m.tm)?'':`<option value="">${T('เลือกทีม','Pick a team')}</option>`}${mgTeams().map(t=>`<option value="${esc(t.k)}"${t.k===m.tm?' selected':''}>${esc(t.n)}</option>`).join('')}</select>`:''}
-   ${btn('mgok:'+m.id,T('อนุมัติ','Approve'),'mgokb')}${btn('mgno:'+m.id,T('ปฏิเสธ','Decline'),'quiet')}</div>`).join('')||`<p class="muted">${T('ไม่มีคำขอ','No requests')}</p>`)+`<p class="muted gap">${T('ช่าง LINE ขอเข้าโดยพิมพ์ #ติดตั้ง ในกลุ่มที่มีบอท','LINE contractors ask by typing #ติดตั้ง in a group with the bot')}</p>`;
+   ${btn('mgok:'+m.id,T('อนุมัติ','Approve'),'mgokb')}${btn('mgno:'+m.id,T('ปฏิเสธ','Decline'),'quiet')}</div>`).join('')||`<p class="muted">${T('ไม่มีคำขอ','No requests')}</p>`)+`<p class="muted gap">${T('ช่าง LINE ขอเข้าโดยพิมพ์ #ติดตั้ง ในกลุ่มที่มีบอท','LINE contractors ask by typing #ติดตั้ง in a group with the bot')}</p><div class="mgcard"><b>${T('รับคำขอทาง Telegram','Requests by Telegram')}</b><div id="mgtg"><p class="muted">…</p></div></div>`;
  show('mg',T('จัดการช่าง','People'),T('แอดมินแอปช่าง','Crew app admin'),`<div class="mg">${tabs}${body}</div>`,'',keep);
+ if(PT==='w')mgTg();
  const q=$('#mgq');if(q){const f=()=>{PQ=q.value;const s=PQ.trim().toLowerCase();let n=0;for(const b of $$('#sheet [data-q]')){const v=!s||b.dataset.q.includes(s);b.hidden=!v;n+=v}$('#mgnone').hidden=!!n||!ok.length};q.oninput=f;f()}
  for(const e of $$('#sheet [data-mgtr]'))e.onchange=()=>{const[ti,k]=e.dataset.mgtr.split('|'),l=mgCopy(),t=l[+ti],x=new Set(t.trs);e.checked?x.add(k):x.delete(k);t.trs=[...x];mgSaveTeams(l)};
 }
+// Which Telegram chats get the join requests (moved here from CS, owner 2026-12-22); the link works once, for 15 minutes.
+async function mgTg(){let d;try{d=await call('GET','tgadm')}catch{d=null}const box=$('#mgtg');if(!box)return;
+ box.innerHTML=!d?`<p class="muted">${T('โหลดไม่ได้ ลองเปิดหน้านี้ใหม่','Could not load. Open this page again')}</p>`:!d.bot?`<p class="muted">${T('ยังไม่ได้ตั้งบอท Telegram','No Telegram bot set up')}</p>`:
+ `<p class="muted">${d.chats.length?T('คำขอส่งไปที่แชทส่วนตัวของ','Requests go to the private chats of'):T('ยังไม่มีใครรับ คำขอส่งไปที่กลุ่มรูป','Nobody yet; requests go to the photo group')}</p>${d.chats.map(c=>`<div class="mgtgr"><span class="grow">${esc(c.n)}</span>${btn('mgtgd:'+c.id,T('เลิกส่ง','Stop'),'quiet')}</div>`).join('')}${btn('mgtgl',T('+ รับที่ Telegram ของฉัน','+ Get them in my Telegram'),'quiet mgwide')}`}
 // A team's jobs (or every job) by category, in CS's order (owner 2026-12-22: "แยกหัวข้อได้แบบรายการ").
 const mgGroups=ids=>{const want=ids?new Set(ids.map(String)):null,m=new Map();for(const x of PPL.items){if(want&&!want.has(x.i))continue;if(!m.has(x.g))m.set(x.g,[]);m.get(x.g).push(x)}
  if(want)for(const i of want)if(!PPL.items.some(x=>x.i===i)){const g=T('อื่นๆ','Other');if(!m.has(g))m.set(g,[]);m.get(g).push({i,n:'#'+i,g})}return [...m]};
@@ -927,6 +932,8 @@ async function mgAct(a,k,v,b){const E=E2;
  case 'mgnt':{const n=(prompt(T('ชื่อทีมช่าง เช่น ทีม goi','Team name, e.g. Team goi'))||'').trim().slice(0,40);if(!n)return;return mgSaveTeams([...mgCopy(),{k:'t'+Date.now().toString(36),n,items:[],trs:[]}])}
  case 'mgok':{const s=$(`#sheet [data-mgtm="${k}"]`),tm=s?s.value:'';if(s&&!tm)return say(T('เลือกทีมก่อนอนุมัติ','Pick a team first'));if(await mgPost({op:'ok',id:k,...(tm?{tm}:{})},T('อนุมัติแล้ว','Approved')))await mgLoad().catch(()=>{});return mg('w',true,false)}
  case 'mgno':if(!confirm(T('ปฏิเสธคำขอนี้?','Decline this request?')))return;if(await mgPost({op:'del',id:k},T('ปฏิเสธแล้ว','Declined')))await mgLoad().catch(()=>{});return mg('w',true,false);
+ case 'mgtgd':if(!confirm(T('เลิกส่งคำขอไปแชทนี้?','Stop sending requests to this chat?')))return;try{await call('DELETE','tgadm/'+encodeURIComponent(k))}catch{say(T('ทำไม่ได้ ลองอีกครั้ง','Could not do it. Try again'))}return mgTg();
+ case 'mgtgl':b.disabled=true;try{const r=await call('POST','tgadm/link',{});if(b.isConnected)b.outerHTML=`<a class="btn quiet mgwide" id="mgtgo" href="${esc(r.url)}" target="_blank" rel="noopener">${T('เปิด Telegram แล้วกด Start (ใช้ได้ 15 นาที)','Open Telegram and press Start (15 minutes)')}</a>`}catch{b.disabled=false;say(T('สร้างลิงก์ไม่ได้ ลองอีกครั้ง','Could not make the link. Try again'))}return;
  case 'mgrl':if(E.role===k)return;E.role=k;E.all=k==='lead';return mgEdit(E.id,false);
  case 'mgfa':{const want=k==='1',f=PPL.floors;if(want===!!E.rg.length||want&&!f.length)return;E.rg=want?[[f[0],f.at(-1)]]:[];return mgEdit(E.id,false)}
  case 'mgrx':E.rg.splice(+k,1);return mgEdit(E.id,false);

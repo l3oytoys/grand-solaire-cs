@@ -1,5 +1,5 @@
 // Contractor join requests in Telegram. A new request goes, with one button per team and a decline button, to the
-// admins' own Telegram chats (an admin links theirs from the CS app); with none linked yet it goes to the photo group.
+// admins' own Telegram chats (an admin links theirs from the crew web); with none linked yet it goes to the photo group.
 // In those chats an admin also adds, moves or takes a contractor out of a team: the buttons under an approved
 // contractor, or "ทีม" typed to the bot for the list of contractors.
 // Telegram calls back /api/tghook, which checks the secret Telegram was given when the hook was set.
@@ -21,7 +21,7 @@ const HELP = "เมนู (ปุ่ม Menu ข้างช่องพิม�
 const HOOK = 2; // bump when allowed_updates changes, so the hook is set again
 
 // The hook is set once per URL. If the bot already sends its updates somewhere else, it is left alone and the message
-// only links to the CS app.
+// only links to the crew web.
 async function hook(env, origin) {
   const url = origin + "/api/tghook", saved = await cfg(env, "tghook");
   if (saved?.url === url && saved.v === HOOK) return saved.ok;
@@ -36,7 +36,7 @@ async function hook(env, origin) {
 function view(id, m, list, origin) {
   if (!m.ok) return {
     text: `ช่างขอเข้าแอปช่าง (LINE)\n${m.n}\nกดทีมเพื่ออนุมัติ`,
-    kb: [...list.map((t) => [{ text: "อนุมัติเข้า " + t.n, callback_data: `cj|${id}|${t.k}` }]), [{ text: "ปฏิเสธ", callback_data: `cx|${id}` }], [{ text: "เปิดในเว็บ CS", url: origin + "/" }]],
+    kb: [...list.map((t) => [{ text: "อนุมัติเข้า " + t.n, callback_data: `cj|${id}|${t.k}` }]), [{ text: "ปฏิเสธ", callback_data: `cx|${id}` }], [{ text: "เปิดเว็บช่าง", url: crewUrl(origin) }]],
   };
   const mine = teamsOf(m, list), tn = (k) => list.find((t) => t.k === k)?.n || k;
   return {
@@ -54,11 +54,15 @@ export async function tgJoin(env, origin, id, u, teams) {
   const own = (await admins(env)).map((c) => c.id), chats = own.length ? own : [await tgChat(env)].filter(Boolean);
   if (!chats.length) return;
   const live = await hook(env, origin).catch(() => false), m = { n: u.name, ok: false };
-  const v = live ? view(id, m, teams, origin) : { text: `ช่างขอเข้าแอปช่าง (LINE)\n${u.name}\nอนุมัติในเว็บ CS: เมนู > ทีมช่าง LINE`, kb: [[{ text: "เปิดในเว็บ CS", url: origin + "/" }]] };
+  const v = live ? view(id, m, teams, origin) : { text: `ช่างขอเข้าแอปช่าง (LINE)\n${u.name}\nอนุมัติในเว็บช่าง: เมนู > จัดการช่าง > รออนุมัติ`, kb: [[{ text: "เปิดเว็บช่าง", url: crewUrl(origin) }]] };
   await Promise.all(chats.map((c) => send(env, c, v)));
 }
 
-// The CS app (admins): which Telegram chats get the requests, and a one-time link that adds the admin's own chat.
+// The bot's webhook belongs to the CS address (crew-site does not serve /api/tghook), links for people go to the crew web.
+const csOrigin = (o) => o.replace("//gs-crew.", "//cs.");
+const crewUrl = (o) => o.replace("//cs.aehome.", "//gs-crew.aehome.") + "/crew";
+
+// The crew web (crew app admins): which Telegram chats get the requests, and a one-time link that adds the admin's own chat.
 export async function tgAdm(request, env, p) {
   const m = request.method;
   if (p === "/api/tgadm" && m === "GET") {
@@ -69,7 +73,7 @@ export async function tgAdm(request, env, p) {
     if (!env.TG_BOT_TOKEN) return json({ error: "no bot" }, 400);
     const me = await tg(env, "getMe", {}), bot = me?.result?.username;
     if (!bot) return json({ error: "bot" }, 502);
-    if (!await hook(env, new URL(request.url).origin).catch(() => false)) return json({ error: "hook" }, 409);
+    if (!await hook(env, csOrigin(new URL(request.url).origin)).catch(() => false)) return json({ error: "hook" }, 409);
     const code = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, "0")).join("");
     await setCfg(env, "tglink", { code, exp: Date.now() + 15 * 60000 });
     return json({ url: `https://t.me/${bot}?start=${code}` });
@@ -83,7 +87,7 @@ export async function tgAdm(request, env, p) {
   return json({ error: "not found" }, 404);
 }
 
-// Messages to the bot: "/start <code>" from the CS link adds that private chat and sets its menu; in an admin chat
+// Messages to the bot: "/start <code>" from the crew web link adds that private chat and sets its menu; in an admin chat
 // /team (or "ทีม") lists the contractors, /pending only those waiting, /help explains. Anything else, and every message from a chat that is not an admin's, is ignored.
 async function message(env, msg, origin) {
   const chat = msg.chat, text = String(msg.text || "").trim();
@@ -91,7 +95,7 @@ async function message(env, msg, origin) {
   const st = /^\/start\s+(\w+)$/.exec(text);
   if (st) {
     const link = await cfg(env, "tglink");
-    if (!link || link.code !== st[1] || link.exp < Date.now()) { await send(env, chat.id, { text: "ลิงก์นี้ใช้ไม่ได้แล้ว ขอลิงก์ใหม่ในเว็บ CS: เมนู > ทีมช่าง LINE", kb: [] }); return; }
+    if (!link || link.code !== st[1] || link.exp < Date.now()) { await send(env, chat.id, { text: "ลิงก์นี้ใช้ไม่ได้แล้ว ขอลิงก์ใหม่ในเว็บช่าง: เมนู > จัดการช่าง > รออนุมัติ", kb: [] }); return; }
     const list = (await admins(env)).filter((c) => String(c.id) !== String(chat.id));
     await setCfg(env, "tgadm", { chats: [...list, { id: String(chat.id), n: nameOf(msg.from) }] });
     await setCfg(env, "tglink", {});

@@ -1335,65 +1335,12 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click("#join"); await lp.waitForSelector("text=ส่งคำขอแล้ว");
     const { page } = a;
     await fresh(page);
-    // He only asks; the admin picks team goi, then approves.
-    await page.click("#who"); await page.click("#m-crew");
-    // Tabs (owner 2026-12-20, GPT team page): people, teams and items, waiting. The waiting tab loads the Telegram part on its own.
-    await page.click('#sheet [data-crtab="w"]');
-    await page.waitForSelector("#crTg >> text=ยังไม่ได้ตั้งบอท Telegram");
-    // A systems team: ticking a trade stores it on the team (the contractor app then gets that trade's items), unticking removes it.
-    await page.click('#sheet [data-crtab="t"]');
-    await page.check('#sheet [data-crtr="1|el"]');
-    assert.ok(await until(async () => (await docs("settings")).find((x) => x.id === "crews")?.data.list[1].trs?.includes("el")), "trade saved on team b");
-    await page.waitForSelector('#sheet [data-crtr="1|el"]:checked');
-    // The sheet lists what the trade brings in, by category (owner "งานไฟฟ้ามีอะไรบ้าง ใส่ลงมา ตั้งแต่ทางเข้ายันระเบียง").
-    const trl = await page.textContent('#sheet [data-crtl="el"]');
-    assert.match(trl, /^ไฟฟ้า \d+ หัวข้อ/); assert.match(trl, /ห้องน้ำ เครื่องทำน้ำอุ่น/);
-    await page.uncheck('#sheet [data-crtr="1|el"]');
-    assert.ok(await until(async () => !(await docs("settings")).find((x) => x.id === "crews")?.data.list[1].trs?.length), "trade removed");
-    await page.click('#sheet [data-crtab="w"]');
-    await page.selectOption('#sheet [data-crtm="Ufe1"]', "goi");
-    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.tm === "goi"), "moved to team goi");
-    await page.click('#sheet [data-crok="Ufe1"]');
-    assert.ok(await until(async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data.ok), "approved");
-    // People: one card per person, filtered as you type.
-    await page.click('#sheet [data-crtab="p"]');
-    await page.waitForSelector('#sheet [data-cred="Ufe1"] >> text=ทำ ทีม goi');
-    await page.fill("#crQ", "zzz"); await page.waitForSelector('#sheet [data-cred="Ufe1"]', { state: "hidden" }); await page.waitForSelector("#crNone:not([hidden])");
-    await page.fill("#crQ", "som"); await page.waitForSelector('#sheet [data-cred="Ufe1"]:not([hidden])');
-    const crew = async () => (await docs("crew")).find((x) => x.id === "Ufe1")?.data;
-    // Per team: works in goi, add team b; saved as tms, nothing view-only.
-    await page.click('#sheet [data-cred="Ufe1"]'); await page.waitForSelector('#sheet [data-crac="goi|do"].on');
-    await page.click('#sheet [data-crac="tb|do"]'); await page.click("#crSave");
-    assert.ok(await until(async () => { const m = await crew(); return m?.tms?.join() === "goi,tb" && !m.ro.length && m.all === 0; }), "works in two teams");
-    await page.waitForSelector('#sheet [data-cred="Ufe1"] >> text=ทำ ทีม goi, ทีม b');
-    // ทีมงาน must work in at least one team; หัวหน้างาน views every team by default and may work in none.
-    await page.click('#sheet [data-cred="Ufe1"]');
-    await page.click('#sheet [data-crac="goi|see"]'); await page.click('#sheet [data-crac="tb|off"]'); await page.click("#crSave");
-    await page.waitForSelector("#warn >> text=ทีมงานต้องมี");
-    await page.click('#sheet [data-crrl="lead"]'); await page.waitForSelector("#crAll.on");
-    await page.waitForSelector('#sheet [data-crac="tb|see"].on');
-    assert.equal(await page.locator('#sheet [data-crac="tb|off"]').count(), 0, "viewing every team: no hidden option");
-    await page.click("#crSave");
-    assert.ok(await until(async () => { const m = await crew(); return m?.role === "lead" && m.all === 1 && !m.tms.length && m.tm === ""; }), "lead views every team, works in none");
-    await page.waitForSelector('#sheet [data-cred="Ufe1"] >> text=ดู ทุกทีม');
+    // He only asks; an admin approves and sets teams and rights in the crew web (backend.mjs drives those screens).
+    const set = async (d) => assert.equal((await A("PATCH", "/api/doc/crew/Ufe1", d)).status, 200);
+    await set({ ok: true, role: "lead", all: 1, tm: "", tms: [], ro: [] });
     await lp.reload(); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
     await lp.waitForSelector(".card.on .ro"); assert.equal(await lp.locator("#save").count(), 0, "view only: no save button");
-    // Floors: ranges picked from the building's floors; a range that runs backwards is refused.
-    await page.click('#sheet [data-cred="Ufe1"]');
-    await page.click('#sheet [data-crfa="1"]'); await page.selectOption('#sheet [data-crrg="0|0"]', "5"); await page.selectOption('#sheet [data-crrg="0|1"]', "6");
-    await page.click("#crRgAdd"); await page.selectOption('#sheet [data-crrg="1|0"]', "9"); await page.selectOption('#sheet [data-crrg="1|1"]', "9");
-    await page.click("#crSave");
-    assert.ok(await until(async () => (await crew())?.fl === "5-6,9"), "floors saved");
-    await page.waitForSelector('#sheet [data-cred="Ufe1"] >> text=ชั้น 5–6, 9');
-    await page.click('#sheet [data-cred="Ufe1"]'); await page.waitForSelector('#sheet [data-crrg="1|0"]');
-    await page.selectOption('#sheet [data-crrg="0|0"]', "7"); await page.click("#crSave");
-    await page.waitForSelector("#warn >> text=ชั้นเริ่มต้องไม่เกิน");
-    // Back to ทีมงาน in goi and b, every floor; switching the label turns "view every team" off again.
-    await page.click('#sheet [data-crfa="0"]'); await page.click('#sheet [data-crrl=""]'); await page.waitForSelector("#crAll:not(.on)");
-    await page.click('#sheet [data-crac="goi|do"]'); await page.click('#sheet [data-crac="tb|do"]'); await page.click("#crSave");
-    assert.ok(await until(async () => { const m = await crew(); return m?.role === "" && m.fl === "" && m.all === 0 && m.tms.join() === "goi,tb" && m.tm === "goi"; }), "back to ทีมงาน in goi and b");
-    await page.waitForSelector('#sheet [data-cred="Ufe1"] >> text=ทุกชั้น · ทำ ทีม goi, ทีม b');
-    await page.click("#shX");
+    await set({ role: "", all: 0, tm: "goi", tms: ["goi", "tb"], ro: [] });
     await lp.reload(); await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
     await lp.setInputFiles("input[data-file][multiple]", PNG);
     // A photo not sent yet opens full screen; back closes it and the photo stays in the form.

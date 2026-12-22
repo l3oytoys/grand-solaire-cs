@@ -177,7 +177,13 @@ step("join requests go to an admin's own Telegram chat once linked (not the phot
   assert.deepEqual([last("setMyCommands").scope, last("setMyCommands").commands.map((c) => c.command)], [{ type: "chat", chat_id: 777 }, ["pending", "team", "help"]], "the admin's chat gets the bot menu");
   await msg(888, "/start " + code);
   assert.equal((await adm("/api/tgadm")).chats.length, 1, "the link works once");
-  assert.equal((await adm("/api/tgadm")).name, "gsbot", "the CS sheet names the bot");
+  assert.equal((await adm("/api/tgadm")).name, "gsbot", "the crew web names the bot");
+  // Asked from the crew web's own address, the bot still answers to CS: its webhook must not move.
+  const before = DB.db.prepare("SELECT data FROM docs WHERE col='_config' AND id='tghook'").get().data, CO = "https://cs.aehome.workers.dev";
+  DB.db.prepare("DELETE FROM docs WHERE col='_config' AND id='tghook'").run();
+  await tgAdm(new Request("https://gs-crew.aehome.workers.dev/api/crew-web/tgadm/link", { method: "POST" }), env, "/api/tgadm/link");
+  assert.equal(last("setWebhook").url, CO + "/api/tghook");
+  DB.db.prepare("UPDATE docs SET data=? WHERE col='_config' AND id='tghook'").run(before);
   calls.length = 0;
   await tgJoin(env, o, "U1", { name: "ช่างหนึ่ง" }, teams);
   assert.deepEqual(sent().map((c) => c.b.chat_id), ["777"], "the request goes only to the admin's own chat");
