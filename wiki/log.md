@@ -267,3 +267,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-22 Owner: "ทีมลบได้เพิ่มได้". Remove a team in the crew web, with a confirm, blocked while contractors are in it. Next, owner: "แก้บัค ต่อจาก gpt มีบันทึกไว้แล้ว" = crew-bug-review.md, 01 to 07 first.
 
 - 2026-12-22 Owner: "ทำงานต่อ เรื่องแก้บัค ต่อจาก gpt มีบันทึกไว้แล้ว". All 16 groups of [crew-bug-review](crew-bug-review.md) fixed in LINE, the crew web, CS and crew.js, each with its repeat in `tests/crew-bugs.mjs`. No live data was changed.
+
+- 2026-12-22 Live: `2e9aee11` (prints, systems shortcut, photo, bottom bar, team removal) then `0b402829` (16 bug groups). Live pages checked read-only.
