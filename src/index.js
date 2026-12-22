@@ -1,8 +1,8 @@
-import html from "../public/index.html";
+import rawhtml from "../public/index.html";
 import loginHtml from "../public/login.html";
-import crewHtml from "../public/crew.html";
+import rawcrewHtml from "../public/crew.html";
 import { browserCrew, crewAccounts } from "../functions/api/crew-web.js";
-import liffHtml from "../public/liff.html";
+import rawliffHtml from "../public/liff.html";
 import { tgHook, tgAdm } from "../functions/api/crewtg.js";
 import units from "../public/units.json";
 import logo from "../public/gs-logo-gold.png";
@@ -31,7 +31,10 @@ import { onRequestPost as docno } from "../functions/api/docno.js";
 import { onRequestGet as blob } from "../functions/api/blob/[id].js";
 import * as thumb from "../functions/api/thumb/[id].js";
 import { json, adminOnly } from "../functions/api/_shared.js";
-import { crew } from "../functions/api/crew.js";
+import profile from "../public/profile.txt";
+const withProfile = page => page.replace("</head>", () => profile + "</head>");
+const html = withProfile(rawhtml), liffHtml = withProfile(rawliffHtml), crewHtml = withProfile(rawcrewHtml);
+import { crew, csPeople, saveAvatar } from "../functions/api/crew.js";
 import { authenticate, login, logout, me, changePassword } from "../functions/api/auth.js";
 import * as users from "../functions/api/users.js";
 import { onRequestPost as translate } from "../functions/api/translate.js";
@@ -109,6 +112,8 @@ export default {
           await env.PHOTOS.put("plans/" + k, buf, { httpMetadata: { contentType: type } }); return json({ ok: true });
         }
       }
+      if (p === "/api/people" && m === "GET") return await csPeople(env,units,user);
+      if (p === "/api/avatar" && m === "POST") return await saveAvatar(request,env,"cs:"+user.id,poke);
       // A read-only account may look at everything but change nothing; it can still change its own password, print (doc numbers) and download photos (zip).
       if (user.ro && m !== "GET" && p !== "/api/password" && p !== "/api/docno" && p !== "/api/tr" && p !== "/api/zip") return json({ error: "read only" }, 403);
       if (p === "/api/me" && m === "GET") return me({ user });

@@ -1,0 +1,27 @@
+<style>
+.gs-photo{width:100%;height:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;display:block}
+button .gs-photo{width:28px;height:28px}
+</style>
+<script>
+window.editProfilePhoto=function(remove,save,notice,T){
+ async function send(file){
+  let bitmap;
+  try{
+   let photo="";
+   if(file){
+    bitmap=await createImageBitmap(file);
+    const c=document.createElement("canvas"),side=Math.min(bitmap.width,bitmap.height);
+    c.width=c.height=96;
+    c.getContext("2d").drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,96,96);
+    photo=c.toDataURL("image/jpeg",.82);
+   }
+   await save(photo);
+   notice(T("บันทึกรูปโปรไฟล์แล้ว","Profile updated"));
+  }catch{notice(T("บันทึกรูปไม่ได้ ลองใหม่อีกครั้ง","Could not save photo. Try again"))}
+  finally{bitmap?.close()}
+ }
+ if(remove){if(confirm(T("ลบรูปโปรไฟล์ของคุณ?","Remove your profile photo?")))send();return}
+ const pick=document.createElement("input");pick.type="file";pick.accept="image/*";
+ pick.onchange=()=>{if(pick.files[0])send(pick.files[0])};pick.click();
+}
+</script>

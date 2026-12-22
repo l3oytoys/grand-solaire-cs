@@ -243,24 +243,50 @@ async function data(env, u, unitsText, mb) {
   const keys = new Set(list.map((x) => x.k));
   const iss = issRows.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && owns(mb, v.i)).map(([id, v]) => ({ ...issOut(id, v, u, mb.adm, mb.can.w), ...(v.crew ? {} : { cs: names[v.by] || String(v.by || "CS") }) }));
   const plans = plansDoc?.d || {};
-  return json({ me: u, adm: mb.adm, can: mb.can, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, units: list, ord, iss, plans, live: await working(env, units, mb) });
+  const { live, photo } = await working(env, units, mb, "crew:"+u.id);
+  return json({ me: { ...u, avatar:photo }, adm: mb.adm, can: mb.can, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, units: list, ord, iss, plans, live });
 }
 
 // Who is working now (owner 2026-12-21, "กำลังทำงาน" from saved work, no app ping, no GPS): everyone, CS or contractor,
 // who saved a room status or a note in the last 15 minutes, with that room. Recent docs come by the docs_at index, then
 // their audit rows by audit_id. Only rooms on this person's floors, and only a display name: who is "name (login)".
 const LIVE_MS = 15 * 60000;
-async function working(env, units, mb) {
+export async function saveAvatar(request,env,owner,poke) {
+  if (!request.headers.get("content-type")?.startsWith("application/json")) return json({error:"json"},415);
+  if (Number(request.headers.get("content-length"))>22000) return json({error:"size"},413);
+  const photo = (await request.json().catch(()=>null))?.photo;
+  if (typeof photo !== "string" || photo.length>21000 ||
+      (photo && (!/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/.test(photo) ||
+      (photo.length-23)%4!==0 || !atob(photo.slice(23)).endsWith("\xff\xd9")))) return json({error:"jpeg"},400);
+  if (photo) await env.DB.prepare("INSERT OR REPLACE INTO profile_photos(owner,photo) VALUES(?,?)").bind(owner,photo).run();
+  else await env.DB.prepare("DELETE FROM profile_photos WHERE owner=?").bind(owner).run();
+  poke();
+  return json({ok:true});
+}
+export async function csPeople(env, unitsText, user) {
+  return json(await working(env,await unitList(env,unitsText),null,"cs:"+user.id));
+}
+async function working(env, units, mb, self) {
   const since = Date.now() - LIVE_MS;
-  const rows = (await env.DB.prepare("SELECT a.who, a.at, CASE WHEN a.col='r2' THEN a.id ELSE json_extract(d.data,'$.k') END k FROM docs d JOIN audit a ON a.col=d.col AND a.id=d.id WHERE d.at>?1 AND d.col IN ('r2','issues') AND a.at>?1 ORDER BY a.at DESC LIMIT 300").bind(since).all()).results || [];
+  const rows = (await env.DB.prepare(`SELECT a.who,a.at,a.col,
+    CASE WHEN a.col='r2' THEN a.id ELSE json_extract(a.data,'$.k') END k,
+    CASE WHEN a.col='issues' AND json_extract(a.data,'$.by')=a.who THEN json_extract(a.data,'$.crew.id') END member
+    FROM docs d JOIN audit a ON a.col=d.col AND a.id=d.id
+    WHERE d.at>?1 AND d.col IN ('r2','issues') AND a.at>?1 AND a.who LIKE '%(%)'
+    ORDER BY a.at DESC,a.n DESC`).bind(since).all()).results || [];
   const out = new Map();
   for (const r of rows) {
-    // A script's fix-up row has no "(login)": it is not a person.
-    const who = String(r.who || ""), m = /^(.*\S)\s*\(([^()]*)\)$/.exec(who), n = m ? m[1].trim() : "", x = units.get(String(r.k || ""));
-    if (!n || !x || out.has(n) || !onFloor(mb, x.f)) continue;
-    out.set(n, { n: n.slice(0, 40), cs: !/\((Web|LINE) /.test(who), u: x.u, k: x.k, f: x.f, at: r.at });
+    const m = /^(.*\S)\s*\(([^()]*)\)$/.exec(r.who), x = units.get(String(r.k||""));
+    if (!m || !x || (mb && !onFloor(mb,x.f))) continue;
+    const cs = !/^(Web|LINE) /.test(m[2]);
+    // Each contractor status has a companion issue. Ignore the duplicate r2 write.
+    if (!cs && r.col==="r2") continue;
+    const key = cs ? "cs:"+m[2] : r.member ? "crew:"+r.member : "editor:"+r.who;
+    if (!out.has(key)) out.set(key, { n:m[1].trim().slice(0,40),cs,u:x.u,k:x.k,f:x.f,at:r.at });
   }
-  return [...out.values()].slice(0, 30);
+  const photos = (await env.DB.prepare("SELECT owner,photo FROM profile_photos WHERE owner IN (SELECT value FROM json_each(?))").bind(JSON.stringify([self,...out.keys()])).all()).results || [];
+  for (const {owner,photo} of photos) if (out.has(owner)) out.get(owner).photo=photo;
+  return {live:[...out.values()],photo:photos.find(x=>x.owner===self)?.photo||""};
 }
 
 // can: this user may edit or delete it (their own entry, or any contractor's entry for an app admin).
@@ -273,7 +299,7 @@ const photoIds = (l, keep) => Array.isArray(l) ? [...new Set(l.filter((x) => typ
 const GOING = "สถานะ: กำลังติดตั้ง";
 async function setItem(request, env, u, unitsText, mb) {
   const b = await request.json().catch(() => ({}));
-  const i = String(b.i ?? ""), v = ["1", "p", "n", "g"].includes(b.v) ? b.v : "", t = String(b.t || "").trim().slice(0, 500);
+  const i = String(b.i ?? ""), v = ["1", "p", "n", "g", "w"].includes(b.v) ? (b.v === "p" && b.t?.trim?.() === "ยังไม่ติดตั้ง" ? "w" : b.v) : "", t = String(b.t || "").trim().slice(0, 500);
   const ph = photoIds(b.ph, []);
   if (!v || (v !== "1" && v !== "g" && !t && !ph.length) || !owns(mb, i)) return json({ error: "bad" }, 400);
   const x = (await unitList(env, unitsText)).get(String(b.k || ""));
@@ -300,19 +326,48 @@ async function setItem(request, env, u, unitsText, mb) {
     if (result === "changed") return json({ error: "changed" }, 412);
     if (!result) return json({ error: "busy" }, 503);
     changed = "1";
-  } else if (v === "p" && await toW(env, x, i, who, now)) changed = "w";
+  } else if (v === "w" && await setR2(env, x.k, i, "-", "w", who, now, x.s0)) changed = "w";
   const items = await itemsP, id = cid ? "i" + cid : "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
-  const note = { k: x.k, u: x.u, i: csItem(i), st: "note", t: v === "n" ? t : (v === "1" ? "สถานะ: เสร็จ" : v === "g" ? GOING : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
+  const note = { k: x.k, u: x.u, i: csItem(i), st: "note", t: v === "n" ? t : (v === "1" ? "สถานะ: เสร็จ" : v === "g" ? GOING : v === "w" ? "สถานะ: ยังไม่ติดตั้ง" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
   if (v === "1") { note.ev = "1"; const closed = b.quick === true ? [] : await closeOpen(env, x.k, i, who, now); if (closed.length) note.closed = closed; }
-  await put(env, "issues", id, note, 0, who);
+  if (v === "p") {
+    if (!await report(env, x, id, note, 0, who, now)) return json({ error: "busy" }, 409);
+    changed = "x";
+  } else if (!await put(env, "issues", id, note, 0, who)) return json({ error: "busy" }, 409);
   // The app updates itself from this answer instead of loading everything again.
   return json({ ok: true, id, iss: issOut(id, note, u), st: changed, closed: note.closed || [] });
 }
 
-// A problem logged on an item CS has not checked yet ("-") makes it not installed ("w") in CS too
-// (owner 2026-12-19 "เวลาช่างเข้าลงบันทึกถ้ายังไม่ตรวจ ให้ขึ้นไปเลยว่ายังไม่ติดตั้ง"). Any other status stays as it is.
-async function toW(env, x, i, who, now) {
-  return setR2(env, x.k, i, "-", "w", who, now, x.s0);
+// A problem is its own fix ticket, with the original photos/author. Repeated reports
+// stay in history on the same open ticket. Commit the checklist and report together.
+// The room revision serialises two simultaneous reporters. Check the note revision too.
+async function report(env, x, id, note, base, who, now) {
+  const db = env.DB, i = String(note.i);
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const r = await get(env, "r2", x.k), d = r?.d || { b: x.s0, e: {}, c: false, d: "" };
+    const b = d.b || x.s0, built = /^\d+$/.test(i);
+    if (built && (b.length !== N || +i >= N)) return false;
+    const next = built ? { ...d, b: b.slice(0,+i)+"x"+b.slice(+i+1) } : { ...d, e: { ...d.e, [i]: "x" } };
+    const existing = (await openTickets(env, x.k, i)).filter(t => t.id !== id);
+    note.st = existing.length ? "note" : "open";
+    if (note.st === "open") note.crewFix = true; else delete note.crewFix;
+    const room = JSON.stringify({ ...next, at: now, by: who }), body = JSON.stringify(note);
+    const at = Math.max(Date.now(), (r?.at || 0)+1, base+1);
+    const audit = (col, key) => db.prepare("INSERT INTO audit(col,id,op,data,at,who) SELECT col,id,'set',data,at,? FROM docs WHERE changes()>0 AND col=? AND id=?").bind(who,col,key);
+    const [w] = await db.batch([
+      db.prepare("INSERT INTO docs(col,id,data,at,del) SELECT 'issues',?,?,?,0 WHERE COALESCE((SELECT at FROM docs WHERE col='r2' AND id=? AND del=0),0)=? ON CONFLICT(col,id) DO UPDATE SET data=excluded.data,at=excluded.at WHERE docs.del=0 AND docs.at=?").bind(id,body,at,x.k,r?.at||0,base),
+      audit("issues",id),
+      db.prepare("INSERT INTO docs(col,id,data,at,del) SELECT 'r2',?,?,?,0 WHERE changes()>0 ON CONFLICT(col,id) DO UPDATE SET data=excluded.data,at=max(excluded.at,docs.at+1),del=0").bind(x.k,room,at),
+      audit("r2",x.k)
+    ]);
+    if (w.meta.changes) return true;
+  }
+  return false;
+}
+// A retracted problem only removes its own flag. A different open job still wins.
+async function retract(env, v, who, now) {
+  if (!v.crewFix || v.st !== "open" || (await openTickets(env,v.k,v.i)).length) return null;
+  return await setR2(env,v.k,v.i,"x","w",who,now) ? "w" : null;
 }
 // Use the same storage as statusOf and CS. Only the 29 original items use b.
 // Custom items and every repeated room (including "0~2") live in e.
@@ -341,10 +396,10 @@ async function setR2(env, k, i, from, to, who, now, seed) {
 async function openTickets(env, k, i) {
   return (await env.DB.prepare("SELECT id,data,at FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=? AND json_extract(data,'$.st') IN ('open','fixed')").bind(k, String(csItem(i))).all()).results || [];
 }
-async function closeOpen(env, k, i, who, now) {
+async function closeOpen(env, k, i, who, now, skip) {
   const rows = await openTickets(env, k, i);
   const ids = [];
-  for (const r of rows) if (await put(env, "issues", r.id, { ...JSON.parse(r.data), st: "closed", cb: who, cat: now }, r.at, who)) ids.push(r.id);
+  for (const r of rows) if (r.id !== skip && await put(env, "issues", r.id, { ...JSON.parse(r.data), st: "closed", cb: who, cat: now }, r.at, who)) ids.push(r.id);
   return ids;
 }
 async function reopen(env, ids, who) {
@@ -360,6 +415,8 @@ async function reopen(env, ids, who) {
 // After an "installed" note stops saying so (deleted, or switched to a problem), the item goes back to not installed,
 // unless another live status note still says it is done.
 async function undone(env, v, who, now) {
+  if ((await openTickets(env,v.k,v.i)).some(row=>JSON.parse(row.data).crewFix))
+    return await setR2(env,v.k,v.i,"1","x",who,now) ? "x" : null;
   const other = await env.DB.prepare("SELECT 1 FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=? AND json_extract(data,'$.ev')='1' LIMIT 1").bind(v.k, String(v.i)).first();
   return !other && await setR2(env, v.k, v.i, "1", "w", who, now) ? "w" : null;
 }
@@ -380,20 +437,31 @@ async function fixNote(request, env, u, mb, unitsText) {
       env.DB.prepare("UPDATE docs SET data='{}', del=1, at=MAX(?, at+1) WHERE col='issues' AND id=? AND at=? AND del=0").bind(now, id, cur.at),
       env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT 'issues',?,'delete',?,?,? WHERE changes() > 0").bind(id, JSON.stringify(v), now, who)]);
     if (!w.meta.changes) return json({ error: "busy" }, 409);
-    return json({ ok: true, st: v.ev === "1" ? await undone(env, v, who, now) : null, reopened: await reopen(env, v.closed, who) });
+    const reopened = await reopen(env,v.closed,who);
+    const st = v.ev === "1" ? await undone(env,v,who,now) : await retract(env,v,who,now);
+    return json({ ok: true, st, reopened });
   }
-  const t = String(b.t || "").trim().slice(0, 500), head0 = /^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|แจ้งปัญหา)/.exec(String(v.t || ""))?.[1] || "";
+  const t = String(b.t || "").trim().slice(0, 500), head0 = /^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|สถานะ: ยังไม่ติดตั้ง|แจ้งปัญหา)/.exec(String(v.t || ""))?.[1] || "";
   const head = head0 && { 1: "สถานะ: เสร็จ", p: "แจ้งปัญหา", g: GOING }[b.v] || head0, flip = head !== head0;
   const ph = Array.isArray(b.ph) ? photoIds(b.ph, [...(v.ph || []), ...(v.ph2 || [])]).filter((x) => !(v.ph2 || []).includes(x)) : v.ph || [];
   if ((!head || head === "แจ้งปัญหา" && !flip) && !t && !ph.length && !(v.ph2 || []).length) return json({ error: "bad" }, 400);
   const nv = { ...v, i: csItem(v.i), t: head ? head + (t ? "\n" + t : "") : t, ph, edited: now };
   let closed = [], reopened = [];
-  if (flip) { if (head === "สถานะ: เสร็จ") { nv.ev = "1"; closed = await closeOpen(env, v.k, v.i, who, now); if (closed.length) nv.closed = closed; } else { delete nv.ev; delete nv.closed; } }
+  if (flip && head === "แจ้งปัญหา") {
+    const x = (await unitList(env, unitsText)).get(v.k);
+    if (!x) return json({error:"unit"},404);
+    delete nv.ev; delete nv.closed;
+    if (v.closed?.length) reopened = await reopen(env,v.closed,who);
+    if (!await report(env,x,id,nv,cur.at,who,now)) return json({error:"busy"},409);
+    return json({ok:true, iss:issOut(id,nv,u,mb.adm), st:"x",closed,reopened});
+  }
+  if (flip && v.crewFix) { nv.st="note"; delete nv.crewFix; delete nv.cb; delete nv.cat; }
+  if (flip) { if (head === "สถานะ: เสร็จ") { nv.ev = "1"; closed = await closeOpen(env, v.k, v.i, who, now, id); if (closed.length) nv.closed = closed; } else { delete nv.ev; delete nv.closed; } }
   if (!await put(env, "issues", id, nv, cur.at, who)) return json({ error: "busy" }, 409);
   let st = null;
   if (flip && head === "สถานะ: เสร็จ") { const x = (await unitList(env, unitsText)).get(v.k); if (await setR2(env, v.k, v.i, null, "1", who, now, x?.s0)) st = "1"; }
-  else if (flip && head0 === "สถานะ: เสร็จ") { st = await undone(env, v, who, now); reopened = await reopen(env, v.closed, who); }
-  else if (flip && head === "แจ้งปัญหา") { const x = (await unitList(env, unitsText)).get(v.k); if (x && await toW(env, x, String(v.i), who, now)) st = "w"; }
+  else if (flip && head0 === "สถานะ: เสร็จ") { reopened = await reopen(env, v.closed, who); st = await undone(env, v, who, now); }
+  else if (flip && v.crewFix) st = await retract(env,v,who,now);
   return json({ ok: true, iss: issOut(id, nv, u, mb.adm), st, closed, reopened });
 }
 
@@ -413,6 +481,7 @@ export async function crew(request, env, p, unitsText, poke, wait = () => {}, hu
     const r = await hub(request);
     return new Response(null, { status: 101, webSocket: r.webSocket, headers: { "sec-websocket-protocol": "crew" } });
   }
+  if (p === "/api/crew/avatar" && m === "POST") return saveAvatar(request,env,"crew:"+u.id,poke);
   if (p === "/api/crew/data" && m === "GET") return data(env, u, unitsText, mb);
   if (m === "POST" && /^\/api\/crew\/(set|fix|photo)$/.test(p) && !mb.can.w) return json({ error: "view only" }, 403);
   if (p === "/api/crew/set" && m === "POST") { const r = await setItem(request, env, u, unitsText, mb); if (r.ok) poke(); return r; }

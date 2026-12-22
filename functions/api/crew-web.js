@@ -160,7 +160,7 @@ export async function browserCrew(request, env, path, units, poke, wait, hub) {
     if (path.startsWith("tgadm")) return tgAdm(request,env,"/api/"+path);
     return path==="accounts" ? crewAccounts(request,env,{admin:true,who},poke) : people(request,env,units,a.member,who,poke);
   }
-  if (!/^(data|set|fix|photo|live|blob\/[^/]+|plan\/[^/]+)$/.test(path)) return json({error:"path"},404);
+  if (!/^(data|set|fix|photo|avatar|live|blob\/[^/]+|plan\/[^/]+)$/.test(path)) return json({error:"path"},404);
   // A tab opened by a different account must never submit under the new cookie.
   if (path!=="live" && request.headers.get("x-crew-id")!==a.member) return invalid();
   return crew(request,env,"/api/crew/"+path,units,poke,wait,hub,{id:a.member,name:member.n,pic:"",web:true});

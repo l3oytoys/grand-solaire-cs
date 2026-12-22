@@ -227,8 +227,13 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.waitForSelector("#sheet",{state:"hidden"});await p.waitForSelector("#rapid-u816 .rst.sg");
     assert.equal((await doc("r2","u816")).data.b[1],"-");
     await p.click('[data-act="fastmore:u816:1"]');await p.click('#sheet [data-act="fastprob:u816:1"]');await p.click('#sheet [data-act="reason:0"]');await p.click('#sheet [data-act="send"]');
-    await p.waitForSelector("#sheet",{state:"hidden"});await p.waitForSelector("#rapid-u816 .rst.sw");
-    assert.equal((await doc("r2","u816")).data.b[1],"w");
+    await p.waitForSelector("#sheet",{state:"hidden"});await p.waitForSelector("#rapid-u816 .result.sx");
+    assert.equal((await doc("r2","u816")).data.b[1],"x");
+    await p.click('#rapid-u816 .result.sx'); p.once("dialog",d=>d.accept());
+    await p.click('#sheet [data-act^="undo:"]');await p.waitForSelector('#sheet .it2[data-act="job:1"]');await p.click('#sheet .handle [data-act="close"]');
+    await p.waitForSelector("#rapid-u816 .rst.sg");await p.click('[data-act="jroom:u816"]');p.once("dialog",d=>d.accept());await p.click('#sheet [data-act^="undo:"]');await p.waitForSelector('#sheet .it2[data-act="job:1"]');await p.click('#sheet .handle [data-act="close"]');
+    assert.equal((await doc("r2","u816")).data.b[1],"w","retracting a problem clears its own ticket");
+    await p.waitForSelector("#rapid-u816 .rst.sw");
     // Installing for several rooms at once, then the note's status changed in its edit form.
     const u817=(await doc("r2","u817"))?.data.b;
     await p.click('[data-act="ms2"]');await p.click('[data-act="jroom:u816"]');await p.click('[data-act="jroom:u817"]');
@@ -238,7 +243,11 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await setTo("1","s1");assert.equal((await doc("r2","u816")).data.b[1],"1");
     await setTo("g","sg");assert.equal((await doc("r2","u816")).data.b[1],"w");
     // From the ประวัติ tab a job opens on its own: ✕ and a save both return to the list, not to a room.
-    await p.click('[data-act="v2:log"]');await p.click('main [data-act="hit:u816:1"]');await p.waitForSelector('#sheet [data-act^="hist:"]');await p.click('#sheet .handle [data-act="close"]');
+    await p.click('[data-act="v2:log"]');
+    await p.fill("#logSearch","รอของ");await p.selectOption('[data-set2="logS2"]',"open");
+    await p.waitForSelector('main [data-act="hit:u812:1"]');
+    assert.equal(await p.locator('main [data-act="hit:u816:1"]').count(),0);
+    await p.click('[data-act="resetLog"]');await p.click('main [data-act="hit:u816:1"]');await p.waitForSelector('#sheet [data-act^="hist:"]');await p.click('#sheet .handle [data-act="close"]');
     await p.waitForSelector("#sheet",{state:"hidden"});assert.equal(await p.textContent("main h1"),"ประวัติ");
     await p.locator('main [data-act^="edit:"]').first().click();await p.fill("#t","แก้จากประวัติ");await p.click('#sheet [data-act="send"]');await p.waitForSelector("#sheet",{state:"hidden"});await p.waitForSelector("main >> text=แก้จากประวัติ");
     // เลือกชั้น (shown with a mouse) lists every floor.
@@ -352,50 +361,56 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     const sys = (await S("GET", "/api/crew/data")).body.items.map((x) => x.i);
     assert.deepEqual(sys, ["cab1", "0", "1", "2", "3", "26"], "own item, then the plumbing items (basin, toilet, shower, bidet, kitchen tap); the hidden kitchen sink is left out");
     assert.equal((await S("POST", "/api/crew/set", { k: "u502", i: "26", v: "1" })).status, 200, "a trade item can be saved");
-    // A problem on an item CS has not checked yet turns it "not installed" in CS too; a done item stays done.
+    // Crew problems on unchecked or finished work become fixes in CS too.
     assert.equal((await doc("r2", "u502")).data.b[26], "1", "CS must read installed on a built-in item");
     const st0 = async (k) => (await S("GET", "/api/crew/data")).body.units.find((x) => x.k === k).st;
     await A("PUT", "/api/doc/r2/u504", { b: "-".repeat(29), e: {}, c: false, d: "" });
+    const waiting = await S("POST","/api/crew/set",{ k:"u504",i:"2",v:"w",t:"รอช่าง" });
+    assert.equal(waiting.body.iss.st,"note"); assert.equal(waiting.body.st,"w");
+    await A("PUT","/api/doc/r2/u504",{ b:"-".repeat(29),e:{},c:false,d:"" },{"x-base":String((await doc("r2","u504")).at)});
     const problem = await S("POST", "/api/crew/set", { k: "u504", i: "0", v: "p", t: "รอของ" });
-    assert.deepEqual([problem.status, problem.body.st], [200, "w"], "problem response updates LIFF without a reload");
+    assert.deepEqual([problem.status, problem.body.st], [200, "x"], "problem response updates LIFF without a reload");
     assert.equal((await doc("issues", problem.body.id)).data.i, 0, "CS reads a numeric built-in ID");
     assert.equal(problem.body.iss.i, "0", "crew clients still receive string IDs");
-    assert.equal((await st0("u504"))["0"], "w", "built-in item");
-    assert.equal((await doc("r2", "u504")).data.b, "w" + "-".repeat(28));
+    assert.equal((await st0("u504"))["0"], "x", "built-in item");
+    assert.equal((await doc("r2", "u504")).data.b, "x" + "-".repeat(28));
     // A plain note (v "n") keeps the status and carries no "แจ้งปัญหา" head, so it never counts as a problem.
     assert.equal((await S("POST", "/api/crew/set", { k: "u504", i: "1", v: "n" })).status, 400, "a note needs text or a photo");
     const plain = await S("POST", "/api/crew/set", { k: "u504", i: "1", v: "n", t: "ประกอบไว้แล้ว" });
     assert.deepEqual([plain.status, plain.body.st, (await doc("issues", plain.body.id)).data.t], [200, null, "ประกอบไว้แล้ว"]);
-    assert.equal((await doc("r2", "u504")).data.b, "w" + "-".repeat(28), "a note changes no status");
+    assert.equal((await doc("r2", "u504")).data.b, "x" + "-".repeat(28), "a note changes no status");
     assert.equal((await S("POST", "/api/crew/fix", { id: plain.body.id, t: "" })).status, 400, "an edit cannot empty a note");
     await S("POST", "/api/crew/fix", { id: plain.body.id, del: true });
     // กำลังติดตั้ง (v "g"): a crew-only entry; CS keeps its status.
     const going = await S("POST", "/api/crew/set", { k: "u504", i: "1", v: "g" });
     assert.deepEqual([going.status, going.body.st, (await doc("issues", going.body.id)).data.t], [200, null, "สถานะ: กำลังติดตั้ง"]);
-    assert.equal((await doc("r2", "u504")).data.b, "w" + "-".repeat(28), "installing changes no CS status");
+    assert.equal((await doc("r2", "u504")).data.b, "x" + "-".repeat(28), "installing changes no CS status");
     const goingEd = await S("POST", "/api/crew/fix", { id: going.body.id, t: "รอกระจก" });
     assert.deepEqual([goingEd.body.st, (await doc("issues", going.body.id)).data.t], [null, "สถานะ: กำลังติดตั้ง\nรอกระจก"], "an edit keeps the installing head");
     const head = async () => (await doc("issues", going.body.id)).data.t.split("\n")[0], flipTo = async (v) => { const r = await S("POST", "/api/crew/fix", { id: going.body.id, t: "รอกระจก", v }); return [r.status, r.body.st, await head(), (await doc("r2", "u504")).data.b[1]]; };
-    assert.deepEqual(await flipTo("p"), [200, "w", "แจ้งปัญหา", "w"], "a problem on an unchecked point marks it not installed");
-    assert.deepEqual(await flipTo("g"), [200, null, "สถานะ: กำลังติดตั้ง", "w"]);
+    assert.deepEqual(await flipTo("p"), [200, "x", "แจ้งปัญหา", "x"], "a problem opens a fix");
+    assert.deepEqual(await flipTo("g"), [200, "w", "สถานะ: กำลังติดตั้ง", "w"]);
     assert.deepEqual(await flipTo("1"), [200, "1", "สถานะ: เสร็จ", "1"]); assert.deepEqual(await flipTo("g"), [200, "w", "สถานะ: กำลังติดตั้ง", "w"]);
     await S("POST", "/api/crew/fix", { id: going.body.id, del: true });
-    assert.equal((await doc("r2", "u504")).data.b, "ww" + "-".repeat(27));
+    assert.equal((await doc("r2", "u504")).data.b, "xw" + "-".repeat(27));
     assert.equal((await S("POST", "/api/crew/set", { k: "u504", i: "cab1", v: "p", t: "รอของ" })).status, 200);
-    assert.equal((await doc("r2", "u504")).data.e.cab1, "w", "custom item");
+    assert.equal((await doc("r2", "u504")).data.e.cab1, "x", "custom item");
     const basin = await S("POST", "/api/crew/set", { k: "u504", i: 0, v: "1" });
     assert.equal((await st0("u504"))["0"], "1", "installed survives a LIFF reload");
     assert.equal((await doc("r2", "u504")).data.b, "1w" + "-".repeat(27), "neighbours are unchanged");
-    for (const [v, expected] of [["p", "w"], ["1", "1"]]) {
+    for (const [v, expected] of [["p", "x"], ["1", "1"]]) {
       const change = await S("POST", "/api/crew/fix", { id: basin.body.id, v, t: "test" });
       assert.equal(change.body.st, expected);
       assert.equal((await st0("u504"))["0"], expected);
     }
     await S("POST", "/api/crew/fix", { id: basin.body.id, del: true });
-    assert.equal((await st0("u504"))["0"], "w", "last built-in done note deleted");
-    assert.equal((await doc("r2", "u504")).data.e.cab1, "w", "custom item still intact");
+    assert.equal((await st0("u504"))["0"], "x", "undoing done restores the ticket and checklist");
+    assert.equal((await doc("r2", "u504")).data.e.cab1, "x", "custom item still intact");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1", v: "p", t: "ขาดมือจับ" })).status, 200);
-    assert.equal((await st0("u501")).cab1, "1", "a done item stays done");
+    assert.equal((await st0("u501")).cab1, "x", "a problem after done reopens the point");
+    assert.equal((await doc("issues", problem.body.id)).data.st,"open");
+    const duplicate=await S("POST","/api/crew/set",{ k:"u501",i:"cab1",v:"p",t:"repeat" });
+    assert.equal(duplicate.body.iss.st,"note","repeated report does not duplicate a ticket");
     // Work per team (owner 2026-12-20, GPT team page): a team in ro is view only, all=1 views every team, the label alone changes nothing.
     assert.deepEqual((await S("GET", "/api/crew/data")).body.can, { w: 1 }, "a team they have: save");
     await A("PATCH", "/api/doc/crew/Ugoi1", { role: "lead" });
@@ -462,8 +477,8 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.deepEqual((await doc("issues", note.id)).data.ph, ["pabc12345"]);
     // Switching the status back (without deleting) undoes installed; switching again sets it done.
     const fp = await S("POST", "/api/crew/fix", { id: note.id, t: "ขาดมือจับ", v: "p" });
-    assert.deepEqual([fp.status, fp.body.st, fp.body.iss.t], [200, "w", "แจ้งปัญหา\nขาดมือจับ"]);
-    assert.deepEqual([(await doc("r2", "u501")).data.e.cab1, (await doc("issues", note.id)).data.ev], ["w", undefined]);
+    assert.deepEqual([fp.status, fp.body.st, fp.body.iss.t], [200, "x", "แจ้งปัญหา\nขาดมือจับ"]);
+    assert.deepEqual([(await doc("r2", "u501")).data.e.cab1, (await doc("issues", note.id)).data.ev], ["x", undefined]);
     assert.equal((await S("POST", "/api/crew/fix", { id: note.id, t: "ประกอบครบ", v: "1" })).body.st, "1");
     assert.deepEqual([(await doc("r2", "u501")).data.e.cab1, (await doc("issues", note.id)).data.ev], ["1", "1"]);
     // An app admin (set in the CS app) sees every team and may fix any contractor's entry.
@@ -473,12 +488,12 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     const od = (await O("GET", "/api/crew/data")).body;
     assert.deepEqual([od.adm, od.iss.find((x) => x.id === note.id)?.can, od.iss.find((x) => x.id === note.id)?.me], [true, true, false]);
     const dl = await S("POST", "/api/crew/fix", { id: note.id, del: true });
-    assert.deepEqual([dl.status, dl.body.st], [200, "w"]);
-    assert.equal((await doc("r2", "u501")).data.e.cab1, "w", "back to not installed");
+    assert.deepEqual([dl.status, dl.body.st], [200, "x"]);
+    assert.equal((await doc("r2", "u501")).data.e.cab1, "x", "back to open problem");
     assert.ok((await audit(note.id)).some((x) => x.op === "delete" && x.who === "Somchai (LINE ทีม goi)"), "the delete is audited");
     // A type with two bathrooms gets the item twice (cab1, cab1~2), as in the CS app; a third does not exist.
     await A("PUT", "/api/doc/settings/typeitems", { cnt: { "1B-B": { 0: 2 } } });
-    assert.deepEqual((await S("GET", "/api/crew/data")).body.units.find((x) => x.k === "u501").st, { cab1: "w", "cab1~2": "-" });
+    assert.deepEqual((await S("GET", "/api/crew/data")).body.units.find((x) => x.k === "u501").st, { cab1: "x", "cab1~2": "-" });
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1~2", v: "1" })).status, 200);
     assert.equal((await doc("r2", "u501")).data.e["cab1~2"], "1", "bathroom 2 done in the CS data");
     assert.equal((await S("POST", "/api/crew/set", { k: "u501", i: "cab1~3", v: "1" })).status, 400, "no third bathroom");

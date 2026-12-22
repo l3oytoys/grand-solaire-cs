@@ -18,3 +18,5 @@ CREATE TABLE IF NOT EXISTS crew_accounts (login TEXT PRIMARY KEY, member TEXT UN
 CREATE TABLE IF NOT EXISTS crew_sessions (h TEXT PRIMARY KEY, member TEXT NOT NULL, epoch INTEGER NOT NULL, exp INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS crew_sessions_member ON crew_sessions(member);
 CREATE INDEX IF NOT EXISTS crew_sessions_exp ON crew_sessions(exp);
+-- Explicit profile images only. Never attach them to room records or their audit.
+CREATE TABLE IF NOT EXISTS profile_photos (owner TEXT PRIMARY KEY, photo TEXT NOT NULL);

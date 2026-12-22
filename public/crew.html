@@ -271,7 +271,7 @@ html[data-theme=dark] .tools [data-act=night]{background:var(--soft);color:var(-
 .msbar:has(.go2){flex-wrap:wrap}.msbar .go2{flex:1.3;display:flex;align-items:center;justify-content:center;gap:4px;background:color-mix(in srgb,var(--sg) 18%,var(--card))}.msbar .go2 .gdot{width:14px;height:14px}.msbar:has(.go2) .primary{flex:1 0 100%}.stripw>button{display:none}@media(hover:hover) and (min-width:651px){.stripw{display:flex;align-items:center;gap:8px}.stripw .strip{flex:1;min-width:0}.stripw>button{display:inline-flex;flex:none}.stripw>button:disabled{opacity:.35}.stripw>button:first-child svg{transform:scaleX(-1)}.stripw>button{margin-bottom:6px}}#sheet .allf.on{outline:2.5px solid var(--brand);outline-offset:1px}
 .seg.seg3{grid-template-columns:repeat(3,1fr)}.seg3 button{padding-inline:4px}.seg3 [data-act="fv:g"].on{color:var(--sg)}
 .go2{border-color:color-mix(in srgb,var(--sg) 45%,transparent);background:color-mix(in srgb,var(--sg) 10%,var(--card))}.go2 .gdot{flex:none;width:18px;height:18px;margin:0 2px;border-radius:50%;border:2px solid var(--sg);background:linear-gradient(90deg,var(--sg) 50%,transparent 50%)}.note2{width:100%;margin-top:10px;justify-content:flex-start;text-align:left;min-height:54px}.note2 span{display:flex;flex-direction:column;line-height:1.25}.note2 small{font-weight:500;color:var(--dim);font-size:12.5px}
-.logf select{flex:1;min-width:120px;min-height:44px}
+#logSearch{width:100%;min-height:46px}.logf select{flex:1;min-width:120px;min-height:44px}
 .tile2.last,.mark.last{outline:2.5px solid var(--brand);outline-offset:2px}
 .hhead{width:100%;display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left}.hhead svg{transition:transform .2s}.hhead.on svg{transform:rotate(90deg)}
 .ed2{min-height:34px;font-size:13.5px;padding:3px 10px;flex:none;align-self:flex-start}.linkish{display:inline;min-height:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;padding:8px 0;margin:-8px 0}
@@ -346,8 +346,8 @@ const bOf=i=>String(i).replace(/~\d+$/,''),rOf=i=>+(/~(\d+)$/.exec(i)?.[1]||1),i
 const iN=x=>(EN&&x?.ne)||x?.n||'',iG=x=>(EN&&x?.ge)||x?.g||'';
 function catOf(i,u){const n=u?u.ids.filter(x=>bOf(x)===bOf(i)).length:1;return iG(itm(i))+(n>1||rOf(i)>1?' '+rOf(i):'')}
 const crewNote=v=>v.by!=='CS';
-const headOf=t=>/^สถานะ: เสร็จ/.test(t||'')?'done':/^แจ้งปัญหา/.test(t||'')?'problem':/^สถานะ: กำลังติดตั้ง/.test(t||'')?'going':'';
-const bodyOf=t=>String(t||'').replace(/^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|แจ้งปัญหา)\n?/,'');
+const headOf=t=>/^สถานะ: ยังไม่ติดตั้ง/.test(t||'')?'wait':/^สถานะ: เสร็จ/.test(t||'')?'done':/^แจ้งปัญหา/.test(t||'')?'problem':/^สถานะ: กำลังติดตั้ง/.test(t||'')?'going':'';
+const bodyOf=t=>String(t||'').replace(/^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|สถานะ: ยังไม่ติดตั้ง|แจ้งปัญหา)\n?/,'');
 // กำลังติดตั้ง (owner 2026-12-22, crew web only): the latest done/problem/installing entry on a point not done or to fix in CS.
 // CS keeps its own status; this only colours the crew's view.
 // GOX: the same on a point to fix, reported after CS opened the fix. It stays "to fix" in every count; only a tag is added.
@@ -482,7 +482,7 @@ function frame(){
  if(app.dataset.ui){delete app.dataset.ui;app.innerHTML=''}
  if(!$('header')){app.innerHTML=`<header><div class="bar"><div class="identity">${logo}<div><strong>Grand Solaire</strong><small class="who"></small></div></div><div class="tools"></div></div></header><main></main><nav id="dock"></nav>`}
  $('.who').textContent=D.me.name+' · '+teamName();
- $('.tools').innerHTML=icon('night','moon',T('สลับโทนสี','Light or dark'))+icon('print','print',T('พิมพ์','Print'))+icon('menu','person',T('บัญชีและทีม','Account and team'));
+ $('.tools').innerHTML=icon('night','moon',T('สลับโทนสี','Light or dark'))+icon('print','print',T('พิมพ์','Print'))+(D.me.avatar?btn('menu',av({n:D.me.name,photo:D.me.avatar}),'icon','aria-label="'+T('บัญชีและทีม','Account and team')+'"'):icon('menu','person',T('บัญชีและทีม','Account and team')));
  $('[data-act=night]').setAttribute('aria-pressed',String(document.documentElement.dataset.theme==='dark'));
  const n=pins.size?pinned().length:0;
  $('#dock').innerHTML=`<div>${[['overview','chart',T('ภาพรวม','Overview')],['rooms','work',T('รายห้อง','Rooms')],['floors','floors',T('รายชั้น','Floors')],['follow','pin',T('ตามงาน','Follow')]].map(([k,img,name])=>btn('go:'+k,ic(img)+name+(k==='follow'&&n?`<sup>${n>999?'999+':n}</sup>`:''),k===view||view==='logs'&&k==='overview'?'selected':'')).join('')}</div>`
@@ -668,7 +668,7 @@ async function shrink(f){const b=await createImageBitmap(f).catch(()=>null);if(!
 async function send(){
  // A one-tap เสร็จ (new screens) has no form: no text box and no send button.
  const f=FORM,b=$('[data-act=send]')||{};if(!f||busy)return;
- f.t=String($('#t')?.value??f.t).trim();if(f.r)f.t=f.r+(f.t?'\n'+f.t:'');if(f.ni&&!f.note&&!f.t&&!f.ph.length)f.t=NI;
+ f.t=String($('#t')?.value??f.t).trim();if(f.r)f.t=f.r+(f.t?'\n'+f.t:'');if(f.ni&&!f.note){f.v='w';if(!f.t&&!f.ph.length)f.t=NI}
  if(f.v!=='1'&&f.v!=='g'&&!f.t&&!f.ph.length)return say(T('ใส่ข้อความหรือรูปอย่างน้อย 1 อย่าง','Add text or a photo'));
  busy=true;b.disabled=true;const u=BY.get(f.k);
  // No signal: a new done/problem waits on this phone and goes by itself later. Changing a note needs the signal.
@@ -822,6 +822,7 @@ async function multiSave(){
 function menu(){
  show('menu',esc(D.me.name),T('บัญชีเว็บช่าง','Contractor account'),`<div class="menu">${D.teams.length>1?`<h3>${T('ทีมที่เปิดดู','Team shown')}</h3>${D.teams.map(t=>btn('team:'+t.k,(t.k==='*'?T('ทุกทีม','All teams'):esc(t.n))+(t.k===D.team.k?' '+T('· เปิดอยู่','· open'):''),t.k===D.team.k?'on':'')).join('')}`:`<p class="muted">${esc(teamName())}</p>`}
  ${D.adm?`<h3 class="gap">${T('แอดมิน','Admin')}</h3>${btn('mg',ic('person')+T('จัดการช่าง','People'))}`:''}
+ <h3 class="gap">${T('รูปโปรไฟล์','Profile photo')}</h3>${btn('avatar',av({n:D.me.name,photo:D.me.avatar})+(D.me.avatar?T('เปลี่ยนรูป','Change photo'):T('เพิ่มรูป','Add photo')))}${D.me.avatar?btn('clearAvatar',T('ลบรูป','Remove photo')):''}
  <h3 class="gap">${T('ID ที่ใช้เข้า','Sign-in ID')}</h3><p class="muted">${esc(LOGIN)}</p>${btn('renameid',ic('edit')+T('เปลี่ยน ID','Change ID'))}
  <h3 class="gap">${T('ภาษา','Language')}</h3>${btn('lang',T('English','ภาษาไทย'))}
  ${UI2()?`<h3 class="gap">${T('โทนสี','Colours')}</h3>${btn('night',ic('moon')+(document.documentElement.dataset.theme==='dark'?T('ใช้โหมดสว่าง','Use light mode'):T('ใช้โหมดมืด','Use dark mode')))}`:''}
@@ -1037,13 +1038,13 @@ const sideOf=f=>{const m=tally(floorUnits(f).filter(u=>u.s),u=>u.s);return m[0]?
 const ago=a=>{const m=Math.max(0,Math.round((Date.now()-a)/60000));return m<1?T('เมื่อกี้','just now'):m+' '+T('นาที','min')};
 const liveNow=()=>(D.live||[]).filter(p=>Date.now()-p.at<15*60000);
 const hue=n=>[...n].reduce((h,c)=>h*31+c.codePointAt(0)>>>0,7)%360;
-const av=p=>`<span class="av" style="--h:${hue(p.n)}" title="${esc(p.n)}">${esc([...p.n][0]||'?')}</span>`;
+const av=p=>`<span class="av" style="--h:${hue(p.n)}" title="${esc(p.n)}">${p.photo?`<img class="gs-photo" alt="" src="${esc(p.photo)}">`:esc([...p.n][0]||'?')}</span>`;
 const jobName=i=>iN(itm(i))||i;
 
 function frame2(){
  if(app.dataset.ui!=='2'){app.dataset.ui='2';app.innerHTML=`<div class="v2"><header><div class="bar"><div class="identity">${logo}<div><strong>Grand Solaire</strong><small class="who"></small></div></div><div class="tools" style="margin-left:auto"></div></div></header><main></main><nav id="dock"></nav></div>`}
  $('.who').textContent=D.me.name+' · '+teamName();
- $('.tools').innerHTML=icon('find','search',T('ค้นหา','Search'))+icon('print','print',T('พิมพ์','Print'))+icon('menu','person',T('บัญชีและทีม','Account and team'));
+ $('.tools').innerHTML=icon('find','search',T('ค้นหา','Search'))+icon('print','print',T('พิมพ์','Print'))+(D.me.avatar?btn('menu',av({n:D.me.name,photo:D.me.avatar}),'icon','aria-label="'+T('บัญชีและทีม','Account and team')+'"'):icon('menu','person',T('บัญชีและทีม','Account and team')));
  $('#dock').innerHTML=`<div>${[['sum','bars',T('สรุป','Summary')],['floor','chart',T('ผังชั้น','Floors')],['log','clock',T('ประวัติ','History')]].map(([k,img,name])=>btn('v2:'+k,ic(img)+name,k===view2?'selected':'')).join('')}</div>`
 }
 function render2(){
@@ -1054,7 +1055,16 @@ function render2(){
  for(const x of POP)if(x[0]==='m')POP.delete(x);
  const st=$('.strip'),on=st?.querySelector('.on');if(on)st.scrollLeft+=on.getBoundingClientRect().left-st.getBoundingClientRect().left-(st.clientWidth-on.clientWidth)/2;
  if(st){const fade=()=>{st.classList.toggle('fl',st.scrollLeft>2);st.classList.toggle('fr',st.scrollLeft+st.clientWidth<st.scrollWidth-2);const[l,r]=st.parentNode.querySelectorAll('[data-act^="stripgo:"]');l.disabled=!st.classList.contains('fl');r.disabled=!st.classList.contains('fr')};st.onscroll=fade;fade()}
- for(const x of main.querySelectorAll('select[data-set2]'))x.onchange=()=>{const v=x.value,k=x.dataset.set2;if(k==='logF2')logF2=v;else if(k==='logC2')logC2=v;else logW2=v;logN2=40;render()};
+ for(const x of main.querySelectorAll('select[data-set2]'))x.onchange=()=>{const v=x.value,k=x.dataset.set2;if(k==='logF2')logF2=v;else if(k==='logC2')logC2=v;else if(k==='logS2')logS2=v;else logW2=v;logN2=40;render()};
+ const search=main.querySelector('#logSearch');
+ if(search)search.oninput=e=>{if(e.isComposing)return;logQ2=search.value;logN2=40;
+  const temp=document.createElement('template');temp.innerHTML=log2();
+  main.querySelector('h1').nextElementSibling.replaceWith(temp.content.querySelector('h1').nextElementSibling);
+  const filters=main.querySelector('.logf'),next=temp.content.querySelector('.logf');
+  while(filters.nextSibling)filters.nextSibling.remove();
+  while(next.nextSibling)main.append(next.nextSibling);
+  lazy(main)
+ };
  scrollTo(0,y);lazy(main);qBar();saveLast();
  if(FIRST){FIRST=false;$('main .last')?.scrollIntoView({block:'center'})}
 }
@@ -1103,7 +1113,7 @@ function found2(){
  const out=g(T('ห้อง','Rooms'),rooms.length,`<div class="tiles found">${rooms.map(tile).join('')}</div>`)
   +g(T('งาน / โซน','Jobs / areas'),jobs.length,`<div class="list2">${jobs.map(j=>btn('jobfind:'+j.i,`<div class="grow"><b>${esc(iN(j.x))}</b><br><small>${esc(iG(j.x))} · ${j.n} ${T('ห้อง','rooms')}</small></div><em>${T('เหลือ','left')} ${j.left}</em>${ic('right')}`,'')).join('')}</div>`)
   +g(T('บันทึก','Notes'),notes.length,`<div class="list2">${notes.map(v=>{const u=BY.get(v.k),h=headOf(v.t);
-   return btn('hit:'+v.k+':'+v.i,`<div class="grow"><b>${T('ห้อง','Room')} ${esc(u.u)} · ${esc(jobName(v.i))}</b> <span class="tag2 ${!crewNote(v)?'sx':h==='done'?'s1':h==='going'?'sg':'sw'}">${!crewNote(v)?'CS':h==='done'?T('เสร็จ','Done'):h==='problem'?T('ติดปัญหา','Problem'):h==='going'?stWord('g'):T('บันทึก','Note')}</span><br><small>${esc(crewNote(v)?v.by:v.cs||v.by)} · ${date(v.at)}</small>${bodyOf(v.t)?`<p>${esc(cut(bodyOf(v.t)))}</p>`:''}</div>${ic('right')}`,'')}).join('')}</div>`)
+   return btn('hit:'+v.k+':'+v.i,`<div class="grow"><b>${T('ห้อง','Room')} ${esc(u.u)} · ${esc(jobName(v.i))}</b> <span class="tag2 ${!crewNote(v)?'sx':h==='done'?'s1':h==='going'?'sg':'sw'}">${!crewNote(v)?'CS':h==='done'?T('เสร็จ','Done'):h==='problem'?T('ติดปัญหา','Problem'):h==='wait'?stWord('w'):h==='going'?stWord('g'):T('บันทึก','Note')}</span><br><small>${esc(crewNote(v)?v.by:v.cs||v.by)} · ${date(v.at)}</small>${bodyOf(v.t)?`<p>${esc(cut(bodyOf(v.t)))}</p>`:''}</div>${ic('right')}`,'')}).join('')}</div>`)
   +g(T('คนที่กำลังทำงาน','Working now'),ppl.length,`<div class="list2">${ppl.map(p=>btn('room2:'+p.k,`${av(p)}<div class="grow"><b>${esc(p.n)}</b><br><small>${T('ห้อง','Room')} ${esc(p.u)} · ${ago(p.at)}</small></div>${ic('right')}`,'')).join('')}</div>`);
  return out||`<p class="muted gap">${T('ไม่พบในทีมนี้','Nothing found in this team')}</p>`
 }
@@ -1202,7 +1212,7 @@ function swipe(prev,next){
 // A drag that moved the page is not a tap on what was under the finger.
 sheet.addEventListener('click',e=>{if(Date.now()-DRAG<400){e.stopPropagation();e.preventDefault();DRAG=0}},true);
 // What a note says happened, in the same words in the room's, the job's and the ประวัติ tab's history.
-const whatOf=v=>{const h=headOf(v.t);return !crewNote(v)?(v.st==='open'?T('CS เปิดงานแก้','CS opened a fix'):v.st==='closed'?T('งานแก้ปิดแล้ว','Fix closed'):T('CS บันทึก','CS note')):h==='done'?T('เสร็จ','Done'):h==='problem'?T('ติดปัญหา','Problem'):h==='going'?T('กำลังติดตั้ง','Installing'):T('บันทึก','Note')};
+const whatOf=v=>{const h=headOf(v.t);return !crewNote(v)?(v.st==='open'?T('CS เปิดงานแก้','CS opened a fix'):v.st==='closed'?T('งานแก้ปิดแล้ว','Fix closed'):T('CS บันทึก','CS note')):h==='done'?T('เสร็จ','Done'):h==='problem'?T('ติดปัญหา','Problem'):h==='wait'?stWord('w'):h==='going'?T('กำลังติดตั้ง','Installing'):T('บันทึก','Note')};
 // Every note's photos (CS and crew, open or closed); a tap opens the photo viewer.
 const notePics=v=>(v.ph||[]).length?`<div class="photos">${v.ph.slice(0,12).map((p,j)=>btn('photo:'+v.id+':'+j,thumb(p),'photoBtn',`aria-label="${T('ดูรูป','View photo')} ${j+1}"`)).join('')}</div>`:'';
 // ---- one job: what CS wrote, then one tap: เสร็จ (saved at once) or ติดปัญหา (a reason)
@@ -1287,21 +1297,25 @@ function sum2(){
 }
 // ---- ประวัติ (owner 2026-12-21 "ประวัติการบันทึกหละ ปุ่มหายไปไหน ว่าใครทำอะไรบ้าง"): every note of the team, CS and
 // crew, newest first, like the old "บันทึกจากช่าง" page: by floor, category and person, with photos and แก้ไข.
-let logF2='',logC2='',logW2='',logN2=40;
+let logF2='',logC2='',logW2='',logS2='',logQ2='',logN2=40;
 function log2(){
- const rows=D.iss.filter(v=>{const u=BY.get(v.k);return u&&v.i in u.st&&(!logF2||u.f===+logF2)&&(!logC2||iG(itm(v.i))===logC2)&&(!logW2||(logW2==='me'?v.me:logW2==='cs'?!crewNote(v):(crewNote(v)?v.by:v.cs||v.by)===logW2))}).sort((a,b)=>b.at-a.at);
- const who=tally(D.iss.filter(v=>BY.has(v.k)),v=>crewNote(v)?v.by:'').filter(r=>r[0]).slice(0,12);
+ const q=logQ2.trim().toLowerCase();
+ const rows=D.iss.filter(v=>{const u=BY.get(v.k);return u&&(!q||[u.u,jobName(v.i),v.t,v.cs,v.by,whatOf(v)].join(' ').toLowerCase().includes(q))&&(!logS2||(logS2==='open'?v.st==='open'||v.st==='fixed':crewNote(v)&&headOf(v.t)===logS2))&&(!logF2||u.f===+logF2)&&(!logC2||iG(itm(v.i))===logC2)&&(!logW2||(logW2==='me'?v.me:logW2==='cs'?!crewNote(v):(crewNote(v)?v.by:v.cs||v.by)===logW2))}).sort((a,b)=>b.at-a.at);
+ const who=tally(D.iss.filter(v=>BY.has(v.k)),v=>crewNote(v)?v.by:'').filter(r=>r[0]);
  const sel=(set,cur,all,opts)=>`<select data-set2="${set}" aria-label="${all}">${opt('',all,cur)}${opts.map(([k,n])=>opt(k,n,cur)).join('')}</select>`;
  const dn=rows.filter(v=>crewNote(v)&&headOf(v.t)==='done').length,pr=rows.filter(v=>crewNote(v)&&headOf(v.t)==='problem').length;
  return `<h1>${T('ประวัติ','History')}</h1><p class="muted">${num(rows.length)} ${T('บันทึก','notes')} · ${T('เสร็จ','done')} ${num(dn)} · ${T('ติดปัญหา','problems')} ${num(pr)}</p>
- <div class="flex wrap gap logf">${sel('logF2',logF2,T('ทุกชั้น','All floors'),FLOORS.map(f=>[f,T('ชั้น','Floor')+' '+f]))}${sel('logC2',logC2,T('ทุกหมวด','All categories'),CATS.map(c=>[c,c]))}${sel('logW2',logW2,T('ทุกคน','Everyone'),[['me',T('ของฉัน','Mine')],['cs','CS'],...who.map(([n])=>[n,n])])}</div>
+ <input type="search" id="logSearch" class="gap" value="${esc(logQ2)}" aria-label="${T('ค้นประวัติ','Search history')}" placeholder="${T('ค้นหาห้อง งาน ชื่อ หรือข้อความ','Room, job, name or message')}">
+ <div class="flex wrap gap logf">${sel('logS2',logS2,T('ทุกสถานะ','All statuses'),[['open',T('ต้องแก้ไข','Open fixes')],['problem',T('ติดปัญหา','Problem reports')],['going',stWord('g')],['done',stWord('1')],['wait',stWord('w')]])}${sel('logF2',logF2,T('ทุกชั้น','All floors'),FLOORS.map(f=>[f,T('ชั้น','Floor')+' '+f]))}${sel('logC2',logC2,T('ทุกหมวด','All categories'),CATS.map(c=>[c,c]))}${sel('logW2',logW2,T('ทุกคน','Everyone'),[['me',T('ของฉัน','Mine')],['cs','CS'],...who.map(([n])=>[n,n])])}</div>
+ ${logQ2||logS2||logF2||logC2||logW2?btn('resetLog',T('ล้างตัวกรอง','Clear filters'),'quiet gap'):''}
  ${rows.length?`<div class="hist2 card gap">${rows.slice(0,logN2).map(v=>{const u=BY.get(v.k),h=headOf(v.t),c=!crewNote(v)?'sx':h==='done'?'s1':h==='going'?'sg':'sw';
-  return `<div class="h2 ${c}"><i></i><div class="grow">${btn('hit:'+v.k+':'+v.i,`<b>${T('ห้อง','Room')} ${esc(u.u)} · ${esc(jobName(v.i))}</b>`,'linkish')} · ${whatOf(v)}<br><small>${esc(crewNote(v)?v.by:v.cs||v.by)} · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${bodyOf(v.t)?`<p>${esc(bodyOf(v.t))}</p>`:''}${notePics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`}).join('')}</div>
+  return `<div class="h2 ${c}"><i></i><div class="grow">${v.i in u.st?btn('hit:'+v.k+':'+v.i,`<b>${T('ห้อง','Room')} ${esc(u.u)} · ${esc(jobName(v.i))}</b>`,'linkish'):`<b>${esc(u.u)} · ${esc(jobName(v.i))}</b>`} · ${whatOf(v)}${crewNote(v)&&v.st==='open'?` <span class="tag2 sx">${stWord('x')}</span>`:''}<br><small>${esc(crewNote(v)?v.by:v.cs||v.by)} · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${bodyOf(v.t)?`<p>${esc(bodyOf(v.t))}</p>`:''}${notePics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`}).join('')}</div>
  ${rows.length>logN2?btn('log2more',T('ดูเพิ่ม','Show more')+` (${num(rows.length-logN2)})`,'wide gap'):''}`:`<div class="empty gap"><p class="muted">${T('ไม่มีบันทึกตามที่เลือก','No notes for this choice')}</p></div>`}`
 }
 // Actions of the new screens; act() hands every unknown one here.
 async function act2(a,k,b){
  switch(a){
+ case 'resetLog':logQ2=logS2=logF2=logC2=logW2='';logN2=40;return render();
  case 'v2':return go2(k);
  case 'f2':setF2(k);q2='';return render();
  case 'stripgo':{const s=$('.strip');return s.scrollBy({left:+k*s.clientWidth*.8,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
@@ -1334,7 +1348,7 @@ async function act2(a,k,b){
   try{for(const p of f.ph){if(!p.id){b.textContent=`${T('ส่งรูป','Sending photo')} ${ph.length+1}/${f.ph.length}…`;p.id=(await call('POST','photo',await shrink(p.file),true)).id}ph.push(p.id)}}
   catch(e){if(e.status){b.disabled=false;b.innerHTML=ic('done')+T('ลองส่งอีกครั้ง','Send again');return say(T('ส่งรูปไม่สำเร็จ ลองอีกครั้ง','Photo not sent. Try again'))}
    ph=f.ph.filter(p=>p.id).map(p=>p.id);for(const p of f.ph)if(!p.id)files.push(await shrink(p.file))}
-  const same=new Set(f.multi.map(p=>p[0])).size===1;if(same){FORM=null;room2(f.k,true)}else close(sheet);return bulkDone(f.multi,'p',t,ph,files)}
+  const same=new Set(f.multi.map(p=>p[0])).size===1;if(same){FORM=null;room2(f.k,true)}else close(sheet);return bulkDone(f.multi,f.ni?'w':'p',t,ph,files)}
  case 'hall':HALL=k;return room2(focus,true);
  // The room's history opens and folds from its heading; it starts folded in every room.
  case 'hist':HOPEN=HOPEN===k?'':k;k.includes('|')?job2(k.split('|').slice(1).join('|'),true):room2(focus,true);
@@ -1371,6 +1385,9 @@ async function act(b){
  case 'lang':return setLang(!EN);
  case 'night':{const n=document.documentElement.dataset.theme!=='dark';try{localStorage.setItem(themeKey,n?'1':'0')}catch{}palette();b.setAttribute('aria-pressed',String(n));if(sheetKind==='menu')menu();return}
  case 'menu':return menu();
+ case 'avatar':case 'clearAvatar':return editProfilePhoto(a==='clearAvatar',async photo=>{
+  await call('POST','avatar',{photo});D.me.avatar=photo;render();if(sheetKind==='menu')menu();pull()
+ },say,T);
  case 'renameid':return renameForm();
  case 'install':return installView();
  case 'installed':kept(appKey,'1');return closeAnim();
@@ -1395,7 +1412,7 @@ async function act(b){
  case 'multi':MS=MS?null:new Set();return results();
  case 'msave':return multiSave();
  case 'done':case 'report':return form({k:focus,i:k,v:a==='done'?'1':'p',t:'',ph:[]});
- case 'edit':{const n=noteById(k);if(!n)return;if(!sheet.open){focus=n.k;FLOG=UI2()&&view2==='log'}const h=headOf(n.t);return form({id:n.id,k:n.k,i:n.i,head:!!h,v:h==='done'?'1':h==='going'?'g':h?'p':'n',v0:h==='done'?'1':h==='going'?'g':h?'p':'n',t:bodyOf(n.t),ph:(n.ph||[]).map(id=>({id}))})}
+ case 'edit':{const n=noteById(k);if(!n)return;if(!sheet.open){focus=n.k;FLOG=UI2()&&view2==='log'}const h=headOf(n.t);return form({id:n.id,k:n.k,i:n.i,head:!!h,v:h==='done'?'1':h==='going'?'g':h==='wait'?'w':h?'p':'n',v0:h==='done'?'1':h==='going'?'g':h==='wait'?'w':h?'p':'n',t:bodyOf(n.t),ph:(n.ph||[]).map(id=>({id}))})}
  case 'fv':FORM.v=k;FORM.t=$('#t').value;return form(FORM);
  case 'rmpic':FORM.t=$('#t').value;FORM.ph.splice(+k,1);return FORM.p2?prob2(FORM):form(FORM);
  case 'cancelform':{if(busy)return;if(FLOG&&!STACK.length)return closeAnim();const i=FORM?.i;FORM=null;if(UI2()&&i!=null&&BY.get(focus)?.st&&i in BY.get(focus).st)return job2(i);return openRoom(focus,true)}
