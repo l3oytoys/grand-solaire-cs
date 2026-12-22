@@ -36,6 +36,28 @@ One photo can show several jobs, and a room needs statuses for many items, not o
   (2026-12-15), so there is no time-gap skipping. Each read is cheap instead: 384 px image (`shrinkForAI`) from
   `/api/blob` (R2 while staged), one-line prompt, `max_tokens` 24.
 
+## One flow for everyone (2026-12-22, current; read this first)
+Owner: "งานคัดรูป ยังไม่สมบูรณ์ … เพิ่มรูป เพิ่มบันทึกมันกลายเป็นว่าแยกกันออกมา", "บางทีก็แสดงรูปคัด บางทีก็ไม่แสดง … ไล่จนกว่าจะได้ flow ที่ดีที่สุด",
+"เวลาดูรูปใหญ่อยู่ แล้วจะเพิ่มรูปลงไป มันดันกลายเป็นต้องมานั่งหาจาก gallery อีกรอบ". The admin screen (v5 + gallery) and the user screen (v4) were
+merged; `ibvV5`, `IBV.pk`, `IBV.tg`, `ibvUse`, `ibvAtt` are gone. The sections below on IBV v4, v5 and the admin gate are history.
+- **Strip**: a unit with waiting photos shows them in *every* item popup (`ibvAtHTML`, `.ibvAt`), however it was opened and whoever looks. `ibvSet()`
+  builds the set (`IBV`, kept per unit in `IBVM`) and merges new or removed inbox photos; `render()` refreshes it under an open popup too.
+  `IBV.v` is only the big viewer. A used photo stays in the strip for the visit; "ทั้งหมด N" opens the gallery.
+- **One pick list**: `RG.pick`, shared by the strip (`ibPick`), the button on the big photo (`.ibvTk`, `ibvTake`), full screen (`ibvBig`, `LB.rg=2`) and the
+  gallery. Nothing is picked beforehand, for anyone. The full-screen photo becomes the photo in the popup when it closes.
+- **Attach**: a status tap (`stPick`), "แนบ N รูป" (`ibAttach`) or the note's Save (`cmSubmit`). A failed save keeps the picks. Closing with picks asks first.
+- **One record per sitting** (`recAdd`, `joinOf`, `joinTo`): photos alone go on the open fix; otherwise words/photos join my own newest record of the
+  item when it is under 30 minutes old and has no words yet; new words never mix into older words. A status note's words sit under its
+  "สถานะ: …" line (`evTx`). A status tap keeps the text being typed (`itemKeep`).
+- "เพิ่มบันทึก / รูป" opens only the note (it no longer opens the gallery by itself, the strip is right above it).
+- Which item a photo is on comes from the records (`phOn`), never from memory of this visit.
+- `IBV.all` holds every photo of the visit in walk order, `IBV.a` the ones to show: a photo leaves only when it is neither waiting, on a record, nor
+  marked used here (`r[2]`). `pull()` never puts a document back to an older version (`d.at<=ATS[k]`); a late sync reply used to drop used photos.
+- The strip is repainted only when it changed (`_h`), so a tap is never lost on a button that was just replaced. While photos are sent, `RGBUSY`
+  blocks a second tap on that item; the user can go on to the next item and is not pulled back.
+- A fix's words, photos, contractor, date and "ลูกค้าแจ้ง" go in one save (`joinTo`).
+- Tests: frontend "photo strip…", "photo sorting…", "walk photos…", "room photo gallery…".
+
 ## Checking walk photos in the unit page (`IBV`, shipped 2026-12-15, the owner's pick "แบบที่ 4")
 This is the only screen for a room's photos. The old triage sheet `roomInboxSheet` (photo grid plus item/status form)
 was removed on 2026-12-15 after the owner said "มันซ้ำซ้อนเยอะ อันเก่าอันใหม่".

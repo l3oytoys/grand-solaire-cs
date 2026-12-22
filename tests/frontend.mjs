@@ -469,10 +469,40 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
       for (const i of ids) if (!/^\d+$/.test(i)) e[i] = "1";
       await A("PUT", `/api/doc/r2/u${u}`, { b: (n ? "1" : "x") + "1".repeat(28), e, c: false, d: "", by: "x", at: Date.now() });
     }
-    await fresh(page); await page.click("#tDash"); await page.waitForSelector('#dash [data-dfl="57"]');
-    const t = await page.getAttribute('#dash [data-dfl="57"]', "aria-label");
-    assert.match(t, /99\.\d%/); assert.doesNotMatch(t, /100%/);
+    await fresh(page); await page.click("#tDash"); await page.click('[data-pgby="fl"]'); await page.click("[data-pgall]");
+    const row = page.locator(".pgr", { hasText: /^ชั้น 57/ }); assert.equal(await row.locator(".pgv").textContent(), "99%");
+    if (await row.locator("button").first().getAttribute("aria-expanded") === "false") await row.locator("button").first().click();
+    await page.waitForSelector('#dash [data-dfl="57"]');
     await page.click('#dash [data-dfl="57"]'); await page.waitForSelector('#map .fl[data-f="57"]');
+  });
+
+  // The crew web's progress format in CS (owner 2026-12-22): by job or floor, rooms counted once per job, and the print says the same.
+  await check("summary: progress by job and by floor counts rooms as the crew web does; a part opens the item list, the floor opens the map", async () => {
+    const { page } = a, us = (await A("GET", "/units.json")).body.filter((r) => r[1] === 58).map((r) => r[0]);
+    for (const [n, u] of us.entries()) await A("PUT", `/api/doc/r2/u${u}`, { b: (n === 0 ? "x" : n === 1 ? "w" : n === 2 ? "-" : "1") + "-".repeat(28), e: {}, c: false, d: "", by: "x", at: Date.now() });
+    await A("PUT", "/api/doc/issues/ipg1", { k: "u" + us[1], u: us[1], i: 0, st: "note", t: "สถานะ: กำลังติดตั้ง", ph: [], by: "ช่างทดสอบ", at: Date.now() + 5, crew: { id: "d", n: "ช่างทดสอบ", tn: "ทีมทดสอบ" } });
+    // One place per item here: an earlier check gives 2B-A two basins, and a room is done only when both passed.
+    await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: {}, by: "x", at: Date.now() });
+    const was = page.viewportSize();
+    for (const w of [390, 1366]) {
+      await page.setViewportSize({ width: w, height: 844 }); await fresh(page); await page.click("#tDash");
+      await page.waitForFunction(() => { const g = progOf(""); return g.J[0].f[g.FL.indexOf(58)]?.g === 1; }); /* the seeded rooms have arrived */ await page.click('[data-pgby="job"]'); const first = page.locator(".pgr").first(), b = first.locator("button").first(), name = await first.locator("b").textContent();
+      if (await b.getAttribute("aria-expanded") === "false") await b.click();
+      const v = await page.evaluate(() => { const g = progOf(""), i = g.FL.indexOf(58); return [g.J[0].name, g.J[0].f[i], i]; });
+      assert.deepEqual(v.slice(0, 2), [name, { n: us.length, d: us.length - 3, g: 1, b: 1, w: 0 }], "one room each: to fix, installing, not checked");
+      const cell = page.locator(`#dash [data-pgo="0:${v[2]}"]`); assert.match(await cell.getAttribute("aria-label"), new RegExp(`^58 ${Math.round((us.length - 3) * 100 / us.length)}%$`));
+      assert.equal(await page.locator(".pgp").count(), w > 999 ? 1 : 0, "the parts sit beside the list only on a computer");
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+      if (w < 999) { await b.click(); await page.waitForSelector(".pgr.on", { state: "detached" }); await b.click(); }
+      await cell.click(); await page.waitForSelector("#biMain"); assert.equal(await page.getAttribute("#tItem", "aria-selected"), "true"); assert.match(await page.textContent("#biMain .bisel summary"), new RegExp(name.replace(/[^ก-๙a-zA-Z ]/g, ".")));
+      await page.click("#tDash"); const n = await page.locator(".pgr").count(); await page.click("[data-pgall]"); assert.ok(await page.locator(".pgr").count() > n);
+      await page.click("[data-pgleft]"); const ps = await page.$$eval(".pgr .pgv", (x) => x.map((e) => parseFloat(e.textContent.replace("<", "")))); assert.ok(ps.every((x, i) => !i || x >= ps[i - 1]), "most left first"); await page.click("[data-pgleft]");
+      await page.click('[data-pgby="fl"]'); await page.click("[data-pgall]"); const row = page.locator(".pgr", { hasText: /^ชั้น 58/ }), pc = await row.locator(".pgv").textContent(); await row.locator("button").first().click();
+      assert.match(await page.evaluate(() => printSum()), new RegExp(`<td>58</td>(<td class="num">\\d+</td>){3}<td class="num">${pc}</td>`), "the print says the same");
+      await page.click('#dash [data-dfl="58"]'); await page.waitForSelector('#map .fl[data-f="58"]');
+    }
+    await page.setViewportSize(was);
+    await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: { "2B-A": { 0: 2 } }, by: "x", at: Date.now() });
   });
 
   await check("a contractor name with script in it shows as text", async () => {
@@ -515,7 +545,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal(await page.$("#shDel"), null, "no delete button for a non-admin");
     await page.fill("#shEta", iso(5)); await page.click("#shF button[type=submit]");
     assert.ok(await until(async () => (await mine())?.data.eta === iso(5)));
-    assert.match(await page.textContent("#sheet"), /เดิม|was/, "history keeps the old date");
+    await page.waitForFunction(() => /เดิม|was/.test(document.getElementById("sheet").textContent)); /* history keeps the old date */
     await page.setInputFiles("#shP", PNG); await page.fill("#shRt", "2 panels broken");
     await page.click("#shR button.pri");
     const rc = await until(async () => { const d = await mine(); return d?.data.rc?.ph?.length && !d.data.rc.ph[0].startsWith("l-") ? d.data.rc : null; }, 40000);
@@ -1075,6 +1105,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
       await openUnit(page, "510"); await openItem(page, 2); await page.click('#sheet button[data-st="1"]');
       await page.waitForFunction(() => /ดูได้อย่างเดียว|read only/i.test(document.getElementById("warn").textContent));
       await page.waitForTimeout(1500);
+      assert.match(await page.textContent("#warn"), /ดูได้อย่างเดียว|read only/i, "the reason stays on screen");
       assert.equal((await docs("r2")).find((d) => d.id === "u510")?.data?.s, before, "no check saved");
     } finally {
       assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: false })).status, 200);
@@ -1167,7 +1198,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector("#ibvU", { state: "detached" });
   });
 
-  await check("walk photos open on the unit page (non-admin, the shipped screen): picking a status attaches the photo on screen, Done deletes the unused ones", async () => {
+  await check("walk photos open on the unit page (non-admin): nothing is picked beforehand, the photo on screen and one from the strip go with the status, closing deletes the unused ones", async () => {
     const d = await login(BOB, { phone: true }), { page } = d;
     await openUnit(page, "508");
     await page.click("#unit [data-rinbox]");
@@ -1177,7 +1208,6 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // Wait until all three are added (its toast), not just drawn, before stepping to the next photo.
     await page.waitForFunction(() => /เพิ่ม 3 รูป|Added 3 photo/.test(document.getElementById("svT")?.textContent));
     assert.match(await page.textContent("#ibvU .ibvC"), /1\/3/);
-    assert.equal(await page.locator("#ibvU .ibvUse").count(), 0, "the admin-only 📎 button is not shown");
     // Under a loaded full run a tap here is now and then not taken: tap again until it moves (never past 2/3).
     for (let n = 0; n < 5 && /1\/3/.test(await page.textContent("#ibvU .ibvC")); n++) { await page.$eval('#ibvU [data-ibvgo="1"]', (e) => e.click()); await page.waitForTimeout(800); }
     await page.waitForFunction(() => /2\/3/.test(document.querySelector("#ibvU .ibvC")?.textContent));
@@ -1189,23 +1219,86 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const open = async () => (await docs("issues")).find((x) => x.data.k === "u508" && String(x.data.i) === i && x.data.st === "open");
     const n0 = (await open())?.data.ph?.length || 0;
     await chip.click();
-    await page.waitForSelector('#sheet .ibvPk [data-ibpk="1"].on');
-    await page.$eval('#sheet [data-ibpk="0"]', (e) => e.click()); // a second photo for the same job
+    await page.waitForSelector("#sheet .ibvPk"); assert.equal(await page.locator("#sheet .ibvPk .on").count(), 0, "nothing is picked beforehand");
+    assert.match(await page.textContent("#sheet .ibvC"), /2\/3/, "the photo that was on screen is on top of the popup");
+    await page.click("#sheet .ibvTk"); await page.waitForSelector('#sheet .ibvPk [data-ibpk="1"].on'); // the photo on screen, one tap
+    // Full screen: step to the next photo, pick it there, drop it again.
+    await page.$eval("#sheet .ibvImg>img", (e) => e.click()); await page.waitForSelector("#lb .rgLb.on"); await page.keyboard.press("ArrowRight"); await page.waitForSelector("#lb .rgLb:not(.on)");
+    await page.$eval("#lb .rgLb", (e) => e.click()); await page.waitForSelector('#sheet .ibvPk [data-ibpk="2"].on'); await page.$eval("#lb .rgLb", (e) => e.click()); await page.goBack(); await page.waitForSelector("#lb", { state: "detached" });
+    assert.match(await page.textContent("#sheet .ibvC"), /3\/3/, "the popup follows the photo last seen full screen"); assert.equal(await page.locator('#sheet .ibvPk [data-ibpk="2"].on').count(), 0);
+    await page.locator('#sheet .ibvPk [data-ibpk="0"]').dispatchEvent('click'); // a second photo for the same job
     await page.waitForSelector('#sheet .ibvPk [data-ibpk="0"].on');
     await page.click('#sheet [data-st="x"]');
-    await page.waitForSelector("#sheet .ibvAt b:has-text('✓')");
+    await page.waitForFunction(() => document.querySelectorAll("#sheet .ibvPk .dn").length === 2);
     const ok = async () => { const d = await open(); return d?.data.ph?.length === n0 + 2 && d.data.ph.every((x) => !x.startsWith("l-")) ? d : null; };
     for (let n = 0; n < 80 && !(await ok()); n++) await page.waitForTimeout(250);
     assert.ok(await ok(), "the open defect carries the two picked photos");
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 1, "the used photos left the inbox");
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
-    await page.waitForSelector("#ibvU .ibvT span");
-    await page.click('[data-ibvend="ask"]');
+    await page.waitForSelector("#ibvU .ibvS .used");
+    await ibvMenu(page, '[data-ibvend="ask"]');
     await page.click('[data-ibvend="del"]');
     await page.waitForSelector("#ibvU", { state: "detached" });
     for (let n = 0; n < 40 && (await docs("inbox")).some((x) => x.data.k === "u508"); n++) await page.waitForTimeout(250);
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "Done deleted the unused photo");
     await d.page.context().close();
+  });
+
+  // Owner 2026-12-22: a photo and then a note (or the other way round) for one item are one record, whatever the status.
+  await check("photo sorting: status, photo and words of one sitting are one record; new words later are their own", async () => {
+    const d = await login(BOB, { phone: true }), { page, errors } = d, u = "518"; await openUnit(page, u); await page.click("#unit [data-rinbox]"); await page.waitForSelector("#ibvU .ibvE");
+    await page.setInputFiles("#ibvAddG", ["a", "b", "c", "d", "e"].map((n) => ({ ...PNG, name: n + ".png" }))); await page.waitForFunction(() => /เพิ่ม 5 รูป/.test(document.getElementById("svT")?.textContent));
+    const ids = await page.$$eval("#unit .it[data-i]", (x) => x.filter((e) => /^\d+$/.test(e.dataset.i)).slice(0, 4).map((e) => e.dataset.i));
+    const recs = async (i) => (await docs("issues")).filter((x) => x.data.k === "u" + u && String(x.data.i) === i).map((x) => x.data);
+    const until = async (i, f) => { for (let n = 0; n < 60 && !f(await recs(i)); n++) await page.waitForTimeout(200); const r = await recs(i); assert.ok(f(r), JSON.stringify(r.map((x) => [x.st, x.ev, x.t, x.ph?.length]))); };
+    const open = async (i) => { await page.locator(`#unit .it[data-i="${i}"]`).click(); await page.waitForSelector("#sheet .ibvPk"); }, shut = async () => { await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); };
+    const only = (j) => page.locator(`#sheet .ibvPk [data-ibpk="${j}"]`).dispatchEvent("click");
+    const note = async (t) => { if (await page.locator("#ntOpen").count()) await page.click("#ntOpen"); await page.fill("#cmT", t); await page.click("#ntF button.pri"); await page.waitForSelector("#ntOpen"); };
+    // To fix with a photo, then its words: the owner's screenshot. One more photo joins too; more words are a note of their own.
+    await open(ids[0]); await only(0); await page.click('#sheet [data-st="x"]'); await page.waitForSelector("#cmTr"); await note("หน้าบาน");
+    await until(ids[0], (r) => r.length === 1 && r[0].st === "open" && r[0].t === "หน้าบาน" && r[0].ph.length === 1);
+    assert.equal(await page.locator("#sheet .cmL>div").count(), 1, "one line of history");
+    await page.locator('#sheet .ibvPk [data-ibpk="1"]').dispatchEvent('click'); await page.click("#sheet [data-ibgo]"); await until(ids[0], (r) => r.length === 1 && r[0].ph.length === 2);
+    await note("ขอบบิ่น"); await until(ids[0], (r) => r.length === 2 && r.some((x) => x.st === "note" && x.t === "ขอบบิ่น") && r.some((x) => x.t === "หน้าบาน")); await shut();
+    // Not installed, words first and then a photo.
+    await open(ids[1]); await page.click('#sheet [data-st="1"]'); await page.waitForSelector('#sheet [data-st="1"][aria-pressed="true"]'); await page.click('#sheet [data-st="w"]'); await page.waitForSelector('#sheet [data-st="w"][aria-pressed="true"]'); const n1 = 2; await until(ids[1], (r) => r.length === n1);
+    await note("รอของ"); await page.locator('#sheet .ibvPk [data-ibpk="2"]').dispatchEvent('click'); await page.click("#sheet [data-ibgo]");
+    await until(ids[1], (r) => r.length === n1 && r.some((x) => x.ev === "w" && /^สถานะ: ยังไม่ติดตั้ง\nรอของ$/.test(x.t) && x.ph.length === 1));
+    const line = page.locator("#sheet .cmL>div").first(); assert.equal(await line.locator("img").count(), 1, "a status with a photo shows it"); assert.equal(await line.locator(".cmt").textContent(), "รอของ"); assert.match(await line.textContent(), /ยังไม่ติดตั้ง/); await shut();
+    // Words typed and a photo picked, one Save; a status tapped while typing keeps the words.
+    await open(ids[2]); await only(3); await page.click("#ntOpen"); assert.match(await page.textContent("#sheet .ibvAt"), /พร้อมบันทึก/); await page.fill("#cmT", "พิมพ์ค้าง"); await page.click('#sheet [data-st="1"]'); await page.waitForSelector('#sheet [data-st="1"][aria-pressed="true"]');
+    await page.waitForFunction(() => document.getElementById("cmT").value === "พิมพ์ค้าง"); await page.locator('#sheet .ibvPk [data-ibpk="4"]').dispatchEvent('click'); await page.click("#ntF button.pri"); await page.waitForSelector("#ntOpen");
+    await until(ids[2], (r) => r.filter((x) => x.ev === "1").length === 1 && r.find((x) => x.ev === "1").ph.length === 2 && /พิมพ์ค้าง$/.test(r.find((x) => x.ev === "1").t) && !r.some((x) => !x.ev && x.t === "พิมพ์ค้าง"));
+    // While the photo is still being sent: a second tap adds nothing, and moving on to the next item is not pulled back.
+    await shut(); await open(ids[3]); await page.route("**/api/promote", async (r) => { await new Promise((x) => setTimeout(x, 1200)); await r.continue(); }); await only(0); const r0 = (await recs(ids[3])).length;
+    await page.evaluate(() => { const b = document.querySelector('#sheet [data-st="1"]').getAttribute("aria-pressed") === "true" ? "w" : "1"; for (let n = 0; n < 2; n++) document.querySelector(`#sheet [data-st="${b}"]`).click(); });
+    await page.click("#shNext"); const next = await page.getAttribute("#sheet", "data-i"); assert.notEqual(next, ids[3]); await page.unroute("**/api/promote");
+    await until(ids[3], (r) => r.length === r0 + 1 && r.some((x) => x.ph.length === 1)); await page.waitForTimeout(400); assert.equal(await page.getAttribute("#sheet", "data-i"), next, "still on the next item");
+    // Someone else's record is left alone.
+    await A("PUT", "/api/doc/issues/ijoin1", { k: "u" + u, u, i: +ids[3], st: "note", t: "", ph: ["x1"], by: "alice", at: Date.now() + 1000 }); await shut(); await page.reload(); await openUnit(page, u); await page.locator(`#unit .it[data-i="${ids[3]}"]`).click(); await note("ของฉันเอง");
+    await until(ids[3], (r) => r.some((x) => x.by !== "alice" && x.t === "ของฉันเอง") && r.some((x) => x.by === "alice" && x.t === ""));
+    assert.deepEqual(errors, []); await d.page.context().close();
+  });
+
+  // Owner 2026-12-22: "บางทีก็แสดงรูปคัด บางทีก็ไม่แสดง". The strip shows for a unit with photos waiting, whoever looks and however the item was opened.
+  await check("photo strip: shown in every item popup of a unit with photos waiting, for admins, users and 'view as user', without opening the photos first", async () => {
+    await A("PUT", "/api/doc/inbox/ibst1", { k: "u519", u: "519", f: 5, ph: "x1", at: 1, by: "alice" }); await A("PUT", "/api/doc/inbox/ibst2", { k: "u519", u: "519", f: 5, ph: "x2", at: 2, by: "alice" });
+    const n = (page) => page.locator("#sheet .ibvPk [data-ibpk]").count(), out = [];
+    await Promise.all([[ALICE, true], [BOB, true], [ALICE, false], [BOB, false]].map(async ([who, phone]) => {
+      const d = await login(who, { phone }), { page } = d, seen = async (w) => { await page.waitForSelector("#sheet .stbtns"); out.push([who.id || who.user || who, phone, w, await n(page)]); };
+      await openUnit(page, "519"); const it = page.locator("#unit .it[data-i]"); await it.nth(0).click(); await seen("first item");
+      await page.click("#shNext"); await seen("next item"); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+      await page.click("#unit [data-rinbox]"); await it.nth(1).click(); await seen("photos open"); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+      assert.ok(await page.isVisible(phone ? "#unit #ibvU .ibvS button" : "#ibv .ibvImg>img"), "the page still shows the photos after the popup closes");
+      if (phone) { await page.click("#unit [data-rinbox]"); await page.click('[data-ibvend="keep"]'); await it.nth(2).click(); await seen("photos closed again"); }
+      assert.deepEqual(d.errors, []); await page.context().close();
+    }));
+    assert.deepEqual(out.filter((x) => x[3] !== 2), [], "two photos everywhere");
+    // A photo someone else throws away leaves the open strip; a new one joins it.
+    const d = await login(ALICE, { phone: true }), { page } = d; await page.evaluate(() => localStorage.setItem("gsViewU", "1")); await page.reload(); await openUnit(page, "519"); await page.locator("#unit .it[data-i]").first().click(); await page.waitForSelector("#sheet .ibvPk"); assert.equal(await n(page), 2, "view as user");
+    await A("DELETE", "/api/doc/inbox/ibst1"); await A("PUT", "/api/doc/inbox/ibst3", { k: "u519", u: "519", f: 5, ph: "x3", at: 3, by: "bob" });
+    await page.evaluate(() => dispatchEvent(new Event("online"))); await page.waitForFunction(() => { const s = [...document.querySelectorAll("#sheet .ibvPk img")].map((x) => x.src.split("/").pop()); return s.join() === "x2,x3"; });
+    for (const i of ["ibst2", "ibst3"]) await A("DELETE", "/api/doc/inbox/" + i); await page.context().close();
   });
 
   await check("admins tap a status count to see only those items; a second tap shows all", async () => {
@@ -1222,7 +1315,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal(await cnt(), all, "all items again");
   });
 
-  await check("room photo gallery (admins only): checklist chips, the usual popup; Add note / photo opens the unit's photos to pick in order, tagged with the items they are on; delete", async () => {
+  await check("room photo gallery : checklist chips, the usual popup; Add note / photo opens the unit's photos to pick in order, tagged with the items they are on; delete", async () => {
     const { page } = a;
     await fresh(page); await openUnit(page, "510");
     await page.click("#unit [data-rinbox]");
@@ -1243,7 +1336,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.ok(await page.isVisible("#sheet #ibvU .ibvImg>img"), "the big walk photo is on top of the popup");
     assert.equal(await page.locator("#ibvU").count(), 1, "one viewer");
     const item = (await page.textContent("#sheet .shm")).trim();
-    await page.click("#ntOpen"); await page.waitForSelector("#rgW .rgC");
+    await page.click("#sheet .ibvAll"); await page.waitForSelector("#rgW .rgC");
     assert.ok((await page.textContent("#rgW .rgT")).startsWith(item.split(" ")[0]), "the gallery names the item: " + item);
     assert.equal(await page.locator("#rgW .rgC").count(), 3);
     const keys = await page.$$eval("#rgW .rgNo", (es) => es.map((e) => e.dataset.rgk));
@@ -1256,8 +1349,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.goBack(); await page.waitForSelector("#lb", { state: "detached" }); await page.waitForSelector("#rgW .rgC");
     assert.deepEqual(await page.$$eval("#rgW .rgC .rgNo", (es) => es.map((e) => e.textContent)), ["2", "", "1"], "numbers follow the tapping order");
     await page.click("#rgW [data-rgok]"); await page.waitForSelector("#rgW", { state: "detached" });
-    assert.equal((await page.textContent("#sheet #rgR .rgNo")).trim(), "2", "the tile counts the two picks");
-    assert.equal(await page.locator("#sheet #rgR img").count(), 0, "no thumbnails in the form");
+    assert.deepEqual(await page.$$eval("#sheet .ibvPk [data-ibpk]", (es) => es.map((e) => e.textContent.trim())), ["2", "", "1"], "the strip shows the same picks");
+    await page.click("#ntOpen"); assert.equal(await page.locator("#rgW").count(), 0, "adding a note only opens the note");
     await page.fill("#cmT", "gallery note"); await page.click("#ntF button.pri");
     const note = async () => (await docs("issues")).find((x) => x.data.k === "u510" && String(x.data.i) === i && x.data.t === "gallery note");
     for (let n = 0; n < 80 && !((await note())?.data.ph?.length === 2 && (await docs("inbox")).filter((x) => x.data.k === "u510").length === 1); n++) await page.waitForTimeout(250);
@@ -1265,7 +1358,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.ok((await note()).data.ph.every((x) => !x.startsWith("l-")), "server ids");
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u510").length, 1, "the used photos left the inbox");
     // Opened again: the used photos show "this item" and cannot be picked twice; the unused one can be deleted
-    await page.click("#ntOpen"); await page.waitForSelector("#rgW .rgC");
+    await page.click("#sheet .ibvAll"); await page.waitForSelector("#rgW .rgC");
     assert.equal(await page.locator("#rgW .rgC").count(), 3, "used photos stay in the gallery");
     assert.equal(await page.locator("#rgW .rgC.dn .rgTg .me").count(), 2, "tagged as on this item");
     page.once("dialog", (d) => d.accept());
@@ -1288,6 +1381,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.deepEqual(await back(), nph, "both photos are back in the unit's photos");
     if (await page.isVisible("#shX")) { await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); }
     await ibvMenu(page, '[data-ibvend="ask"]');
+    await page.click('[data-ibvend="keep"]'); // the two photos given back are waiting again
     await page.waitForSelector("#ibvU", { state: "detached" });
   });
 
@@ -1296,7 +1390,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await openUnit(page, "510"); await page.click("#unit [data-rinbox]"); await page.waitForSelector("#ibv .ibvImg");
     await page.setInputFiles("#ibvAddG", [{ ...PNG, name: "d.png" }]); await page.waitForSelector("#ibv .ibvS button");
     await page.click("#unit .it[data-i]"); await page.waitForSelector("#sheet .stbtns");
-    await page.click("#ntOpen"); await page.waitForSelector("#rgW .rgC");
+    await page.click("#sheet .ibvAll"); await page.waitForSelector("#rgW .rgC");
     assert.equal(await page.evaluate(() => { const r = document.querySelector("#rgW .rgC").getBoundingClientRect(); return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("#rgW"); }), true, "the gallery is on top");
     await page.click("#rgW [data-rgx]"); await page.waitForSelector("#rgW", { state: "detached" });
     await page.click("#shX").catch(() => {}); await ibvMenu(page, '[data-ibvend="ask"]'); await page.click('[data-ibvend="del"]').catch(() => {}); await page.waitForSelector("#ibvU, #ibv .ibvImg", { state: "detached" }).catch(() => {});
@@ -1381,7 +1475,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await b.page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "__pending__").length, 0, "pending cleared");
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 2, "both photos moved to u508 without re-upload");
-    await b.page.click('[data-ibvend="ask"]'); await b.page.click('[data-ibvend="keep"]');
+    await ibvMenu(b.page, '[data-ibvend="ask"]'); await b.page.click('[data-ibvend="keep"]');
     await b.page.waitForSelector("#ibvU", { state: "detached" });
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 2, "Keep leaves the photos in the inbox");
   });

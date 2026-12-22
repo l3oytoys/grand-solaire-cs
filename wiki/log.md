@@ -271,3 +271,9 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-22 Live: `2e9aee11` (prints, systems shortcut, photo, bottom bar, team removal) then `0b402829` (16 bug groups). Live pages checked read-only.
 
 - 2026-12-22 Data fix at the owner's ask ("ปรับ 915 เป็นต้องแก้"): room 915, ยาแนวห้องน้ำ (`cmxflt51s066`) `w` → `x`, to match its CS ticket open since 2026-12-16. One audit row, "ae (Claude: 915 ต้องแก้)". No other open ticket disagreed with its point.
+
+- 2026-12-22 Owner: "แก้หน้าสรุปของ cs … ใช้รูปแบบเดียวกันกับ ช่าง ตรงความคืบหน้า". CS summary, its print and Excel read `progOf()`: rooms per job, same numbers as the crew web ([ui-audit](ui-audit.md)).
+
+- 2026-12-22 Owner: photo sorting splits words and photos, the strip shows only sometimes, the big photo cannot be attached; "ไล่จนกว่าจะได้ flow ที่ดีที่สุด เอามาให้ใช้งาน". Admin and user screens merged into one flow ([photo-inbox](photo-inbox.md), "One flow for everyone"). Old split records were not changed. Races found under load and fixed: a used photo dropped from the strip, a tap lost on a repainted strip, a double tap during sending, the read-only message wiped at once.
+
+- 2026-12-22 Owner: "จัดเรียงหน้า cs desktop ใหม่ ทั้งหมด … ขอความมาตรฐานหน่อย … แล้วอย่าทำให้ mobile พัง" (search place, floor numbers on the map, empty top and lost floor/room on รายการ, hamburger, collapsing the sidebar). Mockups A (floor panel always at the left) and B (floor stepper with a pop-up panel) made; waiting for the pick. Desktop (≥901 px) only.

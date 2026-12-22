@@ -155,7 +155,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     const twice=await p.evaluate(async()=>{const b={k:"u812",i:"0",v:"p",t:"cid test",ph:[],cid:"cidtest00001"};const a=await call("POST","set",b),c=await call("POST","set",b);await call("POST","fix",{id:a.id,del:true});return [a.id,c.id,!!a.dup,c.dup]});
     assert.deepEqual(twice,["icidtest00001","icidtest00001",false,true],"a resend with the same cid is the same note");
     // New screens (owner 2026-12-21, wiki/crew-redesign.md), crew app admins first: one tap เสร็จ, ติดปัญหา with a reason, undo.
-    await p.click('#sheet [data-act="close"]');
+    await p.click('#sheet [data-act="close"]');await p.waitForSelector("#sheet",{state:"hidden"}); // it slides away first; a page opened meanwhile would go with it
     const mid=await p.evaluate(async()=>(await call("GET","session")).id);
     // People management (owner 2026-12-21, crew-people.js): only a crew app admin, audited under their name, never locks them out.
     const pc=(m,path,body)=>p.evaluate(async([m,path,body])=>{try{return {ok:true,b:await call(m,path,body)}}catch(e){return {s:e.status}}},[m,path,body]);

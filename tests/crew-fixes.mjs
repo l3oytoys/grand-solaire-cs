@@ -46,6 +46,9 @@ suite("CS, LINE and crew web share people and open fixes", async ({session,login
   for(const v of live){assert.ok(v.photo?.startsWith("data:image/jpeg;base64,"));assert.equal(v.u,"812");assert.ok(!v.id)}
   await cs.reload();await cs.waitForSelector("#map .fl");await cs.evaluate(()=>setView("dash"));
   await cs.waitForSelector("#recentTeam .recentGrid img");
+  // One job, one number: the CS summary counts a job as the crew's สรุป does.
+  const crewJobs=await p.evaluate(()=>sumData().J.map(j=>[j.x.n,j.all])),csJobs=new Map(await cs.evaluate(()=>progOf("").J.map(j=>[j.name,j.all])));
+  assert.ok(crewJobs.length);for(const [n,all] of crewJobs)assert.deepEqual(csJobs.get(n),all,"same count for "+n);
   assert.equal(await cs.locator("#recentTeam button").count(),3);
   await cs.click("#recentTeam button:first-child");
   await cs.waitForSelector('#unit .it[data-i="0"].st-x');
