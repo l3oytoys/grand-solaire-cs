@@ -569,6 +569,18 @@ button.pri{background:var(--brand);border-color:var(--brand);color:light-dark(#f
 .lnk{display:inline-flex;align-items:center;gap:6px;border-style:solid;border-color:var(--line);background:transparent;color:var(--mute);border-radius:8px}
 .lnk .ic{width:15px;height:15px}
 @media(min-width:900px){.filters #fQ{flex-basis:250px}}
+#srQ{width:100%;min-height:52px;font-size:18px;margin:4px 0 10px}
+#srR{min-height:min(440px,56vh)}
+.srs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin-bottom:4px}.srs::-webkit-scrollbar{display:none}
+.srs button{flex:none;min-height:40px;padding:0 14px;border-radius:99px;font-size:14px;font-weight:500}.srs button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+#srR h3{display:flex;justify-content:space-between;margin:14px 0 4px;font-size:13px;font-weight:600;color:var(--mute)}
+.srr{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:8px 2px;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none;color:inherit;font:inherit;text-align:left}
+@media(hover:hover){.srr:hover{background:var(--s-)}}
+.srr>b{flex:none;min-width:48px;font-size:15px;font-variant-numeric:tabular-nums}.srr>span{flex:1;min-width:0}
+.srr>span>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:500}.srr>span>small{font-size:13px;font-weight:400;color:var(--mute)}
+.srr>em{flex:none;display:flex;align-items:center;gap:6px;font-style:normal;font-size:13px;font-weight:500}.srr>em i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+#srR mark{background:color-mix(in srgb,#A8885B 32%,transparent);color:inherit;border-radius:3px}
+#srR .srm{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:var(--mute);font-size:14px;font-weight:600}
 
 /* brand: Grand Solaire black + gold (grandsolaire.com: #A8885B / #222222, Prompt) */
 :root{
@@ -747,7 +759,7 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 .ntAdd{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin:16px 0 4px;padding:0 14px;border:1px dashed color-mix(in srgb,var(--ink) 22%,transparent);border-radius:12px;background:transparent;color:var(--ink);font-size:15px;font-weight:600;text-align:left}.ntAdd .ic{width:18px;height:18px}.ntAdd span{flex:1}.ntAdd .ic:last-child{color:var(--mute)}.ntAdd:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}#ntF{margin-top:14px}
 /* 44 px minimum tap targets for one-handed use on site */
 .tabs button,#fxSeg button,.pnext,.pnav button,.csb #csAdd,.fxa,#shX,#shB,#editMeta,.umeta .icb,.umeta .tylnk,#mP,#mT,#mS,#mW,#menu,#who,.mode button,.seg button,.rmL button{min-height:44px}
-#shX,#shB,#editMeta,.umeta .icb,#menu,#mP,#mT,#mS,#mW{min-width:44px}.umeta #editMeta{min-height:44px}#fTr,#sendTeam,.filters select{min-height:44px}
+#shX,#shB,#srch,#editMeta,.umeta .icb,#menu,#mP,#mT,#mS,#mW{min-width:44px}.umeta #editMeta{min-height:44px}#fTr,#sendTeam,.filters select{min-height:44px}
 
 /* The logo: the original (black square) on light backgrounds, the cut-out one on dark */
 .lg-d{display:none;background:none!important;box-shadow:none!important}[data-theme=dark] .lg-l{display:none}[data-theme=dark] .lg-d{display:inline-block}
@@ -832,6 +844,7 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
 /* Unit map (owner's pick A, 2026-12-22): pick a floor, see its units as cards. */
 .map{display:grid;grid-template-columns:168px minmax(0,1fr);gap:14px;align-items:start}
 .mfs{display:flex;flex-direction:column;gap:2px;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:6px;position:sticky;top:76px;max-height:calc(100dvh - 96px);overflow:auto;scrollbar-width:thin}
+.mfs{--f0:0px;--f1:0px;--fd:180deg;-webkit-mask-image:linear-gradient(var(--fd),transparent,#0006 calc(var(--f0)*.45),#000 var(--f0),#000 calc(100% - var(--f1)),#0006 calc(100% - var(--f1)*.45),transparent);mask-image:linear-gradient(var(--fd),transparent,#0006 calc(var(--f0)*.45),#000 var(--f0),#000 calc(100% - var(--f1)),#0006 calc(100% - var(--f1)*.45),transparent)}.mfs.f0{--f0:64px}.mfs.f1{--f1:64px}
 .mf{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:8px;align-items:center;min-height:40px;flex:none;padding:0 8px;border:0;background:none;border-radius:9px;text-align:left;font-size:14px;position:relative}
 .mf b{font-size:15px;font-variant-numeric:tabular-nums}.mf small{font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;text-align:right}
 .mf[aria-pressed=true]{background:var(--ink);color:var(--bg)}
@@ -856,7 +869,7 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
 @media(max-width:900px){
   #vMap>section{display:flex;flex-direction:column}#key{order:2;margin:14px 0 0}#key .mode{margin:0;width:100%}#key .mode button{flex:1;padding:0 4px}#vMap>section>.note{order:3}
   .map{grid-template-columns:minmax(0,1fr);gap:8px}
-  .mfs{flex-direction:row;position:static;max-height:none;margin:0 -12px;padding:6px 12px 2px;gap:7px;border:0;background:none;border-radius:0;overflow-x:auto;scrollbar-width:none}.mfs::-webkit-scrollbar{display:none}
+  .mfs{--fd:90deg;flex-direction:row;position:static;max-height:none;margin:0 -12px;padding:6px 12px 2px;gap:7px;border:0;background:none;border-radius:0;overflow-x:auto;scrollbar-width:none}.mfs::-webkit-scrollbar{display:none}
   .mf{display:flex;flex-direction:column;justify-content:center;gap:0;width:58px;min-height:54px;padding:0;border:1px solid var(--line);background:var(--card);border-radius:14px;text-align:center}.mf .mb{display:none}.mf b{font-size:17px;line-height:1.25}.mf small{text-align:center;font-weight:500}.mf u{top:-5px;right:-3px}
   .mchips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px 6px;padding:0 12px}.mchips::-webkit-scrollbar{display:none}
   .fl{padding:12px}.cells{grid-template-columns:repeat(auto-fill,minmax(70px,1fr));gap:7px}.c{padding:8px 6px}.c>b em{display:none}
@@ -919,11 +932,12 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
 <symbol id="i-save" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></symbol>
 <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
 <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 </defs></svg>
 <header class="band" style="padding-bottom:0">
   <div style="display:flex;justify-content:space-between;gap:12px;align-items:center"><div class="brand"><img class="logo lg-l" src="/gs-logo-gold.png" alt="Grand Solaire" width="40" height="40"><img class="logo lg-d" src="/gs-logo.png" alt="Grand Solaire" width="40" height="40">
-  <div><h1>Grand Solaire <span class="cs">CS</span></h1><div class="tag" data-en="Unit Inspection & Handover System">ระบบตรวจรับและส่งมอบห้องชุด</div></div></div><span style="display:flex;gap:6px;flex:none"><button id="who" aria-label="บัญชีของฉัน / My account"></button><button id="menu" class="hbtn" aria-label="เมนู / Menu"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="M4 8h16M4 16h16"/></svg></button><button id="lang" aria-label="Language / ภาษา">EN</button></span></div>
+  <div><h1>Grand Solaire <span class="cs">CS</span></h1><div class="tag" data-en="Unit Inspection & Handover System">ระบบตรวจรับและส่งมอบห้องชุด</div></div></div><span style="display:flex;gap:6px;flex:none"><button id="who" aria-label="บัญชีของฉัน / My account"></button><button id="srch" class="hbtn" aria-label="ค้นหาทั้งหมด / Search everything" title="ค้นหาทั้งหมด / Search everything"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="pointer-events:none"><use href="#i-search"/></svg></button><button id="menu" class="hbtn" aria-label="เมนู / Menu"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="M4 8h16M4 16h16"/></svg></button><button id="lang" aria-label="Language / ภาษา">EN</button></span></div>
   <p class="sub" data-en="Tap a unit → tap an item → pick a status. Photos and notes are optional. Everyone signed in sees the same data and can update it.">แตะห้อง → แตะรายการ → เลือกสถานะ จะแนบรูปหรือจดเพิ่มก็ได้ ไม่บังคับ ทุกคนที่เข้าสู่ระบบเห็นข้อมูลเดียวกัน และแก้ไขได้</p>
   <div class="tot" id="tot"></div>
   <div id="warn" class="warn" hidden></div>
@@ -1176,7 +1190,7 @@ function renderMap(){
   if(!MF&&SYNCED){let b=null;for(const u of U){const at=live[u.k]?.at||0;if(at>(b?.at||0))b={at,f:u.f}}if(b)MF=String(b.f)}
   // The chosen floor, or the nearest one that has a match; for a typed number, floors where a unit starts with it come first.
   const q=fQv(),L1=q?L.filter(f=>hit.get(f).some(u=>u.u.startsWith(q))):L,P0=L1.length?L1:L,cur=P0.find(f=>String(f)===MF)??[...P0].sort((a,b)=>Math.abs(a-(+MF||0))-Math.abs(b-(+MF||0)))[0];
-  if(!m.querySelector(":scope>.fl"))m.innerHTML=`<div class="mfs" role="group" aria-label="${T("เลือกชั้น","Pick a floor")}"></div><div class="fl"><div class="flh"></div><span class="mb"></span><div class="cells"></div></div>`;
+  if(!m.querySelector(":scope>.fl")){m.innerHTML=`<div class="mfs" role="group" aria-label="${T("เลือกชั้น","Pick a floor")}"></div><div class="fl"><div class="flh"></div><span class="mb"></span><div class="cells"></div></div>`;const fs=m.firstElementChild,fade=()=>{const v=fs.scrollHeight>fs.clientHeight+2&&!phone();fs.classList.toggle("f0",v?fs.scrollTop>2:fs.scrollLeft>2);fs.classList.toggle("f1",v?fs.scrollTop+fs.clientHeight<fs.scrollHeight-2:fs.scrollLeft+fs.clientWidth<fs.scrollWidth-2)};fs.onscroll=fade;new ResizeObserver(fade).observe(fs);new MutationObserver(fade).observe(fs,{childList:true})}
   const [box,fl]=m.children,sum=us=>{const t={d:0,x:0,w:0,n:0,p:0,pb:0};for(const u of us){const r=uStats(u);t.d+=r.d;t.x+=r.x;t.w+=r.w;t.n+=r.n;t.p+=r.p;if(stuckN(u))t.pb++}return t};
   mPatch(box,L.join()+ph,L.map(f=>{const us=byFl.get(f),t=sum(us),h=hit.get(f).length,pc=pcs(t.p/us.length);return `<button type="button" class="mf" data-mfl="${f}" aria-pressed="${f===cur}" aria-label="${T("ชั้น","Floor")} ${f} · ${hasF?`${h} ${T("ห้อง","units")}`:`${T("ผ่าน","passed")} ${pc}%`}${t.pb?` · ${T("ช่างติดปัญหา","crew problems")} ${t.pb} ${T("ห้อง","units")}`:""}"><b>${f}</b>${mBar(t.d,t.x,t.w,t.n)}<small>${hasF?`${h} ${T("ห้อง","u.")}`:pc+"%"}</small>${t.pb?`<u>${t.pb}</u>`:""}</button>`}));
   const sk=`${cur}|${ph}`;if(box._s!==sk){box._s=sk;const b=box.querySelector("[aria-pressed=true]");if(b){if(ph)box.scrollLeft=b.offsetLeft-box.offsetLeft-(box.clientWidth-b.offsetWidth)/2;else box.scrollTop=b.offsetTop-(box.clientHeight-b.offsetHeight)/2}}
@@ -1458,7 +1472,7 @@ const shWrap=f=>function(...a){const prev=SHPEND;SHPEND={f,a};try{return f.apply
 function shTrack(open){const nw=SHPEND;open=open||SHFORCE;SHFORCE=false;
   const same=(x,y)=>x.f===y.f&&x.a[0]===y.a[0]&&x.a[1]===y.a[1];if(!open)SHST=[];else if(!SHBACK&&SHCUR&&nw&&!same(SHCUR,nw)){const j=SHST.findIndex(x=>same(x,nw));if(j>=0)SHST=SHST.slice(0,j);else SHST.push(SHCUR)}
   SHCUR=nw;if(SHST.length){const h=$("sheet").querySelector(".uh");h&&h.insertAdjacentHTML("afterbegin",bkBtn('id="shB"'))}}
-function shBack(){const x=SHST.pop();if(!x)return closeSheet();SHBACK=true;try{x.f(...x.a)}finally{SHBACK=false}}
+function shBack(){const x=SHST.pop();if(!x)return closeSheet();SHBACK=true;SHPEND=x;try{x.f(...x.a)}finally{SHBACK=false;SHPEND=null}}
 let FXB=null;
 function closeSheet(){adFlush();const sh=$("sheet"),shI=sh.dataset.i,wasItem=!sh.hidden&&shI!=null&&shI!=="-1"&&!!$("ntF");if(wasItem)LASTI={k:sel,i:shI};if(FXB){sel=FXB.sel;FXB=null;setTimeout(()=>renderFix(),0)}if(BI.hk){BILAST={k:BI.hk,b:BI.hb};BI.hk=BI.hb=BI.ids=null;setTimeout(()=>{biCross();biMark(true)},0)}SHST=[];SHCUR=null;dropPhotos();rgClose(1);sh.classList.remove("dock","dock-r","swap","wideS","ovU");sh.hidden=true;$("scrim").hidden=true;renderUnit();
   if(wasItem){const el=[...document.querySelectorAll("#unit button.it[data-i]")].find(e=>e.dataset.i===String(shI));if(el){el.scrollIntoView({block:"nearest",behavior:"smooth"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1300)}}}
@@ -1720,6 +1734,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.q!=null&&sel){t.closest(".seg")?.querySelectorAll("button").forEach(b=>b.disabled=true);await quick(pI(t.dataset.i),t.dataset.q);return}
   if(t.dataset.nf!=null&&sel){adFlush();OPEN=OPEN===t.dataset.nf?null:t.dataset.nf;renderUnit();setTimeout(()=>document.querySelector("#unit .adT")?.focus(),30);return}
   if(t.id==="menu"){menuSheet();return}
+  if(t.id==="srch"){if(!$("sheet").hidden){if(!mayClose())return;closeSheet()}searchSheet();return}
   if(t.id?.startsWith("m-")){const m=t.id.slice(2),keep=SHCUR;closeSheet();SHCUR=keep;SHFORCE=true;setTimeout(()=>{SHFORCE=false});
     if(m==="home"){if(document.body.classList.contains("uopen"))unpick();setView("map");document.body.classList.remove("showmap");scrollTo({top:0})}
     if(m==="plan")setView("plan");if(m==="byitem")byItemSheet();if(m==="inbox")inboxHubSheet();if(m==="types")typesSheet();if(m==="jobs")sendSheet();if(m==="xlsx")exportSheet();if(m==="print")printSheet();if(m==="trade")trSetSheet();if(m==="rooms")roomSheet();if(m==="log")logSheet();if(m==="ship")shipSheet();if(m==="grp")grpSheet();
@@ -2836,6 +2851,46 @@ function crewSheet(){const nw=crewNew();
   ${nw.length?`<button class="btn" id="crewAll" style="margin-top:10px">${T("อ่านแล้วทั้งหมด","Mark all as seen")}</button>`:""}`);
   $("sheet").querySelectorAll("[data-crk]").forEach(b=>b.onclick=()=>{closeSheet();pick(b.dataset.crk)});
   const a=$("crewAll");if(a)a.onclick=()=>{const s=crewSeen(),t=Date.now();for(const[,v]of nw)s[v.k]=t;LS.set("gsCrewSeen",JSON.stringify(s));closeSheet();render()}}
+// ===== search everything (owner 2026-12-22, version B): rooms, jobs/areas, notes and people, from any tab. #fQ keeps filtering the map.
+// Every word typed must be found. FS.ix is read once per opening; a result opened from here has ‹ back to the results.
+const FS={q:"",s:"",n:60,y:0,ix:null};
+const srBody=t=>String(t||"").replace(/^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|แจ้งปัญหา)(\n|$)/,"").replace(/\s+/g," ").trim();
+function srIndex(){const low=a=>a.filter(Boolean).join("\n").toLowerCase(),names=i=>{const g=GALL().find(x=>x[3]===itemGrp(i));return[...nm(baseOf(i)),g?.[0],g?.[1]]},ppl=new Map(),notes=[];
+  for(const[id,v]of Object.entries(ISS)){const u=byKey[v.k];if(!u)continue;const who=v.crew?v.crew.n:nameOf(v.by),tn=v.crew?v.crew.tn||v.crew.tm||"":"CS",body=srBody(v.t),note=v.st!=="note"||!!body;
+    if(who){const p=ppl.get(who)||{who,tn,at:0,n:0};if((v.at||0)>=p.at){p.at=v.at||0;p.k=v.k;p.tn=tn}if(note)p.n++;ppl.set(who,p)}
+    if(note)notes.push({id,v,u,who,body,h:low([u.u,...(v.i==null||v.i===-1?nm(-1):names(v.i)),v.t,who,tn])})}
+  notes.sort((a,b)=>(b.v.at||0)-(a.v.at||0));
+  return{notes,ppl:[...ppl.values()].sort((a,b)=>b.at-a.at).map(p=>({...p,h:low([p.who,p.tn])})),jobs:ordItems().map(i=>({i,h:low(names(i))})),rooms:U.map(u=>({u,h:low([u.u,u.hn,u.type,u.team,u.gname])})),cnt:null}}
+// Units with this item to fix, and with it not installed; counted on the first job found.
+function srCnt(){const c={};for(const u of U){const s=st(u),m={};for(const i of allItems(s.ty)){const k=sOf(s,i);if(k==="x"||k==="w"&&!m[baseOf(i)])m[baseOf(i)]=k}for(const b in m){const e=c[b]??={x:0,w:0};e[m[b]]++}}return c}
+function srFind(ks){const X=FS.ix,all=h=>ks.every(k=>h.includes(k)),q=ks.join(" "),rank=u=>{const n=u.u.toLowerCase();return n===q||u.hn===q?0:n.startsWith(q)?1:n.includes(q)?2:3};
+  return{r:X.rooms.filter(x=>all(x.h)).map(x=>x.u).sort((a,b)=>rank(a)-rank(b)),j:X.jobs.filter(x=>all(x.h)),n:X.notes.filter(x=>all(x.h)),p:X.ppl.filter(x=>all(x.h))}}
+function srHTML(){const ks=FS.q.toLowerCase().split(/\s+/).filter(Boolean);
+  if(!ks.length)return `<p class="note">${T("พิมพ์เลขห้อง บ้านเลขที่ Type ทีม ชื่องาน โซน ข้อความในบันทึก หรือชื่อคน ใส่หลายคำได้ เช่น 812 ยาแนว","Type a unit, house number, type, team, item, area, words from a note, or a name. Several words work too, e.g. 812 grout")}</p>`;
+  const F=srFind(ks),re=new RegExp("("+[...ks].sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|")+")","gi"),hl=t=>String(t??"").split(re).map((x,i)=>i%2?`<mark>${esc(x)}</mark>`:esc(x)).join("");
+  const cut=t=>{const at=t.search(re);return at>24?"…"+t.slice(at-16).replace(/^[\u0e31\u0e34-\u0e3a\u0e47-\u0e4e]+/,""):t},dot=(c,t)=>`<em><i style="--c:${c}"></i>${t}</em>`;
+  const stOf=v=>{if(v.st!=="note")return v.st==="closed"?dot("var(--s1)",P(ST["1"])):dot("var(--sx)",P(ST.x));const h=v.crew?String(v.t||""):"";
+    return h.startsWith("สถานะ: เสร็จ")?dot("var(--s1)",T("ช่างทำเสร็จ","Crew done")):h.startsWith("สถานะ: กำลังติดตั้ง")?dot("#7c4dde",ctName("go")):h.startsWith("แจ้งปัญหา")&&crewStuck(h)?dot("#b45309",ctName("pb")):""};
+  if(F.j.length)FS.ix.cnt??=srCnt();
+  const S=[["r",T("ห้อง","Units"),8,u=>`<button type="button" class="srr" data-k="${esc(u.k)}"><b>${hl(u.u)}</b><span><small>${T("ชั้น","Floor")} ${u.f}${u.type?` · ${hl(u.type)}`:""}${u.team?` · ${hl(u.team)}`:""}${u.hn?` · ${T("บ้านเลขที่","House no.")} ${hl(u.hn)}`:""}</small></span><em>${T("ผ่าน","Passed")} ${pcs(uStats(u).p)}%</em></button>`],
+    ["j",T("งาน / โซน","Items / areas"),6,({i})=>{const c=FS.ix.cnt[i];return `<button type="button" class="srr" data-srj="${esc(i)}"><span><strong>${hl(iName(i))}</strong><small>${hl(iGrp(i))}</small></span>${c?.x?dot("var(--sx)",`${P(ST.x)} ${c.x} ${T("ห้อง","units")}`):c?.w?dot("var(--sw)",`${P(ST.w)} ${c.w} ${T("ห้อง","units")}`):""}</button>`}],
+    ["n",T("บันทึก","Notes"),6,({id,v,u,who,body})=>{const w=v.i==null||v.i===-1?iName(-1):iWhere(v.i,u);return `<button type="button" class="srr" data-srn="${esc(id)}"><b>${hl(u.u)}</b><span><strong>${hl(body?cut(body):w)}</strong><small>${body?`${hl(w)} · `:""}${hl(who)} · ${fmt(v.at)}</small></span>${stOf(v)}</button>`}],
+    ["p",T("คน","People"),4,p=>`<button type="button" class="srr" data-srp="${esc(p.who)}"><span><strong>${hl(p.who)}</strong><small>${hl(p.tn)} · ${T("ล่าสุดห้อง","last in unit")} ${esc(byKey[p.k].u)} · ${fmt(p.at)}</small></span><em>${p.n} ${T("บันทึก","notes")}</em></button>`]].filter(([k])=>F[k].length);
+  if(!S.length)return `<p class="note" role="status">${T("ไม่พบ ลองพิมพ์ให้สั้นลง","Nothing found. Try fewer letters.")}</p>`;
+  if(FS.s&&!F[FS.s].length)FS.s="";const tot=S.reduce((a,[k])=>a+F[k].length,0),chip=(k,l,n)=>`<button type="button" data-srs="${k}" aria-pressed="${FS.s===k}">${l} ${n.toLocaleString()}</button>`;
+  return `<div class="srs" role="group" aria-label="${T("แสดงเฉพาะ","Show only")}">${chip("",T("ทั้งหมด","All"),tot)}${S.map(([k,l])=>chip(k,l,F[k].length)).join("")}</div>`+S.filter(([k])=>!FS.s||k===FS.s).map(([k,l,few,row])=>{const n=F[k].length,m=FS.s?FS.n:few;
+    return `<section><h3>${l}<span>${n.toLocaleString()}</span></h3>${F[k].slice(0,m).map(row).join("")}${n>m?`<button type="button" class="srm" data-srm="${k}">${FS.s?T("แสดงเพิ่ม","Show more"):`${T("ดูทั้งหมด","See all")} ${n.toLocaleString()}`}</button>`:""}</section>`}).join("")}
+function searchSheet(){const back=SHBACK,y=FS.y;FS.ix=srIndex();
+  openSheet(`<div class="uh"><h2 id="shT">${T("ค้นหาทั้งหมด","Search everything")}</h2>${xBtn}</div><input id="srQ" type="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="${T("ค้นหาทั้งหมด","Search everything")}" placeholder="${T("ห้อง งาน บันทึก หรือชื่อคน","Unit, item, note or name")}" value="${esc(FS.q)}"><div id="srR">${srHTML()}</div>`);
+  const sh=$("sheet"),q=$("srQ"),R=$("srR"),draw=()=>{R.innerHTML=srHTML()};let tm;
+  if(back)sh.scrollTop=y;else{q.focus({preventScroll:true});q.select()}
+  q.oninput=()=>{clearTimeout(tm);tm=setTimeout(()=>{FS.q=q.value.trim();FS.n=60;draw();sh.scrollTop=0},120)};
+  q.onkeydown=e=>{if(e.key!=="Enter"||e.isComposing)return;e.preventDefault();clearTimeout(tm);FS.q=q.value.trim();draw();const n=FS.q.toLowerCase(),u=U.find(u=>u.u.toLowerCase()===n||u.hn&&u.hn===n);if(u){closeSheet();pick(u.k)}else q.blur()};
+  R.onclick=e=>{const b=e.target.closest("button");if(!b)return;const d=b.dataset;
+    if(d.srs!=null||d.srm){FS.s=d.srs??d.srm;FS.n=d.srm&&!R.querySelector('[data-srs=""][aria-pressed=true]')?FS.n+60:60;draw();if(d.srs!=null)R.querySelector(`[data-srs="${d.srs}"]`)?.focus({preventScroll:true});return}
+    if(d.srj!=null){byItemSheet(pI(d.srj));return}
+    if(d.srp!=null){const p=FS.ix.ppl.find(x=>x.who===d.srp);if(!p.n){closeSheet();pick(p.k);return}FS.q=q.value=d.srp;FS.s="n";FS.n=60;draw();sh.scrollTop=0;return}
+    if(d.srn){const v=ISS[d.srn];if(!v||!byKey[v.k])return;FS.y=sh.scrollTop;const keep=SHCUR;closeSheet();pick(v.k);SHCUR=keep;SHFORCE=true;if(v.i==null||v.i===-1)shWrap(unitSheet)("note");else itemSheet(v.i)}}}
 // ===== admin: linked items (settings/deps) — when parent is marked "not installed", children cascade automatically
 function depsSheet(){
   const dm=curDeps(),its=ordItems().filter(i=>itemGrp(i)!==FG),gOf=id=>{const g=GRP().find(x=>x[3]===itemGrp(pI(id)));return g?P(g):""};
@@ -3870,7 +3925,7 @@ async function auditExport(){let after=0,rows=[];for(let i=0;i<40;i++){const r=a
     [a.n,new Date(a.at).toLocaleString(loc()),COLN[a.col]||a.col,OPN[a.op]||a.op,un,a.who||nameOf(d.cb||d.fb||d.by||""),a.data.slice(0,3000)].forEach((x,c)=>g.set(r,c,x));r++}
   const blob=await xlsx([{name:T("ประวัติทั้งหมด","History"),cells:g.m,freeze:1,widths:[[1,18],[2,14],[3,12],[6,80]]}]);
   const el=document.createElement("a");el.href=URL.createObjectURL(blob);el.download=`GS_history_${today()}.xlsx`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},2000);$("exMsg").textContent=T(`ดาวน์โหลดแล้ว ${rows.length} รายการ`,`Downloaded ${rows.length} rows`)}
-addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);grpSheet=shWrap(grpSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);pwSheet=shWrap(pwSheet);usersSheet=shWrap(usersSheet);shipSheet=shWrap(shipSheet);cfgSheet=shWrap(cfgSheet);depsSheet=shWrap(depsSheet);depEditSheet=shWrap(depEditSheet);inboxHubSheet=shWrap(inboxHubSheet);openCloudSort=shWrap(openCloudSort);shipItemSheet=shWrap(shipItemSheet);
+addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);grpSheet=shWrap(grpSheet);searchSheet=shWrap(searchSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);pwSheet=shWrap(pwSheet);usersSheet=shWrap(usersSheet);shipSheet=shWrap(shipSheet);cfgSheet=shWrap(cfgSheet);depsSheet=shWrap(depsSheet);depEditSheet=shWrap(depEditSheet);inboxHubSheet=shWrap(inboxHubSheet);openCloudSort=shWrap(openCloudSort);shipItemSheet=shWrap(shipItemSheet);
 // The server stamps this page with its build tag. An old page (left open, or served from the offline cache) shows a bar once a newer build is live;
 // the owner chose a tap over a reload on its own, so nobody loses what they are doing. The outbox and photos live in IndexedDB either way.
 const GSV="__GSV__";

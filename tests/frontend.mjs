@@ -741,6 +741,37 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click("#shX");
   });
 
+  await check("search everything: units, items, notes and people from any tab, and back to the results", async () => {
+    const put = (id, d) => A("PUT", "/api/doc/issues/" + id, { ph: [], by: "x", at: Date.now(), ...d });
+    assert.equal((await put("isrch1", { k: "u531", u: "531", i: 2, st: "open", t: "srchword <b>tile</b> loose by the door" })).status, 200);
+    await put("isrch2", { k: "u532", u: "532", i: 5, st: "note", t: "สถานะ: กำลังติดตั้ง\nsrchword from crew", crew: { id: "d", n: "ช่างค้นหา", tn: "ทีมค้นหา" } });
+    await put("isrch3", { k: "u533", u: "533", i: -1, st: "note", t: "srchword whole unit" });
+    for (const phone of [false, true]) {
+      const { page, errors, ctx } = await login(ALICE, { phone }), R = "#srR ", find = async (q) => { await page.fill("#srQ", q); await page.waitForTimeout(250); };
+      await page.click("#tDash"); await page.click("#srch"); await page.waitForSelector("#srQ:focus"); assert.equal(await page.locator(R + "button").count(), 0);
+      await find("srchword"); await page.waitForSelector(R + '[data-srn="isrch3"]'); assert.equal(await page.locator(R + "[data-srn]").count(), 3);
+      assert.match(await page.textContent(R + '[data-srn="isrch1"]'), /<b>tile<\/b>/, "a note's text stays text"); assert.equal(await page.locator(R + '[data-srn="isrch1"] span b').count(), 0);
+      assert.match(await page.textContent(R + '[data-srn="isrch2"]'), /^532srchword from crew.*ช่างค้นหา.*ช่างกำลังติดตั้ง/);
+      await find("531 SRCHWORD"); assert.deepEqual(await page.$$eval(R + "[data-srn]", (x) => x.map((e) => e.dataset.srn)), ["isrch1"], "every word must match");
+      // A note opens its item; ‹ comes back to the same results.
+      await page.click(R + '[data-srn="isrch1"]'); await page.waitForSelector('#sheet[data-i="2"]'); assert.equal(await page.getAttribute("#sheet", "data-i"), "2"); assert.match(await page.textContent("#unit .pu-top"), /531/);
+      await page.click("#shB"); await page.waitForSelector(R + '[data-srn="isrch1"]'); assert.equal(await page.inputValue("#srQ"), "531 SRCHWORD");
+      await find("srchword whole"); await page.click(R + '[data-srn="isrch3"]'); await page.waitForSelector("#unF", { state: "attached" }); await page.click("#shB"); await page.waitForSelector("#srQ");
+      // A person lists their notes; a chip narrows to one kind.
+      await find("ช่างค้นหา"); await page.click(R + '[data-srp="ช่างค้นหา"]'); await page.waitForSelector(R + '[data-srs="n"][aria-pressed=true]'); assert.equal(await page.locator(R + '[data-srn="isrch2"]').count(), 1); assert.equal(await page.locator(R + "[data-srp]").count(), 0);
+      await page.click(R + '[data-srs=""]'); await page.waitForSelector(R + "[data-srp]");
+      // An item opens across the floor; a full unit number and Enter opens the unit.
+      await find("ห้อง"); assert.ok(await page.locator(R + "[data-srj]").count() > 1); const j = await page.getAttribute(R + "[data-srj]", "data-srj");
+      await page.click(R + '[data-srm="j"]'); assert.ok(await page.locator(R + "[data-srj]").count() > 6); await page.click(R + `[data-srj="${j}"]`); await page.waitForSelector("#vItem .bigrid"); assert.equal(await page.isVisible("#sheet"), false);
+      await page.click("#srch"); await find("534"); assert.equal(await page.getAttribute(R + ".srr", "data-k"), "u534", "the exact number comes first");
+      await page.press("#srQ", "Enter"); await page.waitForSelector("#unit .pu-top"); assert.match(await page.textContent("#unit .pu-top"), /534/); assert.equal(await page.isVisible("#sheet"), false);
+      if (phone) { await page.goBack(); await page.waitForSelector("#unit .pu-top", { state: "hidden" }); }
+      await page.click("#srch"); await find("zzzznothing"); assert.match(await page.textContent("#srR"), /ไม่พบ/); if (phone) await page.goBack(); else await page.keyboard.press("Escape"); await page.waitForSelector("#srQ", { state: "hidden" });
+      assert.deepEqual(errors, []); await page.close();
+    }
+    for (const n of [1, 2, 3]) await A("DELETE", "/api/doc/issues/isrch" + n);
+  });
+
   await check("in the fix list a unit opens in place, Back returns to the list, and search finds item text", async () => {
     const { page } = a;
     assert.equal((await A("PUT", "/api/doc/issues/ifxsearch1", { k: "u530", u: "530", i: 2, st: "open", t: "fxsearch crack by the door", ph: [], ph2: [], by: "x", at: Date.now() })).status, 200);

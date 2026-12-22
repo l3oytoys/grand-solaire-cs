@@ -86,3 +86,5 @@
 ### Unit page tidy-up (2026-12-19, admins first)
 - Status counts (`.cnt`) are filter buttons for admins (`data-cf`, `UF`); empty categories hide only while a filter is on.
 - CS step under the unit number (`csHead`), step box in a popup (`csPop`/`csPopSync`): owner picked mockup C over A (one slim row) and B (box at the bottom).
+
+- 2026-12-22 **CS search everything** (owner picked B): the magnifier `#srch` in the header opens `searchSheet` from any tab. It finds units (number, house number, type, team), items and areas, notes, and people; every word typed must match. `srIndex` is read once per opening. A note opens its item with ‹ back to the results; an item opens รายการ; a person lists their notes. `#fQ` is unchanged. `shBack` now keeps the sheet it returns to in the history, so ‹ works again on the second step.

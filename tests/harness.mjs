@@ -16,11 +16,11 @@ export const who = (u) => `${u.name} (${u.id})`;
 export const step = (m) => console.log("- " + m);
 // A named check. With KEEP_GOING=1 a failure is printed and the run goes on (to see every check fail on old code); the suite still fails.
 let failed = 0;
-// ONLY=<text> runs just the checks whose name contains it (for working on one check; never for a full run).
+// ONLY=<text>|<text> runs just the checks whose name contains one of them (for working on one check; never for a full run).
 export async function check(name, fn) {
-  if (process.env.ONLY && !name.includes(process.env.ONLY)) return;
+  if (process.env.ONLY && !process.env.ONLY.split("|").some((o) => name.includes(o))) return;
   step(name);
-  try { await fn(); } catch (e) { if (!process.env.KEEP_GOING) throw e; failed++; console.log("  FAILED: " + String(e.message).split("\n")[0]); }
+  try { await fn(); } catch (e) { if (!process.env.KEEP_GOING) throw e; failed++; console.log("  FAILED: " + String(e.message).split("\n")[0] + " at " + (/tests\/\w+\.mjs:\d+/.exec(e.stack || "")?.[0] || "?") + " " + (/waiting for .*/.exec(String(e.message))?.[0] || "").slice(0, 120)); }
 }
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const run = (cmd, args, input) => {

@@ -218,25 +218,40 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.evaluate(()=>document.querySelector("#sheet").setAttribute("closedby","none"));
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:1"]');
-    await p.click('[data-act="fastmore:u816:1"]');await p.click('#sheet [data-act="fastnote:u816:1"]');assert.equal(await p.locator("#sheet .reasons").count(),0);await p.fill("#t","บันทึกก่อนตรวจ");await p.click('#sheet [data-act="send"]');
+    assert.equal(await p.locator('main [data-act^="fastdone:"]').count(),0,"a row has no done button to hit by accident");
+    await p.click('[data-act="rowopen:u816:1"]');assert.deepEqual(await p.$$eval(".r4 button",x=>x.map(b=>b.dataset.act.split(":")[0]+(b.ariaPressed==="true"?"*":""))),["fastni","fastgo","fastprob","fastdone"]);await p.click('[data-act="fastnote:u816:1"]');assert.equal(await p.locator("#sheet .reasons").count(),0);await p.fill("#t","บันทึกก่อนตรวจ");await p.click('#sheet [data-act="send"]');
     await p.waitForSelector("#sheet",{state:"hidden"});
     assert.equal(await p.evaluate(()=>BY.get("u816").st["1"]),"-","plain note cannot mark unchecked as not installed");
     assert.equal((await doc("r2","u816")).data.b[1],"-");
     // The other statuses from the one-job floor: installing leaves CS alone, not installed reaches it; both stay on the floor.
-    await p.click('[data-act="fastmore:u816:1"]');await p.click('#sheet [data-act="fastgo:u816:1"]');
-    await p.waitForSelector("#sheet",{state:"hidden"});await p.waitForSelector("#rapid-u816 .rst.sg");
+    const settled=()=>p.waitForFunction(()=>!Q.length,null,{timeout:12000});
+    await p.click('[data-act="rowopen:u816:1"]');await p.click('[data-act="fastgo:u816:1"]');
+    await p.waitForSelector("#rapid-u816 .rst.sg");await p.click(".unbar button");await p.waitForSelector("#rapid-u816 .rst.s0");await p.waitForSelector(".unbar",{state:"detached"});
+    await p.click('[data-act="rowopen:u816:1"]');await p.click('[data-act="fastgo:u816:1"]');await settled();await p.waitForSelector("#rapid-u816 .rst.sg");
     assert.equal((await doc("r2","u816")).data.b[1],"-");
-    await p.click('[data-act="fastmore:u816:1"]');await p.click('#sheet [data-act="fastprob:u816:1"]');await p.click('#sheet [data-act="reason:0"]');await p.click('#sheet [data-act="send"]');
-    await p.waitForSelector("#sheet",{state:"hidden"});await p.waitForSelector("#rapid-u816 .rst.sw");
+    await p.click('[data-act="rowopen:u816:1"]');await p.click('[data-act="fastprob:u816:1"]');await p.click('#sheet [data-act="reason:0"]');await p.click('#sheet [data-act="send"]');
+    await p.waitForSelector("#sheet",{state:"hidden"});await p.waitForSelector("#rapid-u816 .rst.sp");
+    // One status at a time; ยังไม่ติดตั้ง is one tap too and takes the ติดปัญหา mark away.
+    await p.click('[data-act="rf2:p"]');assert.deepEqual(await p.$$eval(".rapid article",x=>x.map(e=>e.id)),["rapid-u816"]);
+    await p.click('[data-act="rowopen:u816:1"]');await p.click('[data-act="fastni:u816:1"]');await p.waitForSelector("#rapid-u816",{state:"detached"});await p.click('[data-act="rf2:"]');await p.waitForSelector("#rapid-u816 .rst.sw");await settled();
     assert.equal((await doc("r2","u816")).data.b[1],"w");
     // Installing for several rooms at once, then the note's status changed in its edit form.
     const u817=(await doc("r2","u817"))?.data.b;
-    await p.click('[data-act="ms2"]');await p.click('[data-act="jroom:u816"]');await p.click('[data-act="jroom:u817"]');
+    // A job opened from the one-job floor closes to that floor, from its ✕, back, and ⋯ → history (owner 2026-12-22).
+    {const shut=()=>p.waitForFunction(()=>!sheet.open),at=()=>p.evaluate(()=>[sheetKind,view2,JOB]);
+      const open=async()=>{if(!await p.locator('main [data-act="hit:u816:1"]').count())await p.click('[data-act="rowopen:u816:1"]');await p.click('main [data-act="hit:u816:1"]')};
+      await open();assert.deepEqual(await at(),["job","floor","1"]);await p.click('#sheet .handle [data-act="close"]');await shut();assert.deepEqual(await at(),["","floor","1"]);
+      await open();await p.goBack();await shut();assert.deepEqual(await at(),["","floor","1"])}
+    await p.click('[data-act="ms2"]');assert.equal(await p.locator(".msbar button").count(),1,"no faded buttons before a room is picked");assert.notEqual(await p.evaluate(()=>getComputedStyle(document.querySelector(".msbar")).backgroundColor),"rgba(0, 0, 0, 0)");
+    await p.click('[data-act="jroom:u816"]');await p.click('[data-act="jroom:u817"]');
     p.once("dialog",d=>d.accept());await p.click('[data-act="ms2go"]');await p.waitForSelector("#rapid-u816 .rst.sg");await p.waitForSelector("#rapid-u817 .rst.sg");
     assert.deepEqual([(await doc("r2","u816")).data.b[1],(await doc("r2","u817"))?.data.b],["w",u817],"CS statuses unchanged");
-    const setTo=async(v,q)=>{await p.click('[data-act="jroom:u816"]');if(!await p.locator('#sheet [data-act^="edit:"]').count())await p.click('#sheet [data-act="hist:u816|1"]');await p.locator('#sheet [data-act^="edit:"]').first().click();await p.click(`#sheet [data-act="fv:${v}"]`);await p.click('#sheet [data-act="send"]');await p.waitForSelector('#sheet .it2.'+q+'[data-act="job:1"]');await p.click('#sheet .handle [data-act="close"]');await p.waitForSelector("#sheet",{state:"hidden"})};
+    const setTo=async(v,q)=>{if(!await p.locator('main [data-act="hit:u816:1"]').count())await p.click('[data-act="rowopen:u816:1"]');await p.click('main [data-act="hit:u816:1"]');if(!await p.locator('#sheet [data-act^="edit:"]').count())await p.click('#sheet [data-act="hist:u816|1"]');await p.locator('#sheet [data-act^="edit:"]').first().click();await p.click(`#sheet [data-act="fv:${v}"]`);await p.click('#sheet [data-act="send"]');await p.waitForSelector("#sheet",{state:"hidden"});await p.waitForSelector("#rapid-u816 ."+q)};
     await setTo("1","s1");assert.equal((await doc("r2","u816")).data.b[1],"1");
-    await setTo("g","sg");assert.equal((await doc("r2","u816")).data.b[1],"w");
+    // Done goes back from the row only after a yes.
+    if(!await p.locator(".r4").count())await p.click('[data-act="rowopen:u816:1"]');p.once("dialog",d=>d.dismiss());await p.click('[data-act="fastgo:u816:1"]');assert.equal((await doc("r2","u816")).data.b[1],"1");
+    p.once("dialog",d=>d.accept());await p.click('[data-act="fastgo:u816:1"]');await p.waitForSelector("#rapid-u816 .rst.sg");assert.equal((await doc("r2","u816")).data.b[1],"w");
+    await setTo("1","s1");await setTo("g","sg");assert.equal((await doc("r2","u816")).data.b[1],"w");
     // From the ประวัติ tab a job opens on its own: ✕ and a save both return to the list, not to a room.
     await p.click('[data-act="v2:log"]');await p.click('main [data-act="hit:u816:1"]');await p.waitForSelector('#sheet [data-act^="hist:"]');await p.click('#sheet .handle [data-act="close"]');
     await p.waitForSelector("#sheet",{state:"hidden"});assert.equal(await p.textContent("main h1"),"ประวัติ");
@@ -244,8 +259,8 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     // เลือกชั้น (shown with a mouse) lists every floor.
     await p.click('[data-act="v2:floor"]');await p.$eval('[data-act="floorpick"]',x=>x.click());await p.click('#sheet [data-act="f2go:8"]');await p.waitForSelector("#sheet",{state:"hidden"});
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');
-    const quick='[data-act="fastdone:u816:0"]',cancel='#rapid-u816 [data-act^="fastundo:"]';
-    await p.click(quick);await p.click(cancel);await p.waitForSelector(quick);
+    const quick='[data-act="fastdone:u816:0"]',cancel='.unbar [data-act^="fastundo:"]',row='[data-act="rowopen:u816:0"]';
+    await p.click(row);await p.click(quick);await p.click(cancel);await p.waitForSelector(row);
     assert.equal(await p.evaluate(()=>Q.length),0);
     assert.equal((await doc("r2","u816")).data.b[0],"w");
     assert.equal(await p.evaluate(async()=>{
@@ -253,11 +268,11 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       await qAdd(j);const secondTab={...j};await quickUndo(j.cid);
       return claimQuick(secondTab,false)
     }),"gone","a stale copy cannot submit a cancelled point");
-    await p.context().setOffline(true);await p.click(quick);await p.waitForSelector(cancel);
+    await p.context().setOffline(true);await p.click(row);await p.click(quick);await p.waitForSelector(cancel);
     await p.waitForTimeout(5100);
     assert.equal((await doc("r2","u816")).data.b[0],"w");
     await p.context().setOffline(false);
-    await p.waitForSelector("#rapid-u816 .result.s1");
+    await p.waitForFunction(()=>!Q.length);await p.waitForSelector("#rapid-u816 .rst.s1");
     assert.equal((await doc("r2","u816")).data.b[0],"1","floor tap syncs after reconnect");
     assert.equal((await pc("POST","set",{k:"u816",i:"0",v:"1",quick:true})).s,412,"another floor tap cannot close an already finished point");
     // Outside LINE, and the install sheet (owner 2026-12-22): crew app admins only while they try it.
