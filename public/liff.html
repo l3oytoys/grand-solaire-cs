@@ -47,7 +47,7 @@ h2{font-size:20px;margin:6px 0 8px}
 .row{display:flex;align-items:center;gap:10px}
 .pill{margin-left:auto;font-size:12px;font-weight:600;padding:3px 9px;border-radius:9px;flex:none;white-space:nowrap}
 .p1{background:#0b8f881c;color:var(--k)}.pw{background:#d9ad4530;color:#8a6a16}.px{background:#e8710a22;color:#c45a00}.p-{background:var(--card);color:var(--mute)}
-.seg{display:flex;gap:8px;margin:12px 0}.seg button{flex:1;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700}
+.seg{display:flex;gap:8px;margin:12px 0}.seg:has([data-v="n"]){display:grid;grid-template-columns:1fr 1fr}.seg [data-v=n].onp{background:var(--ink);color:var(--bg)}.seg button{flex:1;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700}
 .seg [data-v="1"],.seg [data-es="1"]{border:2px solid var(--k);color:var(--k);background:#0b8f8814}.seg [data-v="p"],.seg [data-es="p"]{border:2px solid #e8710a99;color:#c45a00;background:#e8710a0d}
 .seg .on1{background:var(--k)!important;border-color:var(--k);color:#fff!important;box-shadow:0 3px 10px #0b8f8855}.seg .onp{background:var(--x)!important;border-color:var(--x);color:#fff!important;box-shadow:0 3px 10px #e8710a55}
 .ct{font-size:11.5px;font-weight:600;color:var(--mute);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:1px 7px;margin-left:6px;white-space:nowrap}
@@ -166,14 +166,14 @@ async function qTx(mode,fn){const db=await QDB();return new Promise((res,rej)=>{
 async function qLoad(){try{Q=(await qTx("readonly",s=>s.getAll()))||[]}catch{Q=[]}}
 async function qAdd(x){Q.push(x);try{await qTx("readwrite",s=>s.put(x))}catch{}qApply();keep();qBar()}
 function qApply(){if(!D?.by)return;for(const x of Q){const u=x.tm===D.team.k&&D.by.get(x.k);if(!u||!(x.i in u.st))continue;
-  if(x.v==="1")u.st[x.i]="1";else if(x.v==="p"&&u.st[x.i]==="-")u.st[x.i]="w";
-  if(!D.iss.some(v=>v.id===x.id))D.iss.push({id:x.id,k:x.k,u:u.u,i:x.i,st:"note",t:(x.v==="1"?"สถานะ: เสร็จ":x.v==="g"?"สถานะ: กำลังติดตั้ง":"แจ้งปัญหา")+(x.t?"\n"+x.t:""),ph:[],at:x.at,by:ME.name,me:true,can:false,q:true})}}
+  if(x.v==="1")u.st[x.i]="1";else if(x.v==="p")u.st[x.i]="x";
+  if(!D.iss.some(v=>v.id===x.id))D.iss.push({id:x.id,k:x.k,u:u.u,i:x.i,st:"note",t:x.v==="n"?x.t:(x.v==="1"?"สถานะ: เสร็จ":x.v==="g"?"สถานะ: กำลังติดตั้ง":"แจ้งปัญหา")+(x.t?"\n"+x.t:""),ph:[],at:x.at,by:ME.name,me:true,can:false,q:true})}}
 function qBar(){let b=$("qb");if(!Q.length){b?.remove();return}if(!b){b=document.createElement("div");b.id="qb";document.body.append(b)}
   b.innerHTML=T(`📴 รอส่ง ${Q.length} รายการ · จะส่งเองเมื่อมีสัญญาณ <button data-qf>ส่งเลย</button>`,`📴 ${Q.length} waiting · sent when the signal is back <button data-qf>Send now</button>`)}
 const offline=e=>!e?.status;
 async function qFlush(){if(qFlush.on||!Q.length||!TOKEN)return;qFlush.on=true;let sent=0;
   try{for(const x of [...Q]){
-    try{const ph=[];for(const f of x.files||[])ph.push((await api("POST","photo",await shrink(f),true,x.tm)).id);await api("POST","set",{k:x.k,i:x.i,v:x.v,t:x.t,ph},false,x.tm);sent++}
+    try{const ph=[];for(const f of x.files||[])ph.push((await api("POST","photo",await shrink(f),true,x.tm)).id);await api("POST","set",{k:x.k,i:x.i,v:x.v,t:x.t,ph,cid:x.id},false,x.tm);sent++}
     catch(e){if(offline(e)||e.status>=500||e.status===401)break;toast(T(`ส่งรายการค้าง ${x.u} ไม่ได้ (ข้อมูลเปลี่ยนแล้ว)`,`Could not send the waiting entry for ${x.u} (the data changed)`))}
     Q=Q.filter(y=>y!==x);try{await qTx("readwrite",s=>s.delete(x.id))}catch{}}}
   finally{qFlush.on=false}
@@ -202,8 +202,8 @@ async function boot(){
 function msg(t,s){$("app").innerHTML=`<div class="big">🛠️</div><h2 style="text-align:center">${esc(t)}</h2><p class="m" style="text-align:center">${esc(s||"")}</p>`}
 function menu(){if(WEB)return webMenu();if($("mn"))return $("mn").remove();const cur=localStorage.getItem("gsCrewTheme")||"auto",m=document.createElement("div");m.id="mn";
   const tms=D?.teams||[];
-  m.innerHTML=`${tms.length>1?`<small>${T("ทำงานในทีม","Working in team")}</small>${tms.map(t=>`<button data-tm="${esc(t.k)}" class="${t.k===D.team.k?"on":""}"><span>👷</span>${esc(tmN(t))}</button>`).join("")}`:""}<small>${T("ภาษา","Language")}</small>${[["th","🇹🇭","ไทย"],["en","🇬🇧","English"]].map(([k,i,n])=>`<button data-lang="${k}" class="${(k==="en")===EN?"on":""}"><span>${i}</span>${n}</button>`).join("")}<small>${T("การแสดงผล","Display")}</small>${[["auto","📱",T("ตามมือถือ","Follow phone")],["light","☀️",T("สว่าง","Light")],["dark","🌙",T("มืด","Dark")]].map(([k,i,n])=>`<button data-th="${k}" class="${k===cur?"on":""}"><span>${i}</span>${n}</button>`).join("")}`;
-  document.body.append(m);m.onclick=e=>{const tb=e.target.closest("[data-tm]");if(tb){m.remove();if(tb.dataset.tm!==D.team.k)switchTeam(tb.dataset.tm);return}
+  m.innerHTML=`${D?`<button id="avatar">${ME.avatar?T("เปลี่ยนรูปโปรไฟล์","Change profile photo"):T("เพิ่มรูปโปรไฟล์","Add profile photo")}</button>${ME.avatar?`<button id="clearAvatar">${T("ลบรูปโปรไฟล์","Remove profile photo")}</button>`:""}`:""}${tms.length>1?`<small>${T("ทำงานในทีม","Working in team")}</small>${tms.map(t=>`<button data-tm="${esc(t.k)}" class="${t.k===D.team.k?"on":""}"><span>👷</span>${esc(tmN(t))}</button>`).join("")}`:""}<small>${T("ภาษา","Language")}</small>${[["th","🇹🇭","ไทย"],["en","🇬🇧","English"]].map(([k,i,n])=>`<button data-lang="${k}" class="${(k==="en")===EN?"on":""}"><span>${i}</span>${n}</button>`).join("")}<small>${T("การแสดงผล","Display")}</small>${[["auto","📱",T("ตามมือถือ","Follow phone")],["light","☀️",T("สว่าง","Light")],["dark","🌙",T("มืด","Dark")]].map(([k,i,n])=>`<button data-th="${k}" class="${k===cur?"on":""}"><span>${i}</span>${n}</button>`).join("")}`;
+  document.body.append(m);m.onclick=e=>{if(e.target.closest("#avatar,#clearAvatar")){m.remove();return editProfilePhoto(e.target.id==="clearAvatar",async photo=>{await api("POST","avatar",{photo});ME.avatar=D.me.avatar=photo;head();keep()},toast,T)}const tb=e.target.closest("[data-tm]");if(tb){m.remove();if(tb.dataset.tm!==D.team.k)switchTeam(tb.dataset.tm);return}
     const lb=e.target.closest("[data-lang]");if(lb){m.remove();setLang(lb.dataset.lang==="en");return}
     const b=e.target.closest("[data-th]");if(!b)return;localStorage.setItem("gsCrewTheme",b.dataset.th);theme(b.dataset.th);navigator.vibrate?.(8);m.remove()};
   setTimeout(()=>document.addEventListener("click",function off(e){if(!e.target.closest("#mn,#hd")){$("mn")?.remove();document.removeEventListener("click",off)}}),0)}
@@ -214,7 +214,7 @@ async function switchTeam(k){localStorage.setItem(WEB?"gsWebTm-"+TOKEN:"gsCrewTm
   try{await load()}catch{return toast(T("เปลี่ยนทีมไม่สำเร็จ","Could not switch team"))}go({v:"home"});toast(T("ทีม ","Team ")+n)}
 // The server names the every-team view "ทุกทีม"; English mode says it in English.
 const tmN=t=>t.k==="*"?T("ทุกทีม","All teams"):t.n;
-function head(){if(WEB)return webHead();const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${ME.pic?`<img src="${esc(ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(tmN(D.team)+(D.teams?.length>1?" ▾":"")):"Grand Solaire · "+T("ช่าง","Contractor")}</small></div><div id="ftot"></div>`;prog()}
+function head(){if(WEB)return webHead();const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${(ME.avatar||ME.pic)?`<img src="${esc(ME.avatar||ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(tmN(D.team)+(D.teams?.length>1?" ▾":"")):"Grand Solaire · "+T("ช่าง","Contractor")}</small></div><div id="ftot"></div>`;prog()}
 // Rooms done, top right: this floor in the floor view, else every floor; follows the job filter.
 function prog(){const el=$("ftot");if(!el)return;if(!D?.units)return el.innerHTML="";const us=D.units.filter(u=>has(u)&&(V.v!=="floor"&&V.v!=="room"||u.f===(V.v==="room"?D.by.get(V.k)?.f:V.f)));
   const n=us.length||1,nd=us.filter(u=>uSt(u)==="1").length,nx=us.filter(u=>uSt(u)==="x").length;
@@ -258,7 +258,7 @@ function indexInstalling(){
   installingPoints=new Set([...latest].filter(([,v])=>v.t.startsWith("สถานะ: กำลังติดตั้ง")).map(([key])=>key));
 }
 const pointState=(u,i)=>["-","w"].includes(u.st[i])&&installingPoints.has(u.k+"|"+i)?"installing":u.st[i];
-function seen(){for(const v of D.iss){const u=v.by!=="CS"&&D.by.get(v.k);if(u&&u.st[v.i]==="-")u.st[v.i]="w"}}
+function seen(){for(const v of D.iss){const u=v.by!=="CS"&&D.by.get(v.k);if(u&&u.st[v.i]==="-"&&v.st==="open")u.st[v.i]="x"}}
 function prep(){ME=D.me;if(!D.items.some(x=>x.i===ITF||x.g&&"g:"+x.g===ITF))ITF="";D.by=new Map(D.units.map(u=>[u.k,u]));seen();qApply();head()}
 const keep=()=>{if(WEB)return;try{localStorage.setItem("gsCrewD",JSON.stringify({...D,by:undefined}))}catch{}};
 
@@ -282,13 +282,13 @@ const done=u=>sv(u).filter(c=>c==="1").length;
 const fixList=()=>D.units.filter(u=>Object.values(u.st).includes("x"));
 // Problems I reported whose item is still not installed: my latest entry on that item is a problem, newest first.
 function myOpen(){const last=new Map();for(const v of D.iss)if(v.me){const key=v.k+"|"+v.i,o=last.get(key);if(!o||v.at>o.at)last.set(key,v)}
-  return [...last.values()].filter(v=>/^แจ้งปัญหา/.test(v.t)&&D.by.get(v.k)&&D.by.get(v.k).st[v.i]!=="1").sort((a,b)=>b.at-a.at)}
+  return [...last.values()].filter(v=>/^แจ้งปัญหา/.test(v.t)&&D.by.get(v.k)&&!["1","x"].includes(D.by.get(v.k).st[v.i])).sort((a,b)=>b.at-a.at)}
 // A redraw keeps each row of chips scrolled where it was (owner 2026-12-19: picking a chip made the row jump back to the first).
 function show(){if(D)indexInstalling();const key=c=>[...new Set([...c.querySelectorAll("button")].flatMap(b=>Object.keys(b.dataset)))].join(),x=new Map([...document.querySelectorAll("#app .chips")].map(c=>[key(c),c.scrollLeft]));
   show0();for(const c of document.querySelectorAll("#app .chips")){const v=x.get(key(c));if(v)c.scrollLeft=v}}
 function show0(){if(WEB)return webShow();prog();
   if(V.v==="room")return roomView();if(V.v==="floor")return floorView();
-  const nf=fixList().length+myOpen().length;if(V.v!=="floor")MS=null;
+  const nf=fixList().reduce((n,u)=>n+Object.values(u.st).filter(s=>s==="x").length,0)+myOpen().length;if(V.v!=="floor")MS=null;
   const tabs=`<div class="tabs"><button data-tab="home" class="${V.v==="home"?"on":""}">${T("งานติดตั้ง","Installation")}</button><button data-tab="fix" class="${V.v==="fix"?"on":""}">${T("ต้องแก้","To fix")}${nf?`<em>${nf}</em>`:""}</button><button data-tab="hist" class="${V.v==="hist"?"on":""}">${T("ประวัติ","History")}</button></div>`;
   $("app").innerHTML=tabs+(V.v==="fix"?fixView():V.v==="hist"?histView():homeView());fillImgs();
 }
@@ -319,9 +319,9 @@ function msStart(k){const u=D.by.get(k);if(!u)return;if(uSt(u)==="1")return toas
 async function msSave(btn,v="1"){const l=msTodo().filter(([u,i])=>v==="1"||pointState(u,i)!=="installing"),n=l.length;if(!n){if(v==="g")toast(T("ลงกำลังติดตั้งไว้แล้ว","Already marked installing"));return}
   if(!btn.classList.contains("sure")){btn.classList.add("sure");btn.textContent=T(`แตะอีกครั้งเพื่อยืนยัน ${n} รายการ`,`Tap again to confirm ${n} items`);navigator.vibrate?.(10);return}
   BUSY=true;btn.disabled=true;let ok=0,q=0,bad=0;
-  const run=async()=>{while(l.length){const[u,i]=l.shift();
-    try{const r=await api("POST","set",{k:u.k,i,v,t:"",ph:[]});if(r.st)u.st[i]=r.st;if(r.iss)D.iss.push(r.iss);ok++}
-    catch(e){if(offline(e)){await qAdd({id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:u.k,u:u.u,i,v,t:"",files:[],at:Date.now(),tm:D.team.k});q++}else bad++}
+  const run=async()=>{while(l.length){const[u,i]=l.shift(),cid="q"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+    try{const r=await api("POST","set",{k:u.k,i,v,t:"",ph:[],cid});if(r.st)u.st[i]=r.st;if(r.iss)D.iss.push(r.iss);ok++}
+    catch(e){if(offline(e)){await qAdd({id:cid,k:u.k,u:u.u,i,v,t:"",files:[],at:Date.now(),tm:D.team.k});q++}else bad++}
     btn.textContent=T("กำลังบันทึก…","Saving…")+` ${ok+q+bad}/${n}`}};
   await Promise.all([run(),run(),run()]);BUSY=false;MS=null;keep();show();navigator.vibrate?.(15);
   toast((v==="g"?T(`กำลังติดตั้ง ${ok} รายการ`,`Installing: ${ok} items`):T(`✓ ติดตั้งแล้ว ${ok} รายการ`,`✓ Installed ${ok} items`))+(q?T(` · รอส่ง ${q}`,` · ${q} waiting`):"")+(bad?T(` · ไม่สำเร็จ ${bad}`,` · ${bad} failed`):""))}
@@ -360,11 +360,11 @@ function roomView(){
   // Owner picked mockup B (2026-12-19): tabs "not done / done / all", "not done" first; one box per category, short rows, no repeated category tag.
   const card=i=>{const it=itm(i),c=pointState(u,i),on=FORM?.i===i,h=itemHist(u.k,i);
     return `<div class="card${on?" on":""}"><div class="row" data-it="${esc(i)}"><b>${esc(iN(it)||i)}</b>${nNotes(u.k,i)?`<span class="cmt">💬 ${nNotes(u.k,i)}</span>`:""}<span class="pill ${ST[c][1]}">${stT(c)}</span>${fixingPoints.has(u.k+"|"+i)?`<span class="pill pg">${stT("installing")}</span>`:""}</div>
-    ${on&&!CW()?`<div class="ro">👁 ${T("ดูอย่างเดียว · ทีมนี้คุณดูได้แต่ลงงานไม่ได้","View only · you can see this team but not save work")}</div>`:""}${on&&CW()?`<div class="seg"><button data-v="p" class="${FORM.v==="p"?"onp":""}">${T("ลงบันทึก/แจ้งปัญหา","Note / problem")}</button>${u.st[i]!=="1"?`<button data-v="g" class="${FORM.v==="g"?"ong":""}" aria-pressed="${FORM.v==="g"}">${stT("installing")}</button>`:""}<button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>
+    ${on&&!CW()?`<div class="ro">👁 ${T("ดูอย่างเดียว · ทีมนี้คุณดูได้แต่ลงงานไม่ได้","View only · you can see this team but not save work")}</div>`:""}${on&&CW()?`<div class="seg"><button data-v="p" class="${FORM.v==="p"?"onp":""}">${T("ติดปัญหา","Problem")}</button><button data-v="n" class="${FORM.v==="n"?"onp":""}">${T("จดโน้ต","Note")}</button>${u.st[i]!=="1"?`<button data-v="g" class="${FORM.v==="g"?"ong":""}" aria-pressed="${FORM.v==="g"}">${stT("installing")}</button>`:""}<button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>
       <div class="shots">${FORM.ph.map((p,j)=>`<div class="shot"><img src="${esc(p.url)}" data-fi="${j}" alt=""><button data-rm="${j}" aria-label="${T("ลบรูป","Remove photo")}">✕</button></div>`).join("")}
         <label class="add"><b>📷</b>${T("ถ่ายรูป","Camera")}<input type="file" accept="image/*" capture="environment" data-file></label><label class="add"><b>🖼️</b>${T("คลังภาพ","Gallery")}<input type="file" accept="image/*" multiple data-file></label></div>
       <textarea id="t" placeholder="${FORM.v==="p"?T("ปัญหาคืออะไร (ต้องใส่)","What is the problem? (required)"):T("หมายเหตุ (ไม่ใส่ก็ได้)","Note (optional)")}">${esc(FORM.t)}</textarea>${(q=>q.length?`<div class="qt"><small>${T("แตะเพื่อเติมข้อความ (จากที่เคยกรอก)","Tap to add text (typed before)")}</small>${q.map(x=>`<button data-qt="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:"")(qtTexts(bOf(i)))}
-      <button class="go" id="save"${FORM.v&&!BUSY?"":" disabled"}>${BUSY?T("กำลังบันทึก…","Saving…"):FORM.v==="g"?T("บันทึก · กำลังติดตั้ง","Save · installing"):FORM.v==="p"?T("ส่งบันทึก/แจ้งปัญหา","Send note / problem"):WEB?FORM.v?T("บันทึกงานที่เสร็จ","Save installation"):T("เลือกผลด้านบนก่อนบันทึก","Choose a status above"):T("บันทึก → ห้องถัดไป","Save → next room")}</button>`:""}
+      <button class="go" id="save"${FORM.v&&!BUSY?"":" disabled"}>${BUSY?T("กำลังบันทึก…","Saving…"):FORM.v==="g"?T("บันทึก · กำลังติดตั้ง","Save · installing"):FORM.v==="p"?T("บันทึก · ต้องแก้ไข","Save as a fix"):FORM.v==="n"?T("บันทึก · ไม่เปลี่ยนสถานะ","Save without changing status"):WEB?FORM.v?T("บันทึกงานที่เสร็จ","Save installation"):T("เลือกผลด้านบนก่อนบันทึก","Choose a status above"):T("บันทึก → ห้องถัดไป","Save → next room")}</button>`:""}
     ${h.length?`<div class="hist">${h.map(histRow).join("")}${h.some(v=>v.can??v.me)?`<div class="hint">${T(`กดค้างที่รายการ${D.adm?"ช่าง":"ของคุณ"} เพื่อแก้ไขหรือลบ`,`Hold ${D.adm?"a contractor's":"your"} entry to edit or delete it`)}</div>`:""}</div>`:""}</div>`};
   const nT=ids.filter(i=>u.st[i]!=="1").length,rt=ids.length>1?RT:"all",vis=i=>rt==="all"||FORM?.i===i||(rt==="done")===(u.st[i]==="1"),gs=[];
   for(const i of ids){const c=catOf(i,u)||"";let g=gs.at(-1);if(!g||g.c!==c)gs.push(g={c,a:[]});g.a.push(i)}
@@ -379,9 +379,9 @@ function roomView(){
 function fixView(){const l=fixList(),mo=myOpen();if(!l.length&&!mo.length)return `<p class="m" style="text-align:center;margin-top:30px">${T("ไม่มีงานต้องแก้","Nothing to fix")} 👍</p>`;
   // Each item CS marked to fix, with what CS wrote: inspector, date, text and photos (tap a photo to see it full screen).
   const rows=l.flatMap(u=>Object.keys(u.st).filter(i=>u.st[i]==="x").map(i=>[u,i]));
-  return (rows.length?`<div class="dh"><span>${T("CS แจ้งต้องแก้","CS asks to fix")} (${rows.length})</span></div>`:"")+rows.map(([u,i])=>{const cs=D.iss.filter(v=>v.k===u.k&&v.i===i&&v.by==="CS").sort((a,b)=>b.at-a.at).slice(0,3);
+  return (rows.length?`<div class="dh"><span>${T("ต้องแก้ไข","To fix")} (${rows.length})</span></div>`:"")+rows.map(([u,i])=>{const cs=D.iss.filter(v=>v.k===u.k&&v.i===i&&(v.by==="CS"||v.st==="open"||v.st==="fixed")).sort((a,b)=>Number(b.st==="open")-Number(a.st==="open")||b.at-a.at).slice(0,3);
     return `<div class="card fx"><button class="row" style="width:100%;background:none;border:0;padding:0;text-align:left" data-k="${esc(u.k)}"><div><b>${esc(u.u)}</b> ${esc(iLab(i,u))}</div><span class="pill px">${stT("x")}</span></button>
-      ${cs.map(v=>`<div class="fxn"><small>${T("ผู้ตรวจ","Inspector")} <b>${esc(v.cs||"CS")}</b> · ${esc(when(v.at))}</small>${v.t?`<div>${esc(noteTx(v.t))}</div>`:""}${v.ph.length?`<div class="ths">${v.ph.slice(0,6).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div>`).join("")||`<div class="fxn"><small>${T("ไม่มีรายละเอียดจาก CS","No details from CS")}</small></div>`}</div>`}).join("")
+      ${cs.map(v=>`<div class="fxn"><small>${v.by==="CS"?T("ผู้ตรวจ","Inspector"):T("ช่าง","Crew")} <b>${esc(v.cs||v.by)}</b> · ${esc(when(v.at))}</small>${v.t?`<div>${esc(noteTx(v.t))}</div>`:""}${v.ph.length?`<div class="ths">${v.ph.slice(0,6).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div>`).join("")||`<div class="fxn"><small>${T("ไม่มีรายละเอียดจาก CS","No details from CS")}</small></div>`}</div>`}).join("")
     +(mo.length?`<div class="dh"><span>${T("ที่ฉันแจ้งไว้ ยังไม่เสร็จ","My open problems")} (${mo.length})</span></div>`+mo.map(v=>{const u=D.by.get(v.k);return `<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}"><div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12.5px">${esc(when(v.at))} · ${esc(v.t.replace(/^แจ้งปัญหา\n?/,"").slice(0,80))}</div></div><span class="pill pw">${T("ยังไม่เสร็จ","Not done")}</span></button>`}).join(""):"")}
 // Contractors' entries for the team's items (CS notes are left out, so the daily count is the contractors' work). The search box matches room, person,
 // item and text; the date box picks one day; the chips split mine from others. Typing redraws only #hl so focus stays.
@@ -427,18 +427,19 @@ const upload=p=>p.up??=shrink(p.f).then(b=>api("POST","photo",b,true)).then(r=>r
 async function shrink(f){const b=await createImageBitmap(f).catch(()=>null);if(!b)return f;const s=Math.min(1,1600/Math.max(b.width,b.height)),c=document.createElement("canvas");c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext("2d").drawImage(b,0,0,c.width,c.height);
   return await new Promise(r=>c.toBlob(x=>r(x||f),"image/jpeg",.82))}
 async function save(){
-  const u=D.by.get(V.k);FORM.t=$("t").value.trim();if(FORM.v==="p"&&!FORM.t&&!FORM.ph.length)return toast(T("ใส่ปัญหาหรือแนบรูปก่อน","Type the problem or add a photo first"));
+  const u=D.by.get(V.k);FORM.t=$("t").value.trim();if(["p","n"].includes(FORM.v)&&!FORM.t&&!FORM.ph.length)return toast(T("ใส่ข้อความหรือแนบรูปก่อน","Add text or a photo first"));
+  const cid=FORM.cid??="q"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
   BUSY=true;show();
   try{const ph=[];for(const p of FORM.ph)ph.push(await upload(p));
-    const r=await api("POST","set",{k:u.k,i:FORM.i,v:FORM.v,t:FORM.t,ph}),v=FORM.v;
+    const r=await api("POST","set",{k:u.k,i:FORM.i,v:FORM.v,t:FORM.t,ph,cid}),v=FORM.v;
     // The answer carries the new note and status, so nothing is loaded again.
     if(r.st)u.st[FORM.i]=r.st;if(r.iss)D.iss.push(r.iss);seen();keep();BUSY=false;FORM=null;
-    toast(v==="g"?T("บันทึกกำลังติดตั้งแล้ว","Saved as installing"):v==="1"?T(`✓ บันทึกแล้ว ${u.u}`,`✓ Saved ${u.u}`):T(`ส่งบันทึก/แจ้งปัญหา ${u.u} แล้ว`,`Note / problem sent for ${u.u}`));
+    toast(v==="g"?T("บันทึกกำลังติดตั้งแล้ว","Saved as installing"):v==="1"?T(`✓ บันทึกแล้ว ${u.u}`,`✓ Saved ${u.u}`):v==="n"?T("จดโน้ตแล้ว","Note saved"):T(`${u.u} · ต้องแก้ไข`,`${u.u} · To fix`));
     if(v==="1"&&(!WEB||uSt(u)==="1")){const us=D.units.filter(x=>x.f===u.f),ix=us.findIndex(x=>x.k===u.k),nx=[...us.slice(ix+1),...us.slice(0,ix)].find(x=>uSt(x)!=="1"&&(!TYF||x.ty===TYF));return nx?openRoom(nx.k,"replace"):go({v:"floor",f:u.f},"replace")}
     show();
   }catch(e){BUSY=false;
     if(!offline(e)){show();return toast(T("บันทึกไม่สำเร็จ ลองใหม่","Could not save, try again"))}
-    const v=FORM.v;await qAdd({id:"q"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),k:u.k,u:u.u,i:FORM.i,v,t:FORM.t,files:FORM.ph.map(p=>p.f),at:Date.now(),tm:D.team.k});
+    const v=FORM.v;await qAdd({id:cid,k:u.k,u:u.u,i:FORM.i,v,t:FORM.t,files:FORM.ph.map(p=>p.f),at:Date.now(),tm:D.team.k});
     FORM=null;toast(T(`📴 ไม่มีสัญญาณ · เก็บ ${u.u} ไว้ส่งเองทีหลัง`,`📴 No signal · ${u.u} is kept and sent later`));
     if(v==="1"&&(!WEB||uSt(u)==="1")){const us=D.units.filter(x=>x.f===u.f),ix=us.findIndex(x=>x.k===u.k),nx=[...us.slice(ix+1),...us.slice(0,ix)].find(x=>uSt(x)!=="1"&&(!TYF||x.ty===TYF));return nx?openRoom(nx.k,"replace"):go({v:"floor",f:u.f},"replace")}
     show()}
@@ -486,7 +487,7 @@ function editNote(id,held){const v=D.iss.find(x=>x.id===id);if(!v||!(v.can??v.me
   const el=document.createElement("div");el.id="ed";
   el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">${T("แก้ไขรายการ","Edit entry")} ${esc(v.u)} · ${esc(iLab(v.i,u))}</b><div class="m" style="margin:2px 0 10px">${esc(when(v.at))}${done?" · ✓ "+T("ติดตั้งแล้ว","Installed"):e0==="g"?" · "+stT("installing"):/^แจ้งปัญหา/.test(v.t)?" · "+T("ลงบันทึก/แจ้งปัญหา","Note / problem"):""}</div>
     ${!v.me?`<div class="m" style="margin:-6px 0 8px">${T(`ของ ${esc(v.by)} · แก้ในฐานะแอดมิน`,`By ${esc(v.by)} · editing as admin`)}</div>`:""}
-    ${done||e0==="g"||/^แจ้งปัญหา/.test(v.t)?`<div class="seg" id="ess"><button data-es="p" class="${e0==="p"?"onp":""}">${T("แจ้งปัญหา / ยังไม่ติดตั้ง","Problem / not installed")}</button><button data-es="g" class="${e0==="g"?"ong":""}">${stT("installing")}</button><button data-es="1" class="${done?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>`:""}
+    ${done||e0==="g"||/^แจ้งปัญหา/.test(v.t)?`<div class="seg" id="ess"><button data-es="p" class="${e0==="p"?"onp":""}">${T("ติดปัญหา · ต้องแก้ไข","Problem · to fix")}</button><button data-es="g" class="${e0==="g"?"ong":""}">${stT("installing")}</button><button data-es="1" class="${done?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>`:""}
     <div class="shots" id="eph"></div>
     <textarea id="edt" placeholder="${T("ข้อความ","Text")}">${esc(body)}</textarea><button class="go" id="eds">${T("บันทึกการแก้ไข","Save changes")}</button>
     <button class="del" id="edd">🗑 ${T("ลบรายการนี้","Delete this entry")}${done?T(" (ห้องกลับเป็นยังไม่ติดตั้ง)"," (the room goes back to not installed)"):""}</button><button class="cnl" id="edc">${T("ยกเลิก","Cancel")}</button></div>`;
@@ -507,7 +508,7 @@ function editNote(id,held){const v=D.iss.find(x=>x.id===id);if(!v||!(v.can??v.me
         toast(r.st==="1"?T(`✓ ${v.u} ติดตั้งแล้ว`,`✓ ${v.u} installed`):r.st==="w"?T(`${v.u} กลับเป็นยังไม่ติดตั้ง`,`${v.u} is back to not installed`):T("✓ แก้ไขแล้ว","✓ Changed"))}
       catch{t.disabled=false;t.textContent=T("บันทึกการแก้ไข","Save changes");toast(T("แก้ไม่สำเร็จ ลองใหม่","Could not change it, try again"))}}
     if(t.id==="edd"){if(!t.classList.contains("sure")){t.classList.add("sure");t.textContent=T("แตะอีกครั้งเพื่อยืนยันลบ","Tap again to delete");navigator.vibrate?.(10);return}
-      t.disabled=true;try{const r=await api("POST","fix",{id,del:true});D.iss=D.iss.filter(x=>x.id!==id);if(r.st&&u)u.st[v.i]=r.st;keep();history.back();toast(r.st?T(`ลบแล้ว · ${v.u} กลับเป็นยังไม่ติดตั้ง`,`Deleted · ${v.u} is back to not installed`):T("ลบแล้ว","Deleted"))}
+      t.disabled=true;try{const r=await api("POST","fix",{id,del:true});D.iss=D.iss.filter(x=>x.id!==id);if(r.st&&u)u.st[v.i]=r.st;keep();history.back();toast(r.st==="x"?T("เปิดงานแก้แล้ว","Fix reopened"):r.st?T(`ลบแล้ว · ${v.u} กลับเป็นยังไม่ติดตั้ง`,`Deleted · ${v.u} is back to not installed`):T("ลบแล้ว","Deleted"))}
       catch{t.disabled=false;toast(T("ลบไม่สำเร็จ ลองใหม่","Could not delete, try again"))}}};
 }
 const lpEnd=()=>{if(LP){clearTimeout(LP.t);LP.el.classList.remove("hold");LP=null}};

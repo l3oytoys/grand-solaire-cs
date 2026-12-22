@@ -1371,6 +1371,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await fresh(b.page);
     await b.page.click("#inboxBtn");
     await b.page.waitForSelector("[data-psort]");
+    await b.page.$eval("#sheet", (e) => Promise.all(e.getAnimations().map((x) => x.finished)));
     await b.page.click("[data-psort]");
     await b.page.waitForSelector('#bsCommit');
     assert.equal(await b.page.isChecked("#bsSkipD"), false, "door photos are kept by default (owner: อย่าเอารูปหน้าห้องออก)");
@@ -1425,11 +1426,11 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await A("PUT", "/api/doc/r2/u505", { b: "-".repeat(29), e: { cabx: "1" }, c: false, d: "" });
     await A("PUT", "/api/doc/issues/icsnote1", { k: "u504", u: "504", i: "cabx", st: "note", t: "บานไม่ตรง", team: "", tr: "fu", due: "", ph: [], ph2: [], by: "Alice", at: Date.now() });
     await lp.waitForSelector('.cell.k[data-k="u505"]', { timeout: 15000 });
-    // A CS note leaves a room "not entered"; a contractor's entry turns it "not installed".
+    // A CS note leaves a room "not entered"; a contractor problem opens a fix.
     assert.equal(await lp.locator('.cell.g[data-k="u504"]').count(), 1, "a CS note does not count");
     await fetch(base + "/api/crew/set", { method: "POST", headers: { authorization: "Bearer test:Ufe1:Somchai", "content-type": "application/json" }, body: JSON.stringify({ k: "u504", i: "cabx", v: "p", t: "รอของ" }) });
     // At most one pull per 20 s (battery), so the second live change can take that long.
-    await lp.waitForSelector('.cell.w[data-k="u504"]', { timeout: 25000 });
+    await lp.waitForSelector('.cell.x[data-k="u504"]', { timeout: 25000 });
     await lp.click('[data-k="u503"]'); assert.match(await lp.textContent(".card .cmt"), /1/); assert.equal(await lp.textContent("#app .dh"), "ห้องน้ำ", "items sit under their category");
     await lp.click('[data-qt="ประกอบครบ"]'); assert.equal(await lp.inputValue("#t"), "ประกอบครบ");
     // LINE's back swipe steps back inside the app: room → floor → floors.
@@ -1450,6 +1451,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // Press and hold (right-click here) on one's own entry: change its text, then delete it, which undoes "installed".
     await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
     // A real finger hold opens the editor, and lifting the finger does not close it again.
+    await lp.locator(".h[data-nid]").evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
     const hb = await lp.locator(".h[data-nid]").boundingBox(), cdp = await ctx.newCDPSession(lp), tp = [{ x: hb.x + 20, y: hb.y + 10 }];
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: tp }); await lp.waitForTimeout(700);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await lp.waitForTimeout(400);
@@ -1458,10 +1460,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click('.h[data-nid]', { button: "right" }); assert.equal(await lp.locator("#eph .shot").count(), 1, "the entry's photo can be edited"); await lp.fill("#edt", "ประกอบครบ แก้");
     await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" }); await lp.waitForSelector("text=แก้ไขแล้ว");
     assert.ok(await until(async () => (await docs("issues")).find((x) => x.data.crew?.id === "Ufe1" && x.data.k === "u503")?.data.t === "สถานะ: เสร็จ\nประกอบครบ แก้"), "edited");
-    // The status switches back to not installed in the editor, without deleting the entry, and back to installed.
+    // The status switches to needs fixing in the editor, without deleting the entry, and back to installed.
     const cabx = async () => (await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx;
     await lp.click('.h[data-nid]', { button: "right" }); await lp.click('[data-es="p"]'); await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" });
-    assert.ok(await until(async () => await cabx() === "w"), "not installed again"); assert.equal(await lp.textContent(".card.on .pill"), "ยังไม่ติดตั้ง");
+    assert.ok(await until(async () => await cabx() === "x"), "a crew problem opens a fix"); assert.equal(await lp.textContent(".card.on .pill"), "ต้องแก้");
     await lp.click('.h[data-nid]', { button: "right" }); await lp.click('[data-es="g"]'); await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" }); await lp.waitForSelector(".card.on .pill.pg"); assert.equal(await cabx(), "w", "installing leaves CS alone");
     await lp.click('.h[data-nid]', { button: "right" }); await lp.click('[data-es="1"]'); await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" });
     assert.ok(await until(async () => await cabx() === "1"), "installed again"); await lp.waitForSelector(".card.on .pill >> text=ติดตั้งแล้ว");
@@ -1485,11 +1487,12 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await A("PUT", "/api/doc/r2/u506", { b: "-".repeat(29), e: { cabx: "x" }, c: false, d: "" });
     await A("PUT", "/api/doc/issues/icsx1", { k: "u506", u: "506", i: "cabx", st: "open", t: "ขอบซิลิโคนไม่เต็ม", ph: [], ph2: [], by: ALICE.id, at: Date.now() });
     await lp.evaluate(() => load());
-    await lp.click('[data-tab="fix"]'); await lp.waitForSelector("text=ที่ฉันแจ้งไว้ ยังไม่เสร็จ");
-    await lp.waitForSelector(`.card.fx >> text=ผู้ตรวจ ${ALICE.name}`); assert.match(await lp.textContent(".card.fx"), /ขอบซิลิโคนไม่เต็ม/);
+    await lp.click('[data-tab="fix"]'); await lp.waitForSelector('.card.fx:has([data-k="u504"]) >> text=รอของ');
+    assert.equal(await lp.locator('#app [data-k="u504"]').count(),1,"a crew problem appears once");
+    await lp.waitForSelector(`.card.fx >> text=ผู้ตรวจ ${ALICE.name}`); assert.match(await lp.textContent('.card.fx:has([data-k="u506"])'), /ขอบซิลิโคนไม่เต็ม/);
     await lp.click('.card.fx [data-k="u506"]'); await lp.waitForSelector(`.h >> text=ผู้ตรวจ ${ALICE.name}`);
     // Installing on a point to fix: it stays "to fix" with a second tag.
-    await lp.click('[data-v="g"]'); await lp.click("#save"); await lp.waitForSelector(".card .pill.px + .pill.pg"); await lp.evaluate(() => history.back()); await lp.waitForSelector('[data-tab="hist"]'); assert.ok(await lp.locator('#app .card[data-k="u504"]').count() >= 1, "my open problem is listed");
+    await lp.click('[data-v="g"]'); await lp.click("#save"); await lp.waitForSelector(".card .pill.px + .pill.pg"); await lp.evaluate(() => history.back()); await lp.waitForSelector('[data-tab="hist"]'); assert.ok(await lp.locator('#app .card.fx [data-k="u504"]').count() === 1, "my open problem is listed");
     await lp.click('[data-tab="hist"]'); assert.match(await lp.textContent(".sum"), /ฉัน/, "summary per person");
     // Several rooms at once: hold a room number (right-click here), confirm with a second tap, all marked installed.
     await lp.click('[data-tab="home"]'); await lp.click('[data-fl="5"]');
