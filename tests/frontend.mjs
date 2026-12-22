@@ -1425,7 +1425,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await A("PUT", "/api/doc/r2/u505", { b: "-".repeat(29), e: { cabx: "1" }, c: false, d: "" });
     await A("PUT", "/api/doc/issues/icsnote1", { k: "u504", u: "504", i: "cabx", st: "note", t: "บานไม่ตรง", team: "", tr: "fu", due: "", ph: [], ph2: [], by: "Alice", at: Date.now() });
     await lp.waitForSelector('.cell.k[data-k="u505"]', { timeout: 15000 });
-    // A CS note leaves a room "not entered"; a contractor's entry turns it "not installed".
+    // A CS note leaves a room "not entered"; a contractor problem opens a fix.
     assert.equal(await lp.locator('.cell.g[data-k="u504"]').count(), 1, "a CS note does not count");
     await fetch(base + "/api/crew/set", { method: "POST", headers: { authorization: "Bearer test:Ufe1:Somchai", "content-type": "application/json" }, body: JSON.stringify({ k: "u504", i: "cabx", v: "p", t: "รอของ" }) });
     // At most one pull per 20 s (battery), so the second live change can take that long.
@@ -1450,6 +1450,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // Press and hold (right-click here) on one's own entry: change its text, then delete it, which undoes "installed".
     await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
     // A real finger hold opens the editor, and lifting the finger does not close it again.
+    await lp.locator(".h[data-nid]").evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
     const hb = await lp.locator(".h[data-nid]").boundingBox(), cdp = await ctx.newCDPSession(lp), tp = [{ x: hb.x + 20, y: hb.y + 10 }];
     await cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: tp }); await lp.waitForTimeout(700);
     await cdp.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await lp.waitForTimeout(400);
@@ -1458,7 +1459,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.click('.h[data-nid]', { button: "right" }); assert.equal(await lp.locator("#eph .shot").count(), 1, "the entry's photo can be edited"); await lp.fill("#edt", "ประกอบครบ แก้");
     await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" }); await lp.waitForSelector("text=แก้ไขแล้ว");
     assert.ok(await until(async () => (await docs("issues")).find((x) => x.data.crew?.id === "Ufe1" && x.data.k === "u503")?.data.t === "สถานะ: เสร็จ\nประกอบครบ แก้"), "edited");
-    // The status switches back to not installed in the editor, without deleting the entry, and back to installed.
+    // The status switches to needs fixing in the editor, without deleting the entry, and back to installed.
     const cabx = async () => (await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx;
     await lp.click('.h[data-nid]', { button: "right" }); await lp.click('[data-es="p"]'); await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" });
     assert.ok(await until(async () => await cabx() === "x"), "a crew problem opens a fix"); assert.equal(await lp.textContent(".card.on .pill"), "ต้องแก้");
