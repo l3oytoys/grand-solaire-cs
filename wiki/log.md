@@ -263,3 +263,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 
 - 2026-12-22 Owner: print button off the summary, systems as a shortcut to tick jobs, profile photo to fill its circle, no white strip at the gesture bar. Built in the crew web and CS.
 - 22 ธ.ค. 2026 [ผลตรวจบั๊ก 16 กลุ่ม](crew-bug-review.md) จาก Chromium, D1 ชั่วคราวและ Node รวม 10 สคริปต์ เริ่มแก้เรื่องข้อมูลปนห้องระหว่างอัปโหลดใน LINE คิวออฟไลน์ข้ามบัญชีและคิวหายเมื่อได้ 409 การปิดงานแก้ใหม่จากการเลือกหลายห้อง และการถอนบันทึกเก่าที่ย้อนงานคนอื่น ตรวจฐานจริงเฉพาะยอดรวมแบบอ่านอย่างเดียว งานช่างเปิด 48 จุดตรงเช็กลิสต์ ไม่มีใบช่างเปิดซ้ำ พบงานอื่น 1 จุดมีใบเปิดคู่กับยังไม่ติดตั้ง ยังไม่ยืนยันสาเหตุ งานรอบนี้ตรวจและบันทึกเท่านั้น ไม่มีการแก้แอป ข้อมูลจริง หรือ deploy
+
+- 2026-12-22 Owner: "ทีมลบได้เพิ่มได้". Remove a team in the crew web, with a confirm, blocked while contractors are in it. Next, owner: "แก้บัค ต่อจาก gpt มีบันทึกไว้แล้ว" = crew-bug-review.md, 01 to 07 first.

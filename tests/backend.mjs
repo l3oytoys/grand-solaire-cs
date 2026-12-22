@@ -175,7 +175,17 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await pc("POST","people",{op:"ok",id:"Uwait9",tm:"supply"})).ok,true);
     assert.deepEqual([(await doc("crew","Uwait9")).data.ok,(await doc("crew","Uwait9")).data.tm],[true,"supply"]);
     assert.equal((await pc("POST","people",{op:"del",id:"Uwait9"})).ok,true);{const w=await doc("crew","Uwait9");assert.ok(!w||w.del,"declined: gone")}
-    assert.equal((await pc("POST","people",{op:"teams",list:[]})).s,400,"a team is never dropped here");
+    assert.equal((await pc("POST","people",{op:"teams",list:[]})).s,400,"a save never drops a team");
+    // ทีมลบได้เพิ่มได้ (owner 2026-12-22): added and removed on the page; not the last team, not one with people in it.
+    assert.equal((await pc("POST","people",{op:"teamdel",k:"supply"})).s,400,"the last team stays");
+    const tks=async()=>(await doc("settings","crews")).data.list.map(t=>t.n);await p.evaluate(()=>{PPL=null;return mg("t")});
+    assert.equal(await p.locator('#sheet [data-act^="mgtd:"]').count(),0,"nothing to remove with one team");
+    p.once("dialog",d=>d.accept("ทีมใหม่"));await p.click('[data-act="mgnt"]');await p.waitForSelector('#sheet .mgcard >> nth=1');assert.deepEqual(await tks(),["ทีมประปา","ทีมใหม่"]);
+    assert.equal((await pc("POST","people",{op:"teamdel",k:"supply"})).s,400,"people work in it");
+    let why="";p.once("dialog",d=>{why=d.message();d.accept()});await p.click('[data-act="mgtd:supply"]');assert.match(why,/ยังลบ “ทีมประปา” ไม่ได้[\s\S]*เพิ่มโดยแอดมิน/);
+    p.once("dialog",d=>d.dismiss());await p.locator('#sheet [data-act^="mgtd:"]').nth(1).click();assert.equal((await tks()).length,2,"cancel keeps it");
+    p.once("dialog",d=>d.accept());await p.locator('#sheet [data-act^="mgtd:"]').nth(1).click();await p.waitForSelector('#sheet .mgcard >> nth=1',{state:"detached"});assert.deepEqual(await tks(),["ทีมประปา"]);
+    await p.click('#sheet .handle [data-act="close"]');await p.waitForSelector("#sheet",{state:"hidden"});
     assert.equal((await pc("POST","people",{op:"teams",list:[{k:"supply",n:"ทีมประปา",items:["0","1","2"],trs:[]}]})).ok,true);
     assert.deepEqual((await doc("settings","crews")).data.list[0].items,["0","1","2"]);
     // ไฟฟ้า / ประปา / แอร์ only tick jobs (owner 2026-12-22): a team saved with a whole system shows its jobs, one can come out,

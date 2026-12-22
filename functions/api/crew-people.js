@@ -35,11 +35,21 @@ export async function people(request, env, units, me, who, poke) {
       const k = str(t?.k), n = name(t?.n), its = Array.isArray(t?.items) ? t.items.map(String) : [], trs = Array.isArray(t?.trs) ? t.trs.map(String) : [];
       if (!/^[\w-]{1,40}$/.test(k) || seen.has(k) || !n || its.length > 600 || its.some((i) => !known.has(i) && !teams.some((o) => o.k === k && (o.items || []).map(String).includes(i))) || trs.some((x) => !["el", "pl", "ac"].includes(x))) return json({ error: "input" }, 400);
       seen.add(k);
-      // A team removed here must have nobody working in it (CS never removed teams; this screen does not either).
       list.push({ ...(teams.find((o) => String(o.k) === k) || {}), k, n, items: [...new Set(its)], trs: [...new Set(trs)] });
     }
     if (teams.some((t) => !seen.has(String(t.k)))) return json({ error: "input" }, 400);
     return done(await doc(onRequestPut, env, who, "settings", "crews", { ...(crews?.d || {}), list }, crews?.at ?? 0));
+  }
+  // Removing a team (owner 2026-12-22 "ทีมลบได้เพิ่มได้"): never the last one, and never while an approved contractor is in it,
+  // who would lose the app. An admin works in every team, so their own list does not count. Saved work stays as it is.
+  if (b.op === "teamdel") {
+    const k = str(b.k);
+    if (!keys.has(k)) return json({ error: "missing" }, 404);
+    if (teams.length < 2) return json({ error: "last" }, 400);
+    const mem = (await env.DB.prepare("SELECT id,data FROM docs WHERE col='crew' AND del=0").all()).results.map((r) => out([r.id, JSON.parse(r.data)]));
+    const inIt = mem.filter((m) => m.ok && !m.adm && [m.tm, ...m.tms].includes(k)).map((m) => m.n);
+    if (inIt.length) return json({ error: "members", names: inIt }, 400);
+    return done(await doc(onRequestPut, env, who, "settings", "crews", { ...crews.d, list: teams.filter((t) => String(t.k) !== k) }, crews.at));
   }
   if (!/^[\w-]{2,60}$/.test(id)) return json({ error: "input" }, 400);
   const cur = await read(env, "crew", id);

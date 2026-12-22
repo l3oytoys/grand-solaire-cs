@@ -275,3 +275,4 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 - One print button, in the header; on สรุป it opens at รายงานความคืบหน้า ("พิมพ์ เอาหน้าสรุปออกได้เลย มีด้านบนแล้ว").
 - A profile photo fills its circle (`public/profile.txt`, `.tools .av`, `#who .av`).
 - `--sab` is the room under bottom buttons in both apps: 16 px over a gesture bar, all of it over a three-button bar. The bottom menu and the action bar take the page colour, so no white strip shows.
+- Teams can be added and removed in ทีมและงาน ("ทีมลบได้เพิ่มได้"). `people` op `teamdel` refuses the last team and a team that an approved contractor is in (app admins do not count, they work in every team); the page names who to move first. Saved work and notes stay.

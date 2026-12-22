@@ -34,6 +34,8 @@ suite("CS, LINE and crew web share people and open fixes", async ({session,login
   await p.goto(base+"/crew");await p.fill("#login","crewtest");await p.fill("#pass",pw);await p.click("#entry button[type=submit]");
   await p.fill("#newpass","new-crew-test");await p.fill("#repeat","new-crew-test");await p.click("#entry button[type=submit]");
   await change(p,'[data-act="menu"]','[data-act="avatar"]',"/api/crew-web/avatar");
+  // The photo fills its circle in both headers (owner 2026-12-22 "รูปเรามันไม่เต็มวง").
+  for(const [pg,b] of [[cs,"#who"],[p,'.tools [data-act="menu"]']]){const [a,c]=await pg.evaluate(b=>{const e=document.querySelector(b);return [e.querySelector(".gs-photo").getBoundingClientRect().width,e.getBoundingClientRect().height]},b);assert.ok(a>=c-20&&a>=29,`photo ${a} in ${c}`)}
   await p.waitForSelector('[data-act="clearAvatar"]');await p.keyboard.press("Escape");
   await p.evaluate(()=>call("POST","set",{k:"u812",i:"1",v:"n",t:"test"}));
   await p.click('[data-act="v2:log"]');await p.fill('#logSearch','ไม่สโลป');
