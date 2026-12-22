@@ -1349,7 +1349,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.fill("#t", "ประกอบครบ"); await lp.click("#save");
     await lp.waitForSelector("text=บันทึกแล้ว 503");
     assert.equal((await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx, "1", "done in the CS data");
-    const n = (await docs("issues")).find((x) => x.data.crew?.id === "Ufe1");
+    const n = (await docs("issues")).find((x) => x.data.crew?.id === "Ufe1" && x.data.k === "u503");
     assert.deepEqual([n.data.k, n.data.ph.length, n.data.ev], ["u503", 1, "1"]);
     // The team sees how many notes went in, and what was typed before comes back as a tap-to-add text.
     await lp.click("[data-back]"); assert.equal(await lp.textContent('.cell[data-k="u503"] .bdg'), "1");
@@ -1398,7 +1398,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await lp.waitForSelector("#ed", { state: "detached" });
     await lp.click('.h[data-nid]', { button: "right" }); assert.equal(await lp.locator("#eph .shot").count(), 1, "the entry's photo can be edited"); await lp.fill("#edt", "ประกอบครบ แก้");
     await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" }); await lp.waitForSelector("text=แก้ไขแล้ว");
-    assert.ok(await until(async () => (await docs("issues")).find((x) => x.data.crew?.id === "Ufe1")?.data.t === "สถานะ: เสร็จ\nประกอบครบ แก้"), "edited");
+    assert.ok(await until(async () => (await docs("issues")).find((x) => x.data.crew?.id === "Ufe1" && x.data.k === "u503")?.data.t === "สถานะ: เสร็จ\nประกอบครบ แก้"), "edited");
     // The status switches back to not installed in the editor, without deleting the entry, and back to installed.
     const cabx = async () => (await docs("r2")).find((x) => x.id === "u503")?.data.e.cabx;
     await lp.click('.h[data-nid]', { button: "right" }); await lp.click('[data-es="p"]'); await lp.click("#eds"); await lp.waitForSelector("#ed", { state: "detached" });
