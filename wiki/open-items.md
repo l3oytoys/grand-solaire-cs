@@ -48,3 +48,6 @@ Owner: "ทำเวปช่างให้บังคับเปิดจา
 2. Before leaving, send anything still in that browser's `gsCrewQ` queue: storage and the login are separate per browser, so unsent work would stay behind and people sign in once more.
 3. After sign-in, phones not in standalone mode get an install sheet: Android `beforeinstallprompt` button, iPhone three steps. It can be put off and comes back later; it is not forced, because iPhone cannot be installed by a button and a page cannot tell that it was.
 4. LIFF (/liff) and CS are not touched. The jump out of LINE cannot be tested here: try it on a real Android and iPhone.
+
+## CS: search everything (asked 2026-12-22, mockups sent, not built)
+Owner: "ใส่ functions search ทั้งหมด ให้ cs ด้วย". Same reach as `find2` in crew.html, over all teams: rooms, jobs/areas, notes, people. **A (recommended):** the box `#fQ` takes words too, results under it (phone: in place of the map); a typed number keeps working exactly as today. **B:** a magnifier in the header opens a sheet, usable from every tab; `#fQ` stays as it is. `#fQ` has `inputmode="numeric"` (A must change it) and is hidden in รายการ.
