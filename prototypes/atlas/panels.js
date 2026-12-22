@@ -56,3 +56,6 @@ swipeArtwork('.inspectGrid .display',d=>{
  if(r!=null)visit(r)
  else toast(d>0?'ถึงห้องสุดท้ายแล้ว':'ห้องแรกของรายการ')
 })
+function windowDrawing(){
+ return '<svg class="drawing fade" viewBox="0 0 290 182" aria-hidden="true"><g stroke-linejoin="round" stroke-width="1.5" stroke="#956e3b" fill="none"><path stroke="#ddd0b8" d="M41 34h206M41 142h206M60 10v161M230 10v161"/><path d="M66 33 209 16l10 6v125L76 164l-10-6z" fill="#eadfc9"/><path d="M76 39 219 22v125L76 164z" fill="#fffdfa"/><path d="m83 46 61-7v107l-61 8zm69-8 60-7v107l-60 7z" fill="#eae7df"/><path d="M87 152V50l57-7m12 100V42l56-7M66 33l10 6M139 83v15m18-17v15"/><path stroke="#ffffff" stroke-width="3" d="m95 91 33-36m-28 50 25-27m42 42 35-40m-23 41 14-16"/></g></svg>'
+}

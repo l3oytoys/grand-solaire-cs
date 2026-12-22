@@ -1,6 +1,6 @@
 const pages=[0,1,2,3,4,5],views=[[0,'building','โครงการ'],[1,'map','ชั้น'],[2,'log','ตรวจห้อง'],[3,'case','งานแก้']]
 const routes=[overview,level,inspect,mobileFollow,handover,activity]
-const codes=['-','0','x','1'],hues=['#a7b4b4','#d19949','#cb5c42','#137859']
+const codes=['-','0','x','1'],hues=['var(--s0)','var(--sw)','var(--sx)','var(--s1)']
 const types=[...new Set(rooms.map(x=>x.t))].sort()
 let typ=-1,task=-1,pick=-1
 const accepts=i=>task<0||jobId(i)===task
@@ -38,8 +38,8 @@ function overview(){
  const levels=grouped.filter(l=>l.items.length),items=levels.flatMap(l=>l.items)
  const a=codes.map((_,i)=>all(grouped.map(l=>l.a[i]))),n=all(a)
  const missing=rooms.filter(x=>!x.t)
- const front='<section class=front>'+tower()+'<div class=overline>GRAND SOLAIRE</div><h1>ทั้งโครงการ</h1><div>'+floors.length+' ชั้น　·　'+fmt(rooms.length)+' ห้อง　·　'+types.filter(Boolean).length+' ไทป์</div></section>'
- const totals='<section class=score><div class=line><h3>จุดที่บันทึกว่าเสร็จ</h3>'+clearLink()+'</div><strong>'+(n?(100*a[3]/n).toFixed(1)+'%':'—')+'</strong><small>'+fmt(a[3])+' จาก '+fmt(n)+' จุด</small>'+ribbon(a)+stats(a)+'</section>'
+ const front='<section class=front>'+facade()+'<div class=overline>GRAND SOLAIRE</div><h1>ภาพรวมโครงการ</h1><div>'+floors.length+' ชั้น　·　'+fmt(rooms.length)+' ห้อง　·　'+types.filter(Boolean).length+' ไทป์</div></section>'
+ const totals='<section class=score><div class=line><h3>บันทึกว่าเสร็จแล้ว</h3>'+clearLink()+'</div><strong>'+(n?(100*a[3]/n).toFixed(1)+'%':'—')+'</strong><small>'+fmt(a[3])+' จาก '+fmt(n)+' จุด</small>'+ribbon(a)+stats(a)+'</section>'
  const list=levels.map(({f,a,items})=>btn('<div class=lno>'+f+'</div><div class=grow><div class=line><b>'+items.length+' ห้อง</b><span>'+(pick<0?fmt(a[3])+' / '+fmt(all(a)):fmt(a[pick]))+'</span></div>'+ribbon(a)+'</div>'+ic('next'),'toLevel('+f+')','floorLine')).join('')
  const shortcut=typ>=0||task>=0||pick>=0?btn('ดู '+fmt(items.length)+' ห้องตามตัวกรอง '+ic('down'),"document.querySelector('.sheetBody').scrollIntoView()",'resume mobile'):btn('<span>'+ic('log')+' ตรวจห้อง '+ru().u+'</span>'+ic('arrow'),'chooseRoom('+R+')','resume')
  return '<div class=atlas><div class=projectSide>'+front+totals+shortcut+
@@ -123,4 +123,13 @@ function pickStatus(j){
 }
 function lockDrawing(){
  return '<svg class="drawing fade" viewBox="0 0 290 182" aria-hidden="true"><g stroke="#9d804b" stroke-width="1.5" stroke-linejoin="round" fill="none"><path stroke="#d6c6aa" stroke-width=".8" d="M38 49h201M38 150h201M93 10v165M199 10v165"/><path d="M113 28l47-9 10 4v132l-47 10-10-5z" fill="#eadfc9"/><path d="M123 33l47-10v132l-47 10z" fill="#fffdf5"/><path d="M113 28l10 5m8 9 31-7v54l-31 6z"/><path d="M137 53l19-4m-19 14 19-4m-19 14 19-4m-19 14 19-4" stroke-width="3" stroke-dasharray="3 5"/><ellipse cx="143" cy="115" rx="14" ry="15" fill="#f0e4ce"/><path d="M142 107l76-14 7 4v9l-77 15-7-4z" fill="#e5d3b4"/><path d="M143 107l6 5 76-15m-76 15v9" fill="#fffdf7"/><ellipse cx="144" cy="142" rx="4" ry="5"/></g></svg>'
+}
+
+// Fine-line elevation for the project summary. The checklist totals come from sumList.
+function facade(){
+ const floors=Array.from({length:24},(_,j)=>{
+  const y=12+j*6.7
+  return '<path d="M'+(28-j*.5)+' '+(y+25-j*.5)+' L116 '+y+' l46 '+(20-j*.4)+'"/>'
+ }).join('')
+ return '<svg class=facade viewBox="0 0 186 156" aria-hidden="true"><circle cx="101" cy="84" r="76" fill="currentColor" opacity=".085"/><g fill="none" stroke="currentColor" stroke-width=".85">'+floors+'<path d="M28 37 18 162M116 12v150M162 32v130M46 32 38 162M80 22 76 162M130 18v144M153 28v134M20 112 0 118M162 104 185 111"/><path d="M62 27 55 162M99 17 97 162M138 22v140" stroke-width="2.4"/><path d="M26 34 116 8 163 29" stroke-width="1.6"/></g></svg>'
 }
