@@ -1,6 +1,5 @@
 <style>
 .gs-photo{width:100%;height:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;display:block}
-button .gs-photo{width:28px;height:28px}
 </style>
 <script>
 window.editProfilePhoto=function(remove,save,notice,T){
@@ -11,8 +10,8 @@ window.editProfilePhoto=function(remove,save,notice,T){
    if(file){
     bitmap=await createImageBitmap(file);
     const c=document.createElement("canvas"),side=Math.min(bitmap.width,bitmap.height);
-    c.width=c.height=96;
-    c.getContext("2d").drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,96,96);
+    c.width=c.height=144;
+    c.getContext("2d").drawImage(bitmap,(bitmap.width-side)/2,(bitmap.height-side)/2,side,side,0,0,144,144);
     photo=c.toDataURL("image/jpeg",.82);
    }
    await save(photo);

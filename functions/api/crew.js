@@ -91,10 +91,11 @@ const itemName = (i, cust, gset, en) => { if (/^\d+$/.test(i)) { const o = (gset
 const DEFTR = ["pl", "pl", "pl", "pl", "el", "al", "ti", "ti", "ti", "pa", "ce", "do", "do", "al", "al", "al", "al", "al", "ac", "el", "el", "fu", "fu", "el", "el", "pl", "pl", "fu", "st"];
 // A systems team (electrical, plumbing, AC…) names trades (team.trs) and gets every visible item of those trades, in
 // every category, besides the items picked one by one; an item added later in the CS app joins by its trade.
+const tradeOf = (map, cust, i) => map[i] || (/^\d+$/.test(i) ? DEFTR[+i] : cust[i]?.tr) || "ot";
 async function tradeItems(env, trs) {
   const [tr, hid, gs, ty, ex] = await Promise.all([get(env, "settings", "trades"), get(env, "settings", "hidden"), get(env, "settings", "groups"), get(env, "settings", "typeitems"), all(env, "items_extra")]);
   const map = tr?.d?.map || {}, hidden = new Set((hid?.d?.ids || []).map(String)), cust = Object.fromEntries(ex), C = cats(gs?.d || {}, ty?.d || {}, cust);
-  const want = new Set(trs), trOf = (i) => map[i] || (/^\d+$/.test(i) ? DEFTR[+i] : cust[i]?.tr) || "ot";
+  const want = new Set(trs), trOf = (i) => tradeOf(map, cust, i);
   return [...DEFTR.map((_, i) => String(i)), ...ex.map(([id]) => id)].filter((i) => want.has(trOf(i)) && !hidden.has(i) && C.on(C.grp(i)));
 }
 const MAXREP = 9;
@@ -201,12 +202,12 @@ async function member(env, u, quick, want) {
 }
 
 // Every visible item in CS's order (category order, then as arranged in the category), with its category name, for
-// the crew web's people management (adding an item to a team).
+// the crew web's people management (adding an item to a team, or every item of a trade: tr).
 export async function catalog(env) {
-  const [hid, gs, ty, ex] = await Promise.all([get(env, "settings", "hidden"), get(env, "settings", "groups"), get(env, "settings", "typeitems"), all(env, "items_extra")]);
+  const [hid, gs, ty, ex, tr] = await Promise.all([get(env, "settings", "hidden"), get(env, "settings", "groups"), get(env, "settings", "typeitems"), all(env, "items_extra"), get(env, "settings", "trades")]);
   const g = gs?.d || {}, hidden = new Set((hid?.d?.ids || []).map(String)), cust = Object.fromEntries(ex), C = cats(g, ty?.d || {}, cust);
   const ids = [...DEFTR.map((_, i) => String(i)), ...ex.map(([id]) => id)].filter((i) => !hidden.has(i) && C.on(C.grp(i)));
-  return C.sorted(ids).map((i) => ({ i, n: itemName(i, cust, g), g: C.name(C.grp(i)) }));
+  return C.sorted(ids).map((i) => ({ i, n: itemName(i, cust, g), g: C.name(C.grp(i)), tr: tradeOf(tr?.d?.map || {}, cust, i) }));
 }
 export const floorList = async (env, unitsText) => [...new Set([...(await unitList(env, unitsText)).values()].map((u) => u.f))].sort((a, b) => a - b);
 

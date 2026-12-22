@@ -106,19 +106,23 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.evaluate(()=>{window.print=()=>{window.__pr=(window.__pr||0)+1}});
     const printed=async n=>{await p.waitForFunction(n=>window.__pr===n,n);return p.locator("#print")};
     // The report for management: from the summary, language before printing, whatever the web is in.
-    await p.click('[data-act="printrep"]');await p.waitForSelector("#sheet .rpv .rp");assert.match(await p.textContent("#sheet .rpv"),/ผู้อนุมัติ/);await p.click('[data-act="repp:sign"]');await p.click('[data-act="repl:en"]');
+    assert.equal(await p.locator('main [data-act^="print"]').count(),0,"one print button, in the header");await p.click('.tools [data-act="print"]');await p.waitForSelector("#sheet .rpv .rp");assert.match(await p.textContent("#sheet .rpv"),/ผู้อนุมัติ/);await p.click('[data-act="repp:sign"]');await p.click('[data-act="repl:en"]');
     assert.doesNotMatch(await p.textContent("#sheet .rpv"),/Approved by/,"signatures can be left out");await p.click("#prGo");const rp=await printed(1);
     assert.equal(await rp.locator(".rp").count(),2,"overview, then jobs × floors");assert.match(await rp.locator(".rp").first().textContent(),/of all work is installed[\s\S]*Not checked/);await p.evaluate(()=>{window.__pr=0});
+    // Every kind of print fits one sheet of A4 or Letter with wide margins (owner 2026-12-22 "แก้ให้ไม่ล้นกระดาษด้วย"), and the pages
+    // stay up after print() returns: iPhone draws them later. The next tap puts the screen back.
+    const fits=async()=>{assert.ok(await p.evaluate(()=>document.body.classList.contains("printing")),"pages stay for a printer that draws late");await p.emulateMedia({media:"print"});
+      const over=await p.evaluate(()=>{const d=document.querySelector("#print");return [...d.children].map(x=>{const l=x.matches(".ls");d.style.width=(l?940:640)+"px";const h=x.getBoundingClientRect().height;d.style.width="";return [h,l?665:890]}).filter(([h,m])=>h<50||h>m+2)});await p.emulateMedia({media:null});assert.deepEqual(over,[],"a page is taller than its sheet")};await fits();
     await p.click('.tools [data-act="print"]');await p.click('[data-act="pk:room"]');await p.selectOption("#prF","8");
     await p.click('[data-act="pr:u816"]');await p.click('[data-act="pr:u812"]');await p.click("#prGo");let pr=await printed(1);
     assert.equal(await pr.locator(".pg").count(),2,"one page per picked room");
     assert.match(await pr.locator(".pg").first().textContent(),/รายงานห้อง[\s\S]*812[\s\S]*งานต้องแก้ \(1\)/,"the room with a fix lists it");
     assert.equal(await pr.locator(".pg").nth(1).locator("tbody tr:not(.g)").count(),2,"every team item of 816");
-    await p.click('.tools [data-act="print"]');await p.click('[data-act="pk:floor"]');await p.click("#prGo");pr=await printed(2);
+    await p.click('.tools [data-act="print"]');await p.click('[data-act="pk:floor"]');await p.click("#prGo");pr=await printed(2);await fits();
     const fr=await p.evaluate(()=>[...document.querySelectorAll("#print .pg.ls")].map(x=>[x.querySelectorAll("th.v").length,x.querySelectorAll("tbody tr").length]));
     assert.ok(fr.length>=1&&fr.every(([c])=>c===2)&&fr.reduce((n,[,r])=>n+r,0)>=10,"floor table: the team's 2 items across, every room down: "+JSON.stringify(fr));
     assert.match(await pr.locator(".pg.ls").first().textContent(),/✗/,"grey marks from the app");
-    await p.click('.tools [data-act="print"]');await p.click('[data-act="pk:item"]');await p.selectOption("#prI","1");await p.click("#prG");await p.click("#prGo");pr=await printed(3);
+    await p.click('.tools [data-act="print"]');await p.click('[data-act="pk:item"]');await p.selectOption("#prI","1");await p.click("#prG");await p.click("#prGo");pr=await printed(3);await fits();
     assert.match(await pr.locator(".pg").first().locator("h1").textContent(),/ใบตรวจตามรายการ/);
     assert.equal(await pr.locator(".pg .mk").count(),0,"no app status when grey is off");
     // Several rooms done at once: pick an item, then the rooms.
@@ -174,6 +178,17 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await pc("POST","people",{op:"teams",list:[]})).s,400,"a team is never dropped here");
     assert.equal((await pc("POST","people",{op:"teams",list:[{k:"supply",n:"ทีมประปา",items:["0","1","2"],trs:[]}]})).ok,true);
     assert.deepEqual((await doc("settings","crews")).data.list[0].items,["0","1","2"]);
+    // ไฟฟ้า / ประปา / แอร์ only tick jobs (owner 2026-12-22): a team saved with a whole system shows its jobs, one can come out,
+    // and the save is a plain list of jobs.
+    await A("PUT","/api/doc/settings/crews",{list:[{k:"supply",n:"ทีมประปา",items:[],trs:["pl"]}]});
+    const cat=(await pc("GET","people")).b.items,sys=k=>cat.filter(x=>x.tr===k).map(x=>x.i);assert.ok(sys("pl").includes("0")&&sys("el").length&&!sys("el").includes("0"),"each job names its system");
+    const team=async()=>(await doc("settings","crews")).data.list[0];
+    await p.evaluate(()=>{PPL=null;return mg("t")});assert.equal(await p.locator("#sheet .mgchip").count(),sys("pl").length,"the system's jobs show as the team's jobs");
+    await p.click('[data-act="mgjobs:0"]');await p.waitForSelector('[data-act="mgsys:pl"].on');assert.equal(await p.locator('#sheet [data-act^="mgpk:"].on').count(),sys("pl").length);
+    await p.click('[data-act="mgpk:0"]');assert.equal(await p.getAttribute('[data-act="mgsys:pl"]',"aria-pressed"),"mixed");await p.click('[data-act="mgsys:el"]');await p.click('#sheet [data-act="mgpks"]');await p.waitForSelector("#sheet .mgcard");
+    assert.deepEqual([[...(await team()).items].sort(),(await team()).trs],[[...sys("pl").filter(i=>i!=="0"),...sys("el")].sort(),[]],"plumbing without the basin, all electrical, no whole system left");
+    await p.click('[data-act="mgjobs:0"]');await p.click('[data-act="mgsys:el"]');await p.click('[data-act="mgsys:pl"]');await p.click('#sheet [data-act="mgpks"]');await p.waitForSelector("#sheet .mgcard");
+    assert.deepEqual([...(await team()).items].sort(),[...sys("pl")].sort(),"a full system unticks, a part one fills up");await p.click('#sheet .handle [data-act="close"]');await p.waitForSelector("#sheet",{state:"hidden"});
     await A("PUT","/api/doc/settings/crews",{list:[{k:"supply",n:"ทีมประปา",items:["0","1"]}]});await A("DELETE","/api/doc/crew/"+nm.id);
     // Join requests in Telegram, moved from CS: the same right as the people screen.
     assert.deepEqual((await pc("GET","tgadm")).b,{chats:[],bot:false,name:""});
