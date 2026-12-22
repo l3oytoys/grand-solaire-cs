@@ -260,6 +260,29 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.waitForSelector("#rapid-u816 .result.s1");
     assert.equal((await doc("r2","u816")).data.b[0],"1","floor tap syncs after reconnect");
     assert.equal((await pc("POST","set",{k:"u816",i:"0",v:"1",quick:true})).s,412,"another floor tap cannot close an already finished point");
+    // Outside LINE, and the install sheet (owner 2026-12-22): crew app admins only while they try it.
+    {const state=await p.context().storageState(),opened=[];
+      const phone=async(ua,path="/crew")=>{const c=await p.context().browser().newContext({storageState:{cookies:state.cookies,origins:[]},userAgent:ua,viewport:{width:390,height:800},hasTouch:true,serviceWorkers:"block"});opened.push(c);const q=await c.newPage();q.setDefaultTimeout(6500);q.on("pageerror",e=>errors.push(e.message));await q.goto(base+path);return q};
+      const AND="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Mobile Safari/537.36",IPH="Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.5 Mobile/15E148 Safari/604.1";
+      await A("PATCH","/api/doc/crew/"+mid,{adm:false});
+      const l=await phone(AND+" Line/15.1.0/IAB");await l.waitForSelector(".v2 main h1");await l.waitForTimeout(1200);
+      assert.deepEqual([await l.locator(".gate").count(),await l.evaluate(()=>sheet.open),new URL(l.url()).search],[0,false,""],"other contractors see no change in LINE");
+      await l.evaluate(()=>qTx("readwrite",st=>st.put({cid:cidNew(),k:"u816",i:"1",v:"n",t:"ค้างใน LINE",files:[],ph:[],member:ID,tm:D.team.k,at:Date.now()})));
+      await A("PATCH","/api/doc/crew/"+mid,{adm:true});
+      await l.route("**/api/crew-web/set",r=>r.abort());await l.reload();await l.waitForSelector(".qbar");assert.equal(await l.locator(".gate").count(),0,"unsent work keeps the page usable");
+      await l.unroute("**/api/crew-web/set");await l.reload();await l.waitForSelector(".gate a.primary");await l.waitForURL(/openExternalBrowser=1/);
+      await l.waitForSelector(".gate a.primary");await l.waitForTimeout(600);assert.match(await l.textContent(".gate h1"),/Chrome/);
+      assert.ok((await A("GET","/api/sync?since=0")).body.docs.some(x=>x.col==="issues"&&x.data?.t==="ค้างใน LINE"),"the kept work was sent before leaving");
+      const m=await phone(IPH.replace("Version/18.5","")+" [FBAN/MessengerForiOS;FBAV/500]");assert.match(await m.getAttribute(".gate a.primary","href"),/^x-safari-http.*\/crew$/);
+      const f=await phone(AND+" [FB_IAB/FB4A;FBAV/500]");assert.match(await f.getAttribute(".gate a.primary","href"),/^intent:.*com\.android\.chrome;end$/);
+      const i=await phone(IPH,"/crew?openExternalBrowser=1");await i.waitForSelector("#sheet .inst ol");assert.equal(new URL(i.url()).search,"","the flag leaves the address");
+      assert.match(await i.textContent("#sheet .inst"),/เพิ่มไปยังหน้าจอโฮม/);await i.click('#sheet .actions [data-act="close"]');await i.waitForSelector("#sheet",{state:"hidden"});
+      await i.reload();await i.waitForSelector(".v2 main h1");await i.waitForTimeout(1200);assert.equal(await i.evaluate(()=>sheet.open),false,"put off: not at every opening");
+      await i.click('.tools [data-act="menu"]');await i.click('#sheet [data-act="install"]');await i.click('#sheet [data-act="installed"]');await i.waitForSelector("#sheet",{state:"hidden"});
+      const g=await phone(AND);await g.waitForSelector("#sheet .inst ol");
+      await g.evaluate(()=>{const e=new Event("beforeinstallprompt",{cancelable:true});e.prompt=async()=>{window.asked=1};e.userChoice=Promise.resolve({outcome:"accepted"});dispatchEvent(e)});
+      await g.click('#sheet [data-act="installgo"]');await g.waitForSelector("#sheet",{state:"hidden"});assert.equal(await g.evaluate(()=>window.asked),1,"the phone's own install question");
+      for(const c of opened)await c.close()}
     await p.click('.tools [data-act="menu"]');await p.click('#sheet [data-act="logout"]');await p.waitForSelector("#login");
     // English (owner 2026-12-21 "สลับภาษาอังกฤษ"): kept per phone, Thai again with the same button.
     await p.click('[data-act="lang"]');await p.waitForFunction(()=>document.querySelector("h1")?.textContent==="Sign in");

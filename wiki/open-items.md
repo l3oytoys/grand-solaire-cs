@@ -42,8 +42,8 @@ Owner: "งานที่ gpt ทำไว้ … จะเอามาใช�
 ## Stop LINE, contractors use /crew as an app (owner 2026-12-21)
 Owner: "จะเลิกใช้ของ line ให้ใช้แอพนี้ เพียงแต่ว่าเราจะติดตั้งเป็น app อย่างไร ในเมื่อ cs ก็ใช้ link เดียวกัน". Built 2026-12-21: /crew installs as its own app "GS ช่าง" (see crew-app). Domain: owner said not yet (2026-12-21: a short own domain, ~$10/yr via Cloudflare, would be bought by the owner). Updated 21 Dec: 1 web account in D1. Confirm who still needs web access before retiring LINE. See the [crew gap review](crew-gap-review.md).
 
-## Crew web: open outside LINE, offer to install (asked 2026-12-22, mockups sent, not built)
-Owner: "ทำเวปช่างให้บังคับเปิดจาก browser ที่ไม่ใช่จากไลน์ หรือ อื่นๆ … เด้งให้ติดตั้งแอพอะไรแบบนี้อะ". Recommended plan, waiting for a yes:
+## Crew web: open outside LINE, offer to install (2026-12-22: live for crew app admins only)
+Owner: "ทำเวปช่างให้บังคับเปิดจาก browser ที่ไม่ใช่จากไลน์ หรือ อื่นๆ … เด้งให้ติดตั้งแอพอะไรแบบนี้อะ". Then "ทำตามแบบนี้แล้วขึ้นเว็บช่างจริงให้admin ทดลองก่อน". Built as below behind `D.adm`; to open it to everyone, drop `D.adm` from `leaveApp`, `offerInstall` and the menu button, and run the LINE jump before the sign-in form so people sign in once. First wait for the owner's word on a real Android and iPhone:
 1. LINE browser (UA `Line/`) on /crew: go to the same URL with `openExternalBrowser=1` (LINE's URL scheme guide; it does not work on LIFF URLs). If the page is still in LINE with the flag already there, show the "เปิดใน Chrome / Safari" page, never a loop. Messenger, Facebook and Instagram have no such flag: that page with คัดลอกลิงก์.
 2. Before leaving, send anything still in that browser's `gsCrewQ` queue: storage and the login are separate per browser, so unsent work would stay behind and people sign in once more.
 3. After sign-in, phones not in standalone mode get an install sheet: Android `beforeinstallprompt` button, iPhone three steps. It can be put off and comes back later; it is not forced, because iPhone cannot be installed by a button and a page cannot tell that it was.
