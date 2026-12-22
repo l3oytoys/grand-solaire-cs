@@ -190,10 +190,17 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.click('[data-act="v2:floor"]');await p.click('[data-act="f2:8"]');
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:1"]');
-    await p.click('[data-act="fastnote:u816:1"]');assert.equal(await p.locator("#sheet .reasons").count(),0);await p.fill("#t","บันทึกก่อนตรวจ");await p.click('#sheet [data-act="send"]');
+    await p.click('[data-act="fastmore:u816:1"]');await p.click('#sheet [data-act="fastnote:u816:1"]');assert.equal(await p.locator("#sheet .reasons").count(),0);await p.fill("#t","บันทึกก่อนตรวจ");await p.click('#sheet [data-act="send"]');
     await p.waitForSelector("#sheet",{state:"hidden"});
     assert.equal(await p.evaluate(()=>BY.get("u816").st["1"]),"-","plain note cannot mark unchecked as not installed");
     assert.equal((await doc("r2","u816")).data.b[1],"-");
+    // The other statuses from the one-job floor: installing leaves CS alone, not installed reaches it; both stay on the floor.
+    await p.click('[data-act="fastmore:u816:1"]');await p.click('#sheet [data-act="fastgo:u816:1"]');
+    await p.waitForSelector("#sheet",{state:"hidden"});await p.waitForSelector("#rapid-u816 .rst.sg");
+    assert.equal((await doc("r2","u816")).data.b[1],"-");
+    await p.click('[data-act="fastmore:u816:1"]');await p.click('#sheet [data-act="fastprob:u816:1"]');await p.click('#sheet [data-act="reason:0"]');await p.click('#sheet [data-act="send"]');
+    await p.waitForSelector("#sheet",{state:"hidden"});await p.waitForSelector("#rapid-u816 .rst.sw");
+    assert.equal((await doc("r2","u816")).data.b[1],"w");
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');
     const quick='[data-act="fastdone:u816:0"]',cancel='#rapid-u816 [data-act^="fastundo:"]';
     await p.click(quick);await p.click(cancel);await p.waitForSelector(quick);

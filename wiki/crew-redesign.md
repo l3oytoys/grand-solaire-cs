@@ -249,3 +249,4 @@
 | งานแก้ (แท็บเดิม) และรายการงานติดตั้ง | เจ้าของ 21 ธ.ค. "ลบเอา งานแก้ไขออก เอา ติดตั้งออก ตัวแถบล่าง": แถบล่างเหลือ ผังชั้น · สรุป · ประวัติ งานแก้และงานที่เหลือดูจากการ์ดห้อง (เหลือ N / แก้ N) ตัวกรองในห้อง และสรุป | ตัดออกตามเจ้าของ |
 
 - 2026-12-22 §15 parity: added กำลังติดตั้ง (new, crew web only); every old job-sheet action still present (เสร็จ, ยังไม่ติดตั้ง, ติดปัญหา, ลงบันทึก/เพิ่มรูป, เสร็จ พร้อมรูป, ยกเลิกที่ลงล่าสุด, ประวัติ).
+- 2026-12-22 §15 parity, one-job floor: done, undo, pick many rooms, note/photo (now in ⋯), open the room, pending count all kept; added installing, not installed, problem.
