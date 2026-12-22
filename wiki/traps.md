@@ -47,3 +47,4 @@
     (2026-12-19). Chunk id lists (`inChunks` in crew.js) or read the JSON whole and filter in JS.
 15. **Enter in a field that opens a `<dialog>` with showModal() also presses the dialog's first button.** /crew search
     Enter opened the room sheet and the same key closed it at once (2026-12-21). Call `e.preventDefault()` first.
+16. **Android back on an open `<dialog>` is a close request, not `history.back()`** (2026-12-22, owner's video: job → floor, after we had said back worked). `page.goBack()` does not reproduce it; `keyboard.press("Escape")` does (same close-request path). Dialogs in crew.html carry `closedby="none"` so back reaches popstate; `cancel`/`close` handlers cover older Chrome. Test every "back" change both ways.

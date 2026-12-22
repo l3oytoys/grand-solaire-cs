@@ -290,7 +290,7 @@ html[data-theme=dark] .tools [data-act=night]{background:var(--soft);color:var(-
 .rapid .result{color:var(--ink);border:1px solid var(--c);background:color-mix(in srgb,var(--c) 12%,var(--card))}
 .fastTitle .fastQueue{min-height:36px;padding:4px 8px;margin:0;font-size:13px;white-space:nowrap;background:var(--track)}.fastTitle{min-height:56px;position:sticky;top:0;z-index:3;background:var(--bg);padding:10px 0;border-bottom:1px solid var(--line)}
 </style>
-</head><body><div id="app"><p class="boot">กำลังเปิดเว็บช่าง…</p></div><dialog id="sheet"></dialog><dialog id="photo"></dialog><div id="notice" role="status" hidden></div><div id="print"></div>
+</head><body><div id="app"><p class="boot">กำลังเปิดเว็บช่าง…</p></div><dialog id="sheet" closedby="none"></dialog><dialog id="photo" closedby="none"></dialog><div id="notice" role="status" hidden></div><div id="print"></div>
 <script>
 'use strict';
 const ART=`<svg class="blueprint" viewBox="0 0 365 182" fill="none" stroke="#ae8b57" stroke-width="1" aria-hidden="true"><circle cx="268" cy="75" r="42" fill="#d7b275" stroke="none"/><g stroke="#ae8b57" opacity=".75"><path d="M128 183V15h10v168M20 54V44h224v10H20l108-39m116 29L138 15M47 54v43m-5 0h10l-5 7z"/>${Array.from({length:22},(_,i)=>`<path d="M${21+i*10} 44l10 10"/>`).join("")}${Array.from({length:14},(_,i)=>`<path d="M128 ${18+12*i}l10 12"/>`).join("")}</g><path d="M0 175h39v-35h16v28h15v-56h22v33h21v37M140 160h20v-40h14v-28h24v90M330 152h10v-40h25"/>
@@ -383,10 +383,10 @@ let tm;
 function say(s){clearTimeout(tm);(photo.open?photo:sheet.open?sheet:document.body).append(notice);notice.innerHTML=s;notice.hidden=false;tm=setTimeout(()=>notice.hidden=true,4300)}
 function hide(){notice.hidden=true;document.body.append(notice)}
 history.scrollRestoration='manual';
-let lastY=0,stale=false;
+let lastY=0,stale=false;const OWN=new WeakSet();
 function close(d,back=true){
  if(!d.open)return;
- hide();d.close();
+ hide();OWN.add(d);d.close();
  if(d===sheet){sheetKind='';FORM=null;focus=null;if(stale){stale=false;render()}window.scrollTo(0,lastY)}
  if(d===sheet){const n=1+STACK.length;STACK=[];if(back&&history.state?.popup)history.go(-n)}else if(back&&history.state?.popup)history.back()
 }
@@ -406,7 +406,13 @@ function show(kind,title,subtitle,content,actions,keep=false){
  if(UI2())drag2(head)
 }
 for(const d of [sheet,photo]){
- d.oncancel=e=>{e.preventDefault();if(d===sheet&&busy)return;close(d)};
+ // Android's back gesture on an open dialog is a close request: it never reaches history, so it used to close every step
+ // (owner's video 2026-12-22: job → floor). closedby="none" (Chrome 134+) sends the gesture to history. Older Chrome: one
+ // step back here, and a dialog the browser closed by itself is opened again first.
+ const step=()=>{if(d===sheet&&busy)return;history.state?.popup?history.back():close(d)};
+ d.oncancel=e=>{if(e.target!==d||!e.cancelable)return;e.preventDefault();step()};
+ d.onclose=()=>{if(OWN.delete(d))return;if(d===sheet&&sheetKind){d.showModal();step()}else if(d===photo&&history.state?.image)history.back()};
+ addEventListener('keydown',e=>{if(e.key!=='Escape'||e.isComposing||e.repeat||d.closedBy!=='none'||!d.open||d===sheet&&photo.open)return;e.preventDefault();step()});
  d.onclick=e=>{if(e.target!==d||d===sheet&&busy)return;const r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)close(d)}
 }
 addEventListener('popstate',e=>{if(SKIP){SKIP--;return}

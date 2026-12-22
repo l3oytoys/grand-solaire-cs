@@ -188,6 +188,17 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await A("PUT","/api/doc/r2/u816",{b:"w"+"-".repeat(28),e:{},c:false,d:"",by:"test",at:Date.now()});
     await p.reload();await p.waitForSelector(".v2 main h1");
     await p.click('[data-act="v2:floor"]');await p.click('[data-act="f2:8"]');
+    // Android back on an open dialog is a close request (as Esc), not history.back(): form → job → room → floor, one step each
+    // (owner's video 2026-12-22). "native": Chrome before closedby, where the dialog itself gets the request.
+    for(const native of [false,true]){
+      if(native)await p.evaluate(()=>document.querySelector("#sheet").removeAttribute("closedby"));
+      await p.click('[data-act="room2:u816"]');await p.click('#sheet [data-act="job:0"]');await p.click('#sheet [data-act="jprob:0"]');await p.waitForSelector("#sheet .reasons");
+      await p.keyboard.press("Escape");await p.waitForSelector('#sheet [data-act="jprob:0"]');
+      await p.keyboard.press("Escape");await p.waitForSelector('#sheet [data-act="job:0"]');
+      await p.keyboard.press("Escape");await p.waitForSelector("#sheet",{state:"hidden"});
+      assert.equal(await p.locator('main [data-act="room2:u816"]').count(),1,"back from the room stays on the floor");
+    }
+    await p.evaluate(()=>document.querySelector("#sheet").setAttribute("closedby","none"));
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:1"]');
     await p.click('[data-act="fastmore:u816:1"]');await p.click('#sheet [data-act="fastnote:u816:1"]');assert.equal(await p.locator("#sheet .reasons").count(),0);await p.fill("#t","บันทึกก่อนตรวจ");await p.click('#sheet [data-act="send"]');
