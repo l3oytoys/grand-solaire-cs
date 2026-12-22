@@ -247,3 +247,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-22 Crew summary A with the progress report built: by job or floor, rooms not points, ยังไม่ติดตั้ง and ยังไม่ตรวจ apart.
 - 2026-12-22 Shipped c977d9a3: crew summary A and the progress report. 4 PASS on the same code; the live page matches the repo.
 - 2026-12-22 Owner picked the formal report; asked for new top tiles and no attention box on the dashboard mockup (done, mockup only).
+- 2026-12-22 Owner: "ใช้ทางการอย่างเดียว". The print button keeps the formal report only; dashboard and job map are dropped.
