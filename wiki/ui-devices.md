@@ -1,5 +1,7 @@
 # UI on phone, tablet, desktop
 
+[ปรับหน้าต่างและการเคลื่อนไหว](../prototypes/atlas/README.md) · 22 ธ.ค. 2026 แก้พื้นดำในตัวอย่าง CS ห้อง 1002 เพิ่มไอคอนพื้นที่ ลากแผง ปัดภาพเปลี่ยนห้อง ปรับความชัดใน gs-crew ทั้งสองโหมด ทดสอบใน Chromium แล้ว รอเจ้าของดูแบบและลองบนมือถือจริง ยังไม่ deploy
+
 > Source of truth for agents. Verify against code before acting (grep the names). Update this page when it changes; add a line to [log](log.md).
 
 - **Mobile (`≤699px`)**: keeps the one-handed bottom sheet with drag-down-to-close, plus `44px` prev/next buttons (`#shPrev` / `#shNext`) in the item sheet header.

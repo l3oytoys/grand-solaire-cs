@@ -79,15 +79,15 @@ function skip(i){
 function focusAt(i){dlg.close();focus=i;render(true)}
 function areaList(z){
  const ids=ru().ids.filter(i=>zone(i)===z)
- sheet(z+' · '+ru().u,ids.map(i=>btn('<b>'+title(i)+'</b>'+tag(state(R,i)),'focusAt('+i+')','zoneItem')).join('')+btn(ic('prev')+' ทุกจุด','checklist()','full soft gap'))
+ sheet(z+' · '+ru().u,ids.map(i=>btn('<b>'+title(i)+'</b>'+tag(state(R,i)),'focusAt('+i+')','zoneItem')).join(''),'','checklist()')
 }
 function areaGrid(){
  return '<div class=areaGrid>'+[...new Set(ru().ids.map(zone))].map(z=>{
   const ids=ru().ids.filter(i=>zone(i)===z),a=codes.map(c=>ids.filter(i=>state(R,i)===c).length)
-  return btn('<div class=line><b>'+z+'</b><small>'+ids.length+' จุด</small></div>'+ribbon(a)+'<small>'+(a[0]?'รอตรวจ '+a[0]:'ตรวจครบ')+' · เสร็จ '+a[3]+'</small>','areaList('+JSON.stringify(z)+')','areaTile')
+  return btn('<div class=zoneHead>'+roomIcon(z)+'<small>'+ids.length+' จุด</small></div><b>'+z+'</b>'+ribbon(a)+'<span class=zoneFoot><span>'+(a[0]?'รอตรวจ '+a[0]:'ตรวจครบ')+' · เสร็จ '+a[3]+'</span>'+ic('next')+'</span>','areaList('+JSON.stringify(z)+')','areaTile')
  }).join('')+'</div>'
 }
-function checklist(){sheet('เช็กลิสต์ห้อง '+ru().u,areaGrid())}
+function checklist(){sheet('เช็กลิสต์ห้อง '+ru().u,areaGrid(),ru().t+'　·　มีผลแล้ว '+(ru().ids.length-roomsLeft(ru()).length)+' จาก '+ru().ids.length+' จุด')}
 function zones(){checklist()}
 function inspect(){
  const x=ru(),ids=x.ids,waiting=roomsLeft(x),a=openPoints(),n=ids.length
