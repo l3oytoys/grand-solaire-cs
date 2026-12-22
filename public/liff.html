@@ -92,7 +92,7 @@ button:active:not(:disabled),.cell:active{transform:scale(.96)}
 #ed .bx{background:var(--bg);width:100%;max-width:640px;margin:0 auto;border-radius:18px 18px 0 0;padding:12px 16px calc(14px + env(safe-area-inset-bottom));animation:up .24s cubic-bezier(.2,.8,.2,1)}
 @keyframes up{from{transform:translateY(100%)}}@keyframes fd{from{background:#0000}}
 .isel{display:flex;align-items:center;gap:8px;width:100%;margin:0 0 8px;min-height:46px;padding:0 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);font:inherit;font-size:15px;color:var(--ink);text-align:left}.isel b{flex:1;font-weight:600}.isel small{color:var(--mute)}
-#ed.ip .bx{max-height:80vh;overflow:auto}#ed.ip h4{margin:12px 0 6px;font-size:13px;color:var(--mute)}#ed.ip .g{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#ed.ip h4+.g{margin-top:0}#ed.ip .g button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:14px;color:var(--ink)}#ed.ip .g .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+#ed.ip .bx{max-height:80vh;overflow:auto}#ed.ip h4{margin:12px 0 6px;font-size:13px;color:var(--mute)}#ed.ip .g{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}#ed.ip h4+.g{margin-top:0}#ed.ip .g button.all:not(.on){font-weight:700;border-style:dashed}#ed.ip .g button{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font:inherit;font-size:14px;color:var(--ink)}#ed.ip .g .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .ro{background:#e8710a14;border:1px solid #e8710a44;border-radius:12px;padding:10px 12px;margin:8px 0;font-size:14px}
 #ed .gr{width:40px;height:4px;border-radius:2px;background:#d5dadb;margin:0 auto 10px}
 .del{width:100%;min-height:46px;border-radius:14px;border:1.5px solid #e5484d66;background:var(--bg);color:#d93d42;font-weight:700;margin-top:8px}.del.sure{background:#e5484d;border-color:#e5484d;color:#fff}
@@ -242,19 +242,21 @@ function pull(now){clearTimeout(pull.t);pull.t=setTimeout(async()=>{if(BUSY||doc
 document.addEventListener("visibilitychange",()=>{if(document.hidden){live.ws?.close();return}if(D&&TOKEN){pull(true);live();qFlush()}});
 // An item a contractor has written about is no longer "not entered yet": it shows as not installed until it is done.
 function seen(){for(const v of D.iss){const u=v.by!=="CS"&&D.by.get(v.k);if(u&&u.st[v.i]==="-")u.st[v.i]="w"}}
-function prep(){ME=D.me;if(!D.items.some(x=>x.i===ITF))ITF="";D.by=new Map(D.units.map(u=>[u.k,u]));seen();qApply();head()}
+function prep(){ME=D.me;if(!D.items.some(x=>x.i===ITF||x.g&&"g:"+x.g===ITF))ITF="";D.by=new Map(D.units.map(u=>[u.k,u]));seen();qApply();head()}
 const keep=()=>{if(WEB)return;try{localStorage.setItem("gsCrewD",JSON.stringify({...D,by:undefined}))}catch{}};
 
 // Status of a unit for the team: "1" all done, "x" something to fix, "w" partly done, "g" nothing entered yet (grey).
 // A room: x a CS fix, 1 all installed, p some installed, w not installed (checked), g nothing entered yet.
 // The job filter (ITF) narrows every room count and color to one item; "" = all jobs.
-const sv=u=>Object.entries(u.st).filter(([i])=>!ITF||bOf(i)===ITF).map(([,c])=>c),has=u=>sv(u).length>0;
+// "g:<category>" picks a whole category (owner 2026-12-22 "เพิ่มตัวแยกหมวดแล้วดูทั้งชั้น").
+const inF=i=>ITF.startsWith("g:")?(itm(i)?.g||"")===ITF.slice(2):bOf(i)===ITF,fItems=()=>D.items.filter(x=>inF(x.i));
+const sv=u=>Object.entries(u.st).filter(([i])=>!ITF||inF(i)).map(([,c])=>c),has=u=>sv(u).length>0;
 // Job filter: one button names the picked job; it opens a sheet of all jobs grouped by category (owner 2026-12-19: the chip row was too long).
-const itChips=()=>{if(D.items.length<2)return"";const x=D.items.find(y=>y.i===ITF);return `<button class="isel" id="itSel">🔧 <b>${T("งาน","Job")}: ${x?esc(iN(x)):T("ทุกงาน","All jobs")}</b><small>${D.items.length} ${T("งาน","jobs")} ▾</small></button>`};
+const itChips=()=>{if(D.items.length<2)return"";const x=D.items.find(y=>y.i===ITF),c=ITF.startsWith("g:")&&D.items.find(y=>"g:"+y.g===ITF);return `<button class="isel" id="itSel">🔧 <b>${c?`${T("หมวด","Category")}: ${esc(iG(c))}`:`${T("งาน","Job")}: ${x?esc(iN(x)):T("ทุกงาน","All jobs")}`}</b><small>${D.items.length} ${T("งาน","jobs")} ▾</small></button>`};
 function itPick(){if($("ed"))return;const gs=[];for(const x of D.items){const g=iG(x);let G=gs.find(y=>y.g===g);if(!G)gs.push(G={g,a:[]});G.a.push(x)}
   const b=x=>`<button data-itf="${esc(x.i)}" class="${x.i===ITF?"on":""}">${esc(iN(x))}</button>`;
   const el=document.createElement("div");el.id="ed";el.className="ip";
-  el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">${T("เลือกงาน","Pick a job")}</b><div class="g"><button data-itf="" class="${ITF?"":"on"}">${T("ทุกงาน","All jobs")}</button></div>${gs.map(G=>`${G.g?`<h4>${esc(G.g)}</h4>`:""}<div class="g">${G.a.map(b).join("")}</div>`).join("")}<button class="cnl" id="edc">${T("ยกเลิก","Cancel")}</button></div>`;
+  el.innerHTML=`<div class="bx"><div class="gr"></div><b style="font-size:17px">${T("เลือกงาน","Pick a job")}</b><div class="g"><button data-itf="" class="${ITF?"":"on"}">${T("ทุกงาน","All jobs")}</button></div>${gs.map(G=>{const k=G.a[0].g?"g:"+G.a[0].g:"";return `${G.g?`<h4>${esc(G.g)}</h4>`:""}<div class="g">${k&&G.a.length>1?`<button data-itf="${esc(k)}" class="all${k===ITF?" on":""}">${T("ทั้งหมวด","Whole category")}</button>`:""}${G.a.map(b).join("")}</div>`}).join("")}<button class="cnl" id="edc">${T("ยกเลิก","Cancel")}</button></div>`;
   document.body.append(el);history.pushState({V,d:(history.state?.d||0)+1,p:V,pv:1},"");
   el.onclick=e=>{const t=e.target.closest("button")||e.target;if(t===el||t.id==="edc")return history.back();
     if(t.dataset.itf!=null){ITF=t.dataset.itf;localStorage.setItem(WEB?"webJob-"+TOKEN:"gsCrewIt",ITF);navigator.vibrate?.(6);history.back()}}}
@@ -296,7 +298,7 @@ function msBar(){const n=msTodo().length,bi=[...new Map(D.items.map(x=>[x.i,x]))
     <button class="go" id="msgo"${n&&!BUSY?"":" disabled"}>${BUSY?T("กำลังบันทึก…","Saving…"):T(`✓ ติดตั้งแล้ว ${MS.size} ห้อง (${n} รายการ)`,`✓ Installed: ${MS.size} rooms (${n} items)`)}</button><button class="cnl" data-ms>${T("ยกเลิก","Cancel")}</button></div>`}
 // Holding a room number on the floor starts choosing several rooms, with that room picked.
 function msStart(k){const u=D.by.get(k);if(!u)return;if(uSt(u)==="1")return toast(T(`${u.u} ติดตั้งครบแล้ว`,`${u.u} is all installed`));
-  MS=new Set([k]);MI=new Set(ITF?[ITF]:WEB&&D.items.length>1?[]:D.items.map(x=>x.i));navigator.vibrate?.(15);show()}
+  MS=new Set([k]);MI=new Set(ITF?fItems().map(x=>x.i):WEB&&D.items.length>1?[]:D.items.map(x=>x.i));navigator.vibrate?.(15);show()}
 async function msSave(btn){const l=msTodo(),n=l.length;if(!n)return;
   if(!btn.classList.contains("sure")){btn.classList.add("sure");btn.textContent=T(`แตะอีกครั้งเพื่อยืนยัน ${n} รายการ`,`Tap again to confirm ${n} items`);navigator.vibrate?.(10);return}
   BUSY=true;btn.disabled=true;let ok=0,q=0,bad=0;
