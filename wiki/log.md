@@ -269,3 +269,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-22 Owner: "ทำงานต่อ เรื่องแก้บัค ต่อจาก gpt มีบันทึกไว้แล้ว". All 16 groups of [crew-bug-review](crew-bug-review.md) fixed in LINE, the crew web, CS and crew.js, each with its repeat in `tests/crew-bugs.mjs`. No live data was changed.
 
 - 2026-12-22 Live: `2e9aee11` (prints, systems shortcut, photo, bottom bar, team removal) then `0b402829` (16 bug groups). Live pages checked read-only.
+
+- 2026-12-22 Data fix at the owner's ask ("ปรับ 915 เป็นต้องแก้"): room 915, ยาแนวห้องน้ำ (`cmxflt51s066`) `w` → `x`, to match its CS ticket open since 2026-12-16. One audit row, "ae (Claude: 915 ต้องแก้)". No other open ticket disagreed with its point.
