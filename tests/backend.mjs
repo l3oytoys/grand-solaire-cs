@@ -95,10 +95,20 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.waitForSelector(".v2 main h1");assert.equal(await p.textContent('#dock .selected'),"สรุป","summary opens first");
     await p.evaluate(()=>localStorage.setItem("gsCrewUI","old"));await p.reload();await p.waitForSelector(".v2 main h1");
     await p.click('[data-act="menu"]');assert.equal(await p.locator('#sheet [data-act^="ui:"]').count(),0);await p.click('#sheet .handle [data-act="close"]');await p.waitForSelector("#sheet",{state:"hidden"});
-    assert.match(await p.textContent(".kpi2 b.sx"),/^1$/,"summary counts the one point to fix");assert.ok(await p.locator('main h3:text-is("ต้องแก้ไข ตามหมวด")').count(),"fixes by category");
+    assert.match(await p.textContent(".kpi2 b.sx"),/^1$/,"summary counts the one room to fix");assert.ok(await p.locator('main h3:text-is("งานที่ต้องแก้มากที่สุด (ห้อง)")').count(),"fixes by job");
+    // Summary (owner picked A 2026-12-22): each job × each floor in rooms; a tap opens the floors in place, a floor opens its plan.
+    assert.equal(await p.locator(".sr").count(),2,"one row per job");assert.doesNotMatch(await p.textContent("main"),/จุด/,"rooms, never points");
+    await p.click('[data-act="sumop:j1"]');await p.waitForSelector('.sr.on .sf');assert.match(await p.textContent('[data-act="sumop:j1"]'),/[1-9]\d*\/[\d,]+ ห้อง/,"rooms done of rooms with the job");
+    const f8=await p.evaluate(()=>FLOORS.indexOf(8));assert.match(await p.textContent('[data-act="sumgo:1:8"]'),/^8\d/,"the floor with it shows a %");assert.equal(await p.locator('.sr.on .sf small:text-is("–")').count()>0,true,"a floor nobody checked shows a dash, not 0%");
+    await p.click('[data-act="sumgo:1:8"]');assert.deepEqual(await p.evaluate(()=>[view2,F2,JOB]),["floor",8,"1"]);await p.click('[data-act="v2:sum"]');assert.equal(await p.locator('.sr.on[data-sr="j1"]').count(),1,"back on the summary the job is still open");
+    await p.click('[data-act="sumby:fl"]');await p.click(`[data-act="sumop:f${f8}"]`);assert.equal(await p.locator(".sr.on .sf").count(),2,"the floor lists its jobs");await p.click('[data-act="sumby:job"]');await p.evaluate(()=>{JOB=""});
     // Print (owner 2026-12-21): one button in the header, then pick what. Pages go to #print.
     await p.evaluate(()=>{window.print=()=>{window.__pr=(window.__pr||0)+1}});
     const printed=async n=>{await p.waitForFunction(n=>window.__pr===n,n);return p.locator("#print")};
+    // The report for management: from the summary, language before printing, whatever the web is in.
+    await p.click('[data-act="printrep"]');await p.waitForSelector("#sheet .rpv .rp");assert.match(await p.textContent("#sheet .rpv"),/ผู้อนุมัติ/);await p.click('[data-act="repp:sign"]');await p.click('[data-act="repl:en"]');
+    assert.doesNotMatch(await p.textContent("#sheet .rpv"),/Approved by/,"signatures can be left out");await p.click("#prGo");const rp=await printed(1);
+    assert.equal(await rp.locator(".rp").count(),2,"overview, then jobs × floors");assert.match(await rp.locator(".rp").first().textContent(),/of all work is installed[\s\S]*Not checked/);await p.evaluate(()=>{window.__pr=0});
     await p.click('.tools [data-act="print"]');await p.click('[data-act="pk:room"]');await p.selectOption("#prF","8");
     await p.click('[data-act="pr:u816"]');await p.click('[data-act="pr:u812"]');await p.click("#prGo");let pr=await printed(1);
     assert.equal(await pr.locator(".pg").count(),2,"one page per picked room");

@@ -150,10 +150,29 @@ button,.thumb,input,select,textarea{transition:background-color .15s,border-colo
 }
 .lightLogo{background:#0b0a09}
 html[data-theme=dark] .tools [data-act=night]{background:var(--soft);color:var(--accent);border-color:var(--hero-border)}
+.ro+.sumtop{margin-top:14px}.sumtop{display:flex;align-items:center;gap:12px}.sumtop>div{flex:1;min-width:0}.sumtop h1,.sumtop p{margin:0}.sumtop .primary{min-height:46px;padding:0 18px}
+.sumall{margin:16px 0 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;align-items:center}.sumall>b{font-size:44px;line-height:1;font-weight:700;grid-row:span 2;font-variant-numeric:tabular-nums}.sumall .b4{height:12px;margin:0}.sumall p{margin:0;display:flex;flex-wrap:wrap;gap:2px 14px;font-size:13.5px;color:var(--dim)}.sumall p i{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--c);margin-right:5px}
+.sumall .un i{background:var(--track);box-shadow:inset 0 0 0 1px var(--edge)}
+.sumtl{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.sumtl .seg2{flex:1 1 170px;max-width:420px;margin:0}.sumtl>button{min-height:50px;padding:0 12px;font-size:14.5px;font-weight:500}.sumtl>.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.sli{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}.sr{border-bottom:1px solid var(--line)}.sr:last-child{border:0}.sr>button{display:grid;grid-template-columns:minmax(0,1fr) auto 20px;gap:6px 10px;align-items:center;width:100%;min-height:64px;padding:9px 14px;border:0;border-radius:0;background:none;box-shadow:none;text-align:left}.sr>button b{font-size:16px}.sr>button small{font-size:13px;font-weight:400;color:var(--dim);margin:0}.sr .pc1{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}.sr>button .b4{grid-column:1/3;height:8px;margin:0}.sr svg{grid-row:1/3;grid-column:3;width:20px;height:20px;color:var(--dim);transition:transform .25s cubic-bezier(.2,.8,.2,1)}.sr.on svg{transform:rotate(90deg)}
+.sr .fo{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}.sr.on .fo{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .28s cubic-bezier(.2,.8,.2,1)}.sr .fo>div{overflow:hidden;min-height:0}
+.sfg{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;padding:4px 14px 16px}.sfg.jb{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}.sf{display:grid;place-content:center;gap:0;min-height:56px;padding:4px 7px 11px;border-radius:11px;text-align:center;font-size:15px;font-weight:700;line-height:1.25;position:relative;background:var(--card)}.sf .b4{position:absolute;left:7px;right:7px;bottom:6px;height:4px;margin:0}.sf small{font-size:12.5px;font-weight:500;color:color-mix(in srgb,var(--ink) 80%,var(--card))}.jb .sf{place-content:center start;text-align:left;padding:5px 10px 12px;font-size:14.5px}.sf.full{background:light-dark(#0e7767,#35c8b0);border-color:transparent;color:light-dark(#fff,#06231e)}.sf.full small{color:inherit}.sf.full .b4{display:none}.sgo{margin:0 14px 16px}
+.sumcards{margin-top:14px}.sumcards .card{margin:0 0 12px;break-inside:avoid}
+@media(min-width:1000px){.v2 main.summain{max-width:1240px}.sumall>b{font-size:54px}.sumtwo{display:grid;grid-template-columns:390px minmax(0,1fr);gap:22px;align-items:start}.sr .fo{display:none}.sr.on>button{background:var(--soft)}.sr.on svg{transform:none}.spane{position:sticky;top:16px;padding:18px 6px 8px;margin:0}.spane h2{display:flex;justify-content:space-between;gap:12px;margin:0 14px 2px}.spane p{margin:0 14px 12px}.spane .sfg{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}.spane .sfg.jb{grid-template-columns:repeat(auto-fill,minmax(160px,1fr))}.sumcards{columns:2;column-gap:12px}}
+@media(prefers-reduced-motion:reduce){.sr svg,.sr .fo,.sr.on .fo{transition:none}}
+.repp{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 12px}.repp button{min-height:44px;font-size:14.5px;font-weight:500}.repp .on{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.rpv{display:grid;gap:12px;justify-content:center;padding:10px;border-radius:14px;background:var(--track)}.rpv .rp{position:relative;width:794px;height:1123px;padding:44px 48px;overflow:hidden;zoom:var(--z,.4);box-shadow:0 2px 14px #0003}
+.rp{background:#fff;color:#1c1916;font:12px/1.4 "DM Sans","Plex Thai",sans-serif;font-variant-numeric:tabular-nums;color-scheme:light}.rp :is(h4,h5,p){margin:0}.rp .hh{display:flex;align-items:center;gap:14px;border-bottom:1.5px solid #a8885b;padding-bottom:12px;margin-bottom:20px}.rp .hh img{width:44px;height:44px}.rp .hh>div{flex:1}.rp .hh b{font-size:14px}.rp .hh p{color:#6b645a;font-size:11.5px}.rp .hh>p{text-align:right}
+.rp h4{font-size:26px;font-weight:700;line-height:1.25}.rp h4.s{font-size:18px;margin:-8px 0 6px}.rp h4 small{font-size:11.5px;font-weight:400;color:#6b645a}.rp h5{font-size:14px;font-weight:700;margin:20px 0 6px}.rp .ld{font-size:13.5px;color:#4a443b;margin:3px 0 16px}.rp .bg{display:grid;grid-template-columns:auto 1fr;gap:26px;align-items:center;background:#f7f3ec;padding:16px 22px;border-radius:10px}.rp .bg>b{font-size:60px;line-height:1;color:#0b6b60}.rp .bb{height:11px;border-radius:3px;background:#e6dfd2;display:flex;overflow:hidden}.rp .bg .bb{height:18px}.rp .bb i{display:block}.rp i.d{background:#0b7b6e}.rp i.g{background:#7c5cc4}.rp i.x{background:#cf5a22}.rp i.w{background:#dcb257}
+.rp .nb{display:flex;justify-content:space-between;margin-top:10px;color:#5b5449;font-size:11.5px}.rp .nb b{display:block;font-size:18px;line-height:1.2;color:#1c1916}.rp .nb i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;background:#d3c9b7}.rp .nb i.d{background:#0b7b6e}.rp .nb i.g{background:#7c5cc4}.rp .nb i.x{background:#cf5a22}.rp .nb i.w{background:#dcb257}.rp .zz{display:grid;grid-template-columns:1fr 1fr;gap:0 34px}.rp .ln{display:grid;grid-template-columns:84px 1fr 44px;gap:10px;align-items:center;padding:3.6px 0;font-size:12px}.rp .ln b{text-align:right}
+.rp .sg3{position:absolute;left:48px;right:48px;bottom:62px;display:grid;grid-template-columns:repeat(3,1fr);gap:36px;text-align:center}.rp .sg3 div{border-top:1px solid #8c8377;padding-top:7px}.rp .sg3 small{display:block;color:#6b645a;margin-top:3px}.rp .pf{position:absolute;left:48px;right:48px;bottom:24px;display:flex;justify-content:space-between;color:#6b645a;font-size:10.5px}
+:is(#print,.rpv) .rp table{border-collapse:collapse;width:100%;table-layout:auto}:is(#print,.rpv) .rp :is(td,th){border:0;border-bottom:1px solid #ebe5d9;padding:3.2px 6px;text-align:left;font-size:12px;font-weight:400;line-height:1.4;vertical-align:middle;color:#1c1916}:is(#print,.rpv) .rp th{color:#6b645a}:is(#print,.rpv) .rp .n{text-align:right;white-space:nowrap}:is(#print,.rpv) .rp th.w{width:112px}:is(#print,.rpv) .rp .tt td{border-top:1.5px solid #1c1916;border-bottom:0;font-weight:700}
+:is(#print,.rpv) .rp table.mm{table-layout:fixed}:is(#print,.rpv) .rp .mm :is(td,th){border:1px solid #e4dccd;padding:0;text-align:center;font-size:8.6px;height:12.2px;line-height:1}:is(#print,.rpv) .rp .mm th.v{height:100px;vertical-align:bottom}.rp .mm .v span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);font-size:10px;color:#1c1916;white-space:nowrap;max-height:98px;overflow:hidden;padding:4px 0}:is(#print,.rpv) .rp .mm th.rn{width:34px;font-weight:700;color:#1c1916}:is(#print,.rpv) .rp .mm .na{background:#f4f1eb}
 @page{size:A4;margin:10mm 11mm}@page land{size:A4 landscape;margin:8mm 9mm}
 @media print{
  body.printing>*:not(#print){display:none!important}body.printing{background:#fff!important;padding:0!important}
  body.printing #print{display:block;color:#141210;font:10px/1.35 "DM Sans","Plex Thai",sans-serif;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ #print .rp{break-after:page}#print .rp:last-child{break-after:auto}#print .rp .sg3,#print .rp .pf{position:static}#print .rp .sg3{margin-top:52px}#print .rp .pf{margin-top:14px}
  #print .pg{break-after:page}#print .pg:last-child{break-after:auto}#print .pg.ls{page:land}
  #print .hd{display:flex;align-items:flex-end;gap:10px;border-bottom:2px solid #a8885b;padding-bottom:5px}#print .hd img{width:40px;height:40px}#print .hd .t{flex:1}
  #print .hd .k{font-size:8px;font-weight:600;letter-spacing:1.5px;color:#8a6a3d}#print .hd h1{margin:1px 0 0;font-size:16px;font-weight:700}#print .hd .i{color:#3d3a35}
@@ -827,7 +846,7 @@ const roView=()=>CW()?'':`<p class="tip ro">${esc(teamName())} ${T('· ดูไ
 function render(){
  loadLast();frame2();if(!FLOORS.includes(F2))F2=FLOORS.find(hasLeft)??FLOORS[0]??0;
  const main=$('main'),y=scrollY,pp=$('.pcp')?.scrollTop,ta=document.activeElement?.closest?.('.pcp textarea'),sel=ta&&[ta.closest('.jb').dataset.j,ta.selectionStart,ta.selectionEnd];
- main.classList.toggle('enter',ENTER);ENTER=false;main.classList.toggle('pcmain',view2==='floor'&&WIDE());
+ main.classList.toggle('enter',ENTER);ENTER=false;main.classList.toggle('pcmain',view2==='floor'&&WIDE());main.classList.toggle('summain',view2==='sum');
  main.innerHTML=(CW()?'':roView())+(view2==='sum'?sum2():view2==='log'?log2():floor2());
  for(const x of POP)if(x[0]==='m')POP.delete(x);
  const st=$('.strip'),on=st?.querySelector('.on');if(on)st.scrollLeft+=on.getBoundingClientRect().left-st.getBoundingClientRect().left-(st.clientWidth-on.clientWidth)/2;
@@ -848,7 +867,7 @@ function loadLast(){
  const k=lastKey();if(RESTORED===k)return;RESTORED=k;let o=null;try{o=JSON.parse(localStorage.getItem(k)||'null')}catch{}if(!o)return;
  if(['sum','floor','log'].includes(o.v))view2=o.v;if(FLOORS.includes(+o.f))F2=+o.f;JOB=o.j&&D.units.some(u=>jobIds(u,String(o.j)).length)?String(o.j):'';LASTR=BY.has(o.r)?o.r:'';FIRST=!!LASTR
 }
-function go2(v){if(sheet.open)close(sheet);view2=v;MS2=null;ENTER=true;try{sessionStorage.setItem('gsCrewView2',v)}catch{}render();scrollTo(0,0)}
+function go2(v){if(sheet.open)close(sheet);view2=v;MS2=null;ENTER=true;try{sessionStorage.setItem('gsCrewView2',v)}catch{}render();if(v==='sum'){scrollTo(0,SUMY);SUMY=0}else scrollTo(0,0)}
 function setF2(f){if(F2!==+f)ENTER=true;F2=+f;MS2=null;ROPEN='';try{localStorage.setItem('gsCrewF2',F2)}catch{}}
 
 // Floor buttons are plain numbers (owner 2026-12-21: no dots, then "เอา progress ออกจากชั้นแถวบน").
@@ -1211,28 +1230,67 @@ async function bulkDone(pairs,v='1',t='',ph=[],files=[]){
  say(`${v==='1'?T('ตั้งเป็นเสร็จ','Set done'):v==='g'?T('ตั้งเป็นกำลังติดตั้ง','Set installing'):T('ตั้งเป็นยังไม่ติดตั้ง','Set not installed')} ${ok} ${T('งาน','jobs')}${wait?` · ${T('รอส่ง','waiting')} ${wait} (${T('ไม่มีสัญญาณ','no signal')})`:''}${bad?` · ${T('ไม่สำเร็จ','failed')} ${bad}`:''}`)
 }
 
-// ---- สรุป: the whole team in one 100% bar, today's work, who is working, why jobs are stuck, fixes by floor
+// ---- สรุป (owner 2026-12-22 "แต่ละงาน แต่ละชั้น ความคืบหน้า", picked A; "แบ่งตามงาน ไม่ใช่ตามห้อง"; "ไม่เอา points"):
+// counts are rooms. A room is done for a job when every place of that job in it is done; jobs with one name are one job.
+// ยังไม่ติดตั้ง (w) and ยังไม่ตรวจ (the rest) stay apart: together they read as "nothing is done" (owner, same day).
+let SBY='job',SLEFT=false,SOP='',SUMD=null,SUMY=0;
+const sumAdd=l=>l.reduce((a,v)=>v?{n:a.n+v.n,d:a.d+v.d,g:a.g+v.g,b:a.b+v.b,w:a.w+v.w}:a,{n:0,d:0,g:0,b:0,w:0}),sumUn=v=>v.n-v.d-v.g-v.b-v.w;
+function sumData(){
+ if(SUMD?.k===IDX)return SUMD;
+ const at=new Map(FLOORS.map((f,i)=>[f,i])),by=new Map(),jobs=new Map(),fl=FLOORS.map(()=>({n:0,any:0,bad:0}));
+ for(const x of D.items){let j=jobs.get(x.n);if(!j)jobs.set(x.n,j={x,ids:[],f:FLOORS.map(()=>null)});j.ids.push(String(x.i));by.set(String(x.i),j)}
+ for(const u of D.units){const m=new Map(),i=at.get(u.f);
+  for(const k of u.ids){const j=by.get(bOf(k));if(j)m.has(j)?m.get(j).push(rowSt(u,k)):m.set(j,[rowSt(u,k)])}
+  let any=0,bad=0;for(const [j,l] of m){const s=roomSt(l),c=j.f[i]??={n:0,d:0,g:0,b:0,w:0};c.n++;if(s==='1'){c.d++;any=1}else if(s==='g')c.g++;else if(s==='w')c.w++;else if(s==='x'||s==='p'){c.b++;bad=1}}
+  if(m.size)fl[i].n++;fl[i].any+=any;fl[i].bad+=bad}
+ const J=[...jobs.values()].filter(j=>j.f.some(Boolean));for(const j of J)j.all=sumAdd(j.f);
+ for(const [i,x] of fl.entries())x.all=sumAdd(J.map(j=>j.f[i]));
+ return SUMD={k:IDX,J,fl,all:sumAdd(J.map(j=>j.all))}
+}
+// 100 only when every room is done; under 10 keeps one decimal so early work shows.
+const pcRaw=(x,n)=>n?x*100/n:0,pcTxt=(x,n)=>{const p=pcRaw(x,n);return p===0?'0%':p<.05?'&lt;0.1%':p<10?p.toFixed(1)+'%':x===n?'100%':Math.min(99,Math.round(p))+'%'},pcV=v=>pcTxt(v.d,v.n);
+const sumBar=v=>`<div class="b4"><i class="s1" style="width:${pcRaw(v.d,v.n)}%"></i><i class="sg" style="width:${pcRaw(v.g,v.n)}%"></i><i class="sx" style="width:${pcRaw(v.b,v.n)}%"></i><i class="sw" style="width:${pcRaw(v.w,v.n)}%"></i></div>`;
+// A dash is a job nobody has checked on that floor yet, so it does not read as 0% done.
+const pcCell=v=>v.d||sumUn(v)<v.n?pcV(v):'–',sumCell=(v,x,i,name)=>btn(`sumgo:${x}:${FLOORS[i]}`,`${name}<small>${pcCell(v)}</small>${sumBar(v)}`,'sf'+(v.d===v.n?' full':''),`aria-label="${name} ${sumUn(v)===v.n?T('ยังไม่ตรวจ','Not checked'):pcV(v)}"`);
+function sumOpen(id){
+ const S=sumData(),x=+id.slice(1);
+ if(id[0]==='j')return `<div class="sfg">${S.J[x].f.map((v,i)=>v?sumCell(v,x,i,FLOORS[i]):'').join('')}</div>`;
+ return `<div class="sfg jb">${S.J.map((j,k)=>j.f[x]?sumCell(j.f[x],k,x,esc(iN(j.x))):'').join('')}</div>${btn('f2go:'+FLOORS[x],T('เปิดผังชั้น','Open floor')+' '+FLOORS[x],'sgo')}`
+}
+const sumRow=(id,name,sub,v)=>`<div class="sr${SOP===id?' on':''}" data-sr="${id}">${btn('sumop:'+id,`<span><b>${name}</b><small>${sub}</small></span><span class="pc1">${pcV(v)}</span>${sumBar(v)}${ic('right')}`,'',`aria-expanded="${SOP===id}"`)}<div class="fo"><div>${SOP===id&&!WIDE()?sumOpen(id):''}</div></div></div>`;
+function sumPane(){
+ const S=sumData(),x=+SOP.slice(1),jb=SOP[0]==='j',v=jb?S.J[x].all:S.fl[x].all;
+ return `<h2>${jb?esc(iN(S.J[x].x)):T('ชั้น','Floor')+' '+FLOORS[x]}<span>${pcV(v)}</span></h2><p class="muted">${jb?`${T('เสร็จ','Done')} ${num(v.d)} ${T('จาก','of')} ${num(v.n)} ${T('ห้อง · แตะชั้นเพื่อเปิดผัง','rooms · pick a floor to open it')}`:`${num(S.fl[x].n)} ${T('ห้อง · แตะงานเพื่อเปิดผังชั้นนี้','rooms · pick a job to open this floor')}`}</p>${sumOpen(SOP)}`
+}
 function sum2(){
- const c=tally4(crewSts(D.units)),n=c['-']+c.w+c.x+c['1']+c.g||1,pc=k=>Math.round(c[k]*100/n);
- const day=new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'}),today=v=>new Date(v.at).toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'})===day;
- const t=LOGS.filter(today),dn=t.filter(v=>headOf(v.t)==='done').length,pr=t.filter(v=>headOf(v.t)==='problem').length;
- const RS=new Set(reasons()),stuck=tally(D.iss.filter(v=>RS.has(reasonOf(v))&&BY.get(v.k)?.st[v.i]!=='1'&&(NOTES.get(v.k+'|'+v.i)||[]).find(crewNote)===v),reasonOf).slice(0,6);
- const fx=FLOORS.map(f=>[f,floorUnits(f).reduce((a,u)=>a+Object.values(u.st).filter(s=>s==='x').length,0)]).filter(r=>r[1]).sort((a,b)=>b[1]-a[1]).slice(0,6);
- const lf=FLOORS.map(f=>[f,leftOf(f)]).filter(r=>r[1]).sort((a,b)=>b[1]-a[1]).slice(0,6);
- const lc=tally(D.units.flatMap(u=>Object.entries(u.st).filter(([,s])=>s==='w'||s==='-').map(([i])=>iG(itm(i))||T('อื่นๆ','Other'))),x=>x).slice(0,6);
- const xc=tally(ROWS.fix,x=>x.cat||T('อื่นๆ','Other')).slice(0,6);
- const L=liveNow(),rk=(rows,cls,act)=>{const m=rows[0]?.[1]||1;return rows.map(([k,v,label])=>{const inner=`<span>${esc(label??k)}</span><div class="b4"><i class="${cls}" style="width:${v*100/m}%"></i></div><b>${num(v)}</b>`;return act?btn(act+':'+k,inner,'rk2'):`<div class="rk2">${inner}</div>`}).join('')};
- return `<h1>${T('สรุป','Summary')} · ${esc(teamName())}</h1><p class="muted">${num(D.units.length)} ${T('ห้อง','rooms')} · ${num(n)} ${T('งาน','jobs')}</p>
- <section class="card gap"><div class="between"><b>${T('ความคืบหน้า','Progress')}</b><b class="big">${pc('1')}%</b></div>${bar4(c)}
- <div class="cnt4 gap">${['1','x','w','-',...(c.g?['g']:[])].map(k=>`<span class="${stCls(k)}"><b>${pc(k)}%</b>${stWord(k)}<br>${num(c[k])}</span>`).join('')}</div></section>
- <h3 class="gap">${T('วันนี้ (ช่างลง)','Today (crew)')}</h3><div class="kpi2"><div><small>${T('เสร็จ','Done')}</small><b class="s1">+${dn}</b></div><div><small>${T('ติดปัญหา','Problems')}</small><b class="sw">+${pr}</b></div><div><small>${T('ยังไม่ติดตั้ง','Not installed')}</small><b class="sw">${num(c.w)}</b></div><div><small>${T('ต้องแก้ไข','To fix')}</small><b class="sx">${num(ROWS.fix.length)}</b></div></div>
- <section class="card gap"><h3>${T('กำลังทำงาน','Working now')} ${L.length?`· ${L.length} ${T('คน','people')}`:''}</h3>${L.length?L.map(p=>`<div class="pp">${av(p)}<div class="grow"><b>${esc(p.n)}</b> <small>${p.cs?'CS':T('ช่าง','crew')}</small><br><small>${T('ชั้น','Floor')} ${p.f} · ${T('ห้อง','room')} ${esc(p.u)}</small></div><small>${ago(p.at)}</small></div>`).join(''):`<p class="muted">${T('ยังไม่มีใครลงงานใน 15 นาทีล่าสุด','Nobody saved work in the last 15 minutes')}</p>`}</section>
- ${stuck.length?`<section class="card gap"><h3>${T('ติดปัญหาเพราะอะไร','Why jobs are stuck')}</h3>${rk(stuck.map(([r,v])=>[r,v,reasonLabel(r)]),'sw')}</section>`:''}
- <section class="card gap"><h3>${T('ยังไม่ติดตั้งมากที่สุด','Most left to install')}</h3>${rk(lf.map(([f,v])=>[f,v,T('ชั้น','Floor')+' '+f]),'sw','f2go')}</section>
- ${fx.length?`<section class="card gap"><h3>${T('ต้องแก้ไขมากที่สุด','Most fixes')}</h3>${rk(fx.map(([f,v])=>[f,v,T('ชั้น','Floor')+' '+f]),'sx','f2go')}</section>`:''}
- ${xc.length?`<section class="card gap"><h3>${T('ต้องแก้ไข ตามหมวด','Fixes by category')}</h3>${rk(xc,'sx')}</section>`:''}
- <section class="card gap"><h3>${T('ยังไม่ติดตั้ง ตามหมวด','Left to install by category')}</h3>${rk(lc,'sw')}</section>
- <section class="card gap"><div class="between"><h3>${T('ทุกชั้น','All floors')}</h3><small class="muted">${T('แตะเพื่อเปิดชั้น','Tap to open')}</small></div>${allFloors()}</section>`
+ const S=sumData(),a=S.all,ord=l=>SLEFT?l.sort((p,q)=>pcRaw(p[1].d,p[1].n)-pcRaw(q[1].d,q[1].n)):l;
+ const rows=ord(SBY==='job'?S.J.map((j,x)=>['j'+x,j.all,esc(iN(j.x)),`${num(j.all.d)}/${num(j.all.n)} ${T('ห้อง','rooms')}`]):S.fl.map((f,x)=>['f'+x,f.all,T('ชั้น','Floor')+' '+FLOORS[x],`${num(f.n)} ${T('ห้อง','rooms')}`]).filter(r=>r[1].n));
+ if(SOP&&!rows.some(r=>r[0]===SOP))SOP='';if(!SOP&&WIDE()&&rows.length)SOP=rows[0][0];
+ const day=v=>new Date(v).toLocaleDateString('en-CA',{timeZone:'Asia/Bangkok'}),now=day(Date.now()),t=LOGS.filter(v=>day(v.at)===now),rooms=h=>new Set(t.filter(v=>headOf(v.t)===h).map(v=>v.k)).size;
+ // Everything below counts a room once, even with several places to fix.
+ const once=(l,key)=>tally([...new Map(l.map(v=>[key(v)+'|'+v.k,v])).values()],key).slice(0,6);
+ const RS=new Set(reasons()),stuck=once(D.iss.filter(v=>RS.has(reasonOf(v))&&BY.get(v.k)?.st[v.i]!=='1'&&(NOTES.get(v.k+'|'+v.i)||[]).find(crewNote)===v),reasonOf);
+ const fix=D.units.flatMap(u=>u.ids.filter(i=>rowSt(u,i)==='x').map(i=>({k:u.k,f:u.f,n:iN(itm(i))||i}))),ff=once(fix,v=>v.f),fj=once(fix,v=>v.n);
+ const L=liveNow(),rk=(l,cls,act)=>l.map(([k,v,label])=>{const inner=`<span>${esc(label??k)}</span><div class="b4"><i class="${cls}" style="width:${v*100/l[0][1]}%"></i></div><b>${num(v)}</b>`;return act?btn(act+':'+k,inner,'rk2'):`<div class="rk2">${inner}</div>`}).join('');
+ return `<div class="sumtop"><div><h1>${T('สรุปความคืบหน้า','Progress')}</h1><p class="muted">${esc(teamName())} · ${FLOORS.length} ${T('ชั้น','floors')} · ${num(D.units.length)} ${T('ห้อง','rooms')}</p></div>${btn('printrep',ic('print')+T('พิมพ์','Print'),'primary')}</div>
+ <div class="sumall"><b>${pcV(a)}</b>${sumBar(a)}<p>${[['s1',T('เสร็จ','Done'),a.d],['sg',T('กำลังติดตั้ง','Installing'),a.g],['sx',T('ติดปัญหา / ต้องแก้','Problem / to fix'),a.b],['sw',T('ยังไม่ติดตั้ง','Not installed'),a.w],['un',T('ยังไม่ตรวจ','Not checked'),sumUn(a)]].map(([c,n,v])=>`<span class="${c}"><i></i>${n} ${pcTxt(v,a.n)}</span>`).join('')}</p></div>
+ <div class="sumtl"><div class="seg2">${btn('sumby:job',T('ตามงาน','By job'),SBY==='job'?'on':'',`aria-pressed="${SBY==='job'}"`)}${btn('sumby:fl',T('ตามชั้น','By floor'),SBY==='fl'?'on':'',`aria-pressed="${SBY==='fl'}"`)}</div>${btn('sumleft',T('เหลือมากก่อน','Most left first'),SLEFT?'on':'',`aria-pressed="${SLEFT}"`)}</div>
+ <div class="sumtwo"><div class="sli">${rows.map(([id,v,n,sub])=>sumRow(id,n,sub,v)).join('')}</div>${WIDE()&&SOP?`<aside class="card spane">${sumPane()}</aside>`:''}</div>
+ <h3 class="gap">${T('วันนี้','Today')}</h3><div class="kpi2"><div><small>${T('ห้องที่มีงานเสร็จเพิ่ม','Rooms with new work done')}</small><b class="s1">+${num(rooms('done'))}</b></div><div><small>${T('ห้องที่ช่างแจ้งปัญหา','Rooms with a new problem')}</small><b class="sw">+${num(rooms('problem'))}</b></div><div><small>${T('ห้องที่ต้องแก้ไข','Rooms to fix')}</small><b class="sx">${num(new Set(fix.map(v=>v.k)).size)}</b></div><div><small>${T('คนลงงานใน 15 นาทีนี้','People saving work, last 15 min')}</small><b>${L.length}</b></div></div>
+ <div class="sumcards">${L.length?`<section class="card"><h3>${T('กำลังทำงาน','Working now')}</h3>${L.map(p=>`<div class="pp">${av(p)}<div class="grow"><b>${esc(p.n)}</b> <small>${p.cs?'CS':T('ช่าง','crew')}</small><br><small>${T('ชั้น','Floor')} ${p.f} · ${T('ห้อง','room')} ${esc(p.u)}</small></div><small>${ago(p.at)}</small></div>`).join('')}</section>`:''}
+ ${stuck.length?`<section class="card"><h3>${T('ติดปัญหาเพราะอะไร (ห้อง)','Why jobs are stuck (rooms)')}</h3>${rk(stuck.map(([k,v])=>[k,v,reasonLabel(k)]),'sw')}</section>`:''}
+ ${ff.length?`<section class="card"><h3>${T('ชั้นที่ต้องแก้มากที่สุด (ห้อง)','Floors with most to fix (rooms)')}</h3>${rk(ff.map(([k,v])=>[k,v,T('ชั้น','Floor')+' '+k]),'sx','f2go')}</section><section class="card"><h3>${T('งานที่ต้องแก้มากที่สุด (ห้อง)','Jobs with most to fix (rooms)')}</h3>${rk(fj,'sx')}</section>`:''}</div>`
+}
+// Opens in place so the list keeps its scroll; on a computer the floors show beside the list.
+function sumOp(id){
+ const was=SOP,w=WIDE();if(w&&was===id)return;SOP=was===id?'':id;
+ for(const e of $$('.sr')){const on=e.dataset.sr===SOP,q=e.querySelector('.fo>div');if(on&&!w){q.innerHTML=sumOpen(id);e.offsetHeight}e.classList.toggle('on',on);e.firstChild.setAttribute('aria-expanded',on)}
+ if(w)$('.spane').innerHTML=sumPane()
+}
+// A job kept under several places opens at the first place with work left on that floor.
+function sumGo(x,f){
+ const ids=sumData().J[x]?.ids||[],us=floorUnits(+f),has=(i,left)=>us.some(u=>jobIds(u,i).some(k=>!left||rowSt(u,k)!=='1'));
+ JOB=ids.find(i=>has(i,true))||ids.find(i=>has(i))||'';RF2='';SUMY=scrollY;setF2(f);go2('floor')
 }
 // ---- ประวัติ (owner 2026-12-21 "ประวัติการบันทึกหละ ปุ่มหายไปไหน ว่าใครทำอะไรบ้าง"): every note of the team, CS and
 // crew, newest first, like the old "บันทึกจากช่าง" page: by floor, category and person, with photos and แก้ไข.
@@ -1255,7 +1313,12 @@ async function act2(a,k,b){
  case 'f2':setF2(k);q2='';return render();
  case 'stripgo':{const s=$('.strip');return s.scrollBy({left:+k*s.clientWidth*.8,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}
  case 'floorpick':return show('pick',T('เลือกชั้น','Pick a floor'),`${FLOORS.length} ${T('ชั้น','floors')}`,allFloors(),'');
- case 'f2go':setF2(k);return go2('floor');
+ case 'f2go':if(view2==='sum')SUMY=scrollY;setF2(k);return go2('floor');
+ case 'sumop':return sumOp(k);
+ case 'sumby':SBY=k;SOP='';return render();
+ case 'sumleft':SLEFT=!SLEFT;SOP='';return render();
+ case 'sumgo':return sumGo(+k,b.dataset.act.split(':')[2]);
+ case 'printrep':PK='rep';return printPick();
  case 'room2':return room2(k);
  case 'rf':roomF=roomF===k?'':k;return room2(focus,true);
  case 'job':return job2(k);
@@ -1328,6 +1391,8 @@ async function act(b){
  case 'print':return printPick();
  case 'printroom':PK='room';PF=BY.get(focus).f;PR=new Set([focus]);return printPick();
  case 'pk':PK=k;try{localStorage.setItem('gsPrK',PK)}catch{}return printPick();
+ case 'repl':RL=k;return printPick();
+ case 'repp':RP[k]=!RP[k];return printPick();
  case 'pr':PR.has(k)?PR.delete(k):PR.add(k);return printPick();
  case 'prall':for(const u of prUnits(PF))PR.add(u.k);return printPick();
  case 'prnone':PR.clear();return printPick();
@@ -1338,7 +1403,8 @@ async function act(b){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(b&&!b.disabled)act(b).catch(()=>say(T('ทำรายการไม่ได้ ลองอีกครั้ง','Something went wrong. Try again')))});
 
-// ---- print (owner 2026-12-21): one place to print, then pick what. No approval or signature boxes.
+// ---- print (owner 2026-12-21): one place to print, then pick what. No approval or signature
+// boxes on site sheets; the progress report for management has them (owner 2026-12-22), and they can be left out.
 let PK='room',PF=0,PR=new Set(),PI='',PG=true;try{PK=localStorage.getItem('gsPrK')||'room'}catch{}
 const prUnits=f=>D.units.filter(u=>u.f===f&&u.ids.length);
 const prSt=c=>c==='1'?['ok','✓',T('เสร็จ','Done')]:c==='x'?['x','✗',T('ต้องแก้','To fix')]:c==='w'?['w','○',T('ยังไม่ติดตั้ง','Not installed')]:['w','',T('ยังไม่ลง','Not recorded')];
@@ -1382,26 +1448,53 @@ function prItem(id,f,cur){
  <div class="fill"><span>${T('วันที่ ......../......../............','Date ......../......../............')}</span><span>${T('ผู้ตรวจ ......................................','Checked by ......................................')}</span>${cur?`<span class="mu">${T('ในระบบตอนพิมพ์: เสร็จ','In the system when printed: done')} ${c['1']} ${T('· ต้องแก้','· fix')} ${c.x} ${T('· ยังไม่ติดตั้ง','· not installed')} ${c.w} ${T('· ยังไม่ลง','· not recorded')} ${c['-']}</span>`:''}</div>
  <table><colgroup><col style="width:24px"><col style="width:120px"><col style="width:96px"><col style="width:40px"><col style="width:44px"><col style="width:58px"><col></colgroup><thead><tr><th class="c">${T('ที่','No.')}</th><th>${T('ห้อง','Room')}</th><th>${cur?T('ในระบบตอนพิมพ์','In the system'):''}</th><th class="c">${T('ผ่าน','Pass')}</th><th class="c">${T('ต้องแก้','Fix')}</th><th class="c">${T('ยังไม่ติดตั้ง','Not installed')}</th><th>${T('ต้องแก้อะไร','What to fix')}</th></tr></thead><tbody>${p.map((r,j)=>tr(r,n*per+j)).join('')}</tbody></table>
  ${prFt(`${T('ใบตรวจ','Checklist')} ${esc(iN(x))} (${esc(iG(x))}${T(') · ชั้น',') · Floor')} ${esc(f)} · ${esc(teamName())} ${T('· พิมพ์','· printed')} ${now}`,n+1,pages.length)}</div>`).join('')}
+// Progress report (owner 2026-12-22 "เพื่อส่งงานให้ผู้ใหญ่ดู ภาษาเลือกได้ด้วยนะก่อน print"): its own language, whatever the
+// web is in. The same pages are the preview in the sheet and what is printed.
+let RL=EN?'en':'th',RP={all:true,grid:true,sign:true};
+function repPages(){
+ const S=sumData(),a=S.all,L=(th,en)=>RL==='en'?en:th,nm=j=>esc(RL==='en'&&j.x.ne||j.x.n),bar=v=>`<div class="bb"><i class="d" style="width:${pcRaw(v.d,v.n)}%"></i><i class="g" style="width:${pcRaw(v.g,v.n)}%"></i><i class="x" style="width:${pcRaw(v.b,v.n)}%"></i><i class="w" style="width:${pcRaw(v.w,v.n)}%"></i></div>`;
+ const dt=new Date().toLocaleString(L('th-TH','en-GB'),{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit',timeZone:'Asia/Bangkok'}),out=[];
+ const cut=(l,first,per)=>{const o=[l.slice(0,first)];for(let i=first;i<l.length;i+=per)o.push(l.slice(i,i+per));return o};
+ if(RP.all&&a.n){
+  const st=S.fl.filter(f=>f.any).length,bad=S.fl.reduce((n,f)=>n+f.bad,0),tens=new Map();
+  FLOORS.forEach((f,i)=>{const k=Math.floor((f-1)/10);if(!tens.has(k))tens.set(k,[]);tens.get(k).push(i)});
+  const zones=[...tens.values()].map(l=>{const v=sumAdd(l.map(i=>S.fl[i].all)),p=FLOORS[l[0]],q=FLOORS[l.at(-1)];return `<div class="ln"><span>${L('ชั้น','Floor')} ${p===q?p:p+'–'+q}</span>${bar(v)}<b>${pcV(v)}</b></div>`}).join('');
+  const pages=cut(S.J,16,36),head=`<tr><th>${L('งาน','Job')}</th>${[L('ห้องทั้งหมด','All rooms'),L('เสร็จ','Done'),L('กำลังติดตั้ง','Installing'),L('ปัญหา / แก้','Problem / fix'),L('ยังไม่ติดตั้ง','Not installed'),L('ยังไม่ตรวจ','Not checked')].map(x=>`<th class="n">${x}</th>`).join('')}<th class="w"></th><th class="n">%</th></tr>`;
+  const total=`<tr class="tt"><td>${L('รวมทุกงาน','All jobs')}</td><td></td>${[a.d,a.g,a.b,a.w,sumUn(a)].map(x=>`<td class="n">${pcTxt(x,a.n)}</td>`).join('')}<td>${bar(a)}</td><td class="n">${pcV(a)}</td></tr>`;
+  const tbl=(l,last)=>`<h5>${L('ความคืบหน้าแต่ละงาน (จำนวนห้อง)','Progress by job (rooms)')}</h5><table>${head}${l.map(j=>{const v=j.all;return `<tr><td>${nm(j)}</td>${[v.n,v.d,v.g,v.b,v.w,sumUn(v)].map(x=>`<td class="n">${num(x)}</td>`).join('')}<td>${bar(v)}</td><td class="n"><b>${pcV(v)}</b></td></tr>`}).join('')}${last?total:''}</table>`;
+  pages.forEach((l,i)=>out.push(i?tbl(l,i===pages.length-1):`<h4>${L(`ติดตั้งแล้ว ${pcV(a)} ของงานทั้งหมด`,`${pcV(a)} of all work is installed`)}</h4><p class="ld">${L(`มีงานเสร็จแล้วใน ${st} ชั้นจาก ${FLOORS.length} ชั้น และมี ${num(bad)} ห้องที่ติดปัญหาหรือต้องแก้ไข`,`${st} of ${FLOORS.length} floors have finished work, and ${num(bad)} rooms have a problem or need a fix`)}</p>
+  <div class="bg"><b>${pcV(a)}</b><div>${bar(a)}<div class="nb">${[['d',L('เสร็จ','Done'),a.d],['g',L('กำลังติดตั้ง','Installing'),a.g],['x',L('ติดปัญหา / แก้ไข','Problem / fix'),a.b],['w',L('ยังไม่ติดตั้ง','Not installed'),a.w],['',L('ยังไม่ตรวจ','Not checked'),sumUn(a)]].map(([c,t,v])=>`<span><b>${pcTxt(v,a.n)}</b><i class="${c}"></i>${t}</span>`).join('')}</div></div></div>
+  ${tbl(l,pages.length===1)}<h5>${L('ตามช่วงชั้น','By floor range')}</h5><div class="zz">${zones}</div>${RP.sign?`<div class="sg3">${[L('ผู้จัดทำ','Prepared by'),L('ผู้ตรวจสอบ','Reviewed by'),L('ผู้อนุมัติ','Approved by')].map(x=>`<div>${x}<small>${L('วันที่','Date')} ....... / ....... / ...........</small></div>`).join('')}</div>`:''}`))
+ }
+ if(RP.grid&&a.n){const cols=cut(S.J,18,18);cols.forEach((l,n)=>{const last=n===cols.length-1;out.push(`<h4 class="s">${L('แต่ละงานในแต่ละชั้น (%)','Each job on each floor (%)')}${cols.length>1?` ${n+1}/${cols.length}`:''} <small>${L('– คือชั้นนั้นยังไม่ได้ตรวจ','– means not checked yet')}</small></h4><table class="mm"><tr><th class="rn">${L('ชั้น','Floor')}</th>${l.map(j=>`<th class="v"><span>${nm(j)}</span></th>`).join('')}${last?`<th class="v"><span><b>${L('รวมทั้งชั้น','Whole floor')}</b></span></th>`:''}</tr>${FLOORS.map((f,i)=>`<tr><th class="rn">${f}</th>${l.map(j=>{const v=j.f[i];return v?`<td style="background:rgba(11,123,110,${v.d?.06+pcRaw(v.d,v.n)/230:0})">${pcCell(v).replace('%','')}</td>`:'<td class="na"></td>'}).join('')}${last?`<td><b>${pcCell(S.fl[i].all).replace('%','')}</b></td>`:''}</tr>`).join('')}</table>`)})}
+ return out.map((h,n)=>`<div class="rp"><div class="hh"><img src="/gs-logo-gold.png" alt=""><div><b>Grand Solaire Pattaya</b><p>${L('รายงานความคืบหน้างานติดตั้ง','Installation progress report')} · ${esc(D.team.k==='*'?L('ทุกทีม','All teams'):D.team.n)}</p></div><p>${L('ข้อมูล ณ','Data as of')}<br>${dt}</p></div>${h}<div class="pf"><span>${L('พิมพ์โดย','Printed by')} ${esc(D.me.name)}</span><span>${L('หน้า','Page')} ${n+1} / ${out.length}</span></div></div>`)
+}
+const repPick=()=>`<div class="seg2" role="group" aria-label="${T('ภาษาของรายงาน','Report language')}">${btn('repl:th','ภาษาไทย',RL==='th'?'on':'',`aria-pressed="${RL==='th'}"`)}${btn('repl:en','English',RL==='en'?'on':'',`aria-pressed="${RL==='en'}"`)}</div>
+ <div class="repp">${[['all',T('ภาพรวมและทุกงาน','Overview and jobs')],['grid',T('งาน × ชั้น','Jobs × floors')],['sign',T('ช่องเซ็น','Signatures')]].map(([k,n])=>btn('repp:'+k,n,RP[k]&&(k!=='sign'||RP.all)?'on':'',`aria-pressed="${RP[k]}"${k==='sign'&&!RP.all?' disabled':''}`)).join('')}</div>
+ <div class="rpv">${repPages().join('')||`<p class="muted">${T('เลือกอย่างน้อย 1 ส่วน','Pick at least one part')}</p>`}</div>`;
+function repFit(){const v=$('.rpv');if(v)v.style.setProperty('--z',Math.min(1,(v.clientWidth-20)/794))}
+addEventListener('resize',repFit);
 function printPick(){
  if(!D||busy)return;
  if(!FLOORS.length)return say(T('ยังไม่มีงานให้พิมพ์','Nothing to print yet'));
  const here=focus&&BY.get(focus);if(!FLOORS.includes(PF))PF=here?here.f:FLOORS.includes(F2)?F2:FLOORS[0];
  if(here&&!PR.size)PR.add(here.k);if(!ITEM.has(PI))PI=JOB||String(D.items[0]?.i||'');
  const us=prUnits(PF),n=PK==='room'?us.filter(u=>PR.has(u.k)).length:0;
- const kinds=[['room',T('รายงานรายห้อง','Room reports'),T('ห้องละ 1 หน้า: สถานะทุกรายการ งานต้องแก้พร้อมรูป','One page per room: every item status, fixes with photos')],['floor',T('ตารางตรวจทั้งชั้น','Floor checklist'),T('แนวนอน ห้องเรียงลง รายการเรียงขวาง ไว้ติ๊กหน้างาน','Landscape, rooms down, items across, to tick on site')],['item',T('ใบตรวจตามรายการ','Checklist by item'),T('เลือก 1 งาน แล้วไล่ทุกห้องในชั้น','Pick one job and go through every room on the floor')]];
+ const kinds=[['rep',T('รายงานความคืบหน้า','Progress report'),T('ส่งผู้ใหญ่: ภาพรวม ทุกงาน และทุกชั้น เลือกภาษาได้','For management: overview, every job and floor, Thai or English')],['room',T('รายงานรายห้อง','Room reports'),T('ห้องละ 1 หน้า: สถานะทุกรายการ งานต้องแก้พร้อมรูป','One page per room: every item status, fixes with photos')],['floor',T('ตารางตรวจทั้งชั้น','Floor checklist'),T('แนวนอน ห้องเรียงลง รายการเรียงขวาง ไว้ติ๊กหน้างาน','Landscape, rooms down, items across, to tick on site')],['item',T('ใบตรวจตามรายการ','Checklist by item'),T('เลือก 1 งาน แล้วไล่ทุกห้องในชั้น','Pick one job and go through every room on the floor')]];
  show('print',T('พิมพ์','Print'),esc(teamName()),`<div class="pk" role="radiogroup">${kinds.map(([k,t,s])=>btn('pk:'+k,`<i></i><span><b>${t}</b>${PK===k?`<small>${s}</small>`:''}</span>`,PK===k?'on':'',`role="radio" aria-checked="${PK===k}"`)).join('')}</div>
- <label class="field">${T('ชั้น','Floor')}<select id="prF">${FLOORS.map(f=>opt(f,T('ชั้น','Floor')+' '+f+' · '+prUnits(f).length+' '+T('ห้อง','rooms'),PF)).join('')}</select></label>
+ ${PK==='rep'?repPick():`<label class="field">${T('ชั้น','Floor')}<select id="prF">${FLOORS.map(f=>opt(f,T('ชั้น','Floor')+' '+f+' · '+prUnits(f).length+' '+T('ห้อง','rooms'),PF)).join('')}</select></label>
  ${PK==='item'?`<label class="field">${T('รายการ','Item')}<select id="prI">${D.items.map(x=>opt(x.i,iN(x)+' · '+iG(x),PI)).join('')}</select></label>`:''}
  ${PK==='room'?`<div class="prh"><span>${T('แตะเลือกห้อง · ขีดส้ม = มีงานแก้','Tap rooms to pick · orange line = has fixes')}</span>${btn('prall',T('ทั้งชั้น','Whole floor'),'quiet')}${btn('prnone',T('ล้าง','Clear'),'quiet')}</div>
  <div class="prc">${us.map(u=>{const v=Object.values(u.st),c=v.includes('x')?'x':v.every(s=>s==='1')?'k':'';return btn('pr:'+u.k,esc(u.u),c+(PR.has(u.k)?' on':''),`aria-pressed="${PR.has(u.k)}"`)}).join('')}</div>`
- :`<label class="toggle"><input type="checkbox" id="prG" ${PG?'checked':''}>${T('ใส่สถานะในระบบเป็นสีเทา (ตรวจซ้ำ)','Show system status in grey (recheck)')}</label>`}
+ :`<label class="toggle"><input type="checkbox" id="prG" ${PG?'checked':''}>${T('ใส่สถานะในระบบเป็นสีเทา (ตรวจซ้ำ)','Show system status in grey (recheck)')}</label>`}`}
  <p class="muted gap">${T('ถ้าจะส่งเป็นไฟล์ เลือก "บันทึกเป็น PDF','To send a file, choose "Save as PDF')}" ${T('ในหน้าพิมพ์','in the print window')}</p>`,
- btn('close',T('กลับ','Back'))+btn('prgo',ic('print')+(PK==='room'?(n?`${T('พิมพ์','Print')} ${n} ${T('ห้อง','rooms')}`:T('เลือกห้องก่อน','Pick rooms first')):PK==='floor'?`${T('พิมพ์ชั้น','Print floor')} ${PF}`:`${T('พิมพ์ชั้น','Print floor')} ${PF}`),'primary',PK==='room'&&!n?'disabled id="prGo"':'id="prGo"'),true);
- $('#prF').onchange=e=>{PF=+e.target.value;PR.clear();printPick()};
+ btn('close',T('กลับ','Back'))+btn('prgo',ic('print')+(PK==='room'?(n?`${T('พิมพ์','Print')} ${n} ${T('ห้อง','rooms')}`:T('เลือกห้องก่อน','Pick rooms first')):PK==='rep'?T('พิมพ์รายงาน','Print report'):`${T('พิมพ์ชั้น','Print floor')} ${PF}`),'primary',PK==='room'&&!n||PK==='rep'&&!repPages().length?'disabled id="prGo"':'id="prGo"'),true);
+ repFit();if($('#prF'))$('#prF').onchange=e=>{PF=+e.target.value;PR.clear();printPick()};
  if($('#prI'))$('#prI').onchange=e=>{PI=e.target.value};
  if($('#prG'))$('#prG').onchange=e=>{PG=e.target.checked};
 }
 function prGo(){
+ if(PK==='rep'){const h=repPages().join('');close(sheet);return doPrint(h)}
  const ks=prUnits(PF).filter(u=>PR.has(u.k));
  if(PK==='room'&&ks.length>60)return say(T('ครั้งละไม่เกิน 60 ห้อง','At most 60 rooms at a time'));
  close(sheet);doPrint(PK==='room'?ks.map(prRoom).join(''):PK==='floor'?prFloor(PF,PG):prItem(PI,PF,PG))

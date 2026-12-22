@@ -241,3 +241,11 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 - Suggestions (`tipsOf`): phrases the team typed at least twice under the same status, this job's first, plus the ready-made reasons for ติดปัญหา.
 - Gone with it: the 5-second undo bar, quick buttons in the one-job rows, the separate ติดปัญหา page for one point (`prob2` stays for several rooms).
 - Accounts made outside the app (2026-12-22, owner's request) are written straight to D1 with audit rows `(owner request)`; `must=1` forces a new password at first sign-in.
+
+## Summary and progress report (owner picked A, 2026-12-22)
+- `sum2` in `public/crew.html`: whole-team %, then a list ตามงาน or ตามชั้น that unfolds in place (phone) or shows beside the list (≥1000 px), "เหลือมากก่อน", then today, working now, why stuck, floors and jobs with most to fix. A floor or job tile opens the floor plan with that job (`sumGo`); coming back keeps the open row and the scroll (`SUMY`).
+- Owner's rules: split by job, not by room ("แบ่งตามงาน ไม่ใช่ตามห้อง"); jobs with one name are one job. No counts of points ("ไม่เอา points"): numbers are rooms or %. A room is done for a job when every place of that job in it is done (`sumData`, cached by `IDX`). The whole-team % is rooms-with-the-job done over rooms-with-the-job, so it differs a little from the old points %.
+- ยังไม่ติดตั้ง (yellow) and ยังไม่ตรวจ (grey) stay apart everywhere (owner: together "ยังไม่เสร็จไปซะหมด"). A tile or report cell nobody has checked shows – instead of 0%.
+- พิมพ์ on the summary opens the print sheet at รายงานความคืบหน้า (`repPages`, `repPick`): Thai/English whatever the web is in, parts can be left out (overview and jobs, jobs × floors, signatures), live preview from the same HTML that is printed. 16 jobs on page 1, 36 on the next ones, 18 jobs per grid page.
+- Parity with the old summary: all of it is kept except the four point counts, "most left" by floor and category (now the sorted list) and fixes by category (now by job).
+- Open: which of the three report formats the owner wants (https://claude.ai/artifact/CtqgEwkN579dGSNn5vzr9g); the web has format 2 (formal) for now.

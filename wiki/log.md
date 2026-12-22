@@ -244,3 +244,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-22 Shipped 4449211f: CS new frame, installable app, back closes drawers downward, crew order as CS, crew job drawer A. 4 PASS on the same code.
 - 2026-12-22 CS รายการ: the item and floor pickers and the arrows line up (they were 2–6 px off) on phone and desktop.
 - 2026-12-22 Owner: "ไม่เอา points" (reports and the summary show % and rooms, never counts of points) and "A" (crew summary = list by job or by floor, unfolds). Both mockups changed to rooms; building A into the crew web. The report format is still open.
+- 2026-12-22 Crew summary A with the progress report built: by job or floor, rooms not points, ยังไม่ติดตั้ง and ยังไม่ตรวจ apart.
