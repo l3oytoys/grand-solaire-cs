@@ -284,3 +284,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 
 - 2026-12-22 Live: `44ac59e9` (CS desktop layout B). 4 PASS, crew-fixes PASS.
 - 2026-12-22 Owner: "แก้แถบขาวการล่าง", "จัดการช่างยังไม่มีรูป". The white strip is Android's gesture bar painted from the manifest, so the manifest now follows the theme (CS and crew). Faces on the people page. Chrome's title bar on CS ("จุดที่ให้แก้เอาออก") came from an install made before the manifest; the owner reinstalled and it is gone.
+
+- 2026-12-22 Live: `cacb4fde` (gesture bar colour, faces on the people page). 4 PASS, crew-fixes PASS.
