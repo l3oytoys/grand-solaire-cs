@@ -57,3 +57,10 @@ Owner: "ใส่ functions search ทั้งหมด ให้ cs ด้ว�
 - Owner: "รูป avatar ระบบที่เพิ่มเข้ามา ให้เพิ่มรูปตัวเองได้", "แยกตรงรูป avatar เรากับตรงชื่อ ให้เป็นปุ่มแยก มีเปลี่ยนชื่อ อัพโหลดรูป หรือ ถ่ายรูป". For CS and the crew web; mockup first.
 - Owner: "จัดหน้า cs ใหม่ มันแยกกันเละเทะไปหมด จัดเรียงไม่สวยงาม ไม่เหมาะกับ mobile และ pc". Review every CS main page, then mockups for phone and desktop.
 - Plan floors 8-35 against 4-31 on the drawing: the same floors (data-facts.md), nothing to fix. A label "ในแบบ 4-31" was offered.
+
+## Pins on photos, then AI suggestions (asked 2026-12-23, waiting for the owner)
+- Owner: "อยากได้ระบบ จิ้มที่รูป ชีจุด บอกดีเฟค เหมือนที่ gpt ทำแต่ว่าจะต้องง่ายกว่านี้", then an AI that marks each job in a photo and people who only check, as cheap or free as possible.
+- GPT's version is `pins` in prototypes/walk/template.html: pick a file, tap, choose a job from a list per number, save all at the end.
+- Mockup shown: in the photo viewer, tap the spot, pick the job, saved. Several spots per photo. Later the AI's spots show dashed until a person accepts them. Nothing is built.
+- Data on 2026-12-23: 4,545 different photos on records, about 3,600 attached to fixes, 353 used for more than one job. No record says where in the photo the defect is, so pins must come before any training.
+- Suggested: no training at first. Try a ready model on Workers AI (`@cf/google/gemma-4-26b-a4b-it`, or `@cf/moondream/moondream3.1-9B-A2B`, which has point/detect) on about 100 sorted photos and compare with what people recorded. Estimate about 32 neurons a photo, so about 300 photos a day inside the free 10,000. Accuracy is not measured. Gemini's free tier may use the photos to improve Google products, so do not send customers' rooms there.
