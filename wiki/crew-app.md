@@ -308,5 +308,5 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 
 ## Icons in the job picker (owner 23 December 2026, "ตรงเลือกงานใส่ icon ให้หน่อย มันเยอะดูยาก")
 
-- `JIC` in `crew.html` maps words in a job's Thai or English name to a line icon; the first match wins, a box is the fallback. A job added in CS gets its icon by itself.
+- `JIC` in `crew.html` maps words in a job's Thai or English name to a line icon; the first match wins, a box is the fallback. No tile behind the icon (owner "icon ขอ ไม่มีพื้นหลัง"). A job added in CS gets its icon by itself.
 - The line under a room number in the one-job list marks the room opened last (`LASTR`). The owner had to ask what it meant.

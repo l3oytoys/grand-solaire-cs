@@ -297,3 +297,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-23 On the owner's order: one shared first password for the 12 contractor IDs (12 audit rows), a chat message and two install pictures for the contractors.
 
 - 2026-12-23 Shipped: a line icon for every job in the crew web's job picker (owner "ใส่ icon ให้หน่อย มันเยอะดูยาก"; crew-app.md).
+- 2026-12-23 Job picker icons without a background, by the owner ("icon ขอ ไม่มีพื้นหลัง").
