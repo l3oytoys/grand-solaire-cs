@@ -70,3 +70,15 @@ How to run it again: `apt-get install webkit2gtk-driver xvfb` gives WebKit with 
 - CS room: icons in `.cnt`; the colour legend at the foot of the room is gone (every item box already says its status).
 - Crew web: `stIc(k)` with `SIC`, symbols copied into `crew.html` from `index.html` (change both together). Used in the floor head, room tiles, summary, filter buttons, one-job list, PC board, status buttons and the many-rooms bar.
 - Crew room tiles count per status now ("เหลือ N" used to add installing and not checked together). A stuck job shows the triangle and still counts as not installed, as on the CS map.
+
+## Second hunt (owner 23 December 2026 "ไล่ดูแต่ละส่วนของหน้า … ไล่หาบัค", "เจอบัคแล้วแก้ให้หมด แล้วขึ้นระบบจริงเลย", live `52b95a1c`)
+
+Every screen of CS and the crew web, on phone and computer. Fixed:
+
+- **CS saving**: a save the server refuses for a moment (500, 503, 429) stays in the queue and goes up later; a save refused for good says so and shows the server's version.
+- **CS typing**: a popup with something typed, picked or attached asks before it closes, from the side menu too. A status tap keeps photos, due date and contractor already filled in. An open item follows a colleague's change.
+- **CS photos**: the strip under the big photo marks picked photos with the same frame and number as the strip on the right (owner's screenshot). Deleting a walk photo and leaving with unused ones asks in the app's own dialog.
+- **CS lists**: ‹ › follow the filter; one search box keeps focus; back from a room returns to the list or summary it came from; ของเข้า can be opened on a computer; the offline badge no longer covers the name.
+- **Crew**: a point with an open ticket is ต้องแก้ไข on the floor, in สรุป, in ส่งงาน and on paper (`sOf`), whatever its status says. An edit left unsaved is kept (`EDR`). Changing team without signal keeps the team on screen. Two admins cannot overwrite each other (`rev`/`at`, 409). Search takes several words ("1402 โถ") and counts everything. The room report shows the newest entry, ติดปัญหา and กำลังติดตั้ง.
+
+Not covered: real phones, Safari on a real iPhone, printers. The CS toolbar still wraps to two rows near 1240 px.

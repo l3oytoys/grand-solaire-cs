@@ -63,3 +63,6 @@
 - **`light-dark()` needs `oldcss.txt` in the page** (2026-12-23): it reads `<style>` elements only, so never write `light-dark()` in a `style=""` attribute or from script.
 - Press effects use the `scale` property, never `transform`: `button:active{transform:…}` replaces the `translate` that places a button, so it jumps from under the pointer and the click is lost.
 - 2026-12-23, seen once and not explained: in a full run the summary check ("progress by job and by floor") clicked a floor cell (`[data-pgo]`) and the item page did not open. 275 repeated taps, some with a slow CPU and saves from someone else, never lost one. If it comes back, log pointerdown / click / renderDash around that click before rerunning.
+- **Leaving a form by any way out** (2026-12-23): the crew web closes a sheet from six places (✕, กลับ, outside, Escape, phone back, drag). Put what must happen on leaving in `formLeft()` / `leftOver()`, not at one button.
+- **`D` must not be emptied before its replacement has arrived** (2026-12-23): `setTeam` did, and no signal left an empty page.
+- `teamWanted()` answers from `D` once it is loaded, so it cannot tell whether the saved team is out of date; `load()` always writes it.

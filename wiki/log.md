@@ -316,3 +316,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-23: live `91a2e6c9`: the map filter row stays on one line at 1280 and 1366 with live numbers (checked live, Thai and English); 1240 still wraps to two.
 - 2026-12-23: live `c9fbb2d8`: the same status icons in the CS room counts and all over the crew web; the CS room's colour legend is gone (ui-audit.md).
 - 2026-12-23: live `e0861364`: "เหมือนห้อง X" is offered only while the unit has an item nobody checked (owner, room 108); icons by the counts in its confirm sheet.
+- 2026-12-23: live `52b95a1c`: second hunt over every CS and crew screen, all proven bugs fixed; picked photos marked in the desktop strip (ui-audit.md, Second hunt). Asked the owner about "หน้าต่าง" in the living room of Type 1B-AA (open-items.md).
