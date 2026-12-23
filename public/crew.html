@@ -247,7 +247,7 @@ textarea.snm{display:block;margin-top:12px;min-height:200px;resize:none;overflow
 .mark{flex-direction:column;gap:0;min-height:58px;padding:4px;font-size:15px;position:relative;background:color-mix(in srgb,var(--c) 13%,var(--card));border-color:color-mix(in srgb,var(--c) 45%,transparent);color:color-mix(in srgb,var(--c) 75%,var(--ink))}
 .mark.s0{background:var(--card);color:var(--ink);border-color:var(--line)}.mark small{font-size:11.5px;font-weight:600}.mark.sel{box-shadow:0 0 0 3px var(--ink)}
 .qdot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
-.picks{display:grid;gap:6px;margin-top:6px}.picks button{justify-content:flex-start;text-align:left}.picks button.on{border-color:var(--brand);background:var(--soft)}
+.picks{display:grid;gap:6px;margin-top:6px}.picks button{justify-content:flex-start;text-align:left}.picks button.on{border-color:var(--brand);background:var(--soft)}.jic{flex:none;display:grid;place-items:center;width:36px;height:36px;margin:-3px 0 -3px -4px;border-radius:10px;background:var(--soft);color:var(--accent)}.picks .on .jic{background:var(--card)}
 .rhead{gap:12px;margin-bottom:6px}.rhead .flex{gap:4px;justify-content:flex-end}.rhead button{min-height:40px;font-size:14px;padding:6px 10px}
 .cnt4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
 .cnt4>*{display:block;text-align:center;padding:7px 2px;font-size:12px;color:var(--dim);font-weight:500;border:1px solid var(--line);border-radius:12px;background:var(--card);min-height:0;line-height:1.3}
@@ -350,6 +350,49 @@ const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const num=x=>Number(x).toLocaleString('en-US'),uniq=a=>[...new Set(a)];
 const paths={tr:'M3 6h10M8 4v2M11 6c-1 4-4 7-7 8.500M5.500 9.500c1.500 2.500 3.500 4 6 5M12.500 20l4.250-10.500L21 20M14 16.500h5.500',search:'M20 20l-5-5M17 10a7 7 0 1 0-14 0 7 7 0 1 0 14 0',print:'M6 8V3h12v5M6 17H3V8h18v9h-3M6 13h12v8H6zM17 11h1',right:'m9 5 7 7-7 7',close:'M6 6l12 12M6 18 18 6',done:'m4 12 5 5L21 5',work:'M5 21V3h13v18M3 21h18m-8-9h1',photo:'M3 4h18v16H3zM3 16l5-5 5 5 3-3 5 5M15 9h1',edit:'M4 20l5-1 12-12-4-4L5 15zM14 6l4 4',plus:'M12 4v16M4 12h16',person:'M4 21v-2a8 5 0 0 1 16 0v2M16 7a4 4 0 1 0-8 0 4 4 0 1 0 8 0',back:'M20 12H4m7-7-7 7 7 7',chart:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',floors:'m2 7 10-5 10 5-10 5zM2 12l10 5 10-5M2 17l10 5 10-5',pin:'M6 3h12v18l-6-4-6 4z',clock:'M3 6v5h5M3 11a9 9 0 1 1 2 7M12 7v5l4 2',moon:'M20 15A9 9 0 0 1 9 3a9 9 0 1 0 11 12',warn:'M12 3 2 21h20zM12 9v5m0 3v.1',list:'M9 5h12M9 12h12M9 19h12M3 4l1 1 2-2M3 11l1 1 2-2M3 18l1 1 2-2',copy:'M9 9h12v12H9zM5 15H3V3h12v2',grid:'M3 4h18v16H3zM3 9h18M3 14h18M9 4v16M15 4v16',share:'M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2',addbox:'M4 4h16v16H4zM12 8v8M8 12h8',out:'M10 3H4v18h6M9 12h12m-4-4 4 4-4 4',lock:'M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3',multi:'M8 4h13v13H8ZM3 8v13h13M11 10l2 2 5-5',trash:'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14',bars:'M4 20V10M10 20V4M16 20v-7M22 20H2',wrench:'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-2.4z'};
 const ic=k=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`;
+// A job's picture in the job picker (owner 2026-12-24 "ใส่ icon ให้หน่อย มันเยอะดูยาก"), found by the words in its names, so a job
+// added in CS gets one too. The first line that matches wins: narrow words come before wide ones.
+const JIC=[
+ [/lock|ล็อก/i,'M6 11h12v10H6zM8.500 11V7.500a3.500 3.500 0 0 1 7 0V11M12 15v2'],
+ [/drain|เดรน/i,'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M8 8.500h8M7 12h10M8 15.500h8'],
+ [/grout|ยาแนว/i,'M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z'],
+ [/grille|กิล/i,'M3 5h18v14H3zM6.500 9h11M6.500 12h11M6.500 15h11'],
+ [/marble|หินท็อป/i,'M3 6h18v4H3zM5 10v10h14V10M12 10v10M8 6l2 4M14 6l2 4'],
+ [/socket|switch|ปลั๊ก|สวิตช์/i,'M4 4h16v16H4zM9 10v4M15 10v4'],
+ [/light|แสงสว่าง|โคมไฟ/i,'M9.500 21h5M9 18v-2.500a6.500 6.500 0 1 1 6 0V18z'],
+ [/electric|consumer|ไฟฟ้า|คอนซูเมอร์/i,'M5 3h14v18H5zM13 7l-3.500 5h5L11 17'],
+ [/water heater|น้ำอุ่น/i,'M6 3h12v15H6zM9 18v3M15 18v3M12 6.500c2 2 2.500 3.200 2.500 4.700a2.500 2.500 0 0 1-5 0c0-1.500.5-2.700 2.500-4.700z'],
+ [/hood|ดูดควัน/i,'M9 3h6v7H9zM9 10l-6 6v3h18v-3l-6-6'],
+ [/fan|พัดลม/i,'M3 12a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 12c-3.500-2-2.500-6 0-6s2 4 0 6zM12 12c3.500-2 6.500 1 5.200 3.100S13 14.500 12 12zM12 12c0 4-4 5.200-5.200 3.100S10 11.500 12 12z'],
+ [/hob|เตา/i,'M3 5h18v14H3zM5.500 12a2.500 2.500 0 1 0 5 0a2.500 2.500 0 1 0-5 0M13.500 12a2.500 2.500 0 1 0 5 0a2.500 2.500 0 1 0-5 0'],
+ [/\bac\b|แอร์/i,'M3 5h18v8H3zM6.500 9.500h11M7 16.500v2M12 16.500v3.500M17 16.500v2'],
+ [/paint|สี/i,'M4 4h13v5H4zM17 6.500h3V12h-8v3M10.500 15h3v6h-3z'],
+ [/plaster|skim|ฉาบ|สกิม/i,'M3 15h18v4H3zM7 15v-5h10v5'],
+ [/bidet|ฉีดชำระ/i,'M4 6l6-3 3 5.500-6 3zM10.500 10L16 21M16 5l4-2M17 8.500h4M16 12l3.500 2'],
+ [/glass shower|กั้นอาบน้ำ/i,'M5 3h14v18H5zM15.500 11v3M8 8.500L11.500 5M8 14l5-5'],
+ [/shower|ฝักบัว/i,'M5 21V6.500a3.500 3.500 0 0 1 7 0V8M7.500 12a4.500 4.500 0 0 1 9 0zM9 15v2M12 15v4M15 15v2'],
+ [/toilet|โถ/i,'M6 11V3h5v8M4 11h16a7 7 0 0 1-6 6.500V21H8v-4a7 7 0 0 1-4-6z'],
+ [/wardrobe|เสื้อผ้า/i,'M5 3h14v16H5zM12 3v16M10 10v2.500M14 10v2.500M7 19v2M17 19v2'],
+ [/fridge|ตู้เย็น/i,'M6 3h12v18H6zM6 10h12M9 6v1.500M9 13v3'],
+ [/\btv\b|ทีวี/i,'M3 5h18v12H3zM8 21h8M12 17v4'],
+ [/sofa|โซฟา/i,'M5 11V7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v4M3 11h3v4h12v-4h3v8H3zM6 19v2M18 19v2'],
+ [/bedside|table|desk$|โต๊ะ/i,'M3 7h18M5 7v13M19 7v13M13 7v5h6'],
+ [/chair|stool|เก้าอี้|สตูล/i,'M7 21V3h3v9M7 12h10v9M7 16h10'],
+ [/umbrella|ร่ม/i,'M3 12a9 9 0 0 1 18 0zM12 12v7a2 2 0 0 0 4 0'],
+ [/\bbed\b|lounger|เตียง/i,'M3 20v-7h18v7M3 17h18M5 13V6h14v7M8 13v-3h8v3'],
+ [/cabinet|shelf|ตู้/i,'M4 4h16v16H4zM12 4v16M9.500 10.500v3M14.500 10.500v3'],
+ [/mirror|กระจกเงา|กระจกดำ/i,'M7.500 3h9A2.500 2.500 0 0 1 19 5.500v13a2.500 2.500 0 0 1-2.500 2.500h-9A2.500 2.500 0 0 1 5 18.500v-13A2.500 2.500 0 0 1 7.500 3zM9 10l3.500-3.500M9 15.500l6-6'],
+ [/basin|sink|อ่าง|ซิงค์/i,'M3 12h18a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7zM11 12V6a2.500 2.500 0 0 1 5 0v1M9 19v2h6v-2'],
+ [/tap|ก๊อก/i,'M4 9h9a5 5 0 0 1 5 5v2h-4v-1.500a1.500 1.500 0 0 0-1.500-1.500H4zM9 9V5M6 5h6M16 19v2'],
+ [/slid|บานเลื่อน|สไลด์|balcony door|ประตูระเบียง/i,'M3 4h18v16H3zM12 4v16M8 9.500L5.500 12 8 14.500M16 9.500l2.500 2.500-2.500 2.500'],
+ [/glass balcony|rail|ราว/i,'M3 6h18M4 6v14M20 6v14M9.300 6v14M14.700 6v14M3 20h18'],
+ [/window|หน้าต่าง/i,'M5 3h14v14H5zM12 3v14M5 10h14M3 17h18v4H3z'],
+ [/door|ประตู/i,'M6 21V3h12v18M3 21h18M14.500 11.500v2'],
+ [/ceiling|ฝ้า/i,'M3 4h18v4H3zM8 4L6 8M13 4l-2 4M18 4l-2 4M5 8v13M19 8v13'],
+ [/tile|กระเบื้อง/i,'M4 4h16v16H4zM9.300 4v16M14.700 4v16M4 9.300h16M4 14.700h16'],
+ [/wall|ผนัง/i,'M3 5h18v14H3zM3 9.700h18M3 14.300h18M9 5v4.700M15 9.700v4.600M9 14.300V19'],
+ [/./,'M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8']];
+const jic=x=>`<span class="jic"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${JIC.find(([w])=>w.test((x.ne||'')+' '+(x.n||'')))[1]}"/></svg></span>`;
 const btn=(code,label,cls='',extra='')=>`<button data-act="${esc(code)}" class="${cls}" type="button" ${extra}>${label}</button>`;
 const icon=(code,k,text,cls='icon')=>btn(code,ic(k),cls,`aria-label="${esc(text)}" title="${esc(text)}"`);
 const opt=(k,n,v)=>`<option value="${esc(k)}" ${String(k)===String(v)?'selected':''}>${esc(n)}</option>`;
@@ -1064,7 +1107,7 @@ function jobPick(){
  for(const x of D.items){const ids=us.flatMap(u=>jobIds(u,String(x.i)));if(!ids.length)continue;const g=iG(x)||T('อื่นๆ','Other');if(!groups.has(g))groups.set(g,[]);
   groups.get(g).push([x,ids])}
  const body=[...groups].map(([g,xs])=>`<h3 class="gap">${esc(g)}</h3><div class="picks">${xs.map(([x])=>{const rows=us.map(u=>jobOf(u,String(x.i))).filter(Boolean),d=rows.filter(j=>j.s==='1').length;
-  return btn('job2:'+x.i,`<span class="grow">${esc(iN(x))}</span><small>${d}/${rows.length}</small>`,String(x.i)===JOB?'on':'')}).join('')}</div>`).join('');
+  return btn('job2:'+x.i,`${jic(x)}<span class="grow">${esc(iN(x))}</span><small>${d}/${rows.length}</small>`,String(x.i)===JOB?'on':'')}).join('')}</div>`).join('');
  show('pick',T('เลือกงาน','Pick a job'),T('ชั้น','Floor')+' '+F2,btn('job2:',T('ทั้งห้อง (ทุกงาน)','Whole room (every job)'),JOB?'':'on')+body,'')
 }
 

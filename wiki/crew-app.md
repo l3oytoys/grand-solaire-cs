@@ -305,3 +305,8 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 
 - The owner set one shared first password for the 12 contractor IDs other than their own; it was written straight to `crew_accounts` with 12 audit rows (`reset`). Everyone must choose their own at first sign-in (at least 8 characters). The forms in CS and the crew web still refuse a temporary password shorter than 8.
 - Two pictures (iPhone, Android) that teach installing the app were made for the owner to send in chat. They are not in the repository.
+
+## Icons in the job picker (owner 23 December 2026, "ตรงเลือกงานใส่ icon ให้หน่อย มันเยอะดูยาก")
+
+- `JIC` in `crew.html` maps words in a job's Thai or English name to a line icon; the first match wins, a box is the fallback. A job added in CS gets its icon by itself.
+- The line under a room number in the one-job list marks the room opened last (`LASTR`). The owner had to ask what it meant.

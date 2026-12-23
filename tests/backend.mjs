@@ -269,7 +269,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       await back();await p.waitForSelector('#sheet [data-act="job:0"]');await p.waitForFunction(()=>BW.length===1);
       await back();await p.waitForFunction(()=>CLOSING);await p.waitForFunction(()=>!sheet.open);assert.equal(await n(),0);
       assert.equal(await p.locator('main [data-act="room2:u816"]').count(),1);assert.deepEqual(await p.evaluate(()=>[sheet.style.transform,sheet.style.pointerEvents,sheet.getAnimations().length]),["","",0])}
-    await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');
+    await p.click('[data-act="jobpick"]');assert.deepEqual(await p.$$eval("#sheet .picks button",x=>x.filter(e=>!e.querySelector(".jic path")?.getAttribute("d")).length),0,"every job has its icon");assert.notEqual(...await p.evaluate(()=>[jic({n:"แอร์"}),jic({n:"ฝ้า"})]));await p.click('#sheet [data-act="job2:0"]');
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:1"]');
     assert.equal(await p.locator('main [data-act^="jset:"]').count(),0,"a row has no status button to hit by accident");
     const row=(u,i)=>`main [data-act="hit:${u}:${i}"]`,shut=async()=>{await p.click('#sheet .handle [data-act="close"]');await p.waitForFunction(()=>!sheet.open)},settled=()=>p.waitForFunction(()=>!Q.length,null,{timeout:12000}),b816=async i=>(await doc("r2","u816")).data.b[i];
