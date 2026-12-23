@@ -1887,7 +1887,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click('[data-mshow="w"]'); assert.equal(await page.inputValue("#fShow"), "");
     // Opening a unit on another floor and going back stays on that floor.
     await openUnit(page, "2005"); await page.click("#back"); await fl(20); await page.waitForSelector('#map .c.sel[data-k="u2005"]'); assert.equal(await page.inputValue("#fQ"), "", "the number that opened the unit does not stay as a filter");
-    for (const m of ["mT", "mS", "mW", "mP"]) { await page.click("#" + m); await page.waitForSelector(`#${m}[aria-pressed=true]`); assert.ok(await page.locator("#map .c").count() > 20); assert.equal(await page.locator("#map .c .tp").count(), 0, "no team name on every card"); }
+    assert.equal(await page.locator("#mT").count(), 0); assert.deepEqual(await page.$$eval('#map [data-mfl="20"],#map [data-mfl="21"],#map [data-mfl="62"]', (x) => x.map((e) => e.dataset.side)), ["POY", "MOTI", ""], "each floor knows its team"); { const c = await page.$$eval('#map [data-mfl="21"] b,#map [data-mfl="22"] b,#map [data-mfl="23"] b,#map [data-mfl="62"] b', (x) => x.map((e) => getComputedStyle(e).color)); assert.ok(c[0] === c[1] && new Set(c).size === 3, "the number has the colour of the team: " + c); } assert.match(await page.textContent("#map .flh"), /ชั้น 20\s*POY/, "the floor names its team");
+    for (const m of ["mS", "mW", "mP"]) { await page.click("#" + m); await page.waitForSelector(`#${m}[aria-pressed=true]`); assert.ok(await page.locator("#map .c").count() > 20); assert.equal(await page.locator("#map .c .tp").count(), 0, "no team name on every card"); }
     // By item: the two pickers sit side by side.
     await page.click("#tItem"); await page.waitForSelector("#biF"); const a = await box(".bisel"), b = await box("#biF"); assert.ok(a[1] - a[0] > 80 && a[1] <= b[0] + 1, "item and floor pickers do not overlap");
     const d = (await login(ALICE)).page; await d.click("#tItem"); await d.waitForSelector("#vItem .bimx");
@@ -1943,10 +1944,16 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal(await page.locator('#unit .it[data-i="3"].st-1').count(), 1, "the CS status stays done");
     // The floor map marks the unit, counts the points (3 and 6), and can show only such units; progress notes do not count.
     await fresh(page); await page.waitForSelector('#map .c.cpb[data-k="u515"]');
-    assert.match(await page.getAttribute('#map .c[data-k="u515"]', "title"), /ช่างติดปัญหา 2/);
+    assert.match(await page.getAttribute('#map .c[data-k="u515"]', "title"), /ช่างติดปัญหา 2/); assert.equal(await page.locator("#map .mf u").count(), 0, "no crew problem number on the floors");
     await page.evaluate(() => { const f = document.getElementById("fShow"); f.value = "cp"; f.dispatchEvent(new Event("change")); });
     await page.waitForSelector("#map .c:not(.cpb)", { state: "detached" }); assert.equal(await page.locator('#map .c[data-k="u515"]').count(), 1, "only units with a crew problem stay");
     await page.evaluate(() => { const f = document.getElementById("fShow"); f.value = ""; f.dispatchEvent(new Event("change")); });
+    // Installing: a drill with the number of points, taken out of "to install", and its own filter button.
+    const it = await page.$eval('#map .c[data-k="u515"]', (e) => e.title); assert.doesNotMatch(it, /กำลังติดตั้ง/); assert.equal(await page.locator('#map .c[data-k="u515"] .cis .g').count(), 0);
+    assert.equal((await A("PUT", "/api/doc/issues/ipgo", { k: "u515", u: "515", i: 9, st: "note", t: "สถานะ: กำลังติดตั้ง", ph: [], by: "Alice", at: Date.now() + 2000, crew: { id: "demo", n: "test" } })).status, 200);
+    await page.waitForSelector('#map .c[data-k="u515"] .cis .g', { timeout: 20000 }); assert.equal(await page.textContent('#map .c[data-k="u515"] .cis .g'), "1"); assert.match(await page.getAttribute('#map .c[data-k="u515"]', "title"), /กำลังติดตั้ง 1/);
+    await page.locator('[data-mshow="go"]').click(); await page.waitForFunction(() => { const c = [...document.querySelectorAll("#map .c")]; return c.length && c.every((e) => e.querySelector(".cis .g")); });
+    await page.locator('[data-mshow="go"]').click(); await page.waitForSelector("#map .c:not(:has(.cis .g))");
     for (const i of [3, 6]) assert.equal((await A("PUT", "/api/doc/issues/ipbd" + i, { k: "u515", u: "515", i, st: "note", t: "สถานะ: เสร็จ", ev: "1", ph: [], by: "Alice", at: Date.now() + 5000, crew: { id: "demo", n: "test" } })).status, 200);
     await page.waitForSelector('#map .c.cpb[data-k="u515"]', { state: "detached", timeout: 20000 });
   });

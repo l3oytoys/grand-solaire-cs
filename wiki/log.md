@@ -311,3 +311,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-23: live `e735ff0e`: bug hunt on three browser engines, ten fixes in CS, crew web and LINE; a clear ring on the photo in view (owner "ตัวเส้น select ดูยาก"). See ui-audit.md, Browser hunt.
 - 2026-12-23: live `2f259b86`: the photo in view is larger and the others dimmed, with motion (owner picked C of three; photo-inbox.md, The photo in view).
 - 2026-12-23: live `342cc8d6`: "แนบรูปนี้" and "แนบ N รูป" count on the first press (photo-inbox.md). Mockups sent for installing / team / star on the map (ui-audit.md).
+- 2026-12-23: built, not deployed: icons on the room cards, team pill after the floor, gold star, FLOOR word in the crew web, no ทีม button. Three ways to show the team in the floor pickers sent to the owner (ui-audit.md).

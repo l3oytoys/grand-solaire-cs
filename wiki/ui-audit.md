@@ -55,8 +55,12 @@ Every screen of CS, the crew web and LINE opened in Chromium, Firefox and WebKit
 
 How to run it again: `apt-get install webkit2gtk-driver xvfb` gives WebKit with WebDriver, conda-forge gives Firefox and geckodriver. Both need HTTPS (`__Host-` cookies), so put a small HTTPS proxy before the local worker and rewrite the origin. WebKitGTK is close to Safari, not the same.
 
-## Map: installing, team, star (owner 23 December 2026, mockups sent, not built)
-- Installing: a room with points the crew marked กำลังติดตั้ง (`ctOf(...)==="go"`) gets a faint violet cordless-drill icon and the number at the end of its bar, plus a filter button กำลังติดตั้ง after ต้องแก้. Owner: "ไม่ต้องเด่นเพียงแค่รู้ เฉยๆ … filter ได้", "icon สว่านแบตไฟฟ้า". A violet card was refused as too strong.
-- Team: a POY / MOTI pill after "ชั้น N" (each floor has one team or none; 60-65 have none). The ทีม button of the view switch goes; the team filter stays under ตัวกรอง.
-- Floor pickers of CS (`#tbP`, phone strip) and the crew web strip: a faint blue / red mark for the team. 1 = dot, 2 = short line. A red dot already means "new from contractors" on the CS phone strip, so 2 was recommended.
-- Priority rooms: a gold star in place of the violet dot (`.c.prio>b::after`, `.rc.prio`).
+## Map: installing, team, star (owner 23 December 2026, built, not deployed)
+- Room cards: the open work is a row of icon + number under the bar: triangle = crew problem, wrench = to fix, drill = installing, box with an hourglass in its corner = not installed (picked 3 of ten), clipboard = not checked ("ทำอันอื่นๆ ด้วยสิ / icon / เอาไว้ข้างล่าง"). The filter buttons carry the same icons with words, so they are the legend. Look: line + soft tint (owner picked set B of four, with the clipboard for "not checked"); symbols `i-stuck i-tofix i-drill i-box i-unck` (Phosphor duotone, MIT; the drill is Lucide with a tint). Keep `stroke="none"` on the Phosphor ones, `.ic` strokes everything. The drill stays faint: "ไม่ต้องเด่นเพียงแค่รู้ เฉยๆ … filter ได้".
+- Counts: `crewN(u)` gives `pb`, `go`, and `gw`/`gx` (points being installed that CS holds as not installed / to fix); they are taken out of "not installed" on the card and in the bar, so a point is counted once. Filter `go` in `#fShow` and `[data-mshow=go]`.
+- Team: the pill of the crew web (`.tp` now looks like `.pill.side`) stands right after "ชั้น N" in both apps ("moti poy ต้องเหมือนกัน เอาแบบช่าง แต่ว่าเอาวางไว้หลังชั้น"). Each floor has one team or none (60-65 none). The ทีม button of the view switch is gone; a saved `gsMode=team` falls back to progress; the team filter stays under ตัวกรอง.
+- Floor pickers: the floor's number is in its team's colour, softened (owner picked 1 of: coloured number, small P / M, team name under it; dots and lines were refused). `data-side` on each floor button (CS `flSide`, crew `sideAt`) sets `--sc`.
+- The brown number on the floors (rooms with a crew problem) is gone from the picker and the phone strip: the owner asked twice what it meant, then "เอาออก". It stays in the tooltip and label; the ติดปัญหา filter finds the rooms.
+- Priority rooms: a solid gold star in place of the violet dot ("เอาดาวเต็มไม่โปร่ง").
+- FLOOR stands above the crew web's floor strip and its desktop floor list (`::before`).
+- The page title is now English in English mode from the first load (`#vt` had no `data-en`).

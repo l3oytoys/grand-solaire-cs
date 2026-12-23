@@ -317,6 +317,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     // Desktop (owner picked PC B 2026-12-22): floors, a board by status and the picked room's panel, saving through the same acts.
     {const col=(u,c)=>`.pcb section.${c} [data-act="rowopen:${u}:0"]`,head=()=>p.textContent(".pct h2");
       await p.setViewportSize({width:1000,height:760});await p.waitForSelector(".pcb");assert.equal(await p.locator("main .rrow,.strip").count(),0,"no phone list on a desktop");
+      assert.equal(await p.$eval(".pcf",e=>getComputedStyle(e,"::before").content),'"FLOOR"',"the floor list is named");
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll(".pcb .cc button")].every(b=>b.getBoundingClientRect().right<=b.closest("section").getBoundingClientRect().right)),"cards stay in their column");
       await p.setViewportSize({width:1366,height:800});
       assert.equal(await p.locator(".pcp button").count(),0);await p.click(col("u816","sw"));assert.equal(await head(),"816");assert.equal(await p.locator(".pcp .st4 button").count(),4);
