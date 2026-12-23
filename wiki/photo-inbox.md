@@ -187,3 +187,10 @@ Replaces the v5 popup flow for admins (`ibvV5()`); everyone else keeps the chips
 - About 17 photos a room and 31 attachments; one area (zone) uses 2 to 3 photos.
 - The walk is nearly always entrance, living room, bathroom, kitchen, bedroom, balcony. The place of a photo in the walk alone, tested on
   each room with the other nine, puts 90% of the photos later attached to an item among 39% of the room's photos. No AI is needed for that.
+- **What was compared** (upper limits from the log, minutes a room, they overlap): status + photo + words in one save 4.7; words by suggestion 3.0;
+  photos of the area first 1.1 to 2.3; repeated ยังไม่ติดตั้ง filled 1.1 to 2.4. No single change halves the time. The log cannot tell looking from being away.
+- **Photo leads, list follows was dropped**: 32 of 53 items have no photo attached in a room, so most answers come from the list anyway.
+- **Do not move likely photos to the start of the strip**: in the replay it took more steps (1.73) than keeping the walk order (1.38). Mark them and scroll.
+- **"เหมือนห้อง X" also copies เสร็จ**: replayed on the 10 rooms it would give 13 wrong values of 360, 12 of them a false เสร็จ. The rule "ยังไม่ติดตั้ง in the
+  last 3 rooms of the floor" gave 0 wrong of 286. One person, one floor. Asked the owner.
+- Photos used on a record leave the strip after a reload, though half of the attachments use a photo again: keep the walk order when building.
