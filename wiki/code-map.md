@@ -99,7 +99,7 @@ Writes:
 - Present in: new defect, note, unit note, and **edit defect** forms.
 
 **Small features**
-- **"เหมือนห้อง X"** (copy statuses from the last unit you saved): `cpBtn` / `cpPlan` / `cpGo`. It never copies defects.
+- **"เหมือนห้อง X"** (copy statuses from the last unit you saved): `cpBtn` / `cpPlan` / `cpGo`. It never copies defects. Offered only while the unit still has an item nobody checked (owner 2026-12-23, room 108: "มันตรวจครบแล้วนะ").
 - **Last-opened marker:**
   - `LASTI` (unit page chip) and `BILAST` + `biMark()` (by-item view) get class `.last`, a soft blue glow, plus `.flash` once.
 - **Badges:**

@@ -1059,9 +1059,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await openItem(page, 0); await page.click('#sheet button[data-st="1"]'); await shut();
     await openItem(page, 1); await page.click('#sheet button[data-st="w"]'); await shut();
     await openItem(page, 2); await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT"); await shut();
+    await A("PUT", "/api/doc/r2/u1306", { b: "---" + "1".repeat(26), e: {}, c: false, d: "", by: "x", at: Date.now() });
     await openUnit(page, "1306");
     await page.waitForSelector("#cpB"); assert.match(await page.textContent("#cpB"), /1305/);
-    await page.click("#cpB"); await page.waitForSelector("#cpGo");
+    await page.click("#cpB"); await page.waitForSelector("#cpGo"); assert.equal(await page.locator("#sheet .cnt use").count(), 2, "an icon by each count");
     assert.match(await page.textContent("#sheet .note"), /1 /, "the defect in 1305 is named as not copied");
     await page.click("#cpGo");
     await page.waitForSelector('#unit button.it.st-1[data-i="0"]'); await page.waitForSelector('#unit button.it.st-w[data-i="1"]');
@@ -1073,6 +1074,12 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal(hist.find((d) => d.data.i === 0)?.data.ev, "1", "a copied item has its status line in its history, as if checked here");
     assert.equal(hist.some((d) => [2, 6].includes(d.data.i)), false, "nothing for items not copied");
     await openItem(page, 0); await page.waitForSelector("#sheet .cmE"); await shut();
+    // A unit with nothing left to check is not offered the copy, though its item 0 still differs from 1306, the unit saved last (owner 2026-12-23, room 108).
+    await openUnit(page, "1307");
+    const ex = await page.$$eval("#unit button.it[data-i]", (x) => Object.fromEntries(x.map((b) => b.dataset.i).filter((i) => !/^\d+$/.test(i)).map((i) => [i, "1"])));
+    const put7 = (b) => A("PUT", "/api/doc/r2/u1307", { b, e: ex, c: false, d: "", by: "x", at: Date.now() });
+    await put7("w-" + "1".repeat(27)); await page.waitForSelector('#unit button.it.st-0[data-i="1"]'); await page.waitForSelector("#cpB"); assert.match(await page.textContent("#cpB"), /1306/, "one item not checked: still offered");
+    await put7("w" + "1".repeat(28)); await page.waitForSelector('#unit button.it.st-1[data-i="1"]'); assert.equal(await page.locator('#unit button.it.st-w[data-i="0"]').count(), 1); assert.equal(await page.locator("#unit button.it.st-0").count(), 0, "all checked"); assert.equal(await page.locator("#cpB").count(), 0, "all checked: not offered");
     const t = "ยาแนวไม่เต็ม " + Date.now(), e = "Need grout " + Date.now();
     for (const [n, x] of [[1, t], [2, t], [3, e], [4, e]]) await A("PUT", `/api/doc/issues/iqt${n}${Date.now().toString(36)}`, { k: "u508", u: "508", i: 5, st: "open", t: x, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
     const eth = "ยาแนวยังไม่ได้ทำ " + Date.now();
