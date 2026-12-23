@@ -317,3 +317,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-23: live `c9fbb2d8`: the same status icons in the CS room counts and all over the crew web; the CS room's colour legend is gone (ui-audit.md).
 - 2026-12-23: live `e0861364`: "เหมือนห้อง X" is offered only while the unit has an item nobody checked (owner, room 108); icons by the counts in its confirm sheet.
 - 2026-12-23: live `52b95a1c`: second hunt over every CS and crew screen, all proven bugs fixed; picked photos marked in the desktop strip (ui-audit.md, Second hunt). Asked the owner about "หน้าต่าง" in the living room of Type 1B-AA (open-items.md).
+- 2026-12-23: "หน้าต่าง" (`cmxo5db1via0u`) in Type 1B-AA: the owner said to hide it; it was already hidden from the `ae` account at 16:23 that day, so nothing was written. Correction: 156 rooms are 1B-AA, not 15, and four (1023, 1026, 1102, 1149) hold a ยังไม่ติดตั้ง result for it, kept but no longer shown.

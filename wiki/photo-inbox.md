@@ -180,3 +180,10 @@ Replaces the v5 popup flow for admins (`ibvV5()`); everyone else keeps the chips
 - "แนบรูปนี้" jumped half its width aside when pressed with a mouse (see traps, `button:active`), and a press within 400 ms after an arrow was dropped. It is now in `NAVB` and answers the lift of the finger, like the arrows; a second tap within 400 ms does not take the photo off again.
 - `[data-ibgo]` kept its busy key in globals: two attaches at once left the first item on "กำลังแนบ…" until a reload. Both are local now.
 - The redraw at the end of a save waits for a press that began after it (`gsIdle(t0)`); `ibvSync` waits while something in the strip is held (`gsHeld`).
+
+## How long a room takes (measured 23 December 2026, audit log of floor 1, rooms 104, 105, 107 to 114, one person)
+- First to last save, without breaks over 10 minutes: 10 to 36 minutes a room, median about 20. Looking before the first save is not in the log.
+- 28 of about 52 items were ยังไม่ติดตั้ง in at least 9 of the 10 rooms; about 5 items differ from room to room.
+- About 17 photos a room and 31 attachments; one area (zone) uses 2 to 3 photos.
+- The walk is nearly always entrance, living room, bathroom, kitchen, bedroom, balcony. The place of a photo in the walk alone, tested on
+  each room with the other nine, puts 90% of the photos later attached to an item among 39% of the room's photos. No AI is needed for that.
