@@ -171,3 +171,7 @@ Replaces the v5 popup flow for admins (`ibvV5()`); everyone else keeps the chips
 - When no item of a unit is unchecked and photos still wait, the bar in the unit reads "ตรวจครบแล้ว เหลือ N รูป" with ดูรูป and เก็บทั้งหมด (`xtrKeep`). Kept photos stay in `inbox` with `x:1` (`XTR` in the page), so nothing that counts waiting photos sees them.
 - They show in the unit's gallery under "รูปเพิ่มเติม / Extra photos". The toast undoes the whole step; the large view puts one photo back (`xtrBack`).
 - Photos taken while the page redrew itself (network back, someone else's save) were lost without a word, since the redraw threw away the file input. `profile.txt` now brings such an input back for its `change`, in CS, the crew web and LINE.
+
+## The photo in view (owner 23 December 2026 "ยังเป็นขอบที่มองยากอยู่ มีทางอื่นๆไหม", picked C, "ให้มี interactive นะ")
+- In both strips (`.ibvS .on` under the big photo, `.ibvPk .cu` in the item popup) the photo in view is larger with the ring of a chosen status, and the others are dimmed to 0.6. Purple with a number still means picked.
+- `ibvRefresh(mid)` rebuilds the strips; `stripKeep` puts the old `<img>` back (no blink) and `ibvGrow` grows the new one, shrinks the old one and glides the strip: to the middle for an arrow, only as far as needed for a tap. The strips have a fixed least height, so nothing below them jumps. Reduced motion: no animation.

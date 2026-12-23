@@ -309,3 +309,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-23: live `62bb3c7a`: own menu on the avatar, faces as a badge on the tile, FLOOR word, smaller faces, extra photos (ui-devices.md, photo-inbox.md). Found by a test that failed now and then: photos taken while the page redrew itself were lost; fixed in `profile.txt` for all three apps.
 - 2026-12-23: live `90e660f3`: the crew web's menu is a popup under the picture, with change name and change password (owner "ทำในเว็บช่างด้วย"; crew-app.md, Own menu).
 - 2026-12-23: live `e735ff0e`: bug hunt on three browser engines, ten fixes in CS, crew web and LINE; a clear ring on the photo in view (owner "ตัวเส้น select ดูยาก"). See ui-audit.md, Browser hunt.
+- 2026-12-23: live `2f259b86`: the photo in view is larger and the others dimmed, with motion (owner picked C of three; photo-inbox.md, The photo in view).
