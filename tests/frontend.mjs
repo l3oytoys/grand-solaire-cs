@@ -1301,6 +1301,26 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.deepEqual(errors, []); await d.page.context().close();
   });
 
+  // Owner 2026-12-23: "เพิ่มการ cache สำหรับเปิดรูป ในตอนคัดรูป เพราะรอโหลดนาน".
+  await check("walk photos are fetched ahead and kept: the unit's and the next unit's open with no network, one that gets a new id too, and signing out clears them", async () => {
+    const up = async () => (await A("POST", "/api/upload?stage=1", new Uint8Array(PNG.buffer), { "content-type": "image/png" })).body.id, ids = [];
+    for (let n = 0; n < 4; n++) { ids.push(await up()); const u = n < 3 ? "521" : "522"; await A("PUT", "/api/doc/inbox/pfw" + n, { k: "u" + u, u, f: 5, ph: ids[n], at: n + 1, by: "alice" }); }
+    const d = await login(ALICE, { phone: true }), { page } = d, kept = () => page.evaluate(async () => (await (await caches.open("gs-ph")).keys()).map((r) => r.url.split("/").pop()));
+    await page.waitForFunction(() => navigator.serviceWorker?.controller); await openUnit(page, "521"); await page.click("#unit [data-rinbox]"); await page.waitForSelector("#ibvU .ibvImg>img", { state: "attached" });
+    const has = async (l) => { for (let n = 0; n < 50; n++) { const k = await kept(); if (l.every((x) => k.includes(x))) return; await page.waitForTimeout(100); } assert.fail("not fetched ahead: " + l + " / " + (await kept())); };
+    await has(ids);
+    await page.context().setOffline(true);
+    const shown = (sel, id) => page.waitForFunction(([s, i]) => { const m = document.querySelector(s); return m && !m.dataset.want && m.src.endsWith("/api/blob/" + i) && m.complete && m.naturalWidth > 0; }, [sel, id]);
+    await shown("#ibvU .ibvImg>img", ids[0]); for (const id of ids.slice(1, 3)) { await page.$eval('#ibvU [data-ibvgo="1"]', (e) => e.click()); await shown("#ibvU .ibvImg>img", id); }
+    await page.$eval("#ibvU .ibvImg>img", (e) => e.click()); await page.waitForSelector("#lb .lbz:not(.ld):not(.err) img"); await page.goBack(); await page.waitForSelector("#lb", { state: "detached" });
+    await page.context().setOffline(false);
+    const before = await kept(); await page.setInputFiles("#ibvAddG", [PNG]); let nid; for (let n = 0; n < 100 && !nid; n++) { nid = (await docs("inbox")).map((x) => x.data).find((v) => v?.k === "u521" && !ids.includes(v.ph) && !v.ph.startsWith("l-"))?.ph; await page.waitForTimeout(100); }
+    assert.ok(nid && !before.includes(nid)); await has([nid]);
+    await page.evaluate(() => menuSheet()); await page.click("#sheet #m-logout"); await page.waitForSelector("#pw"); assert.equal(await page.evaluate(() => caches.has("gs-ph")), false, "signing out clears the kept photos");
+    for (const x of await docs("inbox")) if (["u521", "u522"].includes(x.data?.k)) await A("DELETE", "/api/doc/inbox/" + x.id);
+    assert.deepEqual(d.errors, []); await page.context().close();
+  });
+
   // Owner 2026-12-22: "บางทีก็แสดงรูปคัด บางทีก็ไม่แสดง". The strip shows for a unit with photos waiting, whoever looks and however the item was opened.
   await check("photo strip: shown in every item popup of a unit with photos waiting, for admins, users and 'view as user', without opening the photos first", async () => {
     await A("PUT", "/api/doc/inbox/ibst1", { k: "u519", u: "519", f: 5, ph: "x1", at: 1, by: "alice" }); await A("PUT", "/api/doc/inbox/ibst2", { k: "u519", u: "519", f: 5, ph: "x2", at: 2, by: "alice" });

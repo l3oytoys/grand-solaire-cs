@@ -156,3 +156,13 @@ Replaces the v5 popup flow for admins (`ibvV5()`); everyone else keeps the chips
 
 - Form tile only (badge = picks); edit form has it too (`RG.ed`). `rgBack(k,phs)` returns photos of a deleted record / removed photo to the inbox (`back:1`) when no other record of the unit has them (2026-12-19).
 - Walk photos (admins, 2026-12-19): phone = strip on the page, big viewer on top of the item popup; PC = popup docks over the unit panel (`ovU`) so the photo stays visible.
+
+## Opening photos fast (owner 23 December 2026, "เพิ่มการ cache สำหรับเปิดรูป ในตอนคัดรูป เพราะรอโหลดนาน")
+
+- Measured live from the test container: the first open of a photo in a data centre takes 1.0–1.7 s (Telegram `getFile`, then the file), later ones 0.3 s from `caches.default`. A photo is about 140 KB.
+- `phWarm` (called from `ibvPaint`) fetches the open unit's full photos three at a time, those after the photo on screen first, then the thumbs and photos of the next unit of the floor that has some. Skipped offline and with the phone's data saver on.
+- `/sw.js` keeps the last 400 full photos in the cache `gs-ph` (about 60 MB) and shares one request between the fetch ahead and a tap. Signing out deletes `gs-ph`.
+- `phKeep` copies the kept photo to its new id when an upload or a promote to Telegram changes the id.
+- While a full photo loads, its small copy fills the same place (`--th`, `data-lo`), in the unit's viewer and in the full-screen viewer. The full-screen viewer also asks for the next three photos.
+- Next photo in the full-screen viewer, live photos, two pairs of units: 0.83–0.87 s before for photos not asked for yet, 0.05–0.13 s after. Both runs had the service worker off, so this is the fetch ahead alone.
+- Test: "walk photos are fetched ahead and kept…" in `tests/frontend.mjs` opens them with the network off.
