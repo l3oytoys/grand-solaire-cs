@@ -47,6 +47,17 @@ dialog.ask :is(button,input):focus-visible{outline:2px solid var(--askc);outline
  // True while a question is open or was just answered: the back that answered it is not one for the page.
  window.gsAsking=()=>!!D||Date.now()-END<120;
 }
+// Data from elsewhere may redraw the page at any moment. Under a finger that swaps the pressed button for a new one, and the
+// browser then sends no click: the tap is lost. An open picker list closes the same way. gsBusy() is true during a press, just
+// after it, and while a picker is open; gsIdle() waits for its end. Only redraws nobody asked for wait: a person's own tap draws at once.
+{let DOWN=0,UP=0,SEL=0;const on=(t,f)=>addEventListener(t,f,true),up=()=>{DOWN=0;UP=Date.now()};
+ on("pointerdown",e=>{DOWN=Date.now();SEL=e.target.tagName==="SELECT"?DOWN:0});on("pointerup",up);on("pointercancel",up);
+ on("change",()=>{SEL=0});on("focusout",()=>{SEL=0});on("keydown",()=>{SEL=0});
+ window.gsBusy=()=>{const n=Date.now();return n-DOWN<4000||n-UP<350||n-SEL<15000};
+ window.gsIdle=async()=>{while(gsBusy())await new Promise(r=>setTimeout(r,80))};
+ // gsEat(), called while a press closes a popup: the click of that press does nothing else, however long the press is.
+ window.gsEat=()=>{const s=e=>{if(e.isTrusted){e.stopImmediatePropagation();e.preventDefault()}},end=()=>{for(const t of["pointerdown","pointercancel"])removeEventListener(t,end,true);removeEventListener("pointerup",late,true);removeEventListener("click",s,true)},late=()=>setTimeout(end,350);
+  on("click",s);setTimeout(()=>{on("pointerdown",end);on("pointercancel",end);on("pointerup",late)})}}
 // A page redraw while the camera or the photo picker is open throws away the input that opened it, and its photos with it.
 // Such an input comes back into the page for a moment, so the page's own handler gets the photos.
 document.addEventListener("click",e=>{const t=e.target;if(t?.type!=="file"||t.backIn)return;t.backIn=true;t.addEventListener("change",()=>{

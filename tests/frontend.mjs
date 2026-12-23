@@ -753,6 +753,38 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); for (let n = 0; n < 4; n++) await A("DELETE", "/api/doc/inbox/nv" + n);
   });
 
+  await check("a tap still counts when data from elsewhere lands during it; the own change draws at once", async () => {
+    const { page } = a; await fresh(page); await openUnit(page, "525"); await page.waitForTimeout(600); const it = page.locator("#unit button.it").first(), b = await it.boundingBox();
+    await it.evaluate((e) => { window.held = e; }); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.evaluate(() => emit(null, true)); await page.waitForTimeout(250);
+    assert.ok(await page.evaluate(() => held.isConnected), "the pressed button stays"); await page.mouse.up(); await page.waitForSelector("#sheet #shT"); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.waitForTimeout(500); await page.evaluate(() => { window.held = document.querySelector("#unit button.it"); emit(null, true); }); await page.waitForFunction(() => !held.isConnected, null, { timeout: 3000 });
+    await page.evaluate(() => { window.held = document.querySelector("#unit button.it"); dispatchEvent(new Event("pointerup")); emit(null); }); await page.waitForTimeout(120); assert.ok(await page.evaluate(() => !held.isConnected), "no wait for a person's own change");
+    await page.evaluate(() => { window.held = document.querySelector("#who .av"); }); const people = page.waitForResponse((r) => r.url().endsWith("/api/people")); await A("PUT", "/api/doc/settings/taptest", { n: 1 }); await people; await page.waitForTimeout(600);
+    assert.ok(await page.evaluate(() => held.isConnected), "a sync leaves the picture button alone"); await A("DELETE", "/api/doc/settings/taptest");
+  });
+
+  await check("closing the item picker by a tap on the table opens nothing under it; the number on Sort photos is a badge; the photo on screen has a clear ring", async () => {
+    const { page } = a; for (let n = 0; n < 3; n++) await A("PUT", "/api/doc/inbox/rg" + n, { k: "u526", u: "526", f: 5, ph: "rg" + n, at: n + 1, by: "alice" });
+    await fresh(page); const css = (q, k) => page.locator(q).first().evaluate((e, k) => getComputedStyle(e)[k], k);
+    await page.waitForSelector("#inboxBtn .ibBdg:not([hidden])"); assert.equal(await css("#inboxBtn .ibBdg", "backgroundColor"), "rgb(217, 173, 69)"); assert.ok(parseFloat(await css("#inboxBtn .ibBdg", "borderRadius")) >= 8);
+    await page.click("#tItem"); await page.waitForSelector(".bitop select"); assert.equal(await css(".bitop select", "contain"), "paint", "iPhone: a long floor name must not widen the page");
+    await page.click(".bisel summary"); await page.waitForSelector(".bisel[open]"); const pb = await page.locator(".bisel .bisp").boundingBox(), vw = page.viewportSize().width;
+    const cell = await page.evaluate((r) => { for (const e of document.querySelectorAll(".bmc")) { const b = e.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2; if (x > r && x < innerWidth && document.elementFromPoint(x, y) === e) return [x, y]; } }, pb.x + pb.width);
+    assert.ok(cell, "a cell beside the picker, width " + vw); await page.mouse.move(...cell); await page.mouse.down(); await page.waitForTimeout(500); await page.mouse.up(); await page.waitForTimeout(400);
+    assert.equal(await page.locator(".bisel[open]").count(), 0); assert.equal(await page.isVisible("#sheet"), false, "nothing opens under it"); await page.mouse.click(...cell); await page.waitForSelector("#sheet #shT"); await page.click("#shX"); await page.click("#tMap");
+    await openUnit(page, "526"); await page.click("#unit .ibBar[data-ibv],#unit .ibBar [data-ibv]"); await page.locator("#unit button.it").first().click(); await page.waitForSelector("#sheet .ibvPk .cu");
+    assert.equal(await css("#sheet .ibvPk .cu", "outlineWidth"), "3px"); assert.equal(await css("#sheet .ibvPk .cu", "outlineColor"), await css("#sheet .stbtns [aria-pressed=true]", "outlineColor"), "the same ring as the chosen status");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); for (let n = 0; n < 3; n++) await A("DELETE", "/api/doc/inbox/rg" + n);
+  });
+
+  await check("a browser without light-dark() (iPhone below iOS 17.5) shows the same colours, also after a theme change", async () => {
+    const seen = async (old) => { const ctx = await browser.newContext({ ...pwDevice, storageState: await a.page.context().storageState() }); if (old) await ctx.addInitScript(() => { const f = CSS.supports.bind(CSS); CSS.supports = (...x) => String(x[1]).startsWith("light-dark") ? false : f(...x); });
+      const page = await ctx.newPage(); await page.goto(base + "/"); await page.waitForSelector("#map .fl"); const out = [];
+      for (const t of ["light", "dark"]) { await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, t); await page.waitForTimeout(500); out.push(await page.evaluate(() => ["body", "#hd", "#nav", "#tMap", "#map .fl", "#map button"].map((q) => { const s = getComputedStyle(document.querySelector(q)); return [q, s.color, s.backgroundColor, s.borderTopColor, s.boxShadow].join(" "); }))); }
+      const left = await page.evaluate(() => [...document.querySelectorAll("style")].filter((e) => e.textContent.includes("light-dark(")).length); await ctx.close(); return { out, left }; };
+    const [now, old] = [await seen(false), await seen(true)]; assert.equal(old.left, 0); assert.ok(now.left > 0); assert.deepEqual(old.out, now.out); assert.notDeepEqual(old.out[0], old.out[1]);
+  });
+
   await check("a person's own menu: their picture opens it, back and a tap outside only close it, a new name keeps the picture on older work, faces sit on the tile's edge", async () => {
     const A = await session(ALICE);
     const nm = (await A("GET", "/api/me")).body.name, j = { "content-type": "application/json" };

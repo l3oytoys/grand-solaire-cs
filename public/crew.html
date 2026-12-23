@@ -321,7 +321,7 @@ textarea.snm{display:block;margin-top:12px;min-height:200px;resize:none;overflow
 .rlinks{display:flex;gap:6px;margin-top:6px}.rlinks button{flex:1;background:none;border-color:transparent;box-shadow:none;font-size:14px;font-weight:500;padding-inline:6px;white-space:nowrap}
 .fchips{display:flex;gap:8px;overflow-x:auto;margin:12px calc(var(--pad)*-1);padding:2px var(--pad);scrollbar-width:none}.fchips::-webkit-scrollbar{display:none}.fchips button{flex:none;min-height:44px;border-radius:99px;padding:0 14px;font-size:14.5px;font-weight:500;gap:7px}.fchips .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .hist2 .photos{margin-top:6px}.trb{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:2px 8px;margin-left:4px;border:0;background:none;color:var(--accent);font-size:12px;font-weight:500;vertical-align:middle;white-space:nowrap}.trb .ic{width:14px;height:14px}
-@media(min-width:1000px){.v2 .bar{max-width:none;padding-inline:22px}.v2 #dock{position:absolute;top:10px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);padding:4px;border:0;border-radius:14px;background:var(--track);box-shadow:none}.v2 #dock>div{display:flex;gap:4px}.v2 #dock button{min-height:38px;padding:0 18px;border-radius:11px;flex-direction:row}
+@media(min-width:1000px){.v2 .bar{max-width:none;padding-inline:22px}.v2 #dock{position:absolute;top:10px;bottom:auto;left:50%;right:auto;transform:translateX(-50%);padding:4px;border:0;border-radius:14px;background:var(--track);box-shadow:none}.v2 #dock>div{display:flex;gap:4px}.v2 #dock button{flex:1 0 auto;min-height:38px;padding:0 18px;border-radius:11px;flex-direction:row}.v2 .identity{max-width:calc(50% - 260px)}.v2 .identity>div{min-width:0}.v2 .who{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .v2 main{padding-bottom:40px}.v2 .msbar{bottom:0}
 .v2 main.pcmain{max-width:none;padding:0}.pc{display:grid;grid-template-columns:176px minmax(0,1fr);border-top:1px solid var(--line)}.pc3{grid-template-columns:176px minmax(0,1fr) 350px}
 .pcf,.pcp{position:sticky;top:0;align-self:start;height:calc(100vh - 1px);overflow-y:auto;scrollbar-width:thin}.pcf{padding:12px 10px;border-right:1px solid var(--line)}.pcf button{display:grid;grid-template-columns:26px 1fr 38px;gap:8px;width:100%;min-height:38px;padding:0 8px;border:0;border-radius:10px;background:none;box-shadow:none;font-size:14.5px}.pcf b{text-align:left;font-variant-numeric:tabular-nums}.pcf small{font-size:12.5px;text-align:right;color:var(--dim);font-weight:500}.pcf .b4{height:5px;margin:0}.pcf .on{background:var(--ink);color:var(--bg)}.pcf .on small{color:inherit}
@@ -606,7 +606,7 @@ function trGo(){return TRBUSY||=(async()=>{
   part.forEach(([k],j)=>out[j]?TRC.set(k,out[j]):TROFF.set(k,Date.now()+60000));
   try{localStorage.setItem(TRK,JSON.stringify([...TRC].slice(-2500)))}catch{}
   txFill()}
- })().finally(()=>{TRBUSY=null;if(TRSTR&&!busy){TRSTR=false;redraw()}})}
+ })().finally(()=>{TRBUSY=null;if(TRSTR&&!busy){TRSTR=false;gsIdle().then(redraw)}})}
 // Before a copy or a print: waits for what is on its way, up to ms. True when something came in.
 async function trWait(ms){clearTimeout(trS.t);if(!TRQ.size&&!TRBUSY)return false;say(T('กำลังแปล…','Translating…'));let end=0;while((TRQ.size||TRBUSY)&&!end)end=await Promise.race([trGo().then(()=>0),new Promise(r=>setTimeout(r,ms,1))]),ms/=2;return true}
 const tmN=n=>EN?trS(n):n;
@@ -963,7 +963,7 @@ const picIn=(p,l)=>p?`<img class="gs-photo" alt="" src="${esc(p)}" referrerpolic
 const av=p=>`<span class="av" style="--h:${hue(p.n)}" title="${esc(p.n)}">${picIn(p.photo,[...p.n][0]||'?')}</span>`;
 // Who wrote a note: the picture and the name.
 const byOf=v=>{const n=String((crewNote(v)?v.by:v.cs||v.by)||''),l=([...n][0]||'?').toUpperCase();return `<i class="av fc" style="--h:${hue(n)}" data-face="${esc(v.a||'')}" data-l="${esc(l)}" aria-hidden="true">${picIn(FACES[v.a],l)}</i>${esc(n)}`};
-async function loadFaces(){const v=D?.pv;if(!v||v===FACEV)return;try{const d=await call('GET','faces?v='+v);FACEV=v;FACES=d.p;for(const e of document.querySelectorAll('[data-face]'))e.innerHTML=picIn(FACES[e.dataset.face],e.dataset.l)}catch{}}
+async function loadFaces(){const v=D?.pv;if(!v||v===FACEV)return;try{const d=await call('GET','faces?v='+v);FACEV=v;FACES=d.p;await gsIdle();for(const e of document.querySelectorAll('[data-face]'))e.innerHTML=picIn(FACES[e.dataset.face],e.dataset.l)}catch{}}
 const jobName=i=>iN(itm(i))||i;
 
 function frame2(){
@@ -1824,7 +1824,7 @@ function live(){
 }
 function pull(now){clearTimeout(pull.t);pull.t=setTimeout(async()=>{
  if(busy||document.hidden||!D)return;pull.at=Date.now();let ch;try{ch=await load()}catch{return}if(!ch)return;
- redraw()
+ await gsIdle();redraw()
 },now?300:Math.max(1200,(pull.at||0)+20000-Date.now()))}
 // New data or translations on the page as it stands: the open sheet, or the page with its scroll and search box.
 function redraw(){

@@ -1,5 +1,5 @@
 import rawhtml from "../public/index.html";
-import loginHtml from "../public/login.html";
+import rawloginHtml from "../public/login.html";
 import rawcrewHtml from "../public/crew.html";
 import { browserCrew, crewAccounts } from "../functions/api/crew-web.js";
 import rawliffHtml from "../public/liff.html";
@@ -45,8 +45,9 @@ import { onRequestGet as blob } from "../functions/api/blob/[id].js";
 import * as thumb from "../functions/api/thumb/[id].js";
 import { json, adminOnly } from "../functions/api/_shared.js";
 import profile from "../public/profile.txt";
-const withProfile = page => page.replace("</head>", () => profile + "</head>");
-const html = withProfile(rawhtml), liffHtml = withProfile(rawliffHtml), crewHtml = withProfile(rawcrewHtml);
+import oldcss from "../public/oldcss.txt";
+const inHead = (page, add) => page.replace("</head>", () => add + "</head>"), withProfile = page => inHead(page, oldcss + profile);
+const html = withProfile(rawhtml), liffHtml = withProfile(rawliffHtml), crewHtml = withProfile(rawcrewHtml), loginHtml = inHead(rawloginHtml, oldcss);
 import { faces } from "../functions/api/faces.js";
 import { crew, csPeople, saveAvatar } from "../functions/api/crew.js";
 import { authenticate, login, logout, me, changeName, changePassword } from "../functions/api/auth.js";

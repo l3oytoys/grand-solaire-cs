@@ -44,7 +44,7 @@ h2{font-size:20px;margin:6px 0 8px}
 .chips button.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
 .card{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
 .card.on{border-color:var(--pr);box-shadow:0 0 0 2px #8b5cf622}
-.row{display:flex;align-items:center;gap:10px}
+.row{display:flex;align-items:center;gap:10px}.row>div{min-width:0}.tx{overflow-wrap:anywhere}
 .pill{margin-left:auto;font-size:12px;font-weight:600;padding:3px 9px;border-radius:9px;flex:none;white-space:nowrap}
 .p1{background:#0b8f881c;color:var(--k)}.pw{background:#d9ad4530;color:#8a6a16}.px{background:#e8710a22;color:#c45a00}.p-{background:var(--card);color:var(--mute)}
 .seg{display:flex;gap:8px;margin:12px 0}.seg:has([data-v="n"],[data-es="w"]){display:grid;grid-template-columns:1fr 1fr}.seg [data-v=n].onp{background:var(--ink);color:var(--bg)}.seg button{flex:1;padding:12px 4px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);font-weight:700}
@@ -55,7 +55,7 @@ h2{font-size:20px;margin:6px 0 8px}
 .cell.sel{outline:3px solid var(--k);outline-offset:1px;box-shadow:0 4px 12px #0b8f8840}.cell.sel:after{content:"✓";position:absolute;top:-8px;left:-8px;width:22px;height:22px;border-radius:11px;background:var(--k);color:#fff;font:700 13px/22px system-ui}
 #msbar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 calc(10px + env(safe-area-inset-bottom));margin-top:10px;border-top:1px solid var(--line)}
 #qb{position:fixed;left:10px;right:10px;top:64px;z-index:30;background:#3a3f42;color:#fff;border-radius:12px;padding:10px 12px;font-size:13px;display:flex;align-items:center;gap:8px;box-shadow:0 6px 20px #0004}#qb button{margin-left:auto;flex:none;white-space:nowrap;border:0;border-radius:9px;padding:6px 10px;font-weight:700;background:#fff;color:#222}
-.sum{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 10px}.sum summary{font-weight:700;cursor:pointer}.sum table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13.5px}.sum th{font-weight:600;color:var(--mute);font-size:12px;text-align:right}.sum td{padding:5px 0;border-top:1px solid var(--line);text-align:right}.sum td:first-child,.sum th:first-child{text-align:left}
+.sum{border:1px solid var(--line);border-radius:12px;padding:8px 12px;margin:0 0 10px}.sum summary{font-weight:700;cursor:pointer;padding:11px 0;margin:-11px 0}.sum table{width:100%;border-collapse:collapse;margin-top:6px;font-size:13.5px}.sum th{font-weight:600;color:var(--mute);font-size:12px;text-align:right}.sum td{padding:5px 0;border-top:1px solid var(--line);text-align:right}.sum td:first-child,.sum th:first-child{text-align:left}
 .card.fx{display:block}.fxn{border-top:1px solid var(--line);margin-top:8px;padding-top:8px;font-size:13.5px}.fxn>div:not(.ths){white-space:pre-wrap}.fxn small{display:block;color:var(--mute);font-size:12px;margin-bottom:2px}.fxn small b{color:var(--x)}
 .shots{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}
 .shot{width:76px;height:76px;border-radius:12px;overflow:hidden;position:relative;background:var(--card)}
@@ -246,7 +246,7 @@ function menu(){if(WEB)return webMenu();if($("mn"))return $("mn").remove();const
   document.body.append(m);m.onclick=e=>{if(e.target.closest("#avatar,#clearAvatar")){m.remove();return editProfilePhoto(e.target.id==="clearAvatar",async photo=>{await api("POST","avatar",{photo});ME.avatar=D.me.avatar=photo;ME.own=D.me.own=!!photo;head();keep()},toast,T)}const tb=e.target.closest("[data-tm]");if(tb){m.remove();if(tb.dataset.tm!==D.team.k)switchTeam(tb.dataset.tm);return}
     const lb=e.target.closest("[data-lang]");if(lb){m.remove();setLang(lb.dataset.lang==="en");return}
     const b=e.target.closest("[data-th]");if(!b)return;localStorage.setItem("gsCrewTheme",b.dataset.th);theme(b.dataset.th);navigator.vibrate?.(8);m.remove()};
-  setTimeout(()=>document.addEventListener("click",function off(e){if(!e.target.closest("#mn,#hd")){$("mn")?.remove();document.removeEventListener("click",off)}}),0)}
+  setTimeout(()=>document.addEventListener("click",function off(e){if(m.isConnected&&e.target.closest("#mn,#hd"))return;document.removeEventListener("click",off,true);if(m.isConnected){m.remove();e.stopPropagation();e.preventDefault()}},true),0)}
 function setLang(en){EN=en;localStorage.setItem("gsCrewLang",en?"en":"th");document.documentElement.lang=en?"en":"th";navigator.vibrate?.(8);
   if(D){head();if(!$("ed")&&!$("lv")&&!$("pv"))show()}else if(ME)head()}
 // One contractor in several teams works in one at a time; the choice is kept on this phone and sent with every call.
@@ -280,7 +280,7 @@ function live(){if(live.ws||!window.WebSocket||!TOKEN||document.hidden)return;
   ws.onclose=()=>{clearInterval(live.ping);live.ws=null;setTimeout(live,Math.min(30000,1000*2**(live.n=(live.n||0)+1)))};
 }
 function pull(now){clearTimeout(pull.t);pull.t=setTimeout(async()=>{if(BUSY||document.hidden||!D)return;pull.at=Date.now();
-  const q=$("q")?.value,y=scrollY,f=document.activeElement?.id;let ch;try{ch=await load()}catch{return}if(!ch||$("ed")||$("lv"))return;show();scrollTo(0,y);
+  let ch;try{ch=await load()}catch{return}if(!ch)return;await gsIdle();if($("ed")||$("lv"))return;const q=$("q")?.value,y=scrollY,f=document.activeElement?.id;show();scrollTo(0,y);
   if(f==="hq"&&$("hq")){$("hq").focus();$("hq").setSelectionRange(9e9,9e9)}
   if(q&&$("q")){$("q").value=q;$("q").dispatchEvent(new Event("input",{bubbles:true}))}},now?300:Math.max(1200,(pull.at||0)+20000-Date.now()))}
 document.addEventListener("visibilitychange",()=>{if(document.hidden){live.ws?.close();return}if(D&&TOKEN){pull(true);live();qFlush()}});
@@ -385,7 +385,7 @@ let FACES={},FACEV="";
 const picIn=(p,l)=>p?`<img alt="" src="${esc(p)}" referrerpolicy="no-referrer" data-l="${esc(l)}" onerror="this.replaceWith(this.dataset.l)">`:esc(l);
 const face=(a,n)=>{const l=([...String(n||"")][0]||"?").toUpperCase(),h=[...String(n||"")].reduce((h,c)=>h*31+c.codePointAt(0)>>>0,7)%360;return `<i class="fc" style="--h:${h}" data-face="${esc(a||"")}" data-l="${esc(l)}" aria-hidden="true">${picIn(FACES[a],l)}</i>`};
 const faceBy=v=>face(v.a||(v.me?ME.a:""),v.cs||v.by);
-async function loadFaces(){const v=D?.pv;if(!v||v===FACEV)return;try{const d=await api("GET","faces?v="+v);FACEV=v;FACES=d.p;for(const e of document.querySelectorAll("[data-face]"))e.innerHTML=picIn(FACES[e.dataset.face],e.dataset.l)}catch{}}
+async function loadFaces(){const v=D?.pv;if(!v||v===FACEV)return;try{const d=await api("GET","faces?v="+v);FACEV=v;FACES=d.p;await gsIdle();for(const e of document.querySelectorAll("[data-face]"))e.innerHTML=picIn(FACES[e.dataset.face],e.dataset.l)}catch{}}
 function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1">${faceBy(v)}<b>${v.cs?`${T("ผู้ตรวจ","Inspector")} ${esc(v.cs)}`:esc(v.by)}</b>${v.ed?`<span class="ed">${T("แก้ไขแล้ว","edited")}</span>`:""}<small>${esc(when(v.at))}${v.q?" · ⏳ "+T("รอส่ง","waiting"):""}</small>${noteHtml(v.t,true)}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
 // Which jobs the room shows: "todo" (not done, the default), "done" or "all".
 let RT="todo";
@@ -426,7 +426,7 @@ function fixView(){const l=fixList(),mo=myOpen();if(!l.length&&!mo.length)return
   // Each item CS marked to fix, with what CS wrote: inspector, date, text and photos (tap a photo to see it full screen).
   const rows=l.flatMap(u=>Object.keys(u.st).filter(i=>u.st[i]==="x").map(i=>[u,i]));
   return (rows.length?`<div class="dh"><span>${T("ต้องแก้ไข","To fix")} (${rows.length})</span></div>`:"")+rows.map(([u,i])=>{const cs=D.iss.filter(v=>v.k===u.k&&v.i===i&&(v.by==="CS"||v.st==="open"||v.st==="fixed")).sort((a,b)=>Number(b.st==="open")-Number(a.st==="open")||b.at-a.at).slice(0,3);
-    return `<div class="card fx"><button class="row" style="width:100%;background:none;border:0;padding:0;text-align:left" data-k="${esc(u.k)}" data-ki="${esc(i)}"><div><b>${esc(u.u)}</b> ${esc(iLab(i,u))}</div><span class="pill px">${stT("x")}</span></button>
+    return `<div class="card fx"><button class="row" style="width:100%;background:none;border:0;padding:11px 0;margin:-11px 0;text-align:left" data-k="${esc(u.k)}" data-ki="${esc(i)}"><div><b>${esc(u.u)}</b> ${esc(iLab(i,u))}</div><span class="pill px">${stT("x")}</span></button>
       ${cs.map(v=>`<div class="fxn"><small>${faceBy(v)}${v.by==="CS"?T("ผู้ตรวจ","Inspector"):T("ช่าง","Crew")} <b>${esc(v.cs||v.by)}</b> · ${esc(when(v.at))}</small>${v.t?`<div>${noteHtml(v.t,true)}</div>`:""}${v.ph.length?`<div class="ths">${v.ph.slice(0,6).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div>`).join("")||`<div class="fxn"><small>${T("ไม่มีรายละเอียดจาก CS","No details from CS")}</small></div>`}</div>`}).join("")
     +(mo.length?`<div class="dh"><span>${T("ที่ฉันแจ้งไว้ ยังไม่เสร็จ","My open problems")} (${mo.length})</span></div>`+mo.map(v=>{const u=D.by.get(v.k);return `<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}" data-ki="${esc(v.i)}"><div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12.5px">${esc(when(v.at))} · ${tx(v.t.replace(/^แจ้งปัญหา\n?/,"").slice(0,80))}</div></div><span class="pill pw">${T("ยังไม่เสร็จ","Not done")}</span></button>`}).join(""):"")}
 // Contractors' entries for the team's items (CS notes are left out, so the daily count is the contractors' work). The search box matches room, person,
