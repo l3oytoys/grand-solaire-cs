@@ -288,3 +288,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-22 Live: `cacb4fde` (gesture bar colour, faces on the people page). 4 PASS, crew-fixes PASS.
 
 - 2026-12-22 Owner asked for a way to chase each contractor's work from the crew web: only the job and the rooms to enter, to send on. Two mockups shown (A one sheet of filters with the message, B a list of contractors with rooms to tick), waiting for the pick.
+
+- 2026-12-23 Owner on the contractor send-out: no LINE button, copy is enough ("ส่งเข้าไลน์ไม่ต้อง เพราะมี คัดลอกแล้ว"). Copy and PDF only. A or B still to be picked.
