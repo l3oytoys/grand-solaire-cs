@@ -319,3 +319,9 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 - Now `functions/api/faces.js` answers for all three apps: own upload, else the upload under the same login in the other app, else the LINE picture, else a letter. The same login in CS and the crew web counts as the same person.
 - `/api/people` and crew `data` carry `pv` (version). A page fetches `faces?v=<pv>` only when it changes and repaints `[data-face]` in place. Crew apps get hashed keys (`a`), never LINE ids or CS logins.
 - Shown in CS (notes, ใหม่จากช่าง, search, users, gallery), the crew web (histories, search, CS notes) and LINE (histories, per-person summary). "ลบรูปโปรไฟล์" shows only for one's own upload. Test: tests/crew-fixes.mjs.
+
+## Own menu under the picture (owner 23 December 2026 "ทำในเว็บช่างด้วย")
+- `menu()` in crew.html is still the `#sheet` dialog; `data-k="menu"` styles it as a popup beside the header picture (`menuPlace()`), so back, Escape, a tap outside and ✕ work as for every sheet. Any other sheet kind turns it back into the drawer.
+- One popup holds everything the old menu sheet had, because the crew web has no separate main menu: name, photo, remove photo, ID, password, team shown, จัดการช่าง (admins), language, colours, install (admins on phones), sign out, the "ask CS" line.
+- `POST /api/crew-web/name {name}` changes the crew doc's `n` (1-40 characters, audited under the old name). Saved notes keep the name they were signed with; LINE and CS show the new name for new work.
+- `POST /api/crew-web/password {old,pw}` after the first sign-in needs the current password (403 when wrong, 400 when unusable). This phone stays signed in; every other session of that ID ends. The forced first change is as before.
