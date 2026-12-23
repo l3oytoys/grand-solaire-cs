@@ -1299,7 +1299,9 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
       assert.equal(await p.$eval(`#unit button.it[data-i="${ids[1]}"]`, (e) => e.classList.contains("last")), true, "highlight moves on direct click");
       await p.click("#shNext");
       await p.waitForFunction((id) => document.getElementById("sheet").dataset.i === id, ids[2]);
-      await p.keyboard.press("2");
+      // With the Thai layout the same keys write "/" and "ภ": they set the status too, and "/" does not open the search over the popup.
+      await p.evaluate(() => document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "/", code: "Digit2", bubbles: true, cancelable: true })));
+      assert.ok(await p.isVisible("#sheet .stbtns"), "the popup stays");
       await p.waitForSelector(`#unit button.it[data-i="${ids[2]}"].st-w`);
       await p.keyboard.press("4");
       await p.waitForSelector(`#unit button.it[data-i="${ids[2]}"].st-1`);

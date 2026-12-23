@@ -1704,7 +1704,7 @@ async function myName(){const v=await gsAsk(T("เปลี่ยนชื่อ
 document.addEventListener("pointerdown",e=>{const o=dpOn();if(o&&!$(o).contains(e.target)&&!$(DP[o]).contains(e.target)){dpSet("");if(o==="meP")gsEat()}},true);
 document.addEventListener("keydown",e=>{const o=dpOn();if(o&&e.key==="Escape"){e.preventDefault();e.stopImmediatePropagation();dpSet("");$(DP[o]).focus();return}
   if(o==="tbP"){const d={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[e.key],a=[...$("tbP").querySelectorAll("button")],i=a.indexOf(document.activeElement);if(d&&i>=0){e.preventDefault();for(let j=i+d;a[j];j+=d)if(!a[j].disabled){a[j].focus();break}}return}
-  if(phone()||(e.key!=="/"&&e.key!=="ฝ")||e.ctrlKey||e.metaKey||e.altKey||!$("scrim").hidden||$("lb")||$("ctx")||$("rgW")||e.target.closest?.("input,textarea,select,[contenteditable]"))return;e.preventDefault();$("srch").click()},true);
+  if(phone()||(e.key!=="/"&&e.key!=="ฝ")||e.code==="Digit2"||e.ctrlKey||e.metaKey||e.altKey||!$("scrim").hidden||$("lb")||$("ctx")||$("rgW")||e.target.closest?.("input,textarea,select,[contenteditable]"))return;e.preventDefault();$("srch").click()},true);
 // The floor picker of the unit map and of the by-item table. fs = floors to step through, info(f) = what its tile shows.
 let TB={fs:[],cur:null,info:null};
 function tbFloor(fs,cur,info,nt){TB={fs,cur,info,nt};const i=fs.indexOf(cur),[a,b]=document.querySelectorAll("[data-tbs]");$("tbL").textContent=cur??"–";$("tbF").setAttribute("aria-label",`${T("ชั้น","Floor")} ${cur??"–"}`);a.disabled=i<1;b.disabled=i<0||i>fs.length-2;if(dpOn()==="tbP")tbPanel()}
@@ -1789,7 +1789,7 @@ document.addEventListener("touchmove",e=>{if($("scrim").hidden||DRAG||!e.cancela
 document.addEventListener("keydown",e=>{if($("sheet").hidden||$("ctx")||$("lb")||document.querySelector(".qtpop"))return;if($("rgW")){if(e.key==="Escape"){e.preventDefault();history.back()}return}
   if(e.key==="Escape"){e.preventDefault();mayClose(closeSheet);return}
   if(phone()||!$("ntF")||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.("input,textarea,select,[contenteditable]"))return;
-  const k={"1":"-","2":"w","3":"x","4":"1"}[e.key];
+  const k={"1":"-","2":"w","3":"x","4":"1"}[/^Digit[1-4]$/.test(e.code)&&!e.shiftKey?e.code[5]:e.key];
   if(k){e.preventDefault();document.querySelector(`#sheet button[data-st="${k}"]`)?.click();return}
   if(e.key==="ArrowLeft"){e.preventDefault();stepItem(-1);return}
   if(e.key==="ArrowRight"){e.preventDefault();stepItem(1);return}
