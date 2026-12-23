@@ -118,6 +118,20 @@ export async function crewBugs({ session, login, browser, base }) {
   assert.deepEqual([await st("u801"), await st("u802")], ["x", "1"]);
   await kit("u803"); await w.route("**/api/crew-web/set", (r) => r.fulfill({ status: 409, contentType: "application/json", body: "{}" })); await w.evaluate(() => bulkDone([["u803", "0"]])); await w.evaluate(() => qFlush()); assert.equal(await w.evaluate(() => Q.length), 1);
   await w.unroute("**/api/crew-web/set"); await w.waitForFunction(() => !qBusy); await w.evaluate(() => qFlush()); await w.waitForFunction(() => !Q.length); assert.equal(await st("u803"), "1");
+  // ---- 2026-12-23: what the second hunt found in the crew web.
+  // An edit left unsaved is kept until the note is opened again; the saved text can be put back.
+  await kit("u804"); const n8 = await w.evaluate(async () => { const r = await call("POST", "set", { k: "u804", i: "0", v: "p", t: "ข้อความเดิม", ph: [] }); await load(); return r.id; });
+  const ed = async () => { await w.evaluate(() => { HOPEN = "u804"; room2("u804"); }); await w.click(`#sheet [data-act="edit:${n8}"]`); };
+  await ed(); await w.fill("#t", "พิมพ์ค้าง"); await w.keyboard.press("Escape"); await w.waitForFunction(() => sheetKind === "room"); await ed(); assert.equal(await w.inputValue("#t"), "พิมพ์ค้าง");
+  await w.click("#sheet [data-act=formold]"); assert.equal(await w.inputValue("#t"), "ข้อความเดิม"); await w.evaluate(() => close(sheet)); await w.waitForFunction(() => !history.state?.popup);
+  // A room and a job typed together find the job in that room; the heading counts every room, more than are shown.
+  assert.match(await w.evaluate(() => { q2 = "804 " + jobName("0"); return found2(); }), /hit:u804:0/);
+  assert.deepEqual(await w.evaluate(() => { q2 = "5"; const h = document.createElement("div"); h.innerHTML = found2(); return [+h.querySelector("h3 small").textContent.replace(/,/g, "") === D.units.filter((u) => u.u.includes("5")).length, !!h.querySelector("[data-act=q2more]")]; }), [true, true]);
+  // One rule: a point with an open ticket is to fix on the floor, in the summary, in ส่งงาน and on paper, whatever its status says.
+  await w.evaluate(() => { BY.get("u804").st["0"] = "w"; index(); });
+  assert.deepEqual(await w.evaluate(() => { const u = BY.get("u804"); return [sOf(u, "0"), viewSt(u, "0"), jobOf(u, "0").s, [...sdAll().x.values()].flat().some((r) => r.u === u && r.i === "0"), /ติดปัญหา/.test(prRoom(u))]; }), ["x", "p", "x", true, true]);
+  // No signal while changing teams: the team on screen stays.
+  await w.route("**/api/crew-web/data", (r) => r.abort()); await w.evaluate(() => setTeam("tb")); assert.deepEqual(await w.evaluate(() => [D.team.k, !document.querySelector("main .boot")]), ["goi", true]); await w.unroute("**/api/crew-web/data");
   assert.deepEqual(errs, []); await c2.close();
   await A("DELETE", "/api/doc/settings/crews"); for (const id of ["Ua", "Ub"]) await A("DELETE", "/api/doc/crew/" + id);
 }

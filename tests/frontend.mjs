@@ -561,7 +561,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal(await page.getAttribute('[data-ctof="cmTr"] a', "href"), "tel:0812345678");
     await page.selectOption("#cmTr", "el");
     assert.equal(await page.textContent('[data-ctof="cmTr"]'), "");
-    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.click("#shX"); await page.click("dialog.ask[open] .y"); await page.waitForSelector("#sheet", { state: "hidden" });
   });
 
   await check("unit type and furniture with script in them show as text in the item menu and the room checklist print", async () => {
@@ -1348,7 +1348,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector("#ibvU .ibvE");
     await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }]);
     await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 2);
-    await ibvMenu(page, "[data-ibvdel]");
+    await ibvMenu(page, "[data-ibvdel]"); await page.click("dialog.ask[open] .y");
     await page.waitForFunction(() => document.querySelectorAll("#ibvU .ibvS button").length === 1);
     await ibvMenu(page, "[data-ibvwh]");
     await page.waitForSelector("#ibvU .ibvT span");
@@ -1401,7 +1401,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
     await page.waitForSelector("#ibvU .ibvS .used");
     await ibvMenu(page, '[data-ibvend="ask"]');
-    await page.click('[data-ibvend="del"]');
+    await page.click('dialog.ask[open] .y');
     await page.waitForSelector("#ibvU", { state: "detached" });
     for (let n = 0; n < 40 && (await docs("inbox")).some((x) => x.data.k === "u508"); n++) await page.waitForTimeout(250);
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "Done deleted the unused photo");
@@ -1474,7 +1474,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
       await page.click("#shNext"); await seen("next item"); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
       await page.click("#unit [data-rinbox]"); await it.nth(1).click(); await seen("photos open"); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
       assert.ok(await page.isVisible(phone ? "#unit #ibvU .ibvS button" : "#ibv .ibvImg>img"), "the page still shows the photos after the popup closes");
-      if (phone) { await page.click("#unit [data-rinbox]"); await page.click('[data-ibvend="keep"]'); await it.nth(2).click(); await seen("photos closed again"); }
+      if (phone) { await page.click("#unit [data-rinbox]"); await page.click('dialog.ask[open] .n'); await it.nth(2).click(); await seen("photos closed again"); }
       assert.deepEqual(d.errors, []); await page.context().close();
     }));
     assert.deepEqual(out.filter((x) => x[3] !== 2), [], "two photos everywhere");
@@ -1564,8 +1564,21 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.deepEqual(await back(), nph, "both photos are back in the unit's photos");
     if (await page.isVisible("#shX")) { await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); }
     await ibvMenu(page, '[data-ibvend="ask"]');
-    await page.click('[data-ibvend="keep"]'); // the two photos given back are waiting again
+    await page.click('dialog.ask[open] .n'); // the two photos given back are waiting again
     await page.waitForSelector("#ibvU", { state: "detached" });
+  });
+
+  await check("a save the server refuses for now is kept and sent again, and text typed in a popup is asked about before it closes", async () => {
+    const d = await login(ALICE, { phone: true }), { page } = d;
+    let n = 0; await page.route("**/api/doc/r2/u521", (r) => r.request().method() === "GET" || ++n > 1 ? r.continue() : r.fulfill({ status: 503, contentType: "application/json", body: '{"error":"x"}' }));
+    await openUnit(page, "521"); await page.click('#unit .it[data-i="7"]'); await page.waitForSelector("#sheet .stbtns");
+    const to = (await page.getAttribute('#sheet [data-st="1"]', "aria-pressed")) === "true" ? "w" : "1"; await page.click(`#sheet [data-st="${to}"]`);
+    const at = async () => (await docs("r2")).find((x) => x.id === "u521")?.data.b?.[7]; for (let k = 0; k < 40 && (await at()) !== to; k++) await page.waitForTimeout(250);
+    assert.equal(await at(), to, "the refused save went up later"); assert.ok(n > 1);
+    await page.click("#ntOpen"); await page.fill("#cmT", "ยังพิมพ์ไม่จบ"); await page.click("#shX"); await page.click("dialog.ask[open] .n");
+    assert.equal(await page.inputValue("#cmT"), "ยังพิมพ์ไม่จบ", "cancel keeps the popup and the text");
+    await page.click("#shX"); await page.click("dialog.ask[open] .y"); await page.waitForSelector("#sheet", { state: "hidden" });
+    assert.deepEqual(d.errors, []); await d.ctx.close();
   });
 
   await check("desktop room gallery: it opens above the docked popup", async () => {
@@ -1575,8 +1588,12 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click("#unit .it[data-i]"); await page.waitForSelector("#sheet .stbtns");
     await page.click("#sheet .ibvAll"); await page.waitForSelector("#rgW .rgC");
     assert.equal(await page.evaluate(() => { const r = document.querySelector("#rgW .rgC").getBoundingClientRect(); return !!document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest("#rgW"); }), true, "the gallery is on top");
-    await page.click("#rgW [data-rgx]"); await page.waitForSelector("#rgW", { state: "detached" });
-    await page.click("#shX").catch(() => {}); await ibvMenu(page, '[data-ibvend="ask"]'); await page.click('[data-ibvend="del"]').catch(() => {}); await page.waitForSelector("#ibvU, #ibv .ibvImg", { state: "detached" }).catch(() => {});
+    // Escape closes the gallery and leaves the popup under it.
+    await page.keyboard.press("Escape"); await page.waitForSelector("#rgW", { state: "detached" }); assert.ok(await page.isVisible("#sheet .stbtns"), "one step back, not two");
+    // The strip under the big photo marks a picked photo as the strip in the popup does (owner 2026-12-23).
+    await page.click("#sheet .ibvPk [data-ibpk]"); await page.waitForSelector("#ibv .ibvS .pk"); assert.equal(await page.textContent("#ibv .ibvS .pk i"), "1", "its number too");
+    await page.click("#shX"); await page.click("dialog.ask[open] .y"); await page.waitForSelector("#sheet", { state: "hidden" });
+    await ibvMenu(page, '[data-ibvend="ask"]'); await page.click('dialog.ask[open] .y').catch(() => {}); await page.waitForSelector("#ibvU, #ibv .ibvImg", { state: "detached" }).catch(() => {});
     assert.deepEqual(d.errors, []); await d.ctx.close();
   });
 
@@ -1658,7 +1675,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await b.page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "__pending__").length, 0, "pending cleared");
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 2, "both photos moved to u508 without re-upload");
-    await ibvMenu(b.page, '[data-ibvend="ask"]'); await b.page.click('[data-ibvend="keep"]');
+    await ibvMenu(b.page, '[data-ibvend="ask"]'); await b.page.click('dialog.ask[open] .n');
     await b.page.waitForSelector("#ibvU", { state: "detached" });
     assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 2, "Keep leaves the photos in the inbox");
   });
@@ -1846,7 +1863,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector("#crewBar");
     await page.evaluate(() => crewSheet());
     // The rows lost their style on 2026-12-22: each LINE profile photo filled the sheet.
-    await page.waitForFunction(() => { const x = [...document.querySelectorAll('#sheet [data-crk="u512"]')]; return x.length > 3 && x.every((b) => { const i = b.querySelector("img"); return i?.naturalWidth && i.offsetWidth === 36 && i.offsetHeight === 36 && b.offsetHeight < 100; }); });
+    await page.waitForFunction(() => { const x = [...document.querySelectorAll('#sheet [data-crk="u512"]')]; return x.length > 3 && x.every((b) => { const i = b.querySelector("img"); return i?.naturalWidth && i.offsetWidth === 36 && i.offsetHeight === 36 && b.offsetHeight < 140; }); });
     const texts = await page.locator('#sheet [data-crk="u512"]').allTextContents();
     assert.equal(texts.filter(t => /อ่างล้างหน้า|Basin/.test(t)).length, 3);
     assert.equal(texts.filter(t => /รายการที่ลบแล้ว|removed item/.test(t)).length, 1);

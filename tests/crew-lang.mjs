@@ -10,6 +10,7 @@ export async function crewLang({ session, browser, base }) {
   await put("settings/crews", { list: [{ k: "lang", n: "ทีมทดสอบภาษา", items: ["0", "20"] }] });
   const b = (o) => [..."-".repeat(29)].map((c, i) => o[i] || c).join("");
   await put("r2/u812", { b: b({ 0: "x", 20: "x" }), e: {}, c: false, d: "", at: now }); await put("r2/u816", { b: b({ 0: "1", 20: "w" }), e: {}, c: false, d: "", at: now });
+  for (const d of (await A("GET", "/api/sync?since=0")).body.docs) if (d.col === "issues" && ["u812", "u816", "u817"].includes(d.data?.k)) await A("DELETE", "/api/doc/issues/" + d.id); // left by the checks before
   const iss = (id, k, i, t, x = {}) => put("issues/" + id, { k, u: k.slice(1), i, st: "open", t, ph: [], ph2: [], by: "alice", at: now, ...x }), me = { by: "Somchai (Web)", crew: { id: "z1", n: "Somchai" } };
   await iss("ilang1", "u812", 0, "ท่อรั่ว", { tr: "pl" }); await iss("ilang2", "u812", 20, "ปิดรู, เก็บสี", { tr: "el" });
   await iss("ilang3", "u816", 20, "สถานะ: กำลังติดตั้ง\nปิดรู", { st: "note", ...me }); await iss("ilang4", "u817", 20, "สถานะ: กำลังติดตั้ง\nปิดรู", { st: "note", ...me });

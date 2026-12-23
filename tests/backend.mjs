@@ -181,6 +181,10 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.deepEqual([(await doc("crew","Uwait9")).data.ok,(await doc("crew","Uwait9")).data.tm],[true,"supply"]);
     assert.equal((await pc("POST","people",{op:"del",id:"Uwait9"})).ok,true);{const w=await doc("crew","Uwait9");assert.ok(!w||w.del,"declined: gone")}
     assert.equal((await pc("POST","people",{op:"teams",list:[]})).s,400,"a save never drops a team");
+    // Two admins on the same page: the later save of an old page is refused, not written over the other's.
+    {const old=(await pc("GET","people")).b,m=old.members.find(x=>x.id===nm.id),sv=(n,at)=>pc("POST","people",{op:"save",id:nm.id,n,role:"",fl:"8-9",tms:["supply"],ro:[],all:0,adm:false,at});
+      assert.equal((await sv("คนแรก",m.rev)).ok,true);assert.equal((await sv("คนหลัง",m.rev)).s,409);assert.equal((await pc("GET","people")).b.members.find(x=>x.id===nm.id).n,"คนแรก");
+      assert.equal((await pc("POST","people",{op:"teams",list:old.teams,at:old.at-1})).s,409);assert.equal((await sv("เพิ่มโดยแอดมิน",(await pc("GET","people")).b.members.find(x=>x.id===nm.id).rev)).ok,true)}
     // ทีมลบได้เพิ่มได้ (owner 2026-12-22): added and removed on the page; not the last team, not one with people in it.
     assert.equal((await pc("POST","people",{op:"teamdel",k:"supply"})).s,400,"the last team stays");
     const tks=async()=>(await doc("settings","crews")).data.list.map(t=>t.n);await p.evaluate(()=>{PPL=null;return mg("t")});
@@ -281,8 +285,9 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     // A wrong tap changed at once leaves one note, not two.
     await set("u816","1","p");assert.equal(await b816(1),"x");assert.deepEqual(await p.evaluate(()=>NOTES.get("u816|1").map(codeOf)),["p",""]);
     // Typed and not saved: it is still there after closing, and the row says so.
-    await p.fill("#sheet .jc textarea","ค้าง");await shut();await p.waitForSelector("#rapid-u816 .rst.sx");await p.waitForSelector("#rapid-u816 .rmeta >> text=ยังไม่บันทึก");
-    await p.click('[data-act="rf2:x"]');assert.deepEqual(await p.$$eval(".rapid article",x=>x.map(e=>e.id)),["rapid-u812","rapid-u816"]);
+    await p.fill("#sheet .jc textarea","ค้าง");await shut();await p.waitForSelector("#rapid-u816 .rst.sp");await p.waitForSelector("#rapid-u816 .rmeta >> text=ยังไม่บันทึก");
+    // Our own report reads ติดปัญหา in the list as it does in the room, not ต้องแก้ไข from CS.
+    await p.click('[data-act="rf2:p"]');assert.deepEqual(await p.$$eval(".rapid article",x=>x.map(e=>e.id)),["rapid-u812","rapid-u816"]);
     await p.click(row("u816","1"));assert.equal(await p.inputValue("#sheet .jc textarea"),"ค้าง");await p.fill("#sheet .jc textarea","");
     // ยังไม่ติดตั้ง takes the ติดปัญหา mark away, and a note under it does not bring it back.
     await set("u816","1","w");await note("รอกระจก","u816","1");await p.waitForSelector("#sheet .st4 .sw.on");await shut();await p.waitForSelector("#rapid-u816",{state:"detached"});await p.click('[data-act="rf2:"]');await p.waitForSelector("#rapid-u816 .rst.sw");
@@ -321,9 +326,9 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll(".pcb .cc button")].every(b=>b.getBoundingClientRect().right<=b.closest("section").getBoundingClientRect().right)),"cards stay in their column");
       await p.setViewportSize({width:1366,height:800});
       assert.equal(await p.locator(".pcp button").count(),0);await p.click(col("u816","sw"));assert.equal(await head(),"816");assert.equal(await p.locator(".pcp .st4 button").count(),4);
-      await set("u816","0","p",".pcp ");await p.waitForSelector(col("u816","sx"));assert.equal(await head(),"816");await note("เทส","u816","0",".pcp ");await p.waitForSelector(".pcp .hist2 >> text=เทส");
+      await set("u816","0","p",".pcp ");await p.waitForSelector(col("u816","sp"));assert.equal(await head(),"816");await note("เทส","u816","0",".pcp ");await p.waitForSelector(".pcp .hist2 >> text=เทส");
       await p.fill(".pcp textarea","ค้าง");await p.evaluate(()=>render());assert.deepEqual(await p.evaluate(()=>[document.activeElement.value,document.activeElement.selectionStart]),["ค้าง",4],"a redraw keeps the text and the caret");await p.fill(".pcp textarea","");
-      await p.click(".pcp "+J("jset","u816","0","g"));await p.waitForSelector(".pcp .st4 .sg.on");await p.waitForSelector(col("u816","sx"));await p.click(".pcp "+J("jundo","u816","0"));await p.waitForSelector(".pcp .st4 .sp.on");await p.waitForSelector(col("u816","sx"));
+      await p.click(".pcp "+J("jset","u816","0","g"));await p.waitForSelector(".pcp .st4 .sg.on");await p.waitForSelector(col("u816","sp"));await p.click(".pcp "+J("jundo","u816","0"));await p.waitForSelector(".pcp .st4 .sp.on");await p.waitForSelector(col("u816","sp"));
       await answer(p, () => p.click(".pcp "+J("jundo","u816","0")));await p.waitForSelector(col("u816","sw"));
       await p.click('.pcp [data-act="rowstep:1"]');assert.equal(await head(),"817");await p.click('.pcp [data-act="rowstep:-1"]');assert.equal(await head(),"816");
       assert.deepEqual([await head(),await p.evaluate(()=>[view2,JOB].join())],["816","floor,0"]);
@@ -371,7 +376,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await A("POST","/api/crew-accounts",{link:true,member:"Ulinktest",login:"linktest",pw:"temp-pass-123"},{"content-type":"application/json"})).status,200);
     assert.equal((await A("POST","/api/crew-accounts",{link:true,member:"Ulinktest",login:"linktest2",pw:"temp-pass-123"},{"content-type":"application/json"})).status,409,"one ID per member");
     assert.equal((await A("POST","/api/crew-accounts",{link:true,member:"Unobody",login:"nobody",pw:"temp-pass-123"},{"content-type":"application/json"})).status,409,"only a member that exists");
-    const W=async(path,body,ck="")=>{const r=await fetch(base+"/api/crew-web/"+path,{method:body?"POST":"GET",headers:{"x-crew-web":"1","content-type":"application/json",cookie:ck},body:body?JSON.stringify(body):undefined});const c=(r.headers.get("set-cookie")||"").match(/__Host-gscrew=([a-f0-9]*)/);return {status:r.status,body:await r.json().catch(()=>null),ck:c?"__Host-gscrew="+c[1]:ck}};
+    const W=async(path,body,ck="",id="Ulinktest")=>{const r=await fetch(base+"/api/crew-web/"+path,{method:body?"POST":"GET",headers:{"x-crew-web":"1","x-crew-id":id,"content-type":"application/json",cookie:ck},body:body?JSON.stringify(body):undefined});const c=(r.headers.get("set-cookie")||"").match(/__Host-gscrew=([a-f0-9]*)/);return {status:r.status,body:await r.json().catch(()=>null),ck:c?"__Host-gscrew="+c[1]:ck}};
     let w=await W("login",{login:"linktest",pw:"temp-pass-123"});w=await W("password",{pw:"own-pass-456"},w.ck);
     assert.deepEqual((await W("session",null,w.ck)).body,{must:false,name:"Link Tester",id:"Ulinktest",login:"linktest"},"the web ID is the LINE member");
     assert.equal((await W("rename",{login:"linkme",pw:"wrong-pass"},w.ck)).status,403,"rename needs the current password");
@@ -387,7 +392,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await W("name",{name:" Link Renamed "},w.ck)).status,200);
     assert.equal((await W("session",null,w.ck)).body.name,"Link Renamed");
     const kept=(await A("GET","/api/sync?since=0")).body.docs.find(d=>d.col==="crew"&&d.id==="Ulinktest").data;assert.deepEqual([kept.n,kept.tm,kept.ok],["Link Renamed","supply",true],"only the name changes");
-    assert.equal((await W("name",{name:"Nobody"})).status,401);
+    assert.equal((await W("name",{name:"Nobody"})).status,401);assert.equal((await W("name",{name:"Nobody"},w.ck,"Uother")).status,401,"a tab of another account");
     assert.equal((await W("password",{pw:"next-pass-789"},w.ck)).status,403,"the current password is needed");
     assert.equal((await W("password",{old:"wrong-pass",pw:"next-pass-789"},w.ck)).status,403);
     for(const pw of ["short","link.cs","own-pass-456"])assert.equal((await W("password",{old:"own-pass-456",pw},w.ck)).status,400,"not a usable password");

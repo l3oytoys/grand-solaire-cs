@@ -157,6 +157,8 @@ export async function browserCrew(request, env, path, units, poke, wait, hub) {
     return s.meta.changes ? reply({ok:true},t) : invalid();
   }
   if (a.must) return json({error:"password"},403);
+  // A tab opened by another account must not change this one's name or ID.
+  if (/^(name|rename)$/.test(path) && post && request.headers.get("x-crew-id")!==a.member) return invalid();
   // The contractor changes the name shown beside their work; saved work keeps the name it was signed with.
   if (path==="name" && post) return renameMember(env, a.member, (await bodyOf(request)).name, `${member.n} (เว็บช่าง ${a.login})`, poke);
   // The contractor changes their own ID with their current password.

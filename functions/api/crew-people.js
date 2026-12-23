@@ -20,15 +20,18 @@ export async function people(request, env, units, me, who, poke) {
   const crews = await read(env, "settings", "crews"), teams = Array.isArray(crews?.d?.list) ? crews.d.list : [], keys = new Set(teams.map((t) => String(t.k)));
   if (request.method === "GET") {
     const [mem, acc, pho, items, floors] = await Promise.all([
-      env.DB.prepare("SELECT id,data FROM docs WHERE col='crew' AND del=0").all(),
+      env.DB.prepare("SELECT id,data,at FROM docs WHERE col='crew' AND del=0").all(),
       env.DB.prepare("SELECT login,member,must FROM crew_accounts a JOIN docs d ON d.col='crew' AND d.id=a.member AND d.del=0 ORDER BY login").all(),
       faceBook(env).then((b) => photosOf(env, b)),
       catalog(env), floorList(env, units)]);
-    const members = mem.results.map((r) => [r.id, JSON.parse(r.data)]).filter(([, m]) => m && typeof m === "object").map((x) => out(x, pho));
-    return json({ me, teams: teams.map((t) => ({ k: String(t.k), n: str(t.n), items: (t.items || []).map(String), trs: Array.isArray(t.trs) ? t.trs.map(String) : [] })), members, accounts: acc.results, items, floors });
+    const members = mem.results.map((r) => [r.id, JSON.parse(r.data), r.at]).filter(([, m]) => m && typeof m === "object").map((x) => ({ ...out(x, pho), rev: x[2] }));
+    return json({ me, at: crews?.at ?? 0, teams: teams.map((t) => ({ k: String(t.k), n: str(t.n), items: (t.items || []).map(String), trs: Array.isArray(t.trs) ? t.trs.map(String) : [] })), members, accounts: acc.results, items, floors });
   }
   const b = (await request.json().catch(() => null)) || {}, id = str(b.id);
   const done = (r) => { if (r.ok) poke(); return r.ok ? json({ ok: true }) : r; };
+  // at: the version the page was drawn from; two admins saving over each other get 409 instead of losing one's change.
+  const stale = (now) => b.at != null && Number(b.at) !== now;
+  if (b.op === "teams" || b.op === "teamdel") { if (stale(crews?.at ?? 0)) return json({ error: "changed" }, 409); }
   if (b.op === "teams") {
     // The whole list, as CS saves it; a team keeps any field this screen does not show.
     const known = new Set((await catalog(env)).map((x) => x.i));
@@ -57,6 +60,7 @@ export async function people(request, env, units, me, who, poke) {
   if (!/^[\w-]{2,60}$/.test(id)) return json({ error: "input" }, 400);
   const cur = await read(env, "crew", id);
   if (!cur) return json({ error: "missing" }, 404);
+  if (stale(cur.at)) return json({ error: "changed" }, 409);
   // An admin cannot lock themselves out: no removing their own admin right or their own entry here.
   if (b.op === "del") return id === me ? json({ error: "self" }, 400) : done(await doc(onRequestDelete, env, who, "crew", id));
   if (b.op === "ok") {

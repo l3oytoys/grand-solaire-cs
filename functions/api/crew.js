@@ -286,6 +286,9 @@ async function working(env, units, mb, self) {
     FROM docs d JOIN audit a ON a.col=d.col AND a.id=d.id
     WHERE d.at>?1 AND d.col IN ('r2','issues') AND a.at>?1 AND a.who LIKE '%(%)'
     ORDER BY a.at DESC,a.n DESC`).bind(since).all()).results || [];
+  // An edit of a note signed another way (another team, a new name, LINE and web) names no member: the name finds them, if only one has it.
+  const byName = new Map();
+  for (const c of (await env.DB.prepare("SELECT id,json_extract(data,'$.n') n FROM docs WHERE col='crew' AND del=0").all()).results || []) byName.set(c.n, byName.has(c.n) ? "" : c.id);
   const out = new Map();
   for (const r of rows) {
     const m = /^(.*\S)\s*\(([^()]*)\)$/.exec(r.who), x = units.get(String(r.k||""));
@@ -293,7 +296,7 @@ async function working(env, units, mb, self) {
     const cs = !/^(Web|LINE) /.test(m[2]);
     // Each contractor status has a companion issue. Ignore the duplicate r2 write.
     if (!cs && r.col==="r2") continue;
-    const key = cs ? "cs:"+m[2] : r.member ? "crew:"+r.member : "editor:"+r.who;
+    const id = r.member || byName.get(m[1].trim()), key = cs ? "cs:"+m[2] : id ? "crew:"+id : "editor:"+m[1].trim();
     if (!out.has(key)) out.set(key, { n:m[1].trim().slice(0,40),cs,u:x.u,k:x.k,f:x.f,at:r.at });
   }
   const book = await faceBook(env), pics = await photosOf(env, book, [self, ...out.keys()]);
@@ -339,6 +342,8 @@ async function setItem(request, env, u, unitsText, mb) {
   }
   const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.team.n})`, now = Date.now(), itemsP = get(env, "items_extra", baseId(i));
   let changed = null;
+  // What the point said before, so taking this save back within ten minutes puts it back to not checked (see fixNote).
+  const before = v === "n" ? "" : statusOf((await get(env, "r2", x.k))?.d, x, i);
   if (v === "1") {
     // A queued floor tap must not close a fix opened while the phone was offline.
     if (b.quick === true && (await openTickets(env, x.k, i)).length) return json({ error: "changed" }, 412);
@@ -349,6 +354,7 @@ async function setItem(request, env, u, unitsText, mb) {
   } else if (v === "w" && await setR2(env, x.k, i, "-", "w", who, now, x.s0)) changed = "w";
   const items = await itemsP, id = cid ? "i" + cid : "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
   const note = { k: x.k, u: x.u, i: csItem(i), st: "note", t: v === "n" ? t : (v === "1" ? "สถานะ: เสร็จ" : v === "g" ? GOING : v === "w" ? "สถานะ: ยังไม่ติดตั้ง" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
+  if (before === "-" && u.web) note.was = "-"; // the LINE page deletes an entry and says "back to not installed"
   if (v === "1") { note.ev = "1"; const { closed } = b.quick === true ? { closed: [] } : await closeOpen(env, x.k, i, who, now); if (closed.length) note.closed = closed; }
   if (v === "p") {
     if (!await report(env, x, id, note, 0, who, now)) return json({ error: "busy" }, 409);
@@ -492,7 +498,10 @@ async function fixNote(request, env, u, mb, unitsText) {
       env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT 'issues',?,'delete',?,?,? WHERE changes() > 0").bind(id, JSON.stringify(v), now, who)]);
     if (!w.meta.changes) return json({ error: "busy" }, 409);
     const reopened = await reopen(env, v, id, who);
-    const st = v.ev === "1" ? await undone(env, v, id, who, now) : await retract(env, v, id, who, now, reopened);
+    let st = v.ev === "1" ? await undone(env, v, id, who, now) : await retract(env, v, id, who, now, reopened);
+    // An undo of a save on a point nobody had checked leaves no trace: back to not checked, unless another status note stands.
+    if (v.was === "-" && now - v.at < 600000 && (st === "w" || !st && v.t.startsWith("สถานะ: ยังไม่ติดตั้ง"))
+      && !(await pointNotes(env, v.k, v.i)).some((n) => n.d.ev || /^(สถานะ: |แจ้งปัญหา)/.test(n.d.t || "")) && await setR2(env, v.k, String(v.i), "w", "-", who, now)) st = "-";
     return json({ ok: true, st, reopened });
   }
   const HEAD = /^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|สถานะ: ยังไม่ติดตั้ง|แจ้งปัญหา)/, head0 = HEAD.exec(String(v.t || ""))?.[1] || "";
@@ -517,7 +526,7 @@ async function fixNote(request, env, u, mb, unitsText) {
   }
   if (flip && v.crewFix) { nv.st="note"; delete nv.crewFix; delete nv.cb; delete nv.cat; delete nv.pat; }
   if (flip) { if (head === "สถานะ: เสร็จ") { nv.ev = "1"; ({ closed, left } = await closeOpen(env, v.k, v.i, who, now, id, since(v))); if (closed.length) nv.closed = closed; } else { delete nv.ev; delete nv.closed; } }
-  if (!await put(env, "issues", id, nv, cur.at, who)) return json({ error: "busy" }, 409);
+  if (!await put(env, "issues", id, nv, cur.at, who)) { if (closed.length) await reopen(env, { ...nv, closed }, id, who); return json({ error: "busy" }, 409); }
   let st = null;
   // left: a newer problem is open, so this edit changed the history only.
   if (flip && head === "สถานะ: เสร็จ") { const x = (await unitList(env, unitsText)).get(v.k); if (!left && await setR2(env, v.k, v.i, null, "1", who, now, x?.s0)) st = "1"; }
