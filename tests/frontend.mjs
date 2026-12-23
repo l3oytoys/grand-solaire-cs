@@ -774,6 +774,12 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal(await page.locator(".bisel[open]").count(), 0); assert.equal(await page.isVisible("#sheet"), false, "nothing opens under it"); await page.mouse.click(...cell); await page.waitForSelector("#sheet #shT"); await page.click("#shX"); await page.click("#tMap");
     await openUnit(page, "526"); await page.click("#unit .ibBar[data-ibv],#unit .ibBar [data-ibv]"); await page.locator("#unit button.it").first().click(); await page.waitForSelector("#sheet .ibvPk .cu");
     assert.equal(await css("#sheet .ibvPk .cu", "outlineWidth"), "3px"); assert.equal(await css("#sheet .ibvPk .cu", "outlineColor"), await css("#sheet .stbtns [aria-pressed=true]", "outlineColor"), "the same ring as the chosen status");
+    const size = (q) => page.locator(q).first().evaluate((e) => e.offsetWidth); assert.ok(await size("#sheet .ibvPk .cu") > await size("#sheet .ibvPk [data-ibpk]:not(.cu)") + 20, "and it is larger than the others"); assert.equal(await css("#sheet .ibvPk [data-ibpk]:not(.cu) img", "opacity"), "0.6"); assert.equal(await css("#sheet .ibvPk .cu img", "opacity"), "1");
+    // The next photo grows into view: same pictures (no blink), the popup keeps its height, and the strip ends with the photo inside it.
+    const h0 = await page.locator("#sheet").evaluate((e) => e.offsetHeight); await page.evaluate(() => { window.held = [...document.querySelectorAll("#sheet .ibvPk img")]; }); await page.click("#sheet .ibvN.r");
+    assert.ok(await page.evaluate(() => document.querySelector("#sheet .ibvPk .cu").getAnimations().length > 0), "it grows"); assert.equal(await page.locator("#sheet").evaluate((e) => e.offsetHeight), h0); await page.waitForTimeout(700);
+    assert.ok(await page.evaluate(() => held.every((i) => i.isConnected)), "the small photos stay"); assert.equal(await page.getAttribute("#sheet .ibvPk .cu", "data-ibpk"), "1"); assert.equal(await size("#sheet .ibvPk [data-ibpk='0']"), 64);
+    assert.ok(await page.evaluate(() => { const c = document.querySelector("#sheet .ibvPk .cu").getBoundingClientRect(), s = document.querySelector("#sheet .ibvPk").getBoundingClientRect(); return c.left >= s.left && c.right <= s.right; }), "inside the strip");
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); for (let n = 0; n < 3; n++) await A("DELETE", "/api/doc/inbox/rg" + n);
   });
 
