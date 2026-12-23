@@ -82,7 +82,17 @@ Parity with the old PC screen: five pages and badges ✓, search all ✓ (one bo
 
 - The floor chip and the clock are gone from `.umeta`; the row fits one line on a phone. The full change log (`#unitLog`) is now the button "ดูว่าใครแก้อะไรบ้าง" at the foot of the unit, under ประวัติ (which holds notes and photos only).
 - Room photos use the line icon `image`, not an emoji; its count is neutral. Yellow means photos waiting.
-- Owner picked B: a word under every icon (แปลน, รูปห้อง, รอคัด, จดโน้ต, แก้ไข) in one even row, and the type under MOTI/POY.
-- Room details (`infoLine`: Priority, Mirror, house number, size, view, furniture, then the sale) stand right under the number on phone and PC. On a phone they used to sit at the very bottom unless the room was Priority (owner "ห้องที่มีรายละเอียดหละ ไม่เห็นจะไปเอามาดู").
+- Owner picked B: a word under every icon (แปลน, รูปห้อง, รอคัด, จดโน้ต, แก้ไข) in one even row, and the type under MOTI/POY. Same day: the type moved into the plan button in place of the word แปลน (owner "เราเอาไปวางแทนคำว่าแปลนได้เลยนะ"); a type without a plan keeps its pill under MOTI/POY. Mirror shows only on the plan (owner "mirror ไม่ต้องแสดงข้างหน้าก็ได้"). Admins reach the type's items from the plan sheet ("แก้รายการของแบบ …").
+- Room details (`infoLine`: Priority, house number, size, view, furniture, then the sale) stand right under the number on phone and PC. On a phone they used to sit at the very bottom unless the room was Priority (owner "ห้องที่มีรายละเอียดหละ ไม่เห็นจะไปเอามาดู").
 - Item boxes are one width on every screen (owner "การแบ่ง box ไม่เท่ากันเหมือน desktop"): 3 columns on a phone, 2 at 320 px, 6 on a tablet. The four counts share the row equally, with the word under the number.
 - A long step name (ลูกค้าเข้าตรวจห้อง) is cut with "…" on a narrow phone instead of running under the type pill.
+
+## Arrows (`NAVB`, 2026-12-23 "ต้องกดซ้ำๆ")
+Photo arrows, full-screen arrows and the item arrows move on `pointerup`, not on `click`: a finger that drifts more than about 15 px gets no click from
+the browser and a swipe needs 50 px, so such presses did nothing. Lifting within 60 px of the press moves once, the click that may follow is dropped,
+and a key press still works. A new arrow of this kind goes in the `NAVB` list.
+
+## Floor map marks (2026-12-23)
+- The orange frame on rooms with a crew problem is gone (owner "กรอบส้มคืออะไร ต้องมีหรือไม่", "จะดูตัวที่เพิ่งเข้า ยาก"): "! ปัญหา N" in the tile says it, and the filter stays.
+- One frame only: the open room (`.sel`), else the room opened last on this device (`.last`, `LASTU`, localStorage `gsLastU`). It stays after leaving the room and after
+  the app is closed; the floor is kept the same way (`gsMapFl`). The app opens on the map, not in the room.

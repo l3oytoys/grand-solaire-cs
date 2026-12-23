@@ -739,12 +739,37 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal(await page.locator("#sheet").isVisible(), true); await page.keyboard.press("Escape"); await page.waitForSelector("#sheet", { state: "hidden" });
   });
 
+  await check("a photo or item arrow moves once per press, also when the finger drifts, and never opens the photo at the end", async () => {
+    const { page } = a; for (let n = 0; n < 4; n++) await A("PUT", "/api/doc/inbox/nv" + n, { k: "u524", u: "524", f: 5, ph: "nv" + n, at: n + 1, by: "alice" });
+    await fresh(page); await openUnit(page, "524"); await page.waitForSelector("#unit .ibBar"); await page.click("#unit .ibBar"); await page.locator("#unit button.it").first().click(); await page.waitForSelector("#sheet .ibvN.r"); await page.waitForTimeout(500); // the drawer is up
+    const at = async () => (await page.textContent("#sheet .ibvC")).match(/(\d+)\/4/)[1], cdp = await page.context().newCDPSession(page);
+    const box = async (q) => { const b = await page.locator(q).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    const press = async ([x, y], d) => { const t = (type, touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints }); await t("touchStart", [{ x, y }]); if (d) await t("touchMove", [{ x: x + d, y: y + 6 }]); await t("touchEnd", []); await page.waitForTimeout(450); };
+    const r = await box("#sheet .ibvN.r"); await press(r, 0); assert.equal(await at(), "2", "a tap"); await press(r, -25); assert.equal(await at(), "3", "a drift of 25 px"); await press(r, 25); assert.equal(await at(), "4", "a drift the other way");
+    const l = await box("#sheet .ibvN.l"); await press(l, 30); assert.equal(await at(), "3", "back");
+    for (let n = 0; n < 4; n++) await page.mouse.click(...r); await page.waitForTimeout(200); assert.equal(await at(), "4"); assert.equal(await page.locator("#lb").count(), 0, "pressing past the last photo opens nothing");
+    await page.locator("#sheet .ibvN.l").focus(); await page.waitForTimeout(450); await page.keyboard.press("Enter"); assert.equal(await at(), "3", "a key still works");
+    const i = await page.getAttribute("#sheet", "data-i"); await press(await box("#shNext"), 25); assert.equal(+(await page.getAttribute("#sheet", "data-i")), +i + 1, "the item arrow");
+    await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); for (let n = 0; n < 4; n++) await A("DELETE", "/api/doc/inbox/nv" + n);
+  });
+
+  await check("the room opened last keeps its ring on the map after leaving it and after the app is opened again, on phone and PC", async () => {
+    for (const phone of [true, false]) {
+      const d = await login(ALICE, { phone }), { page } = d, ring = () => page.evaluate(() => [...document.querySelectorAll("#map .c")].filter((e) => getComputedStyle(e).outlineStyle === "solid").map((e) => e.dataset.k));
+      await page.waitForSelector("#map .fl"); await page.evaluate(() => pick("u513")); await page.waitForSelector("#unit .pu-top"); await page.click("#back"); await page.waitForFunction(() => !document.body.classList.contains("uopen"));
+      await page.waitForSelector('#map .c[data-k="u513"]'); assert.deepEqual(await ring(), ["u513"]); await fresh(page); await page.waitForSelector('#map .c[data-k="u513"]'); assert.deepEqual(await ring(), ["u513"], "after a new start"); await page.context().close();
+    }
+  });
+
   await check("an open unit: what is known about the room stands under its number, then one row of named buttons", async () => {
     const { page } = a, k = "u519";
     await A("PUT", "/api/doc/unit_meta/" + k, { hn: "99/519", sqm: "48.5", view: "Sea", fu: "FULL", sm: "ทดสอบ", pr: "y", by: "x", at: Date.now() });
     await fresh(page); await openUnit(page, "519"); await page.waitForFunction(() => /99\/519/.test(document.querySelector("#unit .inf")?.textContent || ""));
     const said = await page.textContent("#unit .inf"); for (const w of ["Priority", "99/519", "48.5", "Sea", "FULL", "ทดสอบ"]) assert.ok(said.includes(w), w + " in " + said);
     const g = await page.evaluate(() => { const r = (e) => e.getBoundingClientRect(), b = [...document.querySelectorAll("#unit .unB>button")]; return { tops: new Set(b.map((e) => r(e).top | 0)).size, named: b.every((e) => e.querySelector("em")?.textContent && r(e).height >= 44 && e.scrollWidth <= e.clientWidth + 12), below: r(document.querySelector("#unit .inf")).bottom <= r(b[0]).top, side: document.documentElement.scrollWidth <= innerWidth, floor: /ชั้น \d/.test(document.querySelector("#unit .pu-top").textContent) }; });
+    // The type stands in place of the word "plan" and opens the plan (owner 2026-12-23); the plan leads an admin to the type's items.
+    const ty = (await page.textContent("#unit .unB [data-uplan] em")).trim(); assert.match(ty, /^[\w-]+$/); assert.equal(await page.locator("#unit .mkc .tya").count(), 0, "the type is said once");
+    await page.click("#unit .unB [data-uplan]"); await page.waitForSelector("#sheet .planImg"); await page.click(`#sheet [data-tyed="${ty}"]`); await page.waitForSelector("#tyF"); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
     assert.deepEqual(g, { tops: 1, named: true, below: true, side: true, floor: false });
     // Every item box is one width, as on the desktop, and so are the four counts (owner 2026-12-23 "การแบ่ง box ไม่เท่ากันเหมือน desktop").
     const w = (q) => page.evaluate((q) => { const l = [...document.querySelectorAll(q)].map((e) => e.getBoundingClientRect().width); return Math.max(...l) - Math.min(...l); }, q);

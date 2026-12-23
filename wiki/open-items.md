@@ -57,3 +57,5 @@ Owner: "ใส่ functions search ทั้งหมด ให้ cs ด้ว�
 - Owner: "รูป avatar ระบบที่เพิ่มเข้ามา ให้เพิ่มรูปตัวเองได้", "แยกตรงรูป avatar เรากับตรงชื่อ ให้เป็นปุ่มแยก มีเปลี่ยนชื่อ อัพโหลดรูป หรือ ถ่ายรูป". For CS and the crew web; mockup first.
 - Owner: "จัดหน้า cs ใหม่ มันแยกกันเละเทะไปหมด จัดเรียงไม่สวยงาม ไม่เหมาะกับ mobile และ pc". Review every CS main page, then mockups for phone and desktop.
 - Plan floors 8-35 against 4-31 on the drawing: the same floors (data-facts.md), nothing to fix. A label "ในแบบ 4-31" was offered.
+- **Leftover walk photos** (owner 2026-12-23 "ตัวเก็บรูปที่เหลือจะต้องเก็บแบบทั้งหมดได้ เวลาตรวจครบแล้วรูปเหลือ ทำ gallery แยกหมวด"): when nothing in a unit is left unchecked and
+  photos still wait, one button keeps them all under "รูปเพิ่มเติม / Extra photos" in the unit's gallery. A picture goes to the owner before it ships.
