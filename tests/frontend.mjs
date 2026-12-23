@@ -753,6 +753,24 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); for (let n = 0; n < 4; n++) await A("DELETE", "/api/doc/inbox/nv" + n);
   });
 
+  await check("'use this photo' counts on the first press: right after an arrow, on either half, tapped twice; two attaches at once both end", async () => {
+    const { page } = a; for (let n = 0; n < 4; n++) await A("PUT", "/api/doc/inbox/tk" + n, { k: "u527", u: "527", f: 5, ph: "ptk" + n, at: n + 1, by: "alice" });
+    await fresh(page); await openUnit(page, "527"); await page.waitForSelector("#unit .ibBar"); await page.click("#unit .ibBar[data-ibv],#unit .ibBar [data-ibv]"); await page.locator("#unit button.it").first().click(); await page.waitForSelector("#sheet .ibvTk");
+    const box = (q) => page.locator(q).boundingBox(), picks = () => page.locator("#sheet .ibvPk .on").count(), off = async () => { while (await picks()) await page.locator("#sheet .ibvPk .on").first().click(); await page.waitForTimeout(450); };
+    const press = async (b, x = 0.5) => { await page.mouse.move(b.x + b.width * x, b.y + b.height / 2); await page.mouse.down(); await page.waitForTimeout(150); await page.mouse.up(); };
+    for (const x of [0.1, 0.5, 0.9]) { await off(); await press(await box("#sheet .ibvTk"), x); assert.equal(await picks(), 1, "pressed at " + x); }
+    await off(); const r = await box("#sheet .ibvN.r"), t = await box("#sheet .ibvTk"); await page.mouse.click(r.x + 20, r.y + 20); await page.mouse.click(t.x + t.width / 2, t.y + 20); await page.waitForTimeout(200); assert.equal(await picks(), 1, "right after an arrow");
+    await off(); await page.mouse.click(t.x + t.width / 2, t.y + 20); await page.mouse.click(t.x + t.width / 2, t.y + 20); await page.waitForTimeout(200); assert.equal(await picks(), 1, "tapped twice"); await off();
+    // The first item's save is still on its way when the second one starts: neither is left on "Attaching…".
+    const slow = async (r) => { const id = JSON.parse(r.request().postData()).id; await new Promise((x) => setTimeout(x, 900)); await r.fulfill({ json: { id: "sent" + id } }); }; await page.route("**/api/promote", slow);
+    const [i0, i1] = await page.$$eval("#unit button.it", (e) => e.slice(0, 2).map((x) => x.dataset.i)); await page.click("#sheet [data-ibpk='0']"); await page.click("#sheet [data-ibgo]"); assert.equal(await page.locator("#sheet .ibvAt .spn").count(), 1, "attaching"); await page.evaluate((i) => itemSheet(+i), i1); await page.click("#sheet [data-ibpk='1']"); await page.click("#sheet [data-ibgo]");
+    await page.waitForSelector("#sheet .ibvPk .dn", { timeout: 9000 }); await page.waitForTimeout(700); assert.equal(await page.locator("#sheet .ibvAt .spn").count(), 0); await page.evaluate((i) => itemSheet(+i), i0); await page.waitForSelector("#sheet .ibvPk .dn"); await page.click("#sheet [data-ibpk='2']"); assert.equal(await page.locator("#sheet [data-ibgo]").count(), 1, "the first item can attach again");
+    // A press held while a save's redraw is due still counts.
+    await page.click("#sheet [data-ibgo]"); await page.waitForSelector("#sheet .ibvAt .spn", { state: "attached", timeout: 3000 }); const s = await box("#sheet .ibvPk [data-ibpk='3']"); await page.mouse.move(s.x + 30, s.y + 30); await page.mouse.down(); await page.waitForTimeout(1500); await page.mouse.up(); await page.waitForTimeout(900);
+    assert.equal(await page.getAttribute("#sheet .ibvPk [data-ibpk='3']", "aria-pressed"), "true", "held during the save's end"); assert.equal(await page.locator("#sheet .ibvPk .dn").count(), 2);
+    await page.unroute("**/api/promote", slow); await off(); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); for (let n = 0; n < 4; n++) await A("DELETE", "/api/doc/inbox/tk" + n);
+  });
+
   await check("a tap still counts when data from elsewhere lands during it; the own change draws at once", async () => {
     const { page } = a; await fresh(page); await openUnit(page, "525"); await page.waitForTimeout(600); const it = page.locator("#unit button.it").first(), b = await it.boundingBox();
     await it.evaluate((e) => { window.held = e; }); await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.mouse.down(); await page.evaluate(() => emit(null, true)); await page.waitForTimeout(250);

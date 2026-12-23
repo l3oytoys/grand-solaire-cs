@@ -50,11 +50,13 @@ dialog.ask :is(button,input):focus-visible{outline:2px solid var(--askc);outline
 // Data from elsewhere may redraw the page at any moment. Under a finger that swaps the pressed button for a new one, and the
 // browser then sends no click: the tap is lost. An open picker list closes the same way. gsBusy() is true during a press, just
 // after it, and while a picker is open; gsIdle() waits for its end. Only redraws nobody asked for wait: a person's own tap draws at once.
-{let DOWN=0,UP=0,SEL=0;const on=(t,f)=>addEventListener(t,f,true),up=()=>{DOWN=0;UP=Date.now()};
- on("pointerdown",e=>{DOWN=Date.now();SEL=e.target.tagName==="SELECT"?DOWN:0});on("pointerup",up);on("pointercancel",up);
+{let DOWN=0,UP=0,SEL=0,HELD=null;const on=(t,f)=>addEventListener(t,f,true),up=()=>{DOWN=0;UP=Date.now()};
+ on("pointerdown",e=>{DOWN=Date.now();HELD=e.target;SEL=e.target.tagName==="SELECT"?DOWN:0});on("pointerup",up);on("pointercancel",up);
  on("change",()=>{SEL=0});on("focusout",()=>{SEL=0});on("keydown",()=>{SEL=0});
- window.gsBusy=()=>{const n=Date.now();return n-DOWN<4000||n-UP<350||n-SEL<15000};
- window.gsIdle=async()=>{while(gsBusy())await new Promise(r=>setTimeout(r,80))};
+ window.gsBusy=(t=0)=>{const n=Date.now();return DOWN>t&&n-DOWN<4000||UP>t&&n-UP<350||SEL>t&&n-SEL<15000};
+ // With a time, only presses after it count: the end of a save waits for the next tap, not for the one that started the save.
+ window.gsIdle=async t=>{while(gsBusy(t))await new Promise(r=>setTimeout(r,80))};
+ window.gsHeld=el=>Date.now()-DOWN<4000&&!!el?.contains(HELD);// something inside el is being pressed right now
  // gsEat(), called while a press closes a popup: the click of that press does nothing else, however long the press is.
  window.gsEat=()=>{const s=e=>{if(e.isTrusted){e.stopImmediatePropagation();e.preventDefault()}},end=()=>{for(const t of["pointerdown","pointercancel"])removeEventListener(t,end,true);removeEventListener("pointerup",late,true);removeEventListener("click",s,true)},late=()=>setTimeout(end,350);
   on("click",s);setTimeout(()=>{on("pointerdown",end);on("pointercancel",end);on("pointerup",late)})}}
