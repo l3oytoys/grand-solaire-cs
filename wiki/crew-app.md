@@ -277,3 +277,14 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 - `--sab` is the room under bottom buttons in both apps: 16 px over a gesture bar, all of it over a three-button bar. The bottom menu and the action bar take the page colour, so no white strip shows. The strip below the page is Android's own bar: in an installed app Chrome paints it with the manifest's `theme_color`, which has no dark variant. Both apps therefore write their theme to the `gsTone` cookie and `manifest()` in `src/index.js` answers in that colour (`crossorigin="use-credentials"` on the link sends the cookie). Keep one manifest URL per app. An installed app picks a new colour up when Chrome refreshes it (about a day) or on reinstall; changing the theme later waits for that refresh too.
 - The people page shows faces ("จัดการช่างยังไม่มีรูป"): the person's own upload (`profile_photos`), else their LINE picture (`profile.line-scdn.net` only, allowed in the crew page's CSP), else a letter, also when a LINE picture is gone.
 - Teams can be added and removed in ทีมและงาน ("ทีมลบได้เพิ่มได้"). `people` op `teamdel` refuses the last team and a team that an approved contractor is in (app admins do not count, they work in every team); the page names who to move first. Saved work and notes stay.
+
+## ส่งงาน: rooms each contractor has to go into (owner picked B, 23 December 2026)
+
+- 4th tab in the bar. A contractor is a side (`u.s`, POY/MOTI) × a trade. The list counts rooms to fix; the segment ทุกฝั่ง / POY / MOTI
+  comes from design A (owner: "เอาของ a มาด้วยที่เลือก poy moti") and is kept in `gsSendSide`. Rooms with no side show under ทุกฝั่ง only.
+- Trade of a fix = the one CS picked on the ticket (`v.tr`), else the item's (`settings/trades` map, then the default, then the item's own). A leak
+  above a ceiling is the plumber's. Crew tickets only copy the item document's trade, so the server sends "" for them and the item's counts.
+  `TRADES` in `functions/api/crew.js` must stay in step with the list in `public/index.html`.
+- Pick to fix or not installed, a job, floors; untick rooms; then copy (by room or by job, the text can be edited) or PDF (3 photos a room, at
+  most 80 rooms). **No LINE button** (owner: "ส่งเข้าไลน์ไม่ต้อง เพราะมี คัดลอกแล้ว"). Nothing is saved or sent by this page.
+- Points in no team do not show (2 open ones on 23 December). Test: `tests/crew-send.mjs`, run by `backend.mjs`.

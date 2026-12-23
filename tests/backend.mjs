@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { suite, check, run, root, ALICE, BOB, who } from "./harness.mjs";
+import { crewSend } from "./crew-send.mjs";
 import { crewBugs } from "./crew-bugs.mjs";
 
 suite("backend: doc writes, audit, login, caching, scripts", async ({ base, persist, session, browser, login }) => {
@@ -402,7 +403,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await B("PATCH", "/api/doc/crew/Ugoi1", { ok: true })).status, 403, "only an admin approves");
     assert.equal((await A("PATCH", "/api/doc/crew/Ugoi1", { ok: true })).status, 200);
     const d = (await S("GET", "/api/crew/data")).body, u = d.units.find((x) => x.u === "501");
-    assert.deepEqual(d.items, [{ i: "cab1", n: "ตู้อ่าง", ne: "Cabinet", g: "ห้องน้ำ", ge: "Bathroom" }], "items carry their category, in Thai and English");
+    assert.deepEqual(d.items, [{ i: "cab1", n: "ตู้อ่าง", ne: "Cabinet", g: "ห้องน้ำ", ge: "Bathroom", tr: "fu" }], "items carry their category, in Thai and English, and their trade");
     const { s: side, ...u0 } = u;
     assert.deepEqual(u0, { k: "u501", u: "501", f: 5, ty: "1B-B", st: { cab1: "-" }, o: "1B-B|0" }, "number, floor, type, the order key and the team's status only");
     assert.equal(typeof side, "string", "and the floor's side (POY/MOTI)");
@@ -597,6 +598,8 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await A("DELETE", "/api/doc/crew/Ugoi1")).status, 200);
     assert.equal((await S("GET", "/api/crew/data")).status, 403, "a removed member sees nothing");
   });
+
+  await check("ส่งงาน: each contractor's rooms by side and trade, ticked, copied and printed", () => crewSend({ session, login, browser, base }));
 
   await check("crew bug review: the 16 symptom groups stay fixed", () => crewBugs({ session, login, browser, base }));
 

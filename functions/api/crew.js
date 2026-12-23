@@ -91,6 +91,13 @@ const itemName = (i, cust, gset, en) => { if (/^\d+$/.test(i)) { const o = (gset
 const DEFTR = ["pl", "pl", "pl", "pl", "el", "al", "ti", "ti", "ti", "pa", "ce", "do", "do", "al", "al", "al", "al", "al", "ac", "el", "el", "fu", "fu", "el", "el", "pl", "pl", "fu", "st"];
 // A systems team (electrical, plumbing, AC…) names trades (team.trs) and gets every visible item of those trades, in
 // every category, besides the items picked one by one; an item added later in the CS app joins by its trade.
+// The trades with their names, as CS shows them (TRADES in index.html; keep in step): settings/trades renames, adds and hides.
+const TRADES = [["el", "ไฟฟ้า", "Electrical"], ["ac", "แอร์", "AC"], ["pl", "ประปา/สุขภัณฑ์", "Plumbing"], ["ti", "ปูน/กระเบื้อง", "Tiling/plaster"], ["pa", "สี", "Painting"], ["ce", "ฝ้า", "Ceiling"], ["do", "ประตู/ไม้", "Doors"], ["al", "อลูมิเนียม/กระจก", "Aluminium/glass"], ["fu", "เฟอร์นิเจอร์/บิลท์อิน", "Built-in/kitchen"], ["st", "หิน", "Stone"], ["ot", "อื่นๆ", "Other"]];
+function tradeList(d) {
+  const nm = (t) => Array.isArray(d?.names?.[t[0]]) ? [t[0], ...d.names[t[0]].slice(0, 2).map(String)] : t, hide = Array.isArray(d?.hide) ? d.hide : [];
+  const extra = (Array.isArray(d?.extra) ? d.extra : []).filter((t) => t && /^x[0-9a-z]{1,20}$/.test(t.k) && typeof t.th === "string" && t.th.trim()).map((t) => [t.k, t.th.slice(0, 30), String(t.en || t.th).slice(0, 30)]);
+  return [...TRADES.slice(0, -1).filter((t) => !hide.includes(t[0])).map(nm), ...extra, nm(TRADES.at(-1))];
+}
 const tradeOf = (map, cust, i) => map[i] || (/^\d+$/.test(i) ? DEFTR[+i] : cust[i]?.tr) || "ot";
 async function tradeItems(env, trs) {
   const [tr, hid, gs, ty, ex] = await Promise.all([get(env, "settings", "trades"), get(env, "settings", "hidden"), get(env, "settings", "groups"), get(env, "settings", "typeitems"), all(env, "items_extra")]);
@@ -218,13 +225,13 @@ async function data(env, u, unitsText, mb) {
   const anyB = mb.items.some((i) => /^\d+$/.test(i)), safe = mb.items.filter((i) => /^[\w-]{1,64}$/.test(i));
   // Every id a team item can have: the custom item itself, and the repeats (i~2…) of any item, which live in r2.e.
   const cust = [...safe.filter((i) => !/^\d+$/.test(i)), ...safe.flatMap((i) => Array.from({ length: MAXREP - 1 }, (_, r) => `${i}~${r + 2}`))], allIds = [...new Set([...mb.items, ...cust.filter((i) => i.includes("~"))])];
-  const [units, items, r2rows, issRows, tyiDoc, plansDoc, gsetDoc, staff] = await Promise.all([
+  const [units, items, r2rows, issRows, tyiDoc, plansDoc, gsetDoc, trDoc, staff] = await Promise.all([
     unitList(env, unitsText),
     inChunks(mb.items, (ids) => env.DB.prepare(`SELECT id,data FROM docs WHERE col='items_extra' AND del=0 AND id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()),
     // Only each room's statuses (b, e), and only the team's items' notes: the rest of the history never leaves D1.
     env.DB.prepare(`SELECT id,${anyB ? "json_extract(data,'$.b')" : "''"} b,${cust.length ? "json_extract(data,'$.e')" : "NULL"} e FROM docs WHERE col='r2' AND del=0`).raw(),
     inChunks(allIds, (ids) => env.DB.prepare(`SELECT id,data FROM docs WHERE col='issues' AND del=0 AND CAST(json_extract(data,'$.i') AS TEXT) IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()),
-    get(env, "settings", "typeitems"), get(env, "settings", "plans"), get(env, "settings", "groups"),
+    get(env, "settings", "typeitems"), get(env, "settings", "plans"), get(env, "settings", "groups"), get(env, "settings", "trades"),
     // CS staff display names, so a contractor sees who checked (id and name only).
     env.DB.prepare("SELECT id, name FROM users").all()]);
   const names = Object.fromEntries((staff.results || []).map((x) => [x.id, x.name || x.id]));
@@ -233,7 +240,7 @@ async function data(env, u, unitsText, mb) {
   const ce = new Set(cust), r2 = Object.fromEntries(r2rows.map(([id, b, e]) => { let o = {}; try { o = e ? JSON.parse(e) : {}; } catch {} return [id, { b: b || "", e: Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([i]) => ce.has(i))) }]; }));
   const C = cats(gsetDoc?.d || {}, tyiDoc?.d || {}, its0);
   // Items in CS's order, each with its category name (owner 2026-12-22: the job list follows CS, not the team's own order).
-  const team = C.sorted(mb.items.map(String)), its = team.map((i) => ({ i, n: itemName(String(i), its0, gsetDoc?.d || {}), ne: itemName(String(i), its0, gsetDoc?.d || {}, true), g: C.name(C.grp(i)), ge: C.name(C.grp(i), true) }));
+  const team = C.sorted(mb.items.map(String)), its = team.map((i) => ({ i, n: itemName(String(i), its0, gsetDoc?.d || {}), ne: itemName(String(i), its0, gsetDoc?.d || {}, true), g: C.name(C.grp(i)), ge: C.name(C.grp(i), true), tr: tradeOf(trDoc?.d?.map || {}, its0, i) }));
   const list = [], ord = {};
   for (const x of units.values()) {
     if (!onFloor(mb, x.f)) continue;
@@ -243,10 +250,11 @@ async function data(env, u, unitsText, mb) {
     if (Object.keys(st).length) list.push({ k: x.k, u: x.u, f: x.f, ty: x.type, s: x.team, st, o });
   }
   const keys = new Set(list.map((x) => x.k));
-  const iss = issRows.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && owns(mb, v.i)).map(([id, v]) => ({ ...issOut(id, v, u, mb.adm, mb.can.w), ...(v.crew ? {} : { cs: names[v.by] || String(v.by || "CS") }) }));
+  // tr: the contractor CS picked on the ticket. A crew ticket only copies its item's own trade, so the item's (with CS's map) counts there.
+  const iss = issRows.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && owns(mb, v.i)).map(([id, v]) => ({ ...issOut(id, v, u, mb.adm, mb.can.w), tr: v.crew && v.tr === (its0[baseId(v.i)]?.tr || "") ? "" : String(v.tr || ""), ...(v.crew ? {} : { cs: names[v.by] || String(v.by || "CS") }) }));
   const plans = plansDoc?.d || {};
   const { live, photo } = await working(env, units, mb, "crew:"+u.id);
-  return json({ me: { ...u, avatar:photo }, adm: mb.adm, can: mb.can, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, units: list, ord, iss, plans, live });
+  return json({ me: { ...u, avatar:photo }, adm: mb.adm, can: mb.can, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, trades: tradeList(trDoc?.d), units: list, ord, iss, plans, live });
 }
 
 // Who is working now (owner 2026-12-21, "กำลังทำงาน" from saved work, no app ping, no GPS): everyone, CS or contractor,
