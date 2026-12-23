@@ -54,3 +54,9 @@ Every screen of CS, the crew web and LINE opened in Chromium, Firefox and WebKit
 - LINE ต้องแก้: the room row was 23px high, now 45px.
 
 How to run it again: `apt-get install webkit2gtk-driver xvfb` gives WebKit with WebDriver, conda-forge gives Firefox and geckodriver. Both need HTTPS (`__Host-` cookies), so put a small HTTPS proxy before the local worker and rewrite the origin. WebKitGTK is close to Safari, not the same.
+
+## Map: installing, team, star (owner 23 December 2026, mockups sent, not built)
+- Installing: a room with points the crew marked กำลังติดตั้ง (`ctOf(...)==="go"`) gets a faint violet cordless-drill icon and the number at the end of its bar, plus a filter button กำลังติดตั้ง after ต้องแก้. Owner: "ไม่ต้องเด่นเพียงแค่รู้ เฉยๆ … filter ได้", "icon สว่านแบตไฟฟ้า". A violet card was refused as too strong.
+- Team: a POY / MOTI pill after "ชั้น N" (each floor has one team or none; 60-65 have none). The ทีม button of the view switch goes; the team filter stays under ตัวกรอง.
+- Floor pickers of CS (`#tbP`, phone strip) and the crew web strip: a faint blue / red mark for the team. 1 = dot, 2 = short line. A red dot already means "new from contractors" on the CS phone strip, so 2 was recommended.
+- Priority rooms: a gold star in place of the violet dot (`.c.prio>b::after`, `.rc.prio`).

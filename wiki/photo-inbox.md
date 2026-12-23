@@ -175,3 +175,8 @@ Replaces the v5 popup flow for admins (`ibvV5()`); everyone else keeps the chips
 ## The photo in view (owner 23 December 2026 "ยังเป็นขอบที่มองยากอยู่ มีทางอื่นๆไหม", picked C, "ให้มี interactive นะ")
 - In both strips (`.ibvS .on` under the big photo, `.ibvPk .cu` in the item popup) the photo in view is larger with the ring of a chosen status, and the others are dimmed to 0.6. Purple with a number still means picked.
 - `ibvRefresh(mid)` rebuilds the strips; `stripKeep` puts the old `<img>` back (no blink) and `ibvGrow` grows the new one, shrinks the old one and glides the strip: to the middle for an arrow, only as far as needed for a tap. The strips have a fixed least height, so nothing below them jumps. Reduced motion: no animation.
+
+## Attach buttons count on the first press (owner 23 December 2026 "ปุ่มแนบรูป บางทีต้องกดหลายๆครั้งถึงจะแนบ")
+- "แนบรูปนี้" jumped half its width aside when pressed with a mouse (see traps, `button:active`), and a press within 400 ms after an arrow was dropped. It is now in `NAVB` and answers the lift of the finger, like the arrows; a second tap within 400 ms does not take the photo off again.
+- `[data-ibgo]` kept its busy key in globals: two attaches at once left the first item on "กำลังแนบ…" until a reload. Both are local now.
+- The redraw at the end of a save waits for a press that began after it (`gsIdle(t0)`); `ibvSync` waits while something in the strip is held (`gsHeld`).

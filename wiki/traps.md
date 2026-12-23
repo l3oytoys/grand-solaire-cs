@@ -61,3 +61,4 @@
 - **`.wi` meant two things** (2026-12-23): the work list's card and a map tile with items not installed. See "Search the CSS for a new class name first".
 - **A redraw under a finger loses the tap** (2026-12-23): the browser sends no click when the pressed button was replaced. A redraw for data nobody asked for goes through `gsIdle()` or `emit(cols,true)`.
 - **`light-dark()` needs `oldcss.txt` in the page** (2026-12-23): it reads `<style>` elements only, so never write `light-dark()` in a `style=""` attribute or from script.
+- Press effects use the `scale` property, never `transform`: `button:active{transform:…}` replaces the `translate` that places a button, so it jumps from under the pointer and the click is lost.
