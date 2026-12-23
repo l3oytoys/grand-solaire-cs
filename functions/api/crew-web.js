@@ -2,7 +2,7 @@
 import { json } from "./_shared.js";
 import { hashPassword, verifyPassword, ID_RE, PW_MAX } from "./auth.js";
 import { crew } from "./crew.js";
-import { people } from "./crew-people.js";
+import { people, renameMember } from "./crew-people.js";
 import { tgAdm } from "./crewtg.js";
 
 const COOKIE = "__Host-gscrew", age = 30 * 86400;
@@ -135,7 +135,19 @@ export async function browserCrew(request, env, path, units, poke, wait, hub) {
   if (path==="session" && request.method==="GET") return json({must:!!a.must,name:member.n,id:a.member,login:a.login});
   if (path==="password" && post) {
     const b = await bodyOf(request), pw = string(b.pw);
-    if (!a.must || !isPassword(pw) || pw.toLowerCase()===a.login || await verifyPassword(pw,a.pw)) return json({error:"choose"},400);
+    // Later on, a change needs the current password. This session stays; every other one ends.
+    if (!a.must) {
+      if (!isPassword(pw) || pw.toLowerCase()===a.login || pw===b.old) return json({error:"choose"},400);
+      if (!await verifyPassword(string(b.old).slice(0,PW_MAX),a.pw)) return json({error:"password"},403);
+      const [r] = await db.batch([
+        db.prepare("UPDATE crew_accounts SET pw=?,epoch=epoch+1,fails=0,locked=0 WHERE member=? AND epoch=? AND must=0").bind(await hashPassword(pw),a.member,a.epoch),
+        db.prepare("INSERT INTO audit(col,id,op,data,at,who) SELECT 'crew_accounts',?,'password','{}',?,? WHERE changes()>0").bind(a.member,Date.now(),"crew:"+a.member),
+        db.prepare("UPDATE crew_sessions SET epoch=? WHERE h=? AND epoch=? AND EXISTS(SELECT 1 FROM crew_accounts WHERE member=? AND epoch=?)").bind(a.epoch+1,h,a.epoch,a.member,a.epoch+1),
+        db.prepare("DELETE FROM crew_sessions WHERE member=? AND epoch<=? AND h<>?").bind(a.member,a.epoch,h)
+      ]);
+      return r.meta.changes ? json({ok:true}) : json({error:"busy"},409);
+    }
+    if (!isPassword(pw) || pw.toLowerCase()===a.login || await verifyPassword(pw,a.pw)) return json({error:"choose"},400);
     const t = random(32), nh = await digest(t);
     const [,s] = await db.batch([
       db.prepare("UPDATE crew_accounts SET pw=?,must=0,epoch=epoch+1,fails=0,locked=0 WHERE member=? AND epoch=? AND must=1 AND EXISTS(SELECT 1 FROM crew_sessions WHERE h=? AND exp>?)").bind(await hashPassword(pw),a.member,a.epoch,h,Date.now()),
@@ -145,6 +157,8 @@ export async function browserCrew(request, env, path, units, poke, wait, hub) {
     return s.meta.changes ? reply({ok:true},t) : invalid();
   }
   if (a.must) return json({error:"password"},403);
+  // The contractor changes the name shown beside their work; saved work keeps the name it was signed with.
+  if (path==="name" && post) return renameMember(env, a.member, (await bodyOf(request)).name, `${member.n} (เว็บช่าง ${a.login})`, poke);
   // The contractor changes their own ID with their current password.
   if (path==="rename" && post) {
     const b = await bodyOf(request), login = string(b.login).trim().toLowerCase();

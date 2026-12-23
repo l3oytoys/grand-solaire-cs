@@ -37,6 +37,22 @@ suite("CS, LINE and crew web share people and open fixes", async ({session,login
   // The photo fills its circle in both headers (owner 2026-12-22 "รูปเรามันไม่เต็มวง").
   for(const [pg,b] of [[cs,"#who"],[p,'.tools [data-act="menu"]']]){const [a,c]=await pg.evaluate(b=>{const e=document.querySelector(b);return [e.querySelector(".gs-photo").getBoundingClientRect().width,e.getBoundingClientRect().height]},b);assert.ok(a>=c-20&&a>=29,`photo ${a} in ${c}`)}
   await p.waitForSelector('[data-act="clearAvatar"]');await p.keyboard.press("Escape");
+  // The menu under the picture (owner 2026-12-23): a popup, nothing else changes page, back and a tap outside only close it.
+  {const open=async pg=>{await pg.waitForSelector("#sheet",{state:"hidden"});await pg.click('.tools [data-act="menu"]');await pg.waitForSelector("#sheet[data-k=menu] .me");await pg.waitForTimeout(250)},shut=pg=>pg.waitForSelector("#sheet",{state:"hidden"});
+   const at=()=>p.evaluate(()=>location.pathname+view2+(document.querySelector("main h1")?.textContent||""));const was=await at();
+   for(const by of ["back","esc","out","x"]){await open(p);
+    const [m,b,w,h,over]=await p.evaluate(()=>{const r=e=>document.querySelector(e).getBoundingClientRect().toJSON(),i=document.querySelector("#sheet .inside");return [r("#sheet"),r('.tools [data-act="menu"]'),innerWidth,innerHeight,i.scrollWidth-i.clientWidth]});
+    assert.ok(m.width<300&&m.top>=b.bottom&&m.top<b.bottom+12&&m.right<=w-8&&m.bottom<=h-8&&over<=0,"beside the picture, on the screen "+JSON.stringify([m,b]));
+    await (by==="back"?p.goBack():by==="esc"?p.keyboard.press("Escape"):by==="out"?p.touchscreen.tap(20,700):p.click('#sheet .handle [data-act="close"]'));await shut(p);assert.equal(await at(),was,by+" only closes the menu")}
+   await open(p);assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll("#sheet .me [data-act]")].map(b=>b.dataset.act)),["myname","avatar","clearAvatar","renameid","newpw","lang","night","logout"]);
+   await p.click('[data-act="myname"]');await p.fill("dialog.ask input","ช่างชื่อใหม่");await p.click("dialog.ask .primary, dialog.ask [value=yes], dialog.ask button:last-child");
+   await p.waitForFunction(()=>document.querySelector("#sheet .handle h2")?.textContent==="ช่างชื่อใหม่");assert.match(await p.textContent(".identity .who"),/^ช่างชื่อใหม่ · /);
+   await p.click('[data-act="newpw"]');await p.waitForSelector("#opw");
+   const put=async(a,b,c)=>{await p.fill("#opw",a);await p.fill("#npw1",b);await p.fill("#npw2",c);await p.click('[data-act="savepw"]')},err=t=>p.waitForFunction(t=>document.querySelector("#sheet .err")?.textContent.includes(t),t);
+   await put("new-crew-test","short","short");await err("อย่างน้อย 8");await put("new-crew-test","new-crew-two","new-crew-tow");await err("ไม่ตรงกัน");await put("wrong-one-1","new-crew-two","new-crew-two");await err("ไม่ถูกต้อง");
+   assert.equal(await p.inputValue("#npw1"),"new-crew-two","what was typed stays after a mistake");await put("new-crew-test","new-crew-two","new-crew-two");await p.waitForSelector("#sheet[data-k=menu] .me");
+   await p.click('[data-act="renameid"]');await p.waitForSelector("#nid");await p.waitForTimeout(450);const r=await p.evaluate(()=>{const b=sheet.getBoundingClientRect();return [b.left,b.right-innerWidth,Math.round(b.bottom-innerHeight)]});assert.deepEqual(r,[0,0,0],"a form is the full drawer again");
+   await p.click('#sheet .actions [data-act="menu"]');await p.waitForSelector("#sheet[data-k=menu] .me");await p.keyboard.press("Escape");await shut(p);await p.reload();await p.waitForSelector('.tools [data-act="menu"]');assert.match(await p.textContent(".identity .who"),/^ช่างชื่อใหม่ · /)}
   // The people page shows each person: their upload, else their LINE picture, else a letter (owner 2026-12-22 "จัดการช่างยังไม่มีรูป").
   {const w=(await A("GET","/api/crew-accounts")).body;const id=(w.accounts||w).find(x=>x.login==="crewtest").member;
    await A("PUT","/api/doc/crew/"+id,{n:"ช่างทดสอบ",pic:"",web:true,tm:"supply",ok:true,adm:true,at:Date.now()});

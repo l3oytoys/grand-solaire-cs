@@ -380,6 +380,22 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await A("POST","/api/crew-accounts",{rename:true,member:"Ulinktest",login:"link.cs"},{"content-type":"application/json"})).status,200);
     assert.equal((await W("login",{login:"link.cs",pw:"own-pass-456"})).status,200,"signs in with the ID CS set");
     assert.equal((await W("login",{login:"linkme",pw:"own-pass-456"})).status,401,"the old ID is gone");
+    // Own name and password from the menu under the picture (owner 2026-12-23 "ทำในเว็บช่างด้วย").
+    const w2=await W("login",{login:"link.cs",pw:"own-pass-456"});
+    for(const n of ["","  ","x".repeat(41),"a\nb",5])assert.equal((await W("name",{name:n},w.ck)).status,400,"a bad name");
+    assert.equal((await W("name",{name:" Link Renamed "},w.ck)).status,200);
+    assert.equal((await W("session",null,w.ck)).body.name,"Link Renamed");
+    const kept=(await A("GET","/api/sync?since=0")).body.docs.find(d=>d.col==="crew"&&d.id==="Ulinktest").data;assert.deepEqual([kept.n,kept.tm,kept.ok],["Link Renamed","supply",true],"only the name changes");
+    assert.equal((await W("name",{name:"Nobody"})).status,401);
+    assert.equal((await W("password",{pw:"next-pass-789"},w.ck)).status,403,"the current password is needed");
+    assert.equal((await W("password",{old:"wrong-pass",pw:"next-pass-789"},w.ck)).status,403);
+    for(const pw of ["short","link.cs","own-pass-456"])assert.equal((await W("password",{old:"own-pass-456",pw},w.ck)).status,400,"not a usable password");
+    assert.equal((await W("session",null,w2.ck)).status,200,"nothing changed yet");
+    assert.equal((await W("password",{old:"own-pass-456",pw:"next-pass-789"},w.ck)).status,200);
+    assert.equal((await W("session",null,w.ck)).status,200,"this phone stays signed in");
+    assert.equal((await W("session",null,w2.ck)).status,401,"the other phone signs in again");
+    assert.equal((await W("login",{login:"link.cs",pw:"own-pass-456"})).status,401);
+    assert.equal((await W("login",{login:"link.cs",pw:"next-pass-789"})).status,200);
     await A("DELETE","/api/doc/crew/Ulinktest");await A("DELETE","/api/doc/crew/Uline1");
     await A("DELETE","/api/doc/settings/crews");await A("DELETE","/api/doc/r2/u812");await A("DELETE","/api/doc/issues/ifix812");
   });

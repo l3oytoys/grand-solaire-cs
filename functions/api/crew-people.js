@@ -75,3 +75,11 @@ export async function people(request, env, units, me, who, poke) {
   }
   return json({ error: "input" }, 400);
 }
+// A contractor's own name, changed by themself: the same audited write as an admin's edit.
+export async function renameMember(env, id, value, who, poke) {
+  const n = name(value);
+  if (!n) return json({ error: "input" }, 400);
+  const r = await doc(onRequestPatch, env, who, "crew", id, { n });
+  if (r.ok) poke();
+  return r.ok ? json({ ok: true, name: n }) : r;
+}

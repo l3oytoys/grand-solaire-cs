@@ -23,7 +23,7 @@
 .addpic{width:92px;height:92px;border:1.5px dashed var(--edge);border-radius:11px;display:grid;place-items:center;color:var(--accent);cursor:pointer;font-size:13px;text-align:center;line-height:1.3}.addpic input{display:none}
 textarea{width:100%;min-height:96px;resize:vertical}
 
-.menu button{width:100%;justify-content:flex-start;margin-top:8px}.menu button.on{border-color:var(--brand);background:var(--soft);color:var(--accent)}
+
 .sign{min-height:100dvh;display:grid;place-items:center;padding:24px var(--pad)}.sign form{width:100%;max-width:400px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:26px 22px}
 .sign .identity{margin-bottom:22px}.sign h1{font-size:25px}.sign p{color:var(--dim);font-size:15px;margin:4px 0 6px}.sign .err{color:var(--warm);min-height:22px;font-size:14px;margin:8px 0}.sign .primary{width:100%}.sign .quiet{margin:12px auto 0;display:flex}
 .pw{position:relative}.pw button{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-height:40px;padding:6px 10px;border:0;background:none;color:var(--accent);font-size:14px}
@@ -272,6 +272,11 @@ textarea.snm{display:block;margin-top:12px;min-height:200px;resize:none;overflow
 @keyframes v2inR{from{transform:translateX(56px);opacity:0}}@keyframes v2inL{from{transform:translateX(-56px);opacity:0}}@keyframes v2pop{35%{transform:scale(1.1)}70%{transform:scale(.97)}}
 :root:has(.v2) #sheet[open]{animation:v2rise .26s cubic-bezier(.2,.8,.2,1)}:root:has(.v2) #sheet[open]::backdrop{animation:v2fade .22s}
 @media(max-width:650px){:root:has(.v2) #sheet[open]{animation:v2up .3s cubic-bezier(.2,.8,.2,1)}}
+#sheet[data-k=menu]{margin:0;left:var(--mx);right:auto;top:var(--my);bottom:auto;width:284px;max-height:calc(100dvh - var(--my) - 10px);border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 14px 40px #00000033}
+:root:has(.v2) #sheet[data-k=menu][open]{animation:mein .16s ease-out}@keyframes mein{from{opacity:0;transform:translateY(-6px)}}#sheet[data-k=menu]::backdrop{background:#00000026}
+#sheet[data-k=menu] .handle{padding:14px 10px 12px 16px;gap:12px;touch-action:auto}#sheet[data-k=menu] .handle:before{content:none}#sheet[data-k=menu] .handle h2{font-size:16px;line-height:1.35;overflow-wrap:anywhere}#sheet[data-k=menu] .handle small{overflow-wrap:anywhere}#sheet[data-k=menu] .handle .av{width:44px;height:44px;font-size:18px}#sheet[data-k=menu] .handle .av:after{content:none}#sheet[data-k=menu] .inside{padding:8px}
+.me>button{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;min-height:46px;padding:0 10px;border:0;border-radius:10px;background:none;color:var(--ink);font-size:15px;font-weight:500;text-align:left}.me>button:hover{background:var(--soft)}.me .ic{width:20px;height:20px;flex:none}.me hr{border:0;border-top:1px solid var(--line);margin:8px}.me .rd{color:var(--warm)}.me h3{font-size:13px;font-weight:500;color:var(--dim);margin:4px 10px 6px}.me p{margin:4px 10px 8px;font-size:12.5px}
+.meT{display:flex;flex-wrap:wrap;gap:6px;margin:0 10px 8px}.meT button{min-height:44px;padding:0 13px;border-radius:22px;font-size:14px;font-weight:500}.meT .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 :root:has(.v2) #sheet .inside{touch-action:pan-y;transition:transform .22s cubic-bezier(.2,.8,.2,1),opacity .22s}
 #sheet .inside.inR{animation:v2inR .26s cubic-bezier(.2,.8,.2,1)}#sheet .inside.inL{animation:v2inL .26s cubic-bezier(.2,.8,.2,1)}
 .v2 main.enter>*{animation:v2rise .28s cubic-bezier(.2,.8,.2,1) backwards}.v2 main.enter>:nth-child(2){animation-delay:.03s}.v2 main.enter>:nth-child(3){animation-delay:.06s}.v2 main.enter>:nth-child(n+4){animation-delay:.09s}
@@ -483,12 +488,13 @@ let sheetKind='';
 function show(kind,title,subtitle,content,actions,keep=false,nav=''){
  const y=typeof keep==='number'?keep:keep?$('.inside')?.scrollTop||0:0;
  // An open sheet keeps its height when its page changes (owner 2026-12-21: tapping a job in the room shrank the sheet).
- const tall=sheet.open?sheet.offsetHeight:0;
+ const tall=sheet.open&&sheetKind!=='menu'&&kind!=='menu'?sheet.offsetHeight:0;sheet.dataset.k=kind;
  hide();sheetKind=kind;sheet.style.minHeight=tall?tall+'px':'';
  sheet.innerHTML=`<div class="handle"><div class="grow"><h2>${title}</h2><small>${subtitle}</small></div>${nav}${icon('close','close',T('ปิด','Close'))}</div><div class="inside">${content}</div>${actions?`<div class="actions">${actions}</div>`:''}`;
  sheet.setAttribute('aria-label',title.replace(/<[^>]*>/g,''));
  if(!sheet.open){lastY=scrollY;sheet.showModal();history.pushState({popup:true},'')}
  $('.inside').scrollTop=y;lazy(sheet);
+ if(kind==='menu'){$('.handle').prepend($$('.tools [data-act=menu] .av')[0].cloneNode(true));menuPlace();return}
  const head=$('.handle');let start=0;
  head.onpointerdown=e=>{if(e.target.closest('button'))return;start=e.clientY;head.setPointerCapture(e.pointerId)};
  head.onpointerup=e=>{if(start&&e.clientY-start>48)close(sheet);start=0}
@@ -702,14 +708,36 @@ async function qFlush(){
 }
 addEventListener('online',()=>{qBar();qFlush()});addEventListener('offline',qBar);
 setInterval(qFlush,30000);
+// The person's own menu, a popup under their picture as in CS (owner 2026-12-23 "ทำในเว็บช่างด้วย"). It is the sheet with
+// data-k=menu, so back, Escape and a tap outside close it as they close every sheet.
 function menu(){
- show('menu',esc(D.me.name),T('บัญชีเว็บช่าง','Contractor account'),`<div class="menu">${D.teams.length>1?`<h3>${T('ทีมที่เปิดดู','Team shown')}</h3>${D.teams.map(t=>btn('team:'+t.k,(t.k==='*'?T('ทุกทีม','All teams'):esc(tmN(t.n)))+(t.k===D.team.k?' '+T('· เปิดอยู่','· open'):''),t.k===D.team.k?'on':'')).join('')}`:`<p class="muted">${esc(teamName())}</p>`}
- ${D.adm?`<h3 class="gap">${T('แอดมิน','Admin')}</h3>${btn('mg',ic('person')+T('จัดการช่าง','People'))}`:''}
- <h3 class="gap">${T('รูปโปรไฟล์','Profile photo')}</h3>${btn('avatar',av({n:D.me.name,photo:D.me.avatar})+(D.me.avatar?T('เปลี่ยนรูป','Change photo'):T('เพิ่มรูป','Add photo')))}${D.me.own?btn('clearAvatar',T('ลบรูป','Remove photo')):''}
- <h3 class="gap">${T('ID ที่ใช้เข้า','Sign-in ID')}</h3><p class="muted">${esc(LOGIN)}</p>${btn('renameid',ic('edit')+T('เปลี่ยน ID','Change ID'))}
- <h3 class="gap">${T('ภาษา','Language')}</h3>${btn('lang',T('English','ภาษาไทย'))}
- <h3 class="gap">${T('โทนสี','Colours')}</h3>${btn('night',ic('moon')+(document.documentElement.dataset.theme==='dark'?T('ใช้โหมดสว่าง','Use light mode'):T('ใช้โหมดมืด','Use dark mode')))}
- ${D.adm&&(IOS||DROID)&&!APPMODE()?btn('install',ic('addbox')+T('ติดตั้งแอป','Install the app')):''}${btn('logout',ic('out')+T('ออกจากระบบ','Sign out'),'gap')}</div><p class="muted gap">${T('ลืมรหัสผ่าน หรือจะเปลี่ยนทีม ติดต่อ CS','Forgot your password or need another team? Ask CS')}</p>`,btn('close',T('ปิด','Close')))
+ const row=(code,k,text,cls='')=>btn(code,ic(k)+`<span>${text}</span>`,cls),dark=document.documentElement.dataset.theme==='dark';
+ show('menu',esc(D.me.name),`ID: ${esc(LOGIN)} · ${esc(teamName())}`,`<div class="me">
+ ${row('myname','edit',T('เปลี่ยนชื่อ','Change name'))}${row('avatar','photo',D.me.avatar?T('เปลี่ยนรูป','Change photo'):T('เพิ่มรูป','Add photo'))}${D.me.own?row('clearAvatar','trash',T('ลบรูป','Remove photo')):''}${row('renameid','person',T('เปลี่ยน ID','Change ID'))}${row('newpw','lock',T('เปลี่ยนรหัสผ่าน','Change password'))}<hr>
+ ${D.teams.length>1?`<h3>${T('ทีมที่เปิดดู','Team shown')}</h3><div class="meT">${D.teams.map(t=>btn('team:'+t.k,t.k==='*'?T('ทุกทีม','All teams'):esc(tmN(t.n)),t.k===D.team.k?'on':'',`aria-pressed="${t.k===D.team.k}"`)).join('')}</div>`:''}
+ ${D.adm?row('mg','multi',T('จัดการช่าง','People')):''}${row('lang','tr',T('English','ภาษาไทย'))}${row('night','moon',dark?T('ใช้โหมดสว่าง','Use light mode'):T('ใช้โหมดมืด','Use dark mode'))}${D.adm&&(IOS||DROID)&&!APPMODE()?row('install','addbox',T('ติดตั้งแอป','Install the app')):''}<hr>
+ ${row('logout','out',T('ออกจากระบบ','Sign out'),'rd')}<p class="muted">${T('ลืมรหัสผ่าน หรือจะเปลี่ยนทีม ติดต่อ CS','Forgot your password or need another team? Ask CS')}</p></div>`,'')
+}
+function menuPlace(){const r=$('.tools [data-act=menu]')?.getBoundingClientRect();if(!r)return;
+ sheet.style.setProperty('--mx',Math.max(10,innerWidth-Math.max(10,innerWidth-r.right)-sheet.offsetWidth)+'px');sheet.style.setProperty('--my',Math.max(10,r.bottom+6)+'px')}
+addEventListener('resize',()=>{if(sheet.open&&sheetKind==='menu')menuPlace()});
+async function myName(){
+ const v=await gsAsk(T('เปลี่ยนชื่อของคุณ','Change your name'),{val:D.me.name,max:40,yes:T('บันทึก','Save'),m:T('งานที่บันทึกไว้แล้วยังเป็นชื่อเดิม','Work already saved keeps the old name')}),n=v?.trim();if(!n||n===D?.me.name)return;
+ try{await call('POST','name',{name:n});D.me.name=n;render();if(sheetKind==='menu')menu();say(T('เปลี่ยนชื่อแล้ว','Name changed'))}catch{say(T('เปลี่ยนชื่อไม่สำเร็จ ลองใหม่อีกครั้ง','Could not change the name. Try again'))}
+}
+function pwForm(err=''){
+ const f=(id,l,ac)=>`<label class="field">${l}<div class="pw"><input id="${id}" type="password" maxlength="200" autocomplete="${ac}">${btn('eye:'+id,T('แสดง','Show'))}</div></label>`;
+ show('newpw',T('เปลี่ยนรหัสผ่าน','Change password'),T('เครื่องอื่นที่เข้าด้วย ID นี้จะต้องเข้าใหม่','Other devices with this ID must sign in again'),f('opw',T('รหัสผ่านปัจจุบัน','Current password'),'current-password')+f('npw1',T('รหัสผ่านใหม่ (อย่างน้อย 8 ตัว)','New password (at least 8 characters)'),'new-password')+f('npw2',T('ยืนยันรหัสผ่านใหม่','Repeat new password'),'new-password')+`<p class="err" role="alert" style="color:var(--warm)">${esc(err)}</p>`,btn('menu',T('กลับ','Back'))+btn('savepw',T('บันทึก','Save'),'primary'))
+}
+async function savePw(b){
+ const old=$('#opw').value,pw=$('#npw1').value,bad=m=>{$('#sheet .err').textContent=m};
+ if(!old)return bad(T('กรอกรหัสผ่านปัจจุบัน','Enter your current password'));
+ if(pw.trim().length<8)return bad(T('รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัว','The new password needs at least 8 characters'));
+ if(pw!==$('#npw2').value)return bad(T('รหัสผ่านใหม่สองช่องไม่ตรงกัน','The new passwords do not match'));
+ if(pw===old||pw.toLowerCase()===LOGIN)return bad(T('ใช้รหัสใหม่ที่ไม่ซ้ำกับรหัสเดิมหรือ ID','Choose one that is not the old password or your ID'));
+ b.disabled=true;
+ try{await call('POST','password',{old,pw});menu();say(T('เปลี่ยนรหัสผ่านแล้ว','Password changed'))}
+ catch(e){b.disabled=false;bad(e.status===403?T('รหัสผ่านปัจจุบันไม่ถูกต้อง','The current password is wrong'):T('บันทึกไม่ได้ ลองอีกครั้ง','Could not save. Try again'))}
 }
 // The contractor changes their own ID; the server asks for the current password (owner 2026-12-21).
 function renameForm(err=''){
@@ -888,7 +916,7 @@ function closeAnim(from=0,back=true){
  if(!sheet.open||busy||CLOSING)return;CLOSING=true;const phone=matchMedia('(max-width:650px)').matches,quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
  sheet.style.pointerEvents='none';
  const done=()=>{sheet.style.pointerEvents=sheet.style.transform=sheet.style.transition='';if(!CLOSING)return;CLOSING=false;close(sheet,back)};if(quiet)return done();
- const a=sheet.animate(phone?[{transform:`translateY(${from}px)`},{transform:'translateY(100%)'}]:[{transform:`translateY(${from}px)`,opacity:1},{transform:`translateY(${from+40}px)`,opacity:0}],{duration:phone?240:180,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});
+ const a=sheet.animate(sheetKind==='menu'?[{opacity:1},{opacity:0,transform:'translateY(-6px)'}]:phone?[{transform:`translateY(${from}px)`},{transform:'translateY(100%)'}]:[{transform:`translateY(${from}px)`,opacity:1},{transform:`translateY(${from+40}px)`,opacity:0}],{duration:sheetKind==='menu'?140:phone?240:180,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});
  try{sheet.animate([{opacity:1},{opacity:0}],{duration:240,pseudoElement:'::backdrop',fill:'forwards'})}catch{}
  a.oncancel=done;a.onfinish=()=>{done();for(const x of sheet.getAnimations({subtree:true}))x.cancel()}
 }
@@ -941,7 +969,7 @@ const jobName=i=>iN(itm(i))||i;
 function frame2(){
  if(app.dataset.ui!=='2'){app.dataset.ui='2';app.innerHTML=`<div class="v2"><header><div class="bar"><div class="identity">${logo}<div><strong>Grand Solaire</strong><small class="who"></small></div></div><div class="tools" style="margin-left:auto"></div></div></header><main></main><nav id="dock"></nav></div>`}
  $('.who').textContent=D.me.name+' · '+teamName();
- $('.tools').innerHTML=icon('find','search',T('ค้นหา','Search'))+icon('print','print',T('พิมพ์','Print'))+(D.me.avatar?btn('menu',av({n:D.me.name,photo:D.me.avatar}),'icon','aria-label="'+T('บัญชีและทีม','Account and team')+'"'):icon('menu','person',T('บัญชีและทีม','Account and team')));
+ $('.tools').innerHTML=icon('find','search',T('ค้นหา','Search'))+icon('print','print',T('พิมพ์','Print'))+btn('menu',av({n:D.me.name,photo:D.me.avatar}),'icon','aria-label="'+T('บัญชีและทีม','Account and team')+'"');
  $('#dock').innerHTML=`<div>${[['sum','bars',T('สรุป','Summary')],['floor','chart',T('ผังชั้น','Floors')],['send','share',T('ส่งงาน','Send')],['log','clock',T('ประวัติ','History')]].map(([k,img,name])=>btn('v2:'+k,ic(img)+name,k===view2?'selected':'')).join('')}</div>`
 }
 // A row that scrolls sideways fades at the side that has more (owner 2026-12-22 "ตรงเลือกชั้นใส่ fade").
@@ -1622,6 +1650,9 @@ async function act(b){
  },say,T);
 
  case 'renameid':return renameForm();
+ case 'myname':return myName();
+ case 'newpw':return pwForm();
+ case 'savepw':return savePw(b);
  case 'install':return installView();
  case 'installed':kept(appKey,'1');return closeAnim();
  case 'installgo':{const e=ASKI;ASKI=null;if(!e)return installView();try{await e.prompt();await e.userChoice;close(sheet)}catch{installView()}return}
