@@ -41,3 +41,16 @@ Left for a mockup: crew web on desktop uses a middle column only and rooms open 
 ## CS summary (2026-12-22)
 Owner: "แก้หน้าสรุปของ cs ด้วย ให้ใช้รูปแบบเดียวกันกับ ช่าง ตรงความคืบหน้า". `progOf(team)` counts rooms per job and floor with the crew web's rule (a room is done for a
 job when every place passed); the page, print and Excel use it, and `tests/crew-fixes.mjs` checks both apps give the same counts. The map's floor header still counts items, so its % can differ a little.
+
+## Browser hunt (owner 23 December 2026 "ไล่หาบัคอีก หลายๆจุุด หลายๆที่ หลายๆ platform")
+Every screen of CS, the crew web and LINE opened in Chromium, Firefox and WebKit at phone, tablet and PC sizes, both languages and themes, then clicked through. Not done: a real iPhone.
+- A tap was lost when data from elsewhere redrew the page while the finger was down (all three apps), and an open picker list closed. Background redraws now wait: `gsBusy()` / `gsIdle()` in `profile.txt`; a person's own change draws at once (`emit(cols,bg)` in CS). The CS picture button `#who` was also rebuilt on every sync; now only when its content changes.
+- iPhone below iOS 17.5 and Chrome below 123 do not know `light-dark()`, so CS lost its colours. `public/oldcss.txt` rewrites the page's styles there (CS, crew web, LINE, login).
+- CS รายการ scrolled sideways on iPhone (`select{contain:paint}`); LINE ต้องแก้ scrolled sideways when a note held a long link (`.tx`, `.row>div`).
+- CS photo arrows used `checkVisibility()`, unknown below iOS 17.4.
+- A tap that closed the CS item picker or the LINE menu also pressed what was under it (`gsEat()`).
+- The number on คัดรูป had no badge style. Crew web at 1000-1250px: the team name ran under the tabs; Firefox clipped "Summary".
+- The photo on screen had a thin grey line (owner "ตัวเส้น select ดูยาก"): it now has the same ring as the chosen status. Purple with a number still means picked.
+- LINE ต้องแก้: the room row was 23px high, now 45px.
+
+How to run it again: `apt-get install webkit2gtk-driver xvfb` gives WebKit with WebDriver, conda-forge gives Firefox and geckodriver. Both need HTTPS (`__Host-` cookies), so put a small HTTPS proxy before the local worker and rewrite the origin. WebKitGTK is close to Safari, not the same.

@@ -59,3 +59,5 @@
 - **Two quick backs on a slow phone outran the single guard entry and left the app** (2026-12-23: 10 of 27 tries with a 6x slower CPU, 0 of 38 after). CS and the crew web now keep two guard entries (`gBack`, `{g:1}` and `{g:2}`). To check, throttle the CPU over CDP and call `goBack()` twice.
 - **A file input inside a part that `render()` rebuilds loses its photos when the page redraws while the camera is open** (2026-12-23). `page.setInputFiles` on such an input fails now and then for the same reason: that flaky test was the bug. Open the chooser by a click in tests.
 - **`.wi` meant two things** (2026-12-23): the work list's card and a map tile with items not installed. See "Search the CSS for a new class name first".
+- **A redraw under a finger loses the tap** (2026-12-23): the browser sends no click when the pressed button was replaced. A redraw for data nobody asked for goes through `gsIdle()` or `emit(cols,true)`.
+- **`light-dark()` needs `oldcss.txt` in the page** (2026-12-23): it reads `<style>` elements only, so never write `light-dark()` in a `style=""` attribute or from script.
