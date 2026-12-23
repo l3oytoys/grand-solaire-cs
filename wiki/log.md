@@ -298,3 +298,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 
 - 2026-12-23 Shipped: a line icon for every job in the crew web's job picker (owner "ใส่ icon ให้หน่อย มันเยอะดูยาก"; crew-app.md).
 - 2026-12-23 Job picker icons without a background, by the owner ("icon ขอ ไม่มีพื้นหลัง").
+
+- 23 ธ.ค. 2026 ตรวจยืนยัน [บั๊ก 16 กลุ่ม](crew-bug-review.md) ซ้ำที่ 4468387 แล้ว งานแก้เดิม dc1bfcd และ 2994007 ขึ้นจริงตั้งแต่ 0b402829 ชุด crew bug review ใน tests/backend.mjs ผ่านด้วย Chromium และ D1 จำลอง รุ่นที่ตรวจบน Cloudflare f53d0bd6-c15c-44f2-88db-2e8ff697536e รับทราฟฟิก 100% เว็บช่างและ LIFF ตรงกับ HTML ที่ประกอบจากต้นฉบับ รหัสหน้า CS ตรงกัน gmji1se0ei ฐานจริงตรวจแบบอ่านอย่างเดียว ใบเปิดที่ผูกจุดตรวจ 3,900 ใบตรงกับ x ทุกใบ รวมของช่าง 48 จุด 43 ห้อง ไม่มีใบช่างเปิดซ้ำ ข้อความด้านล่างที่บอกว่ายังไม่ได้แก้เป็นรายงานเก่า รอบนี้ตรวจซ้ำเฉพาะชุด 16 กลุ่ม ไม่ได้แก้แอปหรือ deploy ซ้ำ ยังไม่ได้ทดสอบบน LINE ใน iPhone จริง
