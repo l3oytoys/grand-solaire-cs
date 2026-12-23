@@ -293,5 +293,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 
 - 2026-12-23 Owner picked B for the contractor send-out and asked for A's POY/MOTI choice in it. Built as the ส่งงาน tab in `/crew` (crew-app.md). Next, by the owner: English mode all English, translation for notes and suggestions in the crew web too.
 
-- 2026-12-23 Shipped: the ส่งงาน tab in `/crew` (version fa6a6930), then languages: English has no Thai left in the crew web, LINE and CS; notes and suggestions are translated everywhere (crew-app.md, Languages). The AI quota is no longer counted when the model did not answer.
+- 2026-12-23 Shipped: the ส่งงาน tab in `/crew` (version fa6a6930), then languages (version 1bc4d2c0): English has no Thai left in the crew web, LINE and CS; notes and suggestions are translated everywhere (crew-app.md, Languages). The AI quota is no longer counted when the model did not answer.
 - 2026-12-23 On the owner's order: one shared first password for the 12 contractor IDs (12 audit rows), a chat message and two install pictures for the contractors.

@@ -1279,11 +1279,11 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await open(ids[0]); await only(0); await page.click('#sheet [data-st="x"]'); await page.waitForSelector("#cmTr"); await note("หน้าบาน");
     await until(ids[0], (r) => r.length === 1 && r[0].st === "open" && r[0].t === "หน้าบาน" && r[0].ph.length === 1);
     assert.equal(await page.locator("#sheet .cmL>div").count(), 1, "one line of history");
-    await page.locator('#sheet .ibvPk [data-ibpk="1"]').dispatchEvent('click'); await page.click("#sheet [data-ibgo]"); await until(ids[0], (r) => r.length === 1 && r[0].ph.length === 2);
+    await page.locator('#sheet .ibvPk [data-ibpk="1"]').dispatchEvent('click'); await page.waitForFunction(() => !/กำลังแนบ/.test(document.querySelector("#sheet .ibvAt")?.textContent)); await page.click("#sheet [data-ibgo]"); await until(ids[0], (r) => r.length === 1 && r[0].ph.length === 2);
     await note("ขอบบิ่น"); await until(ids[0], (r) => r.length === 2 && r.some((x) => x.st === "note" && x.t === "ขอบบิ่น") && r.some((x) => x.t === "หน้าบาน")); await shut();
     // Not installed, words first and then a photo.
     await open(ids[1]); await page.click('#sheet [data-st="1"]'); await page.waitForSelector('#sheet [data-st="1"][aria-pressed="true"]'); await page.click('#sheet [data-st="w"]'); await page.waitForSelector('#sheet [data-st="w"][aria-pressed="true"]'); const n1 = 2; await until(ids[1], (r) => r.length === n1);
-    await note("รอของ"); await page.locator('#sheet .ibvPk [data-ibpk="2"]').dispatchEvent('click'); await page.click("#sheet [data-ibgo]");
+    await note("รอของ"); await page.locator('#sheet .ibvPk [data-ibpk="2"]').dispatchEvent("click"); await page.waitForFunction(() => !/กำลังแนบ/.test(document.querySelector("#sheet .ibvAt")?.textContent)); await page.click("#sheet [data-ibgo]");
     await until(ids[1], (r) => r.length === n1 && r.some((x) => x.ev === "w" && /^สถานะ: ยังไม่ติดตั้ง\nรอของ$/.test(x.t) && x.ph.length === 1));
     const line = page.locator("#sheet .cmL>div").first(); assert.equal(await line.locator("img").count(), 1, "a status with a photo shows it"); assert.equal(await line.locator(".cmt").textContent(), "รอของ"); assert.match(await line.textContent(), /ยังไม่ติดตั้ง/); await shut();
     // Words typed and a photo picked, one Save; a status tapped while typing keeps the words.
