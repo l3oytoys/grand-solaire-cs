@@ -868,7 +868,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.deepEqual(g, { tops: 1, named: true, below: true, side: true, floor: false });
     // Every item box is one width, as on the desktop, and so are the four counts (owner 2026-12-23 "การแบ่ง box ไม่เท่ากันเหมือน desktop").
     const w = (q) => page.evaluate((q) => { const l = [...document.querySelectorAll(q)].map((e) => e.getBoundingClientRect().width); return Math.max(...l) - Math.min(...l); }, q);
-    assert.ok(await w("#unit button.it") < 1, "item boxes differ"); assert.ok(await w("#unit .cnt>*") < 2, "counts differ");
+    assert.ok(await w("#unit button.it") < 1, "item boxes differ"); assert.ok(await w("#unit .cnt>*") < 2, "counts differ"); assert.deepEqual(await page.$$eval("#unit .cnt use", (x) => x.map((e) => e.getAttribute("href"))), ["#i-unck", "#i-box", "#i-tofix", "#i-check"], "one icon per count");
     await page.locator("#unitLog").click(); await page.waitForSelector("#lgL"); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
     await A("DELETE", "/api/doc/unit_meta/" + k);
   });
@@ -1505,7 +1505,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // The photo tools stay one labelled menu on the photo; a click elsewhere closes it
     await page.click("[data-ibvmn]"); await page.waitForSelector('.ibvMenu >> text=ลบรูปนี้');
     assert.match(await page.textContent(".ibvMenu"), /ถ่ายรูป \/ เพิ่มรูป[\s\S]*เก็บรูปนี้เป็นรูปทั้งห้อง[\s\S]*ปิดรูป/);
-    await page.click("#unit .legend"); await page.waitForSelector(".ibvMenu", { state: "detached" });
+    await page.click("#unit .who"); await page.waitForSelector(".ibvMenu", { state: "detached" });
     // A chip opens the usual popup; "Add note / photo" opens the gallery, which names the item
     const chip = page.locator("#unit .it[data-i]").first(), i = await chip.getAttribute("data-i");
     assert.equal(await page.locator("#unit #ibvU.cmp .ibvImg>img:visible").count(), 0, "the unit page keeps only the photo strip");

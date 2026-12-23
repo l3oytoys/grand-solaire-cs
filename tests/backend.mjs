@@ -259,7 +259,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       await p.keyboard.press("Escape");await p.waitForSelector("#sheet .jb");
       await p.keyboard.press("Escape");await p.waitForSelector('#sheet [data-act="job:0"]');
       await p.keyboard.press("Escape");await p.waitForSelector("#sheet",{state:"hidden"});
-      assert.equal(await p.locator('main [data-act="room2:u816"]').count(),1,"back from the room stays on the floor");
+      assert.equal(await p.locator('main [data-act="room2:u816"]').count(),1,"back from the room stays on the floor");assert.deepEqual(await p.evaluate(()=>{const t=document.querySelector('main [data-act="room2:u816"]');return[t.querySelector(".sg use")?.getAttribute("href"),/กำลังติดตั้ง 1/.test(t.getAttribute("aria-label"))]}),["#i-drill",true],"the room shows its installing job as an icon");
     }
     await p.evaluate(()=>document.querySelector("#sheet").setAttribute("closedby","none"));
     await p.click('[data-act="room2:u816"]');await p.click('#sheet [data-act="job:0"]');await answer(p, () => p.click('#sheet '+J("jundo","u816","0")));await p.waitForSelector("#sheet .st4 .sg:not(.on)");await toRoom();await p.click('#sheet .handle [data-act="close"]');await p.waitForFunction(()=>!sheet.open);
