@@ -5,6 +5,7 @@ import { json } from "./_shared.js";
 import { onRequestPost as upload } from "./upload.js";
 import { onRequestGet as blob } from "./blob/[id].js";
 import { tgJoin } from "./crewtg.js";
+import { onRequestPost as translate } from "./translate.js";
 
 const N = 29, EMPTY = "-".repeat(N);
 const ID = /^[0-9A-Za-z_-]{1,64}$/;
@@ -214,7 +215,7 @@ export async function catalog(env) {
   const [hid, gs, ty, ex, tr] = await Promise.all([get(env, "settings", "hidden"), get(env, "settings", "groups"), get(env, "settings", "typeitems"), all(env, "items_extra"), get(env, "settings", "trades")]);
   const g = gs?.d || {}, hidden = new Set((hid?.d?.ids || []).map(String)), cust = Object.fromEntries(ex), C = cats(g, ty?.d || {}, cust);
   const ids = [...DEFTR.map((_, i) => String(i)), ...ex.map(([id]) => id)].filter((i) => !hidden.has(i) && C.on(C.grp(i)));
-  return C.sorted(ids).map((i) => ({ i, n: itemName(i, cust, g), g: C.name(C.grp(i)), tr: tradeOf(tr?.d?.map || {}, cust, i) }));
+  return C.sorted(ids).map((i) => ({ i, n: itemName(i, cust, g), ne: itemName(i, cust, g, true), g: C.name(C.grp(i)), ge: C.name(C.grp(i), true), tr: tradeOf(tr?.d?.map || {}, cust, i) }));
 }
 export const floorList = async (env, unitsText) => [...new Set([...(await unitList(env, unitsText)).values()].map((u) => u.f))].sort((a, b) => a - b);
 
@@ -547,6 +548,8 @@ export async function crew(request, env, p, unitsText, poke, wait = () => {}, hu
     return new Response(null, { status: 101, webSocket: r.webSocket, headers: { "sec-websocket-protocol": "crew" } });
   }
   if (p === "/api/crew/avatar" && m === "POST") return saveAvatar(request,env,"crew:"+u.id,poke);
+  // Notes and suggestions in the reader's language (owner 2026-12-23); correcting a translation stays with CS.
+  if (p === "/api/crew/tr" && m === "POST") return translate({ request, env, user: { ro: true } });
   if (p === "/api/crew/data" && m === "GET") return data(env, u, unitsText, mb);
   if (m === "POST" && /^\/api\/crew\/(set|fix|photo)$/.test(p) && !mb.can.w) return json({ error: "view only" }, 403);
   if (p === "/api/crew/set" && m === "POST") { const r = await setItem(request, env, u, unitsText, mb); if (r.ok) poke(); return r; }

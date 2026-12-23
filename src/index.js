@@ -23,14 +23,16 @@ import cs192 from "../public/cs-192.png";
 import cs512 from "../public/cs-512.png";
 // Android paints an installed app's bottom gesture bar with the manifest colour, and a manifest has no dark variant (owner 2026-12-22 "แก้แถบขาวการล่าง").
 // So each page keeps its theme in the gsTone cookie and the manifest answers in that colour, at one URL so the installed app still updates.
+// The crew app's icon is named in the language that phone picked (gsLang, written by the page).
 const manifest = (request, base) => {
+  if (base.en && /(?:^|;\s*)gsLang=en(?:;|$)/.test(request.headers.get("cookie") || "")) base = { ...base, ...base.en, lang: "en" };
   const c = /(?:^|;\s*)gsTone=dark(?:;|$)/.test(request.headers.get("cookie") || "") ? "#0f0f0e" : "#f7f5f1";
-  return new Response(JSON.stringify({ ...base, background_color: c, theme_color: c }), { headers: { "content-type": "application/manifest+json", "cache-control": "private, no-cache", vary: "cookie" } });
+  return new Response(JSON.stringify({ ...base, en: undefined, background_color: c, theme_color: c }), { headers: { "content-type": "application/manifest+json", "cache-control": "private, no-cache", vary: "cookie" } });
 };
 const csManifest = { id: "/", name: "Grand Solaire CS", short_name: "GS CS", lang: "th", start_url: "/", scope: "/", display: "standalone",
   icons: [{ src: "/cs-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/cs-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/cs-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] };
 const crewIcons = { "/cs-192.png": cs192, "/cs-512.png": cs512, "/crew-192.png": crew192, "/crew-512.png": crew512, "/crew-touch.png": crewTouch };
-const crewManifest = { id: "/crew", name: "GS ช่าง · Grand Solaire", short_name: "GS ช่าง", lang: "th", start_url: "/crew", scope: "/crew", display: "standalone",
+const crewManifest = { id: "/crew", name: "GS ช่าง · Grand Solaire", short_name: "GS ช่าง", lang: "th", en: { name: "GS Crew · Grand Solaire", short_name: "GS Crew" }, start_url: "/crew", scope: "/crew", display: "standalone",
   icons: [{ src: "/crew-192.png", sizes: "192x192", type: "image/png", purpose: "any" }, { src: "/crew-512.png", sizes: "512x512", type: "image/png", purpose: "any" }, { src: "/crew-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }] };
 import sw from "../public/sw.txt";
 const img = (b, t) => new Response(b, { headers: { "content-type": t, "cache-control": "public, max-age=604800" } });

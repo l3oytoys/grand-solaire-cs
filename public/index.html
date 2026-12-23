@@ -938,7 +938,7 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
 <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
 </defs></svg>
 <nav id="nav" aria-label="เมนูหลัก / Main menu">
-  <div class="nlogo"><img class="logo lg-l" src="/gs-logo-gold.png" alt="" width="36" height="36"><img class="logo lg-d" src="/gs-logo.png" alt="" width="36" height="36"><b class="nl">Grand Solaire</b><button type="button" id="navMin" title="ย่อ / ขยายแถบเมนู · Collapse / expand the menu" aria-label="ย่อ / ขยายแถบเมนู"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/></svg></button></div>
+  <div class="nlogo"><img class="logo lg-l" src="/gs-logo-gold.png" alt="" width="36" height="36"><img class="logo lg-d" src="/gs-logo.png" alt="" width="36" height="36"><b class="nl">Grand Solaire</b><button type="button" id="navMin" title="ย่อขยายแถบเมนู / Collapse or expand the menu" aria-label="ย่อขยายแถบเมนู / Collapse or expand the menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9.5 4v16"/></svg></button></div>
   <div class="tabs" role="tablist"><button type="button" id="tDash" title="สรุป / Summary" role="tab" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-dash"/></svg><span class="nl" data-en="Summary">สรุป</span></button><button type="button" id="tMap" title="ผังห้อง / Unit map" role="tab" aria-selected="true"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-map"/></svg><span class="nl" data-en="Unit map">ผังห้อง</span></button><button type="button" id="tItem" title="รายการ / By item" role="tab" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-byitem"/></svg><span class="nl" data-en="By item">รายการ</span></button><button type="button" id="tFix" title="งานค้าง / To do" role="tab" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-fix"/></svg><span class="nl" data-en="To do">งานค้าง</span> <span id="fixN"></span></button></div>
   <h6 class="nl" data-en="Tools">เครื่องมือ</h6>
   <div class="ntools"><button type="button" id="tPlan" title="แปลน / Plans" aria-selected="false"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-plan"/></svg><span class="nl" data-en="Plans">แปลน</span></button><button type="button" id="inboxBtn" title="คัดรูป / Photo inbox"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-inbox"/></svg><span class="nl" data-en="Photo inbox">คัดรูป</span><b class="ibBdg" id="inboxN" hidden></b></button></div>
@@ -951,8 +951,8 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
 <div class="dpop" id="xpP"><button type="button" id="copy" title="สรุปข้อความ / Text summary"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-jobs"/></svg><span class="nl" data-en="Text summary">สรุปข้อความ</span></button><button type="button" id="xls" title="Excel / Excel"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-xlsx"/></svg><span class="nl" data-en="Excel">Excel</span></button><button type="button" id="prt" title="พิมพ์ / Print"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-print"/></svg><span class="nl" data-en="Print">พิมพ์</span></button></div>
 <button id="offB" class="offb" type="button" hidden></button>
 <div class="band filters" id="dfil">
-  <input id="fQ" type="search" placeholder="พิมพ์เลขห้อง เช่น 1205" data-en-ph="Unit number, e.g. 1205" aria-label="ค้นหาห้อง" inputmode="numeric">
-  <div class="more" id="fMore"><button id="fClr" type="button" data-en="Clear filters">ล้างตัวกรอง</button><select id="fFloor" aria-label="ชั้น"></select><select id="fTeam" aria-label="ทีม"></select><select id="fType" aria-label="Type"></select><select id="fCs" class="cs-only" aria-label="CS"></select><select id="fShow" aria-label="แสดง"><option value="" data-en="All units">ทุกห้อง</option><option value="inbox" data-en="📥 Has unsorted photos">📥 มีรูปรอคัด</option><option value="un" data-en="Not checked yet">ยังไม่ได้ตรวจ</option><option value="open" data-en="Not all passed">ยังไม่ผ่านครบ</option><option value="x" data-en="Has defects">มีงานต้องแก้</option><option value="w" data-en="Has items not installed">มีของยังไม่ติดตั้ง</option><option value="cp" data-en="Crew has a problem">ช่างติดปัญหา</option><option value="pr" data-en="⭐ Priority rooms">⭐ ห้อง priority</option><option value="sold" data-en="Sold">ขายแล้ว (SOLD)</option><option value="fu" data-en="Has furniture package">มีเฟอร์นิเจอร์</option><option value="cb" data-en="Combined rooms">Combine room</option></select></div>
+  <input id="fQ" type="search" placeholder="พิมพ์เลขห้อง เช่น 1205" data-en-ph="Unit number, e.g. 1205" aria-label="ค้นหาห้อง / Search units" inputmode="numeric">
+  <div class="more" id="fMore"><button id="fClr" type="button" data-en="Clear filters">ล้างตัวกรอง</button><select id="fFloor" aria-label="ชั้น / Floor"></select><select id="fTeam" aria-label="ทีม / Team"></select><select id="fType" aria-label="Type"></select><select id="fCs" class="cs-only" aria-label="CS"></select><select id="fShow" aria-label="แสดง / Show"><option value="" data-en="All units">ทุกห้อง</option><option value="inbox" data-en="📥 Has unsorted photos">📥 มีรูปรอคัด</option><option value="un" data-en="Not checked yet">ยังไม่ได้ตรวจ</option><option value="open" data-en="Not all passed">ยังไม่ผ่านครบ</option><option value="x" data-en="Has defects">มีงานต้องแก้</option><option value="w" data-en="Has items not installed">มีของยังไม่ติดตั้ง</option><option value="cp" data-en="Crew has a problem">ช่างติดปัญหา</option><option value="pr" data-en="⭐ Priority rooms">⭐ ห้อง priority</option><option value="sold" data-en="Sold">ขายแล้ว (SOLD)</option><option value="fu" data-en="Has furniture package">มีเฟอร์นิเจอร์</option><option value="cb" data-en="Combined rooms">Combine room</option></select></div>
 </div>
 <div class="band wband"><div id="warn" class="warn" hidden></div></div>
 <div id="sum" class="band" hidden style="padding-bottom:0"><p class="note" id="sumMsg"></p><textarea id="sumTxt" readonly style="min-height:200px;font:14px/1.45 ui-monospace,monospace"></textarea></div>
@@ -968,10 +968,10 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
     <div id="recent" style="margin-top:14px"></div>
     <details class="card" style="margin-top:14px"><summary><strong data-en="Add rooms or a new floor">เพิ่มห้อง หรือชั้นใหม่</strong></summary>
       <form id="addF" class="addf">
-        <label><span data-en="From unit">จากห้อง</span><input id="aFrom" inputmode="numeric" required placeholder="เช่น 6001"></label>
-        <label><span data-en="To unit (optional)">ถึงห้อง (ถ้ามี)</span><input id="aTo" inputmode="numeric" placeholder="เช่น 6020"></label>
+        <label><span data-en="From unit">จากห้อง</span><input id="aFrom" inputmode="numeric" required placeholder="เช่น 6001" data-en-ph="e.g. 6001"></label>
+        <label><span data-en="To unit (optional)">ถึงห้อง (ถ้ามี)</span><input id="aTo" inputmode="numeric" placeholder="เช่น 6020" data-en-ph="e.g. 6020"></label>
         <label><span data-en="Floor (optional)">ชั้น (ถ้าไม่ใส่ คิดจากเลขห้อง)</span><input id="aFl" inputmode="numeric"></label>
-        <label style="grid-column:1/-1"><span data-en="Room types, in room order, comma-separated (one = all the same)">Type เรียงตามเลขห้อง คั่นด้วย , (ใส่แบบเดียว = ทุกห้องเหมือนกัน)</span><input id="aType" list="typeList" placeholder="เช่น 1B-A, 1B-A, 2B-D, 1B-BB"></label><datalist id="typeList"></datalist>
+        <label style="grid-column:1/-1"><span data-en="Room types, in room order, comma-separated (one = all the same)">Type เรียงตามเลขห้อง คั่นด้วย , (ใส่แบบเดียว = ทุกห้องเหมือนกัน)</span><input id="aType" list="typeList" placeholder="เช่น 1B-A, 1B-A, 2B-D, 1B-BB" data-en-ph="e.g. 1B-A, 1B-A, 2B-D, 1B-BB"></label><datalist id="typeList"></datalist>
         <label><span data-en="Team">ทีม</span><select id="aTeam"></select></label><label class="cs-only">CS<select id="aCs"></select></label>
         <button class="pri" type="submit" data-en="Add">เพิ่ม</button><p class="note" id="aMsg" data-en="Add one room, or a range like 6001 to 6020 for a whole floor.">ใส่ห้องเดียว หรือช่วง เช่น 6001 ถึง 6020 เพื่อเพิ่มทั้งชั้น</p>
       </form></details>
@@ -981,7 +981,7 @@ body.ro .pht.add,body.ro #shAdd,body.ro .sheet form:not(#prF):not(#pwF):not(#exF
 <main class="band" id="vPlan" hidden><div class="plans" id="plans"></div></main>
 <main class="band" id="vDash" hidden><div class="dash" id="dash"></div></main>
 <main class="band" id="vFix" hidden><section id="fxMain">
-  <div class="fxbar"><div class="fxseg" id="fxSeg" role="tablist"></div><div class="fxr"><select id="fTr" aria-label="ช่าง"></select><span class="note" id="fixCount"></span><button id="sendTeam" class="fxj"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-jobs"/></svg><span data-en="Text summary">สรุปข้อความ</span></button></div></div><div hidden><select id="fSt" aria-label="สถานะ"><option value="open" data-en="Needs fix (open)">ต้องแก้ (ค้าง)</option><option value="w" data-en="Not installed">ยังไม่ติดตั้ง</option><option value="closed" data-en="Passed, closed">ตรวจผ่าน ปิดงาน</option><option value="note" data-en="Notes">บันทึกทั่วไป</option><option value="" data-en="All">ทั้งหมด</option></select></div>
+  <div class="fxbar"><div class="fxseg" id="fxSeg" role="tablist"></div><div class="fxr"><select id="fTr" aria-label="ช่าง / Contractor"></select><span class="note" id="fixCount"></span><button id="sendTeam" class="fxj"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><use href="#i-jobs"/></svg><span data-en="Text summary">สรุปข้อความ</span></button></div></div><div hidden><select id="fSt" aria-label="สถานะ / Status"><option value="open" data-en="Needs fix (open)">ต้องแก้ (ค้าง)</option><option value="w" data-en="Not installed">ยังไม่ติดตั้ง</option><option value="closed" data-en="Passed, closed">ตรวจผ่าน ปิดงาน</option><option value="note" data-en="Notes">บันทึกทั่วไป</option><option value="" data-en="All">ทั้งหมด</option></select></div>
   <div class="list" id="fixList" style="margin-top:12px"></div>
 </section><aside class="side" id="fxSide"><div class="card fxph" data-en="Tap a unit to open its checklist here">แตะห้องเพื่อเปิดใบตรวจตรงนี้</div></aside>
 </main>
@@ -1094,7 +1094,7 @@ const nm=i=>{if(typeof i==="string"&&/^-?\d+$/.test(i))i=pI(i);if(repOf(i)>1){co
 const iName=i=>P(nm(i)),
 // "ห้องนอน 2 · แอร์": the item with its category, numbered when the unit has more than one of that category
 iGrp=(i,u)=>{const b=baseOf(i),g=GALL().find(x=>x[3]===itemGrp(b));if(!g)return"";const n=countOf(g[3],u?st(u).ty:null);return `${P(g)}${n>1?" "+repOf(i):""}`},
-iWhere=(i,u)=>{const b=baseOf(i),g=iGrp(i,u);return g?`${g} · ${P(nm(b))}`:iName(i)},iSub=i=>{const n=nm(i);return LANG==="en"?n[0]:n[1]};
+iWhere=(i,u)=>{const b=baseOf(i),g=iGrp(i,u);return g?`${g} · ${P(nm(b))}`:iName(i)},iSub=i=>LANG==="en"?"":nm(i)[1];
 let GSET={list:[],move:{},names:{},order:[],inames:{},hideg:[],iord:{}},LOG={},CFG={};
 let MC=new Map();const mc=(k,f)=>{let v=MC.get(k);if(v===undefined){if(!MC.size)queueMicrotask(()=>MC.clear());v=f();MC.set(k,v)}return v};
 // GALL: every category, hidden ones too (an item keeps its category, and its name, when that category is hidden). GRP: the ones shown.
@@ -1128,10 +1128,13 @@ const pendingGroups=()=>{const m=new Map();for(const[id,v]of inboxOf(PENDING_K))
 const openOf=k=>issOf(k).filter(([,v])=>v.st==="open").length;
 const fixedOf=k=>issOf(k).filter(([,v])=>v.st==="fixed").length;
 const nameOf=id=>!id?T("ไม่ทราบชื่อ","Unknown"):/^u_/.test(id)?"ae":id;
+// Labels in the page itself are written "ไทย / English"; one language shows at a time (owner 2026-12-23 "eng ต้อง eng ทั้งหมด").
+const BILBL=[...document.querySelectorAll("[title],[aria-label]")].flatMap(el=>["title","aria-label"].flatMap(a=>{const m=/^(.*[ก-๙].*?) \/ ([^ก-๙]+)$/.exec(el.getAttribute(a)||"");return m?[[el,a,m[1],m[2]]]:[]}));
 function applyLang(){
   document.documentElement.lang=LANG;$("lang").textContent=LANG==="en"?"ไทย":"EN";
   for(const el of document.querySelectorAll("[data-en]")){if(el.dataset.th==null)el.dataset.th=el.textContent;el.textContent=LANG==="en"?el.dataset.en:el.dataset.th}
   for(const el of document.querySelectorAll("[data-en-ph]")){if(el.dataset.thPh==null)el.dataset.thPh=el.placeholder;el.placeholder=LANG==="en"?el.dataset.enPh:el.dataset.thPh}
+  for(const[el,a,th,en]of BILBL)el.setAttribute(a,LANG==="en"?en:th);
   rebuild();render();if(!$("sheet").hidden)closeSheet();showName();
 }
 $("lang").onclick=()=>{LANG=LANG==="en"?"th":"en";LS.set("gsLang",LANG);if(PWMUST)pwSheet(true);else applyLang()};
@@ -1383,10 +1386,13 @@ const hasEnWord=t=>t.split(/[^A-Za-z0-9-]+/).some(w=>/^[A-Za-z]{3,}$/.test(w)&&(
 const isTh=t=>/[\u0e00-\u0e7f]/.test(t),trTo=t=>LANG==="en"?(isTh(t)?"en":null):(isTh(t)?(hasEnWord(t)?"th":null):(/[A-Za-z]{2}/.test(t)?"th":null));
 const tx=t=>t?`<span class="trx" data-tx="${esc(t)}">${esc(t)}</span>`:"";
 // Plain-text summaries (copy / send) use the cached translation; trPass keeps every note's translation fetched in the background.
-const trS=t=>{const to=t&&trTo(t),out=to&&TRC.get(to+"\n"+t);return out||t||""};
+const trS=t=>{const[h,b]=trHd(t||""),to=b&&trTo(b),out=to&&TRC.get(to+"\n"+b)||b;return h?h+(out?"\n"+out:""):out};
+// The status line a saved note starts with is ours, so English says it itself; only the words under it are translated.
+const THD={"เสร็จ":"Status: done","กำลังติดตั้ง":"Status: installing","ยังไม่ติดตั้ง":"Status: not installed","ติดตั้งแล้ว ต้องแก้ไข":"Status: installed, needs fix","ยังไม่ตรวจ":"Status: not checked"};
+const trHd=t=>{const m=LANG==="en"&&/^(?:สถานะ: ([^\n]+)|แจ้งปัญหา)(?:\n|$)/.exec(t),h=m&&(m[1]?THD[m[1]]:"Problem");return h?[h,t.slice(m[0].length)]:["",t]};
 const TRI=`<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true" style="pointer-events:none"><path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>`;
-function trPass(){for(const el of document.querySelectorAll(".trx")){const t=el.dataset.tx,to=trTo(t),k=to&&to+"\n"+t,out=k&&TRC.get(k);
-    const st=!to||!out||out.trim()===t.trim()?"o":TRSHOW.has(k)?"s":"t";if(to&&!TRC.has(k))TRQ.set(k,[to,t]);if(el.dataset.st===st)continue;el.dataset.st=st;
+function trPass(){for(const el of document.querySelectorAll(".trx")){const t=el.dataset.tx,[h,b]=trHd(t),to=b&&trTo(b),kb=to&&to+"\n"+b,k=h?"en\n"+t:kb,out=h?trS(t):k&&TRC.get(k);
+    const st=!k||!out||out.trim()===t.trim()?"o":TRSHOW.has(k)?"s":"t";if(to&&!TRC.has(kb))TRQ.set(kb,[to,b]);if(el.dataset.st===st&&el._o===out)continue;el.dataset.st=st;el._o=out;
     el.innerHTML=st==="o"?esc(t):`${esc(st==="t"?out:t)}<button type="button" class="trb${st==="s"?" on":""}" data-trk="${esc(k)}" title="${st==="t"?T("แปลอัตโนมัติ · แตะดูข้อความเดิม","Auto-translated · tap for the original"):T("ข้อความเดิม · แตะดูคำแปล","Original · tap for the translation")}" aria-label="${st==="t"?T("ดูข้อความเดิม","Show original"):T("ดูคำแปล","Show translation")}">${TRI}<small>${st==="t"?T("แปลแล้ว","Translated"):T("ต้นฉบับ","Original")}</small></button>`}
   for(const el of document.querySelectorAll(".qtc")){const t=el.dataset.qt,to=trTo(t),k=to&&to+"\n"+t,out=k&&TRC.get(k),l=el.querySelector(".qtl");if(to&&!TRC.has(k))TRQ.set(k,[to,t]);const want=out||t;if(l&&l.textContent!==want)l.textContent=want;if(el.classList.contains("trd")!==!!out)el.classList.toggle("trd",!!out)}
   // Notes that read the same once translated ("close ceiling", "Close ceiling", "ปิดฝ้า") are one suggestion: counts add up, most used first, the rest hidden.
@@ -1396,7 +1402,7 @@ function trPass(){for(const el of document.querySelectorAll(".trx")){const t=el.
     const ex=box.parentNode.classList.contains("all");for(const c of cs){const h=!(show.has(c)||ex&&more.has(c));if(c.hidden!==h)c.hidden=h;if(c.classList.contains("qmore")!==more.has(c))c.classList.toggle("qmore",more.has(c))}
     const mb=box.parentNode.querySelector(".qtm");if(mb){if(mb.hidden!==!more.size)mb.hidden=!more.size;const b=mb.querySelector("b");if(b&&b.textContent!==String(more.size))b.textContent=more.size}
     if(uq.some((c,j)=>cs[j]!==c))for(const c of [...uq,...cs.filter(x=>!show.has(x)&&!more.has(x))])box.append(c)}
-  for(const v of Object.values(ISS))for(const t of [v.t,v.fn]){if(!t||t.length>1000||QTX.test(t))continue;const to=trTo(t),k=to&&to+"\n"+t;if(to&&!TRC.has(k))TRQ.set(k,[to,t])}
+  for(const v of Object.values(ISS))for(const x of [v.t,v.fn]){const t=trHd(x||"")[1];if(!t||t.length>1000||QTX.test(t))continue;const to=trTo(t),k=to&&to+"\n"+t;if(to&&!TRC.has(k))TRQ.set(k,[to,t])}
   if(TRQ.size&&!TRBUSY){clearTimeout(TRT);TRT=setTimeout(trFetch,150)}}
 async function trFetch(){if(TRBUSY||!TRQ.size)return;TRBUSY=true;const jobs=[...TRQ];TRQ.clear();
   try{for(const to of["en","th"]){const ks=jobs.filter(([,v])=>v[0]===to);for(let i=0;i<ks.length;i+=40){const part=ks.slice(i,i+40);
@@ -1577,7 +1583,7 @@ document.addEventListener("change",async e=>{const x=e.target,a=x.closest?.(".ad
 function addItemSheet(g){
   openSheet(`<div class="uh"><h2 id="shT">${T("เพิ่มรายการในหมวด","Add item to")} ${esc(P(GRP()[g]))}</h2>${xBtn}</div>
   <p class="note">${T("รายการใหม่จะขึ้นในทุกห้อง","The new item shows in every unit.")}</p>
-  <form class="form" id="itF"><label>${T("ชื่อภาษาไทย","Thai name")}<input id="itTh" maxlength="40" placeholder="${T("เช่น ยาแนว","e.g. ยาแนว")}"></label>
+  <form class="form" id="itF"><label>${T("ชื่อภาษาไทย","Thai name")}<input id="itTh" maxlength="40" placeholder="${T("เช่น ยาแนว","Name in Thai")}"></label>
   <label>${T("ชื่อภาษาอังกฤษ (ถ้ามี)","English name")}<input id="itEn" maxlength="40" placeholder="${T("เช่น Grout","e.g. Grout")}"></label>
   <label>${T("ผู้รับเหมา","Contractor")}<select id="itTr">${trOpts("ot")}</select></label>
   <label>${T("หมวด","Group")}<select id="itG">${GRP().map((x,gi)=>`<option value="${x[3]}"${gi===g?" selected":""}>${esc(P(x))}</option>`).join("")}<option value="__newg">➕ ${T("เพิ่มหมวดใหม่…","New category…")}</option></select></label>

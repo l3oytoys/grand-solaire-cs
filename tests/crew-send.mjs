@@ -29,7 +29,7 @@ export async function crewSend({ session, browser, base }) {
   await p.addInitScript(() => { window.print = () => { window.__pr = (window.__pr || 0) + 1 }; navigator.clipboard.writeText = async (t) => { if (window.__noClip) throw 0; window.__copied = t } });
   await p.goto(base + "/crew"); await p.fill("#login", "sendtest"); await p.fill("#pass", "temp-pass-1x"); await p.click("#entry button[type=submit]");
   await p.fill("#newpass", "new-send-test"); await p.fill("#repeat", "new-send-test"); await p.click("#entry button[type=submit]");
-  await p.waitForSelector(".v2 main h1"); p.on("request", (r) => { if (r.method() !== "GET") posts.push(r.url()) });
+  await p.waitForSelector(".v2 main h1"); p.on("request", (r) => { if (r.method() !== "GET" && !/\/tr$/.test(r.url())) posts.push(r.url()) });
   const act = (a, root = "") => `${root}[data-act="${a}"]`, sub = () => p.textContent(".sdsub"), sheetGone = () => p.waitForSelector("#sheet", { state: "hidden" });
   await p.click(act("v2:send")); await p.waitForSelector(".snr");
   const rows = await p.evaluate(() => Object.fromEntries(sdList().flatMap(([, l]) => l.map((x) => [x.id, x.n]))));

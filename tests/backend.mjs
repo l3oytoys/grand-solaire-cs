@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { suite, check, run, root, ALICE, BOB, who } from "./harness.mjs";
 import { crewSend } from "./crew-send.mjs";
+import { crewLang } from "./crew-lang.mjs";
 import { crewBugs } from "./crew-bugs.mjs";
 
 suite("backend: doc writes, audit, login, caching, scripts", async ({ base, persist, session, browser, login }) => {
@@ -600,6 +601,8 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
   });
 
   await check("ส่งงาน: each contractor's rooms by side and trade, ticked, copied and printed", () => crewSend({ session, login, browser, base }));
+
+  await check("languages: nothing Thai is left in English on the crew web and LINE; notes and suggestions are translated, stored as written", () => crewLang({ session, browser, base }));
 
   await check("crew bug review: the 16 symptom groups stay fixed", () => crewBugs({ session, login, browser, base }));
 

@@ -995,6 +995,27 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     } finally { await page.evaluate(() => localStorage.setItem("gsLang", "th")); await fresh(page); }
   });
 
+  // owner 2026-12-23 "eng ต้อง eng ทั้งหมด": every CS screen, with people's names, notes nobody translated and the button back to Thai left out.
+  await check("in English no CS screen keeps Thai: labels, item names, a contractor's status line", async () => {
+    const { page } = a, body = "ปูแล้ว " + Date.now();
+    await A("POST", "/api/tr", { to: "en", texts: [body], set: "Laid already" });
+    await A("PUT", `/api/doc/issues/ien${Date.now().toString(36)}`, { k: "u508", u: "508", i: 6, st: "note", t: "สถานะ: กำลังติดตั้ง\n" + body, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "Som (Web)", crew: { id: "zen", n: "Som" }, at: Date.now() });
+    await page.evaluate(() => localStorage.setItem("gsLang", "en")); const left = [];
+    const scan = async (w) => { await page.waitForTimeout(150); for (const x of await page.evaluate(() => { const TH = /[\u0e00-\u0e7f]/, out = [];
+      const own = "#lang,#m-lang,[data-plang],.trx,.qtx,.fxn,.cmh,#who,#sTxt,.uR,script,style", tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      for (let n; (n = tw.nextNode());) { const e = n.parentElement; if (TH.test(n.data.replaceAll("Alice ทดสอบ", "")) && !e.closest(own) && e.checkVisibility()) out.push(n.data.trim().slice(0, 60)); }
+      for (const e of document.querySelectorAll("[aria-label],[title],[placeholder]")) for (const k of ["aria-label", "title", "placeholder"]) if (TH.test((e.getAttribute(k) || "").replaceAll("Alice ทดสอบ", "")) && !e.closest(".trx,.qtx")) out.push(k + "=" + e.getAttribute(k)); return out; })) left.push(w + ": " + x); };
+    try {
+      await fresh(page); for (const t of ["tDash", "tItem", "tFix", "tMap"]) { await page.$eval("#" + t, (x) => x.click()); await scan(t); }
+      await openUnit(page, "508"); await scan("unit"); await openItem(page, 6);
+      await page.waitForFunction(() => [...document.querySelectorAll("#sheet .cmt")].some((e) => e.textContent.startsWith("Status: installing\nLaid already"))); await scan("item");
+      await page.click("#sheet .cmt .trb"); await page.waitForFunction((t) => [...document.querySelectorAll("#sheet .cmt")].some((e) => e.textContent.startsWith("สถานะ: กำลังติดตั้ง\n" + t)), body);
+      for (const f of ["menuSheet", "printSheet", "sendSheet", "shipSheet", "typesSheet", "roomSheet", "grpSheet", "cfgSheet", "depsSheet", "searchSheet", "exportSheet", "inboxHubSheet"]) { await page.evaluate(f + "()"); await scan(f); }
+      assert.equal(await page.getAttribute("#fFloor", "aria-label"), "Floor");
+    } finally { await page.evaluate(() => localStorage.setItem("gsLang", "th")); await fresh(page); }
+    assert.equal(await page.getAttribute("#fFloor", "aria-label"), "ชั้น"); assert.deepEqual(left, [], "Thai left in English");
+  });
+
   await check("the drawer closes when dragged down from its top, and springs back after a short drag", async () => {
     const { page } = a, cdp = await page.context().newCDPSession(page);
     await fresh(page); await openUnit(page, "1307"); await openItem(page, 4);

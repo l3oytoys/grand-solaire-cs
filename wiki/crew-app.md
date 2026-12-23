@@ -288,3 +288,20 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 - Pick to fix or not installed, a job, floors; untick rooms; then copy (by room or by job, the text can be edited) or PDF (3 photos a room, at
   most 80 rooms). **No LINE button** (owner: "ส่งเข้าไลน์ไม่ต้อง เพราะมี คัดลอกแล้ว"). Nothing is saved or sent by this page.
 - Points in no team do not show (2 open ones on 23 December). Test: `tests/crew-send.mjs`, run by `backend.mjs`.
+
+## Languages (owner 23 December 2026, "eng ต้อง eng ทั้งหมด ไทยมีทับศัพท์ได้ … เอาระบบแปลมาด้วย พวกคำแนะนำทั้งหลาย")
+
+- English shows no Thai except people's names, the button back to Thai and the literal LINE command `#ติดตั้ง`. Thai may keep loanwords.
+- What people typed is translated for reading only, through `POST /api/crew/tr` (same cache table `tr` as CS; a contractor cannot correct a translation, 403). The stored note never changes. A note has a แปลแล้ว/ต้นฉบับ button. The edit form always holds the original.
+- `crew.html`: `trS(t,l)` returns the text to show now and queues what is missing, `tx(t,tog)` is the span that fills in place, `trWait(ms)` waits before a copy or a print. `liff.html` has the same names in short form.
+- Suggestions read in the reader's language and go in as they read. A Thai suggestion picked in English is saved in its own Thai words (`tipBack`), so the counts of suggestions stay one text for everyone.
+- Our own status lines at the head of a note (`สถานะ: …`, `แจ้งปัญหา`) are never sent to the model: the app says them itself. In CS that is `trHd`.
+- `translate.js`: an English answer that still has Thai letters is refused, and a refused part is asked again in halves. If the model is down, nothing is asked again.
+- The manifest is GS Crew in English (cookie `gsLang`), so an app installed from the English page has the English name.
+- CS: labels in the page are written `ไทย / English`; `BILBL` shows one language. A new `aria-label` or `title` in the page itself has to follow that form; a placeholder needs `data-en-ph`.
+- Tests: `tests/crew-lang.mjs` and the frontend check "in English no CS screen keeps Thai" open every screen and list Thai that is left.
+
+## Shared first password and install pictures (owner 23 December 2026)
+
+- The owner set one shared first password for the 12 contractor IDs other than their own; it was written straight to `crew_accounts` with 12 audit rows (`reset`). Everyone must choose their own at first sign-in (at least 8 characters). The forms in CS and the crew web still refuse a temporary password shorter than 8.
+- Two pictures (iPhone, Android) that teach installing the app were made for the owner to send in chat. They are not in the repository.

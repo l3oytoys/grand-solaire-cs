@@ -67,7 +67,7 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 .go{width:100%;min-height:50px;border-radius:14px;border:0;background:var(--k);color:#fff;font-weight:700;font-size:16px;margin-top:10px}
 .go:disabled{opacity:.5}
 .hist{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
-.h{display:flex;gap:8px;padding:6px 0;font-size:13.5px}.h small{display:block;color:var(--mute);font-size:12px}
+.h{display:flex;gap:8px;padding:6px 0;font-size:13.5px}.trb{display:inline;border:0;background:none;color:var(--mute);font-size:12px;padding:6px 8px;text-decoration:underline}.h small{display:block;color:var(--mute);font-size:12px}
 .h .ths,.fxn .ths{display:flex;gap:6px;margin-top:4px}.h .ths img,.fxn .ths img{width:56px;height:56px;border-radius:8px;object-fit:cover}
 .note{background:#d9ad4522;border:1px solid #d9ad4566;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:12px}
 .dh{font-weight:700;font-size:13px;color:var(--mute);margin:14px 0 6px;display:flex;justify-content:space-between}
@@ -144,6 +144,22 @@ let TOKEN="",TOKOK,ME=null,D=null,V={v:"home"},TYF="",ITF=localStorage.getItem("
 let EN=localStorage.getItem("gsCrewLang")==="en";const T=(th,en)=>EN?en:th,LOC=()=>EN?"en-GB":"th-TH";document.documentElement.lang=EN?"en":"th";
 const noteTx=t=>EN?String(t).replace(/^สถานะ: เสร็จ/,"Status: done").replace(/^สถานะ: กำลังติดตั้ง/,"Status: installing").replace(/^สถานะ: ยังไม่ติดตั้ง/,"Status: not installed").replace(/^แจ้งปัญหา/,"Problem"):t;
 // What an entry itself says ("" for a plain note), apart from the point's status now, and its text without that head.
+// Notes and suggestions in the reader's language, as in the CS app and /crew (owner 2026-12-23): for reading only, the note itself
+// never changes; แปลแล้ว shows what was written.
+const LG=EN?"en":"th",TRC=new Map((()=>{try{return JSON.parse(localStorage.getItem("gsCrewTr")||"[]")}catch{return[]}})()),TRQ=new Set(),TROFF=new Map(),TRSHOW=new Set(),TIPB=new Map();
+const isTh=t=>/[\u0e00-\u0e7f]/.test(t),NOTEN=new Set(["mm","cm","km","kg","sqm","hrs","min","sec","ok","no","vs","am","pm","wifi","led","pvc","cctv","hvac","usb","btu","ac","dc","tv","qc","cs"]);
+const hasEn=t=>t.split(/[^A-Za-z0-9-]+/).some(w=>/^[A-Za-z]{3,}$/.test(w)&&(/[a-z]/.test(w)||w.length>=5)&&!NOTEN.has(w.toLowerCase()));
+const trTo=t=>EN?isTh(t):isTh(t)?hasEn(t):/[A-Za-z]{2}/.test(t),trC=t=>TRC.get(LG+"\n"+t)||"";
+function trS(t){t=String(t??"");if(!t.trim()||t.length>1000||!trTo(t))return t;const o=trC(t);if(o)return o;if(!(TROFF.get(t)>Date.now())){TRQ.add(t);clearTimeout(trS.t);trS.t=setTimeout(trGo,150)}return t}
+const trIn=(t,tog)=>{const o=trS(t),same=o===t,raw=!same&&TRSHOW.has(t);return esc(raw?t:o)+(tog&&!same?`<button class="trb" data-trx aria-pressed="${raw}">${raw?T("ต้นฉบับ","Original"):T("แปลแล้ว","Translated")}</button>`:"")};
+const tx=(t,tog)=>t?`<span class="tx" data-tx="${esc(t)}"${tog?" data-tog":""}>${trIn(t,tog)}</span>`:"";
+const txFill=()=>{for(const e of document.querySelectorAll(".tx"))e.innerHTML=trIn(e.dataset.tx,"tog"in e.dataset)};
+async function trGo(){if(trGo.on)return;trGo.on=true;try{while(TRQ.size&&TOKEN){const part=[...TRQ].slice(0,20);for(const t of part)TRQ.delete(t);
+  let out=[];try{out=(await api("POST","tr",{to:LG,texts:part})).out||[]}catch{}
+  part.forEach((t,j)=>out[j]?TRC.set(LG+"\n"+t,out[j]):TROFF.set(t,Date.now()+60000));try{localStorage.setItem("gsCrewTr",JSON.stringify([...TRC].slice(-2500)))}catch{}txFill()}}finally{trGo.on=false}}
+// A suggestion goes in as it reads; a Thai one tapped in English is saved in its own words, so counts stay one text for everyone.
+const tipIn=t=>{const o=trS(t).replace(/\s*[,\n]\s*/g," / ");if(EN&&o!==t&&isTh(t))TIPB.set(o,t);return o},tipBack=s=>s.replace(/[^,\n]+/g,m=>{const x=m.trim(),o=TIPB.get(x);return o?m.replace(x,()=>o):m});
+const noteHtml=(t,tog)=>{const h=HEAD.exec(String(t))?.[1]||"",b=bodyTx(t);return (h?esc(noteTx(h)):"")+(h&&b?"\n":"")+tx(b,tog)};
 const HEAD=/^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|สถานะ: ยังไม่ติดตั้ง|แจ้งปัญหา)\n?/,said=t=>({"สถานะ: เสร็จ":"1","สถานะ: กำลังติดตั้ง":"g","สถานะ: ยังไม่ติดตั้ง":"w","แจ้งปัญหา":"p"}[HEAD.exec(String(t))?.[1]]||""),bodyTx=t=>String(t).replace(HEAD,"");
 const ST={installing:["กำลังติดตั้ง","pg","Installing"],"1":["✓ ติดตั้งแล้ว","p1","✓ Installed"],w:["ยังไม่ติดตั้ง","pw","Not installed"],x:["ต้องแก้","px","To fix"],"-":["ยังไม่ลงงาน","p-","Not entered"]},stT=c=>T(ST[c][0],ST[c][2]);
 // Requests wait for the LINE token, so the screen can open from the last data before LIFF is ready.
@@ -232,11 +248,11 @@ function menu(){if(WEB)return webMenu();if($("mn"))return $("mn").remove();const
 function setLang(en){EN=en;localStorage.setItem("gsCrewLang",en?"en":"th");document.documentElement.lang=en?"en":"th";navigator.vibrate?.(8);
   if(D){head();if(!$("ed")&&!$("lv")&&!$("pv"))show()}else if(ME)head()}
 // One contractor in several teams works in one at a time; the choice is kept on this phone and sent with every call.
-async function switchTeam(k){localStorage.setItem(WEB?"gsWebTm-"+TOKEN:"gsCrewTm",k);navigator.vibrate?.(8);const n=D.teams.find(t=>t.k===k)?.n||"";
+async function switchTeam(k){localStorage.setItem(WEB?"gsWebTm-"+TOKEN:"gsCrewTm",k);navigator.vibrate?.(8);const n=tmN(D.teams.find(t=>t.k===k)||{n:""});
   try{await load()}catch{return toast(T("เปลี่ยนทีมไม่สำเร็จ","Could not switch team"))}go({v:"home"});toast(T("ทีม ","Team ")+n)}
 // The server names the every-team view "ทุกทีม"; English mode says it in English.
-const tmN=t=>t.k==="*"?T("ทุกทีม","All teams"):t.n;
-function head(){if(WEB)return webHead();const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${(ME.avatar||ME.pic)?`<img src="${esc(ME.avatar||ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?esc(tmN(D.team)+(D.teams?.length>1?" ▾":"")):"Grand Solaire · "+T("ช่าง","Contractor")}</small></div><div id="ftot"></div>`;prog()}
+const tmN=t=>t.k==="*"?T("ทุกทีม","All teams"):EN?trS(t.n):t.n;
+function head(){if(WEB)return webHead();const h=$("hd");h.hidden=false;h.onclick=menu;h.innerHTML=`${(ME.avatar||ME.pic)?`<img src="${esc(ME.avatar||ME.pic)}" alt="">`:`<span class="av"></span>`}<div><b>${esc(ME.name)}</b><small>${D?(EN&&D.team.k!=="*"?tx(D.team.n):esc(tmN(D.team)))+(D.teams?.length>1?" ▾":""):"Grand Solaire · "+T("ช่าง","Contractor")}</small></div><div id="ftot"></div>`;prog()}
 // Rooms done, top right: this floor in the floor view, else every floor; follows the job filter.
 function prog(){const el=$("ftot");if(!el)return;if(!D?.units)return el.innerHTML="";const us=D.units.filter(u=>has(u)&&(V.v!=="floor"&&V.v!=="room"||u.f===(V.v==="room"?D.by.get(V.k)?.f:V.f)));
   const n=us.length||1,nd=us.filter(u=>uSt(u)==="1").length,nx=us.filter(u=>uSt(u)==="x").length;
@@ -362,7 +378,7 @@ function qtTexts(i){const c=new Map();for(const v of D.iss)if(bOf(v.i)===i)for(c
   return [...c].sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0])}
 const when=t=>new Date(t).toLocaleString(LOC(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 let FL=null;
-function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${v.cs?`${T("ผู้ตรวจ","Inspector")} ${esc(v.cs)}`:esc(v.by)}</b>${v.ed?`<span class="ed">${T("แก้ไขแล้ว","edited")}</span>`:""}<small>${esc(when(v.at))}${v.q?" · ⏳ "+T("รอส่ง","waiting"):""}</small>${esc(noteTx(v.t))}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
+function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${v.cs?`${T("ผู้ตรวจ","Inspector")} ${esc(v.cs)}`:esc(v.by)}</b>${v.ed?`<span class="ed">${T("แก้ไขแล้ว","edited")}</span>`:""}<small>${esc(when(v.at))}${v.q?" · ⏳ "+T("รอส่ง","waiting"):""}</small>${noteHtml(v.t,true)}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
 // Which jobs the room shows: "todo" (not done, the default), "done" or "all".
 let RT="todo";
 // A team this person may only view (set per person in the CS app): the app only shows. Old cached data has no can.
@@ -385,7 +401,7 @@ function roomView(){
     ${on&&!CW()?`<div class="ro">👁 ${T("ดูอย่างเดียว · ทีมนี้คุณดูได้แต่ลงงานไม่ได้","View only · you can see this team but not save work")}</div>`:""}${on&&CW()?`<div${FORM.busy?" inert":""}><div class="seg"><button data-v="p" class="${FORM.v==="p"?"onp":""}">${T("ติดปัญหา","Problem")}</button><button data-v="n" class="${FORM.v==="n"?"onp":""}">${T("จดโน้ต","Note")}</button>${u.st[i]!=="1"?`<button data-v="g" class="${FORM.v==="g"?"ong":""}" aria-pressed="${FORM.v==="g"}">${stT("installing")}</button>`:""}<button data-v="1" class="${FORM.v==="1"?"on1":""}">✓ ${T("ติดตั้งแล้ว","Installed")}</button></div>
       <div class="shots">${FORM.ph.map((p,j)=>`<div class="shot"><img src="${esc(p.url)}" data-fi="${j}" alt=""><button data-rm="${j}" aria-label="${T("ลบรูป","Remove photo")}">✕</button></div>`).join("")}
         <label class="add"><b>📷</b>${T("ถ่ายรูป","Camera")}<input type="file" accept="image/*" capture="environment" data-file></label><label class="add"><b>🖼️</b>${T("คลังภาพ","Gallery")}<input type="file" accept="image/*" multiple data-file></label></div>
-      <textarea id="t" placeholder="${FORM.v==="p"?T("ปัญหาคืออะไร (ต้องใส่)","What is the problem? (required)"):T("หมายเหตุ (ไม่ใส่ก็ได้)","Note (optional)")}">${esc(FORM.t)}</textarea>${(q=>q.length?`<div class="qt"><small>${T("แตะเพื่อเติมข้อความ (จากที่เคยกรอก)","Tap to add text (typed before)")}</small>${q.map(x=>`<button data-qt="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:"")(qtTexts(bOf(i)))}
+      <textarea id="t" placeholder="${FORM.v==="p"?T("ปัญหาคืออะไร (ต้องใส่)","What is the problem? (required)"):T("หมายเหตุ (ไม่ใส่ก็ได้)","Note (optional)")}">${esc(FORM.t)}</textarea>${(q=>q.length?`<div class="qt"><small>${T("แตะเพื่อเติมข้อความ (จากที่เคยกรอก)","Tap to add text (typed before)")}</small>${q.map(x=>`<button data-qt="${esc(x)}">${tx(x)}</button>`).join("")}</div>`:"")(qtTexts(bOf(i)))}
       <button class="go" id="save"${FORM.v&&!FORM.busy?"":" disabled"}>${FORM.busy?T("กำลังบันทึก…","Saving…"):FORM.v==="g"?T("บันทึก · กำลังติดตั้ง","Save · installing"):FORM.v==="p"?T("บันทึก · ต้องแก้ไข","Save as a fix"):FORM.v==="n"?T("บันทึก · ไม่เปลี่ยนสถานะ","Save without changing status"):WEB?FORM.v?T("บันทึกงานที่เสร็จ","Save installation"):T("เลือกผลด้านบนก่อนบันทึก","Choose a status above"):T("บันทึก → ห้องถัดไป","Save → next room")}</button></div>`:""}
     ${h.length?`<div class="hist">${h.map(histRow).join("")}${h.some(v=>v.can??v.me)?`<div class="hint">${T(`กดค้างที่รายการ${D.adm?"ช่าง":"ของคุณ"} เพื่อแก้ไขหรือลบ`,`Hold ${D.adm?"a contractor's":"your"} entry to edit or delete it`)}</div>`:""}</div>`:""}</div>`};
   const nT=ids.filter(i=>u.st[i]!=="1").length,rt=ids.length>1?RT:"all",vis=i=>rt==="all"||FORM?.i===i||(rt==="done")===(u.st[i]==="1"),gs=[];
@@ -403,8 +419,8 @@ function fixView(){const l=fixList(),mo=myOpen();if(!l.length&&!mo.length)return
   const rows=l.flatMap(u=>Object.keys(u.st).filter(i=>u.st[i]==="x").map(i=>[u,i]));
   return (rows.length?`<div class="dh"><span>${T("ต้องแก้ไข","To fix")} (${rows.length})</span></div>`:"")+rows.map(([u,i])=>{const cs=D.iss.filter(v=>v.k===u.k&&v.i===i&&(v.by==="CS"||v.st==="open"||v.st==="fixed")).sort((a,b)=>Number(b.st==="open")-Number(a.st==="open")||b.at-a.at).slice(0,3);
     return `<div class="card fx"><button class="row" style="width:100%;background:none;border:0;padding:0;text-align:left" data-k="${esc(u.k)}" data-ki="${esc(i)}"><div><b>${esc(u.u)}</b> ${esc(iLab(i,u))}</div><span class="pill px">${stT("x")}</span></button>
-      ${cs.map(v=>`<div class="fxn"><small>${v.by==="CS"?T("ผู้ตรวจ","Inspector"):T("ช่าง","Crew")} <b>${esc(v.cs||v.by)}</b> · ${esc(when(v.at))}</small>${v.t?`<div>${esc(noteTx(v.t))}</div>`:""}${v.ph.length?`<div class="ths">${v.ph.slice(0,6).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div>`).join("")||`<div class="fxn"><small>${T("ไม่มีรายละเอียดจาก CS","No details from CS")}</small></div>`}</div>`}).join("")
-    +(mo.length?`<div class="dh"><span>${T("ที่ฉันแจ้งไว้ ยังไม่เสร็จ","My open problems")} (${mo.length})</span></div>`+mo.map(v=>{const u=D.by.get(v.k);return `<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}" data-ki="${esc(v.i)}"><div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12.5px">${esc(when(v.at))} · ${esc(v.t.replace(/^แจ้งปัญหา\n?/,"").slice(0,80))}</div></div><span class="pill pw">${T("ยังไม่เสร็จ","Not done")}</span></button>`}).join(""):"")}
+      ${cs.map(v=>`<div class="fxn"><small>${v.by==="CS"?T("ผู้ตรวจ","Inspector"):T("ช่าง","Crew")} <b>${esc(v.cs||v.by)}</b> · ${esc(when(v.at))}</small>${v.t?`<div>${noteHtml(v.t,true)}</div>`:""}${v.ph.length?`<div class="ths">${v.ph.slice(0,6).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div>`).join("")||`<div class="fxn"><small>${T("ไม่มีรายละเอียดจาก CS","No details from CS")}</small></div>`}</div>`}).join("")
+    +(mo.length?`<div class="dh"><span>${T("ที่ฉันแจ้งไว้ ยังไม่เสร็จ","My open problems")} (${mo.length})</span></div>`+mo.map(v=>{const u=D.by.get(v.k);return `<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}" data-ki="${esc(v.i)}"><div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12.5px">${esc(when(v.at))} · ${tx(v.t.replace(/^แจ้งปัญหา\n?/,"").slice(0,80))}</div></div><span class="pill pw">${T("ยังไม่เสร็จ","Not done")}</span></button>`}).join(""):"")}
 // Contractors' entries for the team's items (CS notes are left out, so the daily count is the contractors' work). The search box matches room, person,
 // item and text; the date box picks one day; the chips split mine from others. Typing redraws only #hl so focus stays.
 let HF="all",HQ="",HD="";
@@ -414,7 +430,7 @@ function histView(){
     <div id="hl">${histList()}</div>`}
 function histList(){
   const words=HQ.toLowerCase().split(/\s+/).filter(Boolean),
-    hit=v=>(!HD||ymd(v.at)===HD)&&(!words.length||(t=>words.every(w=>t.includes(w)))([v.u,v.me?"ฉัน me "+v.by:v.by,iLab(v.i,D.by.get(v.k)),noteTx(v.t)].join(" ").toLowerCase())),
+    hit=v=>(!HD||ymd(v.at)===HD)&&(!words.length||(t=>words.every(w=>t.includes(w)))([v.u,v.me?"ฉัน me "+v.by:v.by,iLab(v.i,D.by.get(v.k)),noteTx(v.t),trC(bodyTx(v.t))].join(" ").toLowerCase())),
     all=D.iss.filter(v=>v.by!=="CS"&&hit(v)).sort((a,b)=>b.at-a.at),l=HF==="me"?all.filter(v=>v.me):HF==="other"?all.filter(v=>!v.me):all,
     day=t=>new Date(t).toLocaleDateString(LOC(),{weekday:"short",day:"numeric",month:"short"});
   const today=ymd(Date.now()),nT=l.filter(v=>ymd(v.at)===today).length,nM=all.filter(v=>v.me).length,fil=words.length||HD;
@@ -424,7 +440,7 @@ function histList(){
   if(!l.length)return out+`<p class="m" style="text-align:center">${fil?T("ไม่พบรายการที่ค้นหา","Nothing found"):T("ยังไม่มีประวัติ","No history yet")}</p>`;
   for(const v of l.slice(0,300)){const d=day(v.at);if(d!==last){out+=`<div class="dh"><span>${esc(d)}</span></div>`;last=d}
     const u=D.by.get(v.k),c=u?pointState(u,v.i)||"-":"-",h=said(v.t),was=h==="g"?"installing":h==="p"?"x":h,tm=new Date(v.at).toLocaleTimeString(LOC(),{hour:"2-digit",minute:"2-digit"});
-    out+=`<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}" data-ki="${esc(v.i)}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}>${v.ph[0]?`<span class="shot" style="width:48px;height:48px">${thumb(v.ph[0],v.id)}</span>`:""}<div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12px">${esc(tm)} · ${v.me?T("ฉัน","me"):esc(v.by)}${v.ed?" · "+T("แก้ไขแล้ว","edited"):""}${v.q?" · ⏳ "+T("รอส่ง","waiting"):""}</div>${v.t?`<div class="m" style="font-size:12.5px;color:var(--ink)">${esc(bodyTx(v.t).slice(0,80))}</div>`:""}${was!==c?`<div class="m" style="font-size:12px">${T("ตอนนี้","Now")}: ${stT(c)}</div>`:""}</div><span class="pill ${was?ST[was][1]:"p-"}">${h==="p"?T("แจ้งปัญหา","Problem"):was?stT(was):T("โน้ต","Note")}</span></button>`}
+    out+=`<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}" data-ki="${esc(v.i)}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}>${v.ph[0]?`<span class="shot" style="width:48px;height:48px">${thumb(v.ph[0],v.id)}</span>`:""}<div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12px">${esc(tm)} · ${v.me?T("ฉัน","me"):esc(v.by)}${v.ed?" · "+T("แก้ไขแล้ว","edited"):""}${v.q?" · ⏳ "+T("รอส่ง","waiting"):""}</div>${v.t?`<div class="m" style="font-size:12.5px;color:var(--ink)">${tx(bodyTx(v.t).slice(0,80))}</div>`:""}${was!==c?`<div class="m" style="font-size:12px">${T("ตอนนี้","Now")}: ${stT(c)}</div>`:""}</div><span class="pill ${was?ST[was][1]:"p-"}">${h==="p"?T("แจ้งปัญหา","Problem"):was?stT(was):T("โน้ต","Note")}</span></button>`}
   return out+(l.length>300?`<div class="hint">${T("แสดง 300 รายการล่าสุด พิมพ์ค้นหาหรือเลือกวันเพื่อดูเพิ่ม","Showing the latest 300. Search or pick a day to see more")}</div>`:"")+(nM||D.adm?`<div class="hint">${T(`กดค้างที่รายการ${D.adm?"ช่าง":"ของฉัน"} เพื่อแก้ไขหรือลบ`,`Hold ${D.adm?"a contractor's":"your"} entry to edit or delete it`)}</div>`:"");
 }
 // How much each contractor did: installed and logged on the day picked (today by default), installed in the last 7 days.
@@ -455,7 +471,7 @@ async function shrink(f){const b=await createImageBitmap(f).catch(()=>null);if(!
 // while the photos are still on the way: the answer then only updates the data and leaves the new form alone.
 async function save(){
   const u=D.by.get(V.k),f=FORM,tm=D.team.k,own=ME.id;if(!u||!f||f.busy)return;f.t=$("t").value.trim();if(["p","n"].includes(f.v)&&!f.t&&!f.ph.length)return toast(T("ใส่ข้อความหรือแนบรูปก่อน","Add text or a photo first"));
-  const cid=f.cid??="q"+Date.now().toString(36)+Math.random().toString(36).slice(2,8),b={k:u.k,i:f.i,v:f.v,t:f.t},pics=[...f.ph],quick=b.v==="1"&&["w","-"].includes(u.st[b.i])&&!hasFix(u.k,b.i);
+  const cid=f.cid??="q"+Date.now().toString(36)+Math.random().toString(36).slice(2,8),b={k:u.k,i:f.i,v:f.v,t:tipBack(f.t)},pics=[...f.ph],quick=b.v==="1"&&["w","-"].includes(u.st[b.i])&&!hasFix(u.k,b.i);
   f.busy=true;show();
   const here=()=>FORM===f,next=()=>{FORM=null;
     if(b.v==="1"&&V.v==="room"&&(!WEB||uSt(D.by.get(b.k))==="1")){const us=D.units.filter(x=>x.f===u.f),ix=us.findIndex(x=>x.k===u.k),nx=[...us.slice(ix+1),...us.slice(0,ix)].find(x=>uSt(x)!=="1"&&(!TYF||x.ty===TYF));return nx?openRoom(nx.k,"replace"):go({v:"floor",f:u.f},"replace")}
@@ -560,6 +576,7 @@ document.addEventListener("click",e=>{
   // The click that ends a long press on an entry does not also open it.
   // (After a hold on a room the page is redrawn, so the room is matched by its number.)
   if(!D)return;if(SW&&Date.now()-SW.at<700&&(e.target.closest("[data-nid]")===SW.el||SW.k&&e.target.closest(".cell")?.dataset.k===SW.k))return;
+  const tb=e.target.closest("[data-trx]");if(tb){const t=tb.closest(".tx").dataset.tx;TRSHOW.has(t)?TRSHOW.delete(t):TRSHOW.add(t);return txFill()}
   const im=e.target.closest("img[data-ph],img[data-fi]");
   if(im&&!im.closest("#lv")){e.preventDefault();e.stopPropagation();
     if(im.dataset.fi!=null){FORM.t=$("t")?.value||FORM.t;viewer(FORM.ph.map(p=>({url:p.url,f:p.f,rm:()=>{FORM.ph.splice(FORM.ph.indexOf(p),1)}})),+im.dataset.fi,D.by.get(V.k)?.u);return}
@@ -583,7 +600,7 @@ document.addEventListener("click",e=>{
   if(t.dataset.it){if(FORM?.i===t.dataset.it||!mayChangeItem())return;FORM={i:t.dataset.it,v:"",ph:[],t:""};show();return}
   if(t.dataset.v){FORM.t=$("t")?.value||FORM.t;FORM.v=t.dataset.v;show();return}
   if(t.dataset.rm){FORM.t=$("t")?.value||FORM.t;FORM.ph.splice(+t.dataset.rm,1);show();return}
-  if(t.dataset.qt!=null){const a=$("t"),v=a.value.trim();a.value=v?v+", "+t.dataset.qt:t.dataset.qt;FORM.t=a.value;return}
+  if(t.dataset.qt!=null){const a=$("t"),v=a.value.trim(),q=tipIn(t.dataset.qt);a.value=v?v+", "+q:q;FORM.t=a.value;return}
   if(t.id==="save"){save();return}
 });
 document.addEventListener("change",e=>{const el=e.target;if(!el.dataset||el.dataset.file==null||!FORM)return;FORM.t=$("t")?.value||FORM.t;
