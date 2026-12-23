@@ -83,7 +83,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     // CS has no contractor admin any more (owner 2026-12-22): people, teams and web IDs live in the crew web.
     const admin=await login(ALICE,{phone:true}),cs=admin.page;
     cs.setDefaultTimeout(6500);
-    await cs.click("#who");await cs.waitForSelector("#m-users");
+    await cs.click("#menu");await cs.waitForSelector("#m-users");
     assert.equal(await cs.locator("#m-crew").count(),0,"no contractor menu in CS");await cs.keyboard.press("Escape");
     const first="temp-pass-1x",json0={"content-type":"application/json"};
     assert.equal((await A("POST","/api/crew-accounts",{login:"crewtest",name:"ช่างทดสอบ",tm:"supply",pw:first},json0)).status,200);

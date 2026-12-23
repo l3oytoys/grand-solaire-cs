@@ -166,3 +166,8 @@ Replaces the v5 popup flow for admins (`ibvV5()`); everyone else keeps the chips
 - While a full photo loads, its small copy fills the same place (`--th`, `data-lo`), in the unit's viewer and in the full-screen viewer. The full-screen viewer also asks for the next three photos.
 - Next photo in the full-screen viewer, live photos, two pairs of units: 0.83–0.87 s before for photos not asked for yet, 0.05–0.13 s after. Both runs had the service worker off, so this is the fetch ahead alone.
 - Test: "walk photos are fetched ahead and kept…" in `tests/frontend.mjs` opens them with the network off.
+
+## Extra photos (owner 23 December 2026, "รูปที่เหลือจะต้องเก็บแบบทั้งหมดได้ เวลาตรวจครบแล้วรูปเหลือ ทำ gallery แยกหมวด")
+- When no item of a unit is unchecked and photos still wait, the bar in the unit reads "ตรวจครบแล้ว เหลือ N รูป" with ดูรูป and เก็บทั้งหมด (`xtrKeep`). Kept photos stay in `inbox` with `x:1` (`XTR` in the page), so nothing that counts waiting photos sees them.
+- They show in the unit's gallery under "รูปเพิ่มเติม / Extra photos". The toast undoes the whole step; the large view puts one photo back (`xtrBack`).
+- Photos taken while the page redrew itself (network back, someone else's save) were lost without a word, since the redraw threw away the file input. `profile.txt` now brings such an input back for its `change`, in CS, the crew web and LINE.

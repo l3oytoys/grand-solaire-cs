@@ -49,7 +49,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const y = await p2.evaluate(() => __y); assert.ok(y.length > 2 && y.at(-1) > y[0] && y.every((v, i) => !i || v >= y[i - 1]), "the drawer slides down: " + y);
     assert.deepEqual(await p2.evaluate(() => [__pop, document.body.classList.contains("uopen"), document.getElementById("sheet").inert]), [0, true, false]); assert.equal(await live(), 0);
     // A drawer opened while the last one is still going down stays open.
-    await openItem(p2, 0); await p2.evaluate(() => { closeSheet(); menuSheet(); }); await p2.waitForTimeout(400); assert.ok(await p2.isVisible("#sheet #m-logout")); assert.equal(await live(), 1); await back(); await p2.waitForSelector("#sheet", { state: "hidden" }); await p2.close();
+    await openItem(p2, 0); await p2.evaluate(() => { closeSheet(); menuSheet(); }); await p2.waitForTimeout(400); assert.ok(await p2.isVisible("#sheet #m-lang")); assert.equal(await live(), 1); await back(); await p2.waitForSelector("#sheet", { state: "hidden" }); await p2.close();
   });
 
   await check("the new-version bar leaves after 5 s, and its tap reopens the same unit and item after the reload", async () => {
@@ -329,7 +329,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click("#unit h3.gh >> nth=0", { button: "right" }); await page.waitForTimeout(600);
     assert.equal(await page.$("#ctx"), null, "no category menu");
     assert.equal(await page.$("#unit [data-tyed2]"), null, "unit type is not a link to the type editor");
-    await page.$eval("#menu", (x) => x.click()); await page.waitForSelector("#m-pw");
+    await page.$eval("#menu", (x) => x.click()); await page.waitForSelector("#sheet #m-lang");
     assert.equal(await page.$("#m-types,#m-rooms,#m-trade"), null, "no settings in the menu");
     await page.keyboard.press("Escape");
     const { page: pa } = a, ty = async () => (await docs("settings")).find((d) => d.id === "typeitems")?.data.hide?.["1B-B"] || [];
@@ -487,7 +487,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
       assert.equal(await page.locator(".pgp").count(), w > 999 ? 1 : 0, "the parts sit beside the list only on a computer");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (w < 999) { await b.click(); await page.waitForSelector(".pgr.on", { state: "detached" }); await b.click(); }
-      await cell.click(); await page.waitForSelector("#biMain"); assert.equal(await page.getAttribute("#tItem", "aria-selected"), "true"); assert.match(await page.textContent(".bisel summary"), new RegExp(name.replace(/[^ก-๙a-zA-Z ]/g, "."))); if (w > 999) assert.equal(await page.textContent("#tbL"), "ชั้น 58");
+      await cell.click(); await page.waitForSelector("#biMain"); assert.equal(await page.getAttribute("#tItem", "aria-selected"), "true"); assert.match(await page.textContent(".bisel summary"), new RegExp(name.replace(/[^ก-๙a-zA-Z ]/g, "."))); if (w > 999) assert.equal(await page.textContent("#tbL"), "58");
       await page.click("#tDash"); const n = await page.locator(".pgr").count(); await page.click("[data-pgall]"); assert.ok(await page.locator(".pgr").count() > n);
       await page.click("[data-pgleft]"); const ps = await page.$$eval(".pgr .pgv", (x) => x.map((e) => parseFloat(e.textContent.replace("<", "")))); assert.ok(ps.every((x, i) => !i || x >= ps[i - 1]), "most left first"); await page.click("[data-pgleft]");
       await page.click('[data-pgby="fl"]'); await page.click("[data-pgall]"); const row = page.locator(".pgr", { hasText: /^ชั้น 58/ }), pc = await row.locator(".pgv").textContent(); await row.locator("button").first().click();
@@ -741,7 +741,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
 
   await check("a photo or item arrow moves once per press, also when the finger drifts, and never opens the photo at the end", async () => {
     const { page } = a; for (let n = 0; n < 4; n++) await A("PUT", "/api/doc/inbox/nv" + n, { k: "u524", u: "524", f: 5, ph: "nv" + n, at: n + 1, by: "alice" });
-    await fresh(page); await openUnit(page, "524"); await page.waitForSelector("#unit .ibBar"); await page.click("#unit .ibBar"); await page.locator("#unit button.it").first().click(); await page.waitForSelector("#sheet .ibvN.r"); await page.waitForTimeout(500); // the drawer is up
+    await fresh(page); await openUnit(page, "524"); await page.waitForSelector("#unit .ibBar"); await page.click("#unit .ibBar[data-ibv],#unit .ibBar [data-ibv]"); await page.locator("#unit button.it").first().click(); await page.waitForSelector("#sheet .ibvN.r"); await page.waitForTimeout(500); // the drawer is up
     const at = async () => (await page.textContent("#sheet .ibvC")).match(/(\d+)\/4/)[1], cdp = await page.context().newCDPSession(page);
     const box = async (q) => { const b = await page.locator(q).boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
     const press = async ([x, y], d) => { const t = (type, touchPoints) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints }); await t("touchStart", [{ x, y }]); if (d) await t("touchMove", [{ x: x + d, y: y + 6 }]); await t("touchEnd", []); await page.waitForTimeout(450); };
@@ -753,12 +753,51 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); for (let n = 0; n < 4; n++) await A("DELETE", "/api/doc/inbox/nv" + n);
   });
 
+  await check("a person's own menu: their picture opens it, back and a tap outside only close it, a new name keeps the picture on older work, faces sit on the tile's edge", async () => {
+    const A = await session(ALICE);
+    const nm = (await A("GET", "/api/me")).body.name, j = { "content-type": "application/json" };
+    for (const name of ["", " ", "x".repeat(41), "a\u0001b"]) assert.equal((await A("POST", "/api/name", { name }, j)).status, 400);
+    const jpg = await (async () => { const { page: q } = await login(ALICE, { phone: true }); const d = await q.evaluate(() => { const c = document.createElement("canvas"); c.width = c.height = 144; return c.toDataURL("image/jpeg", .8); }); await q.close(); return d; })();
+    assert.equal((await A("POST", "/api/avatar", { photo: jpg }, j)).status, 200);
+    await A("PUT", "/api/doc/r2/u501", { b: "2" + "-".repeat(28), e: {}, c: false, d: "", by: nm, at: Date.now() });
+    for (const phone of [true, false]) {
+      const { page: p, errors } = await login(ALICE, { phone }), on = () => p.evaluate(() => [document.querySelector("#meP").classList.contains("open"), document.body.classList.contains("uopen")].join());
+      await p.waitForSelector('#map .c[data-k="u501"] .recentCrew'); 
+      const g = await p.evaluate(() => { const t = document.querySelector('#map .c[data-k="u501"]'), a = t.getBoundingClientRect(), b = t.querySelector(".recentCrew").getBoundingClientRect(); return [getComputedStyle(t).overflow, b.right > a.right, b.bottom > a.bottom, new Set([...document.querySelectorAll("#map .c")].map((e) => getComputedStyle(e).marginBottom)).size]; });
+      assert.deepEqual(g, ["visible", true, true, 1], "faces over the edge, no tile with a gap of its own");
+      await p.click("#who"); await p.waitForSelector("#meP.open"); const r = await p.evaluate(() => { const b = document.querySelector("#meP").getBoundingClientRect(); return b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight; }); assert.ok(r, "inside the screen");
+      assert.deepEqual(await p.$$eval("#meP button", (x) => x.map((e) => e.id)), ["m-name", "avatar", "clearAvatar", "m-pw", "m-logout"]);
+      await p.goBack(); await p.waitForTimeout(150); assert.equal(await on(), "false,false"); assert.ok(await p.isVisible("#map"));
+      await p.click("#who"); const b = await p.locator('#map .c[data-k="u512"]').boundingBox(); await p.mouse.click(phone ? b.x + 20 : 1000, phone ? b.y + 20 : 420); await p.waitForTimeout(450); assert.equal(await on(), "false,false", "the tap outside opens nothing");
+      await p.click("#who"); await p.keyboard.press("Escape"); assert.equal(await on(), "false,false");
+      await p.click("#who"); await p.click("#m-pw"); await p.waitForSelector("#sheet #pwO"); assert.equal(await on(), "false,false"); await p.click("#shX"); await p.waitForSelector("#sheet", { state: "hidden" });
+      const to = nm + (phone ? " ก" : " ข"); await p.click("#who"); await p.click("#m-name"); await p.fill("dialog.ask input", to); await p.click("dialog.ask .y"); await p.waitForSelector(".svT.on, #svT"); await p.waitForTimeout(300);
+      assert.equal((await A("GET", "/api/me")).body.name, to); await p.click("#who"); assert.equal(await p.textContent("#meP .meH b"), to); assert.deepEqual(errors, []); await p.close();
+    }
+    const f = (await A("GET", "/api/faces")).body.p; for (const n of [nm, nm + " ก", nm + " ข", "alice"]) assert.equal(f["cs:" + n], jpg, "picture under " + n);
+    assert.equal((await A("POST", "/api/name", { name: nm }, j)).status, 200); await A("POST", "/api/avatar", { photo: "" }, j);
+  });
   await check("the room opened last keeps its ring on the map after leaving it and after the app is opened again, on phone and PC", async () => {
     for (const phone of [true, false]) {
       const d = await login(ALICE, { phone }), { page } = d, ring = () => page.evaluate(() => [...document.querySelectorAll("#map .c")].filter((e) => getComputedStyle(e).outlineStyle === "solid").map((e) => e.dataset.k));
       await page.waitForSelector("#map .fl"); await page.evaluate(() => pick("u513")); await page.waitForSelector("#unit .pu-top"); await page.click("#back"); await page.waitForFunction(() => !document.body.classList.contains("uopen"));
       await page.waitForSelector('#map .c[data-k="u513"]'); assert.deepEqual(await ring(), ["u513"]); await fresh(page); await page.waitForSelector('#map .c[data-k="u513"]'); assert.deepEqual(await ring(), ["u513"], "after a new start"); await page.context().close();
     }
+  });
+
+  await check("a checked unit with photos left over: one tap keeps them all as extra photos, they no longer wait, and undo or a photo's button puts them back", async () => {
+    const { page } = a, k = "u525"; await A("PUT", "/api/doc/r2/" + k, { b: "1".repeat(29), e: {}, c: false, d: "", by: "x", at: Date.now() });
+    for (let n = 0; n < 3; n++) await A("PUT", "/api/doc/inbox/xk" + n, { k, u: "525", f: 5, ph: "xk" + n, at: n + 1, by: "alice" });
+    const mine = async () => (await docs("inbox")).filter((d) => d.data.k === k), kept = async () => (await mine()).filter((d) => d.data.x === 1).length;
+    const until = async (n) => { for (let i = 0; i < 40 && await kept() !== n; i++) await page.waitForTimeout(150); assert.equal(await kept(), n); assert.equal((await mine()).length, 3, "no photo is lost"); };
+    await fresh(page); await openUnit(page, "525"); await page.waitForSelector("#unit .xBar"); await page.click("#unit [data-xkeep]"); await page.waitForSelector("#unit .xBar", { state: "detached" }); await until(3);
+    assert.equal(await page.locator("#unit [data-rinbox] .bdg").count(), 0, "nothing waits"); await page.click("#svUndo"); await page.waitForSelector("#unit .xBar"); await until(0);
+    await page.click("#unit [data-xkeep]"); await page.waitForSelector("#unit .xBar", { state: "detached" }); await until(3); await fresh(page); await openUnit(page, "525"); assert.equal(await page.locator("#unit .xBar").count(), 0, "still kept after a reload");
+    await page.click("#unit [data-gal]"); await page.click('[data-gf="extra"]'); assert.equal(await page.locator("#sheet .gti").count(), 3); await page.locator("#sheet .gti").first().click(); await page.click("#lbD [data-xback]"); await until(2);
+    await page.waitForFunction(() => document.querySelectorAll("#sheet .gti").length === 2); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); await page.waitForSelector("#unit .xBar");
+    // One item still unchecked: the usual bar, no "keep all".
+    await A("PUT", "/api/doc/r2/" + k, { b: "1".repeat(28) + "-", e: {}, c: false, d: "", by: "x", at: Date.now() }); await page.waitForSelector("#unit .ibBar:not(.xBar)");
+    for (let n = 0; n < 3; n++) await A("DELETE", "/api/doc/inbox/xk" + n);
   });
 
   await check("an open unit: what is known about the room stands under its number, then one row of named buttons", async () => {
@@ -1355,9 +1394,9 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await shown("#ibvU .ibvImg>img", ids[0]); for (const id of ids.slice(1, 3)) { await page.$eval('#ibvU [data-ibvgo="1"]', (e) => e.click()); await shown("#ibvU .ibvImg>img", id); }
     await page.$eval("#ibvU .ibvImg>img", (e) => e.click()); await page.waitForSelector("#lb .lbz:not(.ld):not(.err) img"); await page.goBack(); await page.waitForSelector("#lb", { state: "detached" });
     await page.context().setOffline(false);
-    const before = await kept(); await page.setInputFiles("#ibvAddG", [PNG]); let nid; for (let n = 0; n < 100 && !nid; n++) { nid = (await docs("inbox")).map((x) => x.data).find((v) => v?.k === "u521" && !ids.includes(v.ph) && !v.ph.startsWith("l-"))?.ph; await page.waitForTimeout(100); }
+    const before = await kept(), pick = page.waitForEvent("filechooser"); await page.click("#ibvU [data-ibvmn]"); await page.click('#ibvU label[for="ibvAddG"]'); const ch = await pick; /* the page redraws while the camera is open */ await page.evaluate(() => { document.querySelector("#ibvAddG").id = "gone"; render(); }); assert.equal(await page.locator("#gone").count(), 0); await ch.element().evaluate((e) => { e.id = "ibvAddG"; }); await ch.setFiles([PNG]); let nid; for (let n = 0; n < 100 && !nid; n++) { nid = (await docs("inbox")).map((x) => x.data).find((v) => v?.k === "u521" && !ids.includes(v.ph) && !v.ph.startsWith("l-"))?.ph; await page.waitForTimeout(100); }
     assert.ok(nid && !before.includes(nid)); await has([nid]);
-    await page.evaluate(() => menuSheet()); await page.click("#sheet #m-logout"); await page.waitForSelector("#pw"); assert.equal(await page.evaluate(() => caches.has("gs-ph")), false, "signing out clears the kept photos");
+    await page.evaluate(() => unpick()); await page.click("#who"); await page.click("#meP #m-logout"); await page.waitForSelector("#pw"); assert.equal(await page.evaluate(() => caches.has("gs-ph")), false, "signing out clears the kept photos");
     for (const x of await docs("inbox")) if (["u521", "u522"].includes(x.data?.k)) await A("DELETE", "/api/doc/inbox/" + x.id);
     assert.deepEqual(d.errors, []); await page.context().close();
   });
@@ -1481,7 +1520,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
   await check("an admin can switch to 'view as user' in the menu: admin settings hide and the name shows the mode, and switch back", async () => {
     const { page } = a;
     await fresh(page);
-    await page.click("#who"); await page.waitForSelector("#m-viewu");
+    await page.click("#menu"); await page.waitForSelector("#m-viewu");
     assert.ok(await page.isVisible("#m-types"), "admin settings shown");
     await page.click("#m-viewu");
     await page.waitForSelector('#m-viewu[aria-checked="true"]');
@@ -1799,9 +1838,9 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.equal(await d.$eval("#tDash", (e) => { const r = e.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.id; }), "tDash", "nothing covers the summary tab");
   });
   await check("desktop layout: floor picker, filters, export and folding menu; the by-item table keeps units, floor and scroll place in view", async () => {
-    const { page: d, errors } = await login(ALICE), lab = () => d.textContent("#tbL"), open = (q) => d.$eval(q, (e) => e.classList.contains("open"));
+    const { page: d, errors } = await login(ALICE), lab = () => d.textContent("#tbF .flt"), open = (q) => d.$eval(q, (e) => e.classList.contains("open"));
     // Floors: a panel with every floor, a step up or down, and the same floor on both pages.
-    await toFloor(d, 12); assert.equal(await lab(), "ชั้น 12"); await d.click('[data-tbs="1"]'); await d.waitForSelector('#map .fl[data-f="13"]'); await d.click('[data-tbs="-1"]'); await d.waitForSelector('#map .fl[data-f="12"]');
+    await toFloor(d, 12); assert.equal(await lab(), "FLOOR12"); await d.click('[data-tbs="1"]'); await d.waitForSelector('#map .fl[data-f="13"]'); await d.click('[data-tbs="-1"]'); await d.waitForSelector('#map .fl[data-f="12"]');
     await d.click("#tbF"); assert.ok(await d.locator("#tbP [data-tbf]").count() > 50); assert.equal(await d.getAttribute('#tbP [aria-pressed=true]', "data-tbf"), "12"); await d.keyboard.press("ArrowRight"); await d.keyboard.press("Enter"); await d.waitForSelector('#map .fl[data-f="13"]'); assert.equal(await open("#tbP"), false);
     await d.click("#tbF"); await d.keyboard.press("Escape"); assert.equal(await open("#tbP"), false); await d.click("#tbF"); await d.mouse.click(700, 850); assert.equal(await open("#tbP"), false, "a press outside closes it");
     // Filters: a part of a number narrows floors and shows on the button; clearing brings every floor back.
@@ -1810,7 +1849,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // Export holds the three outputs.
     for (const [b, q] of [["#copy", "#sTxt"], ["#xls", "#exF"], ["#prt", "#prF"]]) { await d.click("#xpB"); await d.click("#xpP " + b); await d.waitForSelector(q); assert.equal(await open("#xpP"), false); await d.click("#shX"); await d.waitForSelector("#sheet", { state: "hidden" }); }
     // By item: the table scrolls inside its box with its head in view, and a redraw keeps the place.
-    await toFloor(d, 12); await d.click("#tItem"); await d.waitForSelector("#vItem .bimx"); assert.equal(await lab(), "ชั้น 12"); assert.match(await d.textContent("#vItem .bmh"), /^ชั้น 12 · 53 ห้อง$/);
+    await toFloor(d, 12); await d.click("#tItem"); await d.waitForSelector("#vItem .bimx"); assert.equal(await lab(), "FLOOR12"); assert.match(await d.textContent("#vItem .bmh"), /^ชั้น 12 · 53 ห้อง$/);
     await d.setViewportSize({ width: 1100, height: 500 }); await d.locator(".bimx").evaluate((e) => { e.scrollTop = 200; }); await d.waitForTimeout(100);
     const at = () => d.evaluate(() => { const b = document.querySelector(".bimx"), h = b.querySelector(".bmh"), r = (e) => e.getBoundingClientRect(); return [b.scrollTop, Math.abs(r(h).top - r(b).top) < 3, r(b).bottom <= innerHeight]; });
     assert.deepEqual(await at(), [200, true, true]); await d.evaluate(() => render()); assert.deepEqual(await at(), [200, true, true]); await d.click("#tMap"); await d.click("#tItem"); assert.deepEqual(await at(), [200, true, true], "still there after another page");

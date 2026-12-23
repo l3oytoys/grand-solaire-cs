@@ -79,6 +79,15 @@ export async function logout(request, env) {
   return res;
 }
 export const me = ({ user }) => json({ id: user.id, name: user.name, admin: user.admin, ro: user.ro, must: user.must });
+// A person renames themself; the audit row is the one an admin's rename writes.
+export async function changeName({ request, env, user }) {
+  const name = str((await body(request)).name).trim();
+  if (!name || name.length > 40 || /[\u0000-\u001f]/.test(name)) return json({ error: "bad name" }, 400);
+  if (name !== user.name) await env.DB.batch([
+    env.DB.prepare("UPDATE users SET name = ? WHERE id = ?").bind(name, user.id),
+    auditUser(env, user.id, "edit", { name, was: user.name, did: ["rename"] }, Date.now(), user.who)]);
+  return json({ ok: true, name });
+}
 export async function changePassword({ request, env, user }) {
   const b = await body(request), old = str(b.old), nw = str(b.new);
   if (nw.length < PW_MIN || nw.length > PW_MAX) return json({ error: "short" }, 400);

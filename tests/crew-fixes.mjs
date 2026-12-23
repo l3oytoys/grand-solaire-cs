@@ -46,8 +46,8 @@ suite("CS, LINE and crew web share people and open fixes", async ({session,login
    await p.reload();await p.waitForSelector('.tools [data-act="menu"]');await p.click('.tools [data-act="menu"]');await p.click('#sheet [data-act="mg"]');await p.waitForSelector(".mgp");
    await p.waitForFunction(()=>![...document.querySelectorAll(".mgp img")].some(i=>!i.complete));await p.waitForTimeout(200);
    const face=n=>p.locator(".mgp",{hasText:n}).locator(".mgav").evaluate(e=>[e.querySelector("img")?.naturalWidth>0,e.textContent,e.getBoundingClientRect().width]);
-   assert.deepEqual(await face("ช่างทดสอบ"),[true,"",40]);assert.deepEqual(await face("มีรูปไลน์"),[true,"",40]);
-   assert.deepEqual(await face("รูปเสีย"),[false,"ร",40],"a dead picture turns back to the letter");assert.deepEqual(await face("รูปแปลก"),[false,"ร",40],"only LINE's picture host");
+   assert.deepEqual(await face("ช่างทดสอบ"),[true,"",32]);assert.deepEqual(await face("มีรูปไลน์"),[true,"",32]);
+   assert.deepEqual(await face("รูปเสีย"),[false,"ร",32],"a dead picture turns back to the letter");assert.deepEqual(await face("รูปแปลก"),[false,"ร",32],"only LINE's picture host");
    if(process.env.SHOT)await p.screenshot({path:process.env.SHOT+"/mg.png"});await p.locator(".mgp",{hasText:"มีรูปไลน์"}).click();await p.waitForSelector(".mgme img");if(process.env.SHOT){await p.waitForTimeout(500);await p.screenshot({path:process.env.SHOT+"/mge.png"})}await p.keyboard.press("Escape");await p.reload();await p.waitForSelector('[data-act="v2:log"]');
    for(const k of ["Upic1","Upic2","Upic3"])await A("DELETE","/api/doc/crew/"+k)}
   await p.evaluate(()=>call("POST","set",{k:"u812",i:"1",v:"n",t:"test"}));
@@ -80,7 +80,7 @@ suite("CS, LINE and crew web share people and open fixes", async ({session,login
   await cs.keyboard.press("Escape");
   await cs.evaluate(()=>{unpick();setView("map")});await cs.click('#map [data-mfl="8"]');
   await cs.waitForSelector('.c[data-k="u812"] .recentCrew');
-  assert.equal(await cs.textContent('.c[data-k="u812"] .recentCrew'),"+2");
+  assert.equal(await cs.locator('.c[data-k="u812"] .recentCrew .workAv').count(),3,"three people, three faces");
   assert.equal((await A("POST","/api/avatar",{photo:""},headers)).status,200);
   // A person without an upload here takes the one under the same login in the other app; it cannot be removed from here.
   {const jpg=await p.evaluate(()=>D.me.avatar);assert.ok(jpg);assert.equal((await A("POST","/api/crew-accounts",{login:"bob",name:"บ๊อบ",tm:"supply",pw:"temp-pass-1x"},headers)).status,200);

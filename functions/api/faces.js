@@ -9,10 +9,12 @@ export const faceKey = (owner) => hash("face:" + owner);
 
 // src: owner → {up: the owner whose upload it is} or {url}. v changes when any picture does.
 export async function faceBook(env) {
-  const [ups, crew, acc] = (await env.DB.batch([
+  const [ups, crew, acc, users, was] = (await env.DB.batch([
     env.DB.prepare("SELECT owner,length(photo)||substr(photo,-24,12) s FROM profile_photos ORDER BY owner"),
     env.DB.prepare("SELECT id,json_extract(data,'$.pic') pic FROM docs WHERE col='crew' AND del=0 ORDER BY id"),
-    env.DB.prepare("SELECT login,member FROM crew_accounts ORDER BY login")])).map((r) => r.results || []);
+    env.DB.prepare("SELECT login,member FROM crew_accounts ORDER BY login"),
+    env.DB.prepare("SELECT id,name FROM users ORDER BY id"),
+    env.DB.prepare("SELECT id,json_extract(data,'$.was') name FROM audit WHERE col='users' AND op='edit' ORDER BY n DESC")])).map((r) => r.results || []);
   const sig = new Map(ups.map((r) => [r.owner, r.s])), src = new Map(ups.map((r) => [r.owner, { up: r.owner }]));
   const line = new Map(crew.filter((r) => LINE_PIC.test(r.pic || "")).map((r) => ["crew:" + r.id, { url: r.pic }]));
   for (const { login, member } of acc) {
@@ -22,6 +24,9 @@ export async function faceBook(env) {
     else if (!sig.has(c) && line.has(w)) src.set(c, line.get(w));
   }
   for (const [o, x] of line) if (!src.has(o)) src.set(o, x);
+  // CS records are signed with the display name, which its owner can change: names in use come first, then earlier ones.
+  const taken = new Set(users.map((r) => r.id));
+  for (const { id, name } of [...users, ...was]) if (name && !taken.has(name)) { taken.add(name); const x = src.get("cs:" + id); if (x) src.set("cs:" + name, x); }
   return { src, v: hash(JSON.stringify([...src].map(([o, x]) => [o, x.url || x.up + sig.get(x.up)]))) };
 }
 // The pictures of some owners (all without a list), as owner → data URL or LINE URL.

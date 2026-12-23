@@ -47,6 +47,10 @@ dialog.ask :is(button,input):focus-visible{outline:2px solid var(--askc);outline
  // True while a question is open or was just answered: the back that answered it is not one for the page.
  window.gsAsking=()=>!!D||Date.now()-END<120;
 }
+// A page redraw while the camera or the photo picker is open throws away the input that opened it, and its photos with it.
+// Such an input comes back into the page for a moment, so the page's own handler gets the photos.
+document.addEventListener("click",e=>{const t=e.target;if(t?.type!=="file"||t.backIn)return;t.backIn=true;t.addEventListener("change",()=>{
+ if(t.isConnected)return;t.hidden=true;document.body.append(t);t.dispatchEvent(new Event("change",{bubbles:true}));t.remove()})},true);
 window.editProfilePhoto=function(remove,save,notice,T){
  async function send(file){
   let bitmap;

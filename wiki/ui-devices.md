@@ -96,3 +96,11 @@ and a key press still works. A new arrow of this kind goes in the `NAVB` list.
 - The orange frame on rooms with a crew problem is gone (owner "กรอบส้มคืออะไร ต้องมีหรือไม่", "จะดูตัวที่เพิ่งเข้า ยาก"): "! ปัญหา N" in the tile says it, and the filter stays.
 - One frame only: the open room (`.sel`), else the room opened last on this device (`.last`, `LASTU`, localStorage `gsLastU`). It stays after leaving the room and after
   the app is closed; the floor is kept the same way (`gsMapFl`). The app opens on the map, not in the room.
+- FLOOR (owner "หาจุดวางคำว่า FLOOR เล็กๆ ตรงกลาง", picked A "จัดช่องไฟหน่อย ไม่ balance"): `.flW` over the phone's floor strip, 8px above and below; on a PC it stands over the number in the floor button.
+- People of the last 15 minutes are a badge over the tile's lower right corner (owner "ทำเป็น badge ติดอยู่นอกกรอบ ถ้ามีหลายคนก็ซ้อนกันไป"): up to three faces overlap, more show two and "+n". The red N keeps the upper right corner.
+- `.c.wi` tiles once took the work list's `.wi` frame: 8px shorter than their neighbours and clipped. That rule is now `.wi:not(.c)`.
+
+## The person's own menu (owner 2026-12-23 "avatar … จะต้องมีเมนูของตัวเอง ทำ popup ออกมาก็ได้ มีเปลี่ยนชื่อ เปลี่ยน pw", picture A)
+- `#who` opens `#meP` (`mePop`), one of the popovers in `DP`: change name, change or remove photo, change password, sign out. These left the main menu; Users moved to the admin group there. Back, Escape and a tap outside only close it.
+- `POST /api/name` changes one's own display name (read-only accounts too), with the same audit row as an admin's rename. Saved work keeps the name it was signed with; `faceBook` finds the picture under current and earlier names.
+- Face sizes: 32px in the header, search, people lists and new-from-crew; 24px beside a name; 22px on a tile; 44px in the own menu.
