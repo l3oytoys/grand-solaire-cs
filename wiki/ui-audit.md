@@ -64,3 +64,9 @@ How to run it again: `apt-get install webkit2gtk-driver xvfb` gives WebKit with 
 - Priority rooms: a solid gold star in place of the violet dot ("เอาดาวเต็มไม่โปร่ง").
 - FLOOR stands above the crew web's floor strip and its desktop floor list (`::before`).
 - The page title is now English in English mode from the first load (`#vt` had no `data-en`).
+
+## Status icons everywhere (owner 23 December 2026, live `c9fbb2d8`)
+- "ต้องเปลี่่ยนเป็น icon ไหม" (the four counts in a CS room) and "ทำของช่างให้ด้วย เหมือนๆกัน": one icon per status in both apps: clipboard not checked, box + hourglass not installed, drill installing, wrench to fix, triangle stuck, tick done.
+- CS room: icons in `.cnt`; the colour legend at the foot of the room is gone (every item box already says its status).
+- Crew web: `stIc(k)` with `SIC`, symbols copied into `crew.html` from `index.html` (change both together). Used in the floor head, room tiles, summary, filter buttons, one-job list, PC board, status buttons and the many-rooms bar.
+- Crew room tiles count per status now ("เหลือ N" used to add installing and not checked together). A stuck job shows the triangle and still counts as not installed, as on the CS map.

@@ -314,3 +314,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-23: built, not deployed: icons on the room cards, team pill after the floor, gold star, FLOOR word in the crew web, no ทีม button. Three ways to show the team in the floor pickers sent to the owner (ui-audit.md).
 - 2026-12-23: live `0e2a160f`: room map with status icons, installing filter, team colours on the floor numbers, solid priority star, no ทีม button and no problem number on the floors; FLOOR and team colours in the crew web (ui-audit.md).
 - 2026-12-23: live `91a2e6c9`: the map filter row stays on one line at 1280 and 1366 with live numbers (checked live, Thai and English); 1240 still wraps to two.
+- 2026-12-23: live `c9fbb2d8`: the same status icons in the CS room counts and all over the crew web; the CS room's colour legend is gone (ui-audit.md).
