@@ -220,7 +220,7 @@ textarea.snm{display:block;margin-top:12px;min-height:200px;resize:none;overflow
 @media(max-width:520px){.v2 .identity strong{display:none}.v2 .who{font-weight:600;font-size:15px;color:var(--ink);max-width:34vw}}
 .av{--h:30;width:28px;height:28px;border-radius:50%;display:inline-grid;place-items:center;flex:none;font-size:12px;font-weight:700;color:#fff;background:hsl(var(--h) 45% 45%);position:relative}
 .av:after{content:"";position:absolute;right:-2px;bottom:-2px;width:9px;height:9px;border-radius:50%;background:#2fbf71;border:2px solid var(--card)}
-.av:has(.gs-photo){background:none}.tools .av{width:100%;height:100%}.tools .av:after{display:none}.av.more{background:var(--track);color:var(--dim)}.av.more:after{display:none}
+.av:has(.gs-photo){background:none}.tools .av{width:100%;height:100%}.tools .av:after{display:none}.av.fc{width:20px;height:20px;font-size:10px;font-style:normal;vertical-align:-5px;margin-right:5px}.av.fc:after{content:none}.av.more{background:var(--track);color:var(--dim)}.av.more:after{display:none}
 .strip{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}.strip::-webkit-scrollbar{display:none}
 .strip button{flex:none;min-width:50px;min-height:40px;border-radius:22px;padding:4px 12px;position:relative;font-variant-numeric:tabular-nums}
 .strip button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -410,7 +410,7 @@ palette();deviceDark.addEventListener('change',palette);
 // ---- server
 let ID='',LOGIN='',D=null,LASTJ='',leaving=false;
 async function call(method,path,body,raw=false,tm=''){
- const r=await fetch('/api/crew-web/'+path,{method,cache:'no-store',credentials:'same-origin',
+ const r=await fetch('/api/crew-web/'+path,{method,cache:path.startsWith('faces')?'default':'no-store',credentials:'same-origin',
   headers:{'x-crew-web':'1','x-crew-id':ID,'x-crew-tm':tm||teamWanted(),...(body!=null&&!raw?{'content-type':'application/json'}:{})},
   body:body==null?undefined:raw?body:JSON.stringify(body)});
  if(!r.ok){if((r.status===401||r.status===403&&path==='data'&&D)&&ID&&!leaving){leaving=true;location.replace('/crew')}throw Object.assign(new Error(String(r.status)),{status:r.status})}
@@ -507,11 +507,12 @@ for(const d of [sheet,photo]){
 addEventListener('popstate',e=>{if(SKIP){SKIP--;return}
  if(!photo.open&&sheet.open&&e.state?.popup&&(e.state.d||0)<STACK.length){const d=e.state.d||0,x=STACK[d];STACK.length=d;NAV=true;FORM=null;try{x.fn()}finally{NAV=false}if(!e.hasUAVisualTransition)slide(-1);return}
  if(photo.open)close(photo,false);if(sheet.open&&!e.state?.popup)D&&!busy&&!e.hasUAVisualTransition?closeAnim(0,false):close(sheet,false);
- if(!e.state||e.state.root){if(!sheet.open&&!photo.open&&D&&view2!=='sum')go2('sum');gBack()}});
+ if(!e.state||e.state.root||e.state.g===1){if(!sheet.open&&!photo.open&&D&&view2!=='sum')go2('sum');gBack()}});
 // Phone back never leaves the web (owner 2026-12-21 "กด back เครื่อง แล้วมันออก"): a guard entry sits under every popup, set
 // again after each back and on the first tap (Chrome skips entries pushed before the user touched the page). Back closes the
 // photo, then each popup step, then goes to สรุป; on สรุป it stays.
-const gBack=()=>{if(!history.state||history.state.root)history.pushState({g:1},'')};addEventListener('pointerdown',gBack,{capture:true,passive:true});
+// Two guards: two quick backs on a slow phone used to outrun the one and leave (2026-12-23).
+const gBack=()=>{if(!history.state||history.state.root)history.pushState({g:1},'');if(history.state.g===1)history.pushState({g:2},'')};addEventListener('pointerdown',gBack,{capture:true,passive:true});
 // On a touch screen back goes to a CloseWatcher while a drawer or photo is open, one for each step. Through history, Chrome
 // slides the whole page sideways instead of the drawer down (owner 2026-12-22). Without CloseWatcher history still does it.
 const BW=[],BWON='CloseWatcher' in window&&'closedBy' in HTMLDialogElement.prototype&&matchMedia('(pointer:coarse)').matches;let BWT=0;
@@ -519,7 +520,7 @@ const bwN=()=>(sheet.open&&!CLOSING?1+STACK.length:0)+(photo.open?1:0);
 function bwSync(){if(!BWON)return;const n=bwN();
  while(BW.length>n)BW.pop().destroy();
  while(BW.length<n){const w=new CloseWatcher();BW.push(w);w.onclose=()=>{const i=BW.indexOf(w);if(i<0)return;BW.splice(i,1);if(!BWT)BWT=setTimeout(bwBack)}}}
-function bwBack(){BWT=0;if(bwN()<=BW.length)return;if(!photo.open&&sheet.open&&busy)return bwSync();if(history.state?.popup)history.back();else if(photo.open)close(photo);else if(sheet.open)closeAnim()}
+function bwBack(){BWT=0;if(bwN()<=BW.length)return;if(gsAsking())return bwSync();if(!photo.open&&sheet.open&&busy)return bwSync();if(history.state?.popup)history.back();else if(photo.open)close(photo);else if(sheet.open)closeAnim()}
 if(BWON){const o=new MutationObserver(bwSync);for(const d of [sheet,photo])o.observe(d,{attributeFilter:['open'],childList:true})}
 
 // ---- sign in
@@ -552,7 +553,7 @@ function signView(change=false,name='',error=''){
 }
 async function logout(){
  if(busy)return;
- if(Q.length&&!confirm(`${T('มี','There are')} ${Q.length} ${T('รายการรอส่ง ต้องเข้าด้วย ID เดิมในเครื่องนี้เพื่อส่งต่อ ออกจากระบบไหม','items waiting to send. Sign in with the same ID on this phone to send them. Sign out?')}`))return;
+ if(Q.length&&!await gsAsk(T('ออกจากระบบไหม?','Sign out?'),{m:T(`มี ${Q.length} รายการรอส่ง ต้องเข้าด้วย ID เดิมในเครื่องนี้เพื่อส่งต่อ`,`There are ${Q.length} items waiting to send. Sign in with the same ID on this phone to send them.`),yes:T('ออกจากระบบ','Sign out'),red:1}))return;
  try{await call('POST','logout',{})}catch(e){if(e.status!==401)return say(T('ออกจากระบบไม่ได้ ตรวจสัญญาณแล้วลองอีกครั้ง','Cannot sign out. Check your signal and try again'))}
  leaving=true;ID='';live.ws?.close();try{localStorage.removeItem(TRK)}catch{}location.replace('/crew')
 }
@@ -641,7 +642,7 @@ async function fixIss(id,i,t,ph,v=''){const n=noteById(id),r=await call('POST','
  if(r.kept)setTimeout(()=>say(T('แก้เฉพาะประวัติ · มีคนแจ้งปัญหาใหม่กว่าอยู่ จุดนี้ยังต้องแก้','Only the note changed: someone reported a newer problem, still to fix')),350)}
 async function delIss(id,i){const n=noteById(id),r=await call('POST','fix',{id,del:true});D.iss=D.iss.filter(v=>v.id!==id);if(r.st)BY.get(n.k).st[i]=r.st;tickets(r);return r}
 async function delNote(){
- const f=FORM;if(!f?.id||busy||!confirm(T('ลบบันทึกนี้?','Delete this note?')))return;
+ const f=FORM;if(!f?.id||busy||!await gsAsk(T('ลบบันทึกนี้?','Delete this note?'),{yes:T('ลบ','Delete'),red:1}))return;
  busy=true;
  try{const r=await delIss(f.id,f.i);after(r.st==='w'?T('ลบแล้ว · กลับเป็นยังไม่ติดตั้ง','Deleted · back to not installed'):T('ลบแล้ว','Deleted'))}
  catch{say(T('ลบไม่สำเร็จ ลองอีกครั้ง','Could not delete. Try again'))}finally{busy=false}
@@ -704,7 +705,7 @@ setInterval(qFlush,30000);
 function menu(){
  show('menu',esc(D.me.name),T('บัญชีเว็บช่าง','Contractor account'),`<div class="menu">${D.teams.length>1?`<h3>${T('ทีมที่เปิดดู','Team shown')}</h3>${D.teams.map(t=>btn('team:'+t.k,(t.k==='*'?T('ทุกทีม','All teams'):esc(tmN(t.n)))+(t.k===D.team.k?' '+T('· เปิดอยู่','· open'):''),t.k===D.team.k?'on':'')).join('')}`:`<p class="muted">${esc(teamName())}</p>`}
  ${D.adm?`<h3 class="gap">${T('แอดมิน','Admin')}</h3>${btn('mg',ic('person')+T('จัดการช่าง','People'))}`:''}
- <h3 class="gap">${T('รูปโปรไฟล์','Profile photo')}</h3>${btn('avatar',av({n:D.me.name,photo:D.me.avatar})+(D.me.avatar?T('เปลี่ยนรูป','Change photo'):T('เพิ่มรูป','Add photo')))}${D.me.avatar?btn('clearAvatar',T('ลบรูป','Remove photo')):''}
+ <h3 class="gap">${T('รูปโปรไฟล์','Profile photo')}</h3>${btn('avatar',av({n:D.me.name,photo:D.me.avatar})+(D.me.avatar?T('เปลี่ยนรูป','Change photo'):T('เพิ่มรูป','Add photo')))}${D.me.own?btn('clearAvatar',T('ลบรูป','Remove photo')):''}
  <h3 class="gap">${T('ID ที่ใช้เข้า','Sign-in ID')}</h3><p class="muted">${esc(LOGIN)}</p>${btn('renameid',ic('edit')+T('เปลี่ยน ID','Change ID'))}
  <h3 class="gap">${T('ภาษา','Language')}</h3>${btn('lang',T('English','ภาษาไทย'))}
  <h3 class="gap">${T('โทนสี','Colours')}</h3>${btn('night',ic('moon')+(document.documentElement.dataset.theme==='dark'?T('ใช้โหมดสว่าง','Use light mode'):T('ใช้โหมดมืด','Use dark mode')))}
@@ -822,13 +823,13 @@ async function mgAct(a,k,v,b){const E=E2;
  case 'mgpks':return mgPickSave();
  case 'mgdi':{const[ti,i]=k.split('|'),l=mgCopy(),t=l[+ti];t.items=mgItems(t).filter(x=>x!==i);t.trs=[];return mgSaveTeams(l)}
  case 'mgtd':{const t=mgTeams().find(t=>t.k===k);if(!t)return;const inIt=PPL.members.filter(m=>m.ok&&!m.adm&&[m.tm,...m.tms].includes(k)).map(m=>m.n);
-  if(inIt.length)return alert(T(`ยังลบ “${t.n}” ไม่ได้ เพราะมีช่างอยู่ในทีม ${inIt.length} คน:\n${inIt.join(', ')}\n\nย้ายทีมให้ช่างก่อน ที่แท็บ คน`,`“${t.n}” still has ${inIt.length} people:\n${inIt.join(', ')}\n\nMove them to another team first, in People`));
-  if(!confirm(T(`ลบทีม “${t.n}”?\nงานและบันทึกที่ลงไว้ยังอยู่ครบ`,`Remove the team “${t.n}”?\nWork and notes already saved stay`)))return;
+  if(inIt.length)return gsAsk(T(`ยังลบ “${t.n}” ไม่ได้`,`Cannot remove “${t.n}” yet`),{m:T(`มีช่างอยู่ในทีม ${inIt.length} คน:\n${inIt.join(', ')}\n\nย้ายทีมให้ช่างก่อน ที่แท็บ คน`,`It still has ${inIt.length} people:\n${inIt.join(', ')}\n\nMove them to another team first, in People`),yes:T('เข้าใจแล้ว','OK'),no:''});
+  if(!await gsAsk(T(`ลบทีม “${t.n}”?`,`Remove the team “${t.n}”?`),{m:T('งานและบันทึกที่ลงไว้ยังอยู่ครบ','Work and notes already saved stay'),yes:T('ลบทีม','Remove'),red:1}))return;
   if(await mgPost({op:'teamdel',k},T('ลบทีมแล้ว','Team removed'))){await mgLoad().catch(()=>{});pull(true)}return mg(PT,true,false)}
- case 'mgnt':{const n=(prompt(T('ชื่อทีมช่าง เช่น ทีม goi','Team name, e.g. Team goi'))||'').trim().slice(0,40);if(!n)return;return mgSaveTeams([...mgCopy(),{k:'t'+Date.now().toString(36),n,items:[],trs:[]}])}
+ case 'mgnt':{const n=(await gsAsk(T('ชื่อทีมช่าง','Team name'),{val:'',ph:T('เช่น ทีม goi','e.g. Team goi'),max:40,yes:T('เพิ่มทีม','Add team')})||'').trim();if(!n)return;return mgSaveTeams([...mgCopy(),{k:'t'+Date.now().toString(36),n,items:[],trs:[]}])}
  case 'mgok':{const s=$(`#sheet [data-mgtm="${k}"]`),tm=s?s.value:'';if(s&&!tm)return say(T('เลือกทีมก่อนอนุมัติ','Pick a team first'));if(await mgPost({op:'ok',id:k,...(tm?{tm}:{})},T('อนุมัติแล้ว','Approved')))await mgLoad().catch(()=>{});return mg('w',true,false)}
- case 'mgno':if(!confirm(T('ปฏิเสธคำขอนี้?','Decline this request?')))return;if(await mgPost({op:'del',id:k},T('ปฏิเสธแล้ว','Declined')))await mgLoad().catch(()=>{});return mg('w',true,false);
- case 'mgtgd':if(!confirm(T('เลิกส่งคำขอไปแชทนี้?','Stop sending requests to this chat?')))return;try{await call('DELETE','tgadm/'+encodeURIComponent(k))}catch{say(T('ทำไม่ได้ ลองอีกครั้ง','Could not do it. Try again'))}return mgTg();
+ case 'mgno':if(!await gsAsk(T('ปฏิเสธคำขอนี้?','Decline this request?'),{yes:T('ปฏิเสธ','Decline'),red:1}))return;if(await mgPost({op:'del',id:k},T('ปฏิเสธแล้ว','Declined')))await mgLoad().catch(()=>{});return mg('w',true,false);
+ case 'mgtgd':if(!await gsAsk(T('เลิกส่งคำขอไปแชทนี้?','Stop sending requests to this chat?'),{yes:T('เลิกส่ง','Stop')}))return;try{await call('DELETE','tgadm/'+encodeURIComponent(k))}catch{say(T('ทำไม่ได้ ลองอีกครั้ง','Could not do it. Try again'))}return mgTg();
  case 'mgtgl':b.disabled=true;try{const r=await call('POST','tgadm/link',{});if(b.isConnected)b.outerHTML=`<a class="btn quiet mgwide" id="mgtgo" href="${esc(r.url)}" target="_blank" rel="noopener">${T('เปิด Telegram แล้วกด Start (ใช้ได้ 15 นาที)','Open Telegram and press Start (15 minutes)')}</a>`}catch{b.disabled=false;say(T('สร้างลิงก์ไม่ได้ ลองอีกครั้ง','Could not make the link. Try again'))}return;
  case 'mgrl':if(E.role===k)return;E.role=k;E.all=k==='lead';return mgEdit(E.id,false);
  case 'mgfa':{const want=k==='1',f=PPL.floors;if(want===!!E.rg.length||want&&!f.length)return;E.rg=want?[[f[0],f.at(-1)]]:[];return mgEdit(E.id,false)}
@@ -840,7 +841,7 @@ async function mgAct(a,k,v,b){const E=E2;
  case 'mgreset':return mgForm('reset',k);
  case 'mgren':return mgForm('ren',k);
  case 'mglink':return mgForm('link',k);
- case 'mgdel':{const m=PPL.members.find(x=>x.id===k);if(!confirm(T(`เอา ${m?.n||'ช่างคนนี้'} ออกจากแอปช่าง? เปิดแอปไม่ได้อีกจนกว่าจะขอเข้าใหม่`,`Remove ${m?.n||'this contractor'} from the app?`)))return;if(await mgPost({op:'del',id:k},T('เอาออกแล้ว','Removed')))return mgBack();return}
+ case 'mgdel':{const m=PPL.members.find(x=>x.id===k);if(!await gsAsk(T(`เอา ${m?.n||'ช่างคนนี้'} ออกจากแอปช่าง?`,`Remove ${m?.n||'this contractor'} from the app?`),{m:T('เปิดแอปไม่ได้อีกจนกว่าจะขอเข้าใหม่','They cannot open it again until they ask to join.'),yes:T('เอาออก','Remove'),red:1}))return;if(await mgPost({op:'del',id:k},T('เอาออกแล้ว','Removed')))return mgBack();return}
  case 'mgback':case 'mgback2':return mgUp();
  case 'mgsave':return mgSave();
  case 'mgsend':return mgSend(k,v,b);
@@ -928,7 +929,13 @@ const sideOf=f=>{const m=tally(floorUnits(f).filter(u=>u.s),u=>u.s);return m[0]?
 const ago=a=>{const m=Math.max(0,Math.round((Date.now()-a)/60000));return m<1?T('เมื่อกี้','just now'):m+' '+T('นาที','min')};
 const liveNow=()=>(D.live||[]).filter(p=>Date.now()-p.at<15*60000);
 const hue=n=>[...n].reduce((h,c)=>h*31+c.codePointAt(0)>>>0,7)%360;
-const av=p=>`<span class="av" style="--h:${hue(p.n)}" title="${esc(p.n)}">${p.photo?`<img class="gs-photo" alt="" src="${esc(p.photo)}">`:esc([...p.n][0]||'?')}</span>`;
+// Everyone's picture, in one set for every screen (functions/api/faces.js); asked for again when its version changes. No picture: the first letter.
+let FACES={},FACEV='';
+const picIn=(p,l)=>p?`<img class="gs-photo" alt="" src="${esc(p)}" referrerpolicy="no-referrer" data-l="${esc(l)}" onerror="this.replaceWith(this.dataset.l)">`:esc(l);
+const av=p=>`<span class="av" style="--h:${hue(p.n)}" title="${esc(p.n)}">${picIn(p.photo,[...p.n][0]||'?')}</span>`;
+// Who wrote a note: the picture and the name.
+const byOf=v=>{const n=String((crewNote(v)?v.by:v.cs||v.by)||''),l=([...n][0]||'?').toUpperCase();return `<i class="av fc" style="--h:${hue(n)}" data-face="${esc(v.a||'')}" data-l="${esc(l)}" aria-hidden="true">${picIn(FACES[v.a],l)}</i>${esc(n)}`};
+async function loadFaces(){const v=D?.pv;if(!v||v===FACEV)return;try{const d=await call('GET','faces?v='+v);FACEV=v;FACES=d.p;for(const e of document.querySelectorAll('[data-face]'))e.innerHTML=picIn(FACES[e.dataset.face],e.dataset.l)}catch{}}
 const jobName=i=>iN(itm(i))||i;
 
 function frame2(){
@@ -1014,7 +1021,7 @@ function found2(){
  const out=g(T('ห้อง','Rooms'),rooms.length,`<div class="tiles found">${rooms.map(tile).join('')}</div>`)
   +g(T('งาน / โซน','Jobs / areas'),jobs.length,`<div class="list2">${jobs.map(j=>btn('jobfind:'+j.i,`<div class="grow"><b>${esc(iN(j.x))}</b><br><small>${esc(iG(j.x))} · ${j.n} ${T('ห้อง','rooms')}</small></div><em>${T('เหลือ','left')} ${j.left}</em>${ic('right')}`,'')).join('')}</div>`)
   +g(T('บันทึก','Notes'),notes.length,`<div class="list2">${notes.map(v=>{const u=BY.get(v.k);
-   return btn('hit:'+v.k+':'+v.i,`<div class="grow"><b>${T('ห้อง','Room')} ${esc(u.u)} · ${esc(jobName(v.i))}</b> <span class="tag2 ${crewNote(v)?stCls(codeOf(v)||'-'):'sx'}">${crewNote(v)?whatOf(v):'CS'}</span><br><small>${esc(crewNote(v)?v.by:v.cs||v.by)} · ${date(v.at)}</small>${bodyOf(v.t)?`<p>${esc(cut(trS(bodyOf(v.t))))}</p>`:''}</div>${ic('right')}`,'')}).join('')}</div>`)
+   return btn('hit:'+v.k+':'+v.i,`<div class="grow"><b>${T('ห้อง','Room')} ${esc(u.u)} · ${esc(jobName(v.i))}</b> <span class="tag2 ${crewNote(v)?stCls(codeOf(v)||'-'):'sx'}">${crewNote(v)?whatOf(v):'CS'}</span><br><small>${byOf(v)} · ${date(v.at)}</small>${bodyOf(v.t)?`<p>${esc(cut(trS(bodyOf(v.t))))}</p>`:''}</div>${ic('right')}`,'')}).join('')}</div>`)
   +g(T('คนที่กำลังทำงาน','Working now'),ppl.length,`<div class="list2">${ppl.map(p=>btn('room2:'+p.k,`${av(p)}<div class="grow"><b>${esc(p.n)}</b><br><small>${T('ห้อง','Room')} ${esc(p.u)} · ${ago(p.at)}</small></div>${ic('right')}`,'')).join('')}</div>`);
  return out||`<p class="muted gap">${T('ไม่พบในทีมนี้','Nothing found in this team')}</p>`
 }
@@ -1129,7 +1136,7 @@ function room2(k,keep=false){
  // The room's notes, newest first, as the old room page listed them: what CS and the crew wrote, with แก้ไข on your own.
  const rn=D.iss.filter(v=>v.k===u.k&&v.i in u.st).sort((a,b)=>b.at-a.at),rshow=HALL===u.k?rn:rn.slice(0,5);
  const hopen=HOPEN===u.k,rhist=rn.length?btn('hist:'+u.k,`<b>${T('ประวัติห้องนี้','This room\'s history')}</b> <small class="muted">${rn.length}</small><span class="grow"></span><small class="muted">${hopen?T('ย่อ','Hide'):T('ดู','Show')}</small>${ic('right')}`,'hhead gap'+(hopen?' on':''))+(!hopen?'':`<div class="hist2">${rshow.map(v=>{const c=!crewNote(v)?'sx':stCls(codeOf(v)||'-');
-  return `<div class="h2 ${c}"><i></i><div class="grow">${btn('job:'+v.i,`<b>${esc(jobName(v.i))}</b>`,'linkish')} · ${whatOf(v)} · ${esc(crewNote(v)?v.by:v.cs||v.by)}<small> · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${textOf(v)?`<p>${tx(textOf(v))}</p>`:''}${notePics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`}).join('')}</div>${rn.length>rshow.length?btn('hall:'+u.k,T('ดูทั้งหมด','Show all')+` (${rn.length})`,'quiet gap'):''}`):'';
+  return `<div class="h2 ${c}"><i></i><div class="grow">${btn('job:'+v.i,`<b>${esc(jobName(v.i))}</b>`,'linkish')} · ${whatOf(v)} · ${byOf(v)}<small> · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${textOf(v)?`<p>${tx(textOf(v))}</p>`:''}${notePics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`}).join('')}</div>${rn.length>rshow.length?btn('hall:'+u.k,T('ดูทั้งหมด','Show all')+` (${rn.length})`,'quiet gap'):''}`):'';
  show('room',`${T('ห้อง','Room')} ${esc(u.u)}`,`${T('ชั้น','Floor')} ${esc(u.f)} · ${esc(u.ty)}${u.s?' · '+esc(u.s):''}`,
   `<div class="between rhead">${ring(pctOf(c))}<div class="flex wrap grow">${plans}${btn('printroom',ic('print')+T('พิมพ์','Print'),'quiet')}</div></div>
   ${counts}${zones||`<p class="muted gap">${T('ไม่มีงานสถานะนี้','No job with this status')}</p>`}${rhist}`,
@@ -1158,7 +1165,7 @@ const notePics=v=>(v.ph||[]).length?`<div class="photos">${v.ph.slice(0,12).map(
 // photos under it join that status; the history folds in the same drawer. The desktop panel shows the same body.
 // A note without a status carries the status it was written under.
 const histOf=ns=>ns.map((v,x)=>{const up=crewNote(v)&&!codeOf(v)&&ns.slice(x+1).find(n=>crewNote(n)&&codeOf(n)),c=codeOf(up||v);
- return `<div class="h2 ${crewNote(v)?stCls(c||'-'):'sx'}"><i></i><div class="grow"><b>${up?stWord(c)+' · '+T('บันทึกเพิ่ม','added note'):whatOf(v)}</b> · ${esc(crewNote(v)?v.by:v.cs||v.by)}<small> · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${textOf(v)?`<p>${tx(textOf(v))}</p>`:''}${notePics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`}).join('');
+ return `<div class="h2 ${crewNote(v)?stCls(c||'-'):'sx'}"><i></i><div class="grow"><b>${up?stWord(c)+' · '+T('บันทึกเพิ่ม','added note'):whatOf(v)}</b> · ${byOf(v)}<small> · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${textOf(v)?`<p>${tx(textOf(v))}</p>`:''}${notePics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`}).join('');
 // DR: what is typed or picked and not saved yet, per point. CUR: what this visit saved on the open point; a note joins it.
 const DR=new Map();let CUR=null,NAVL=null;
 const jKey=(k,i)=>k+'|'+i,draft=key=>{if(!DR.has(key))DR.set(key,{t:'',ph:[]});return DR.get(key)},drafted=key=>{const d=DR.get(key);return !!d&&!!(d.t.trim()||d.ph.length)};
@@ -1187,7 +1194,7 @@ function jobBody(u,i,fold=true){
   :qHas(u.k,i)?`<span class="grow">${T('รอส่งจากเครื่องนี้','Waiting to send from this phone')}</span>`
   :mine?.me&&mine.can?`<span class="grow">${T('คุณลงล่าสุด','Your last')}: ${whatOf(mine)} · ${shortAt(mine.at)}</span>${btn('jundo:'+at,T('ยกเลิก','Take back'))}`:lock?`<span class="grow">${T('เปลี่ยนจากเสร็จได้เฉพาะคนที่ลงหรือ CS แต่แจ้งปัญหาได้','Only the person who saved it or CS can undo Done. You can still report a problem')}</span>`:`<span class="grow">${T('แตะสถานะ แล้วบันทึกทันที','Tap a status to save it')}</span>`;
  const d=DR.get(key)||{t:'',ph:[]},cur=parts(d.t);
- return `<div class="jb" data-j="${esc(at)}"><div data-p="st">${cs.map(v=>`<div class="csnote"><small>${T('CS แจ้ง','CS reported')} · ${esc(v.cs||v.by)} · ${date(v.at)}</small>${v.t?`<p>${tx(v.t)}</p>`:''}${notePics(v)}</div>`).join('')}
+ return `<div class="jb" data-j="${esc(at)}"><div data-p="st">${cs.map(v=>`<div class="csnote"><small>${T('CS แจ้ง','CS reported')} · ${byOf(v)} · ${date(v.at)}</small>${v.t?`<p>${tx(v.t)}</p>`:''}${notePics(v)}</div>`).join('')}
  ${CW()?`<h3>${T('สถานะ','Status')}${s==='x'||s==='-'?` <span class="tag2 ${stCls(s)}">${stWord(s)}</span>`:''}</h3><div class="st4 n${pick.length}">${pick.map(k=>btn(`jset:${at}:${k}`,`<i></i>${stWord(k)}`,stCls(k)+(k===on?' on':''),`aria-pressed="${k===on}"`)).join('')}</div>`:`<span class="tag2 ${stCls(s)}">${stWord(s)}</span>`}</div>
  <div data-p="ok" class="${ok?'jok':''}" role="status">${ok}</div>
  ${CW()?`<div class="jc ${on&&on!=='-'?stCls(on):''}" data-p="jc"><div class="t"><i></i><span>${said&&on!=='-'?`${T('บันทึกของ','Note for')} “${said}”`:T('บันทึก / รูป','Note / photos')}</span></div>
@@ -1229,7 +1236,7 @@ async function jSet(k,i,v,b){
  const s=rowSt(u,i),top=topNote(u,i),c=curOf(key),lock=doneLock(u,i);let q=qLast(k,i);
  if(lock&&v!=='p')return v==='1'?jUndo(k,i):undefined;
  const old=!lock&&s==='1'&&!q&&!(c&&c.id===top?.id&&c.undo);
- if(old&&!confirm(`${T('ห้อง','Room')} ${u.u} ${T('เสร็จแล้ว เปลี่ยนเป็น','is done. Change to')} "${stWord(v)}"?`))return;
+ if(old&&(!await gsAsk(T(`เปลี่ยนเป็น “${stWord(v)}”?`,`Change to “${stWord(v)}”?`),{m:T(`ห้อง ${u.u} ลงว่าเสร็จแล้ว`,`Room ${u.u} is marked done.`),yes:T('เปลี่ยน','Change')})||busy))return;
  busy=true;for(const x of b.parentNode.children)x.classList.remove('on','wait');b.classList.add('on','wait');
  const msg=()=>stWord(v)+' · '+shortAt(Date.now());
  try{
@@ -1269,7 +1276,7 @@ async function jSave(k,i,b){
 }
 async function jUndo(k,i){
  const key=jKey(k,i),c=curOf(key);if(busy)return;
- const n=c?noteById(c.id):(NOTES.get(key)||[]).find(crewNote);if(!c&&!(n?.me&&n.can&&confirm(`${T('ยกเลิกที่ลงล่าสุด','Take back your last save')} "${whatOf(n)}"?`)))return;
+ const n=c?noteById(c.id):(NOTES.get(key)||[]).find(crewNote);if(!c&&!(n?.me&&n.can&&await gsAsk(T('ยกเลิกที่ลงล่าสุด?','Take back your last save?'),{m:`“${whatOf(n)}”`,yes:T('เอาออก','Take back')}))||busy)return;
  busy=true;
  try{await qIdle();const q=c&&Q.find(x=>x.cid===c.cid);if(q)await qDel(q.cid);else{const m=n||noteById(c.id);if(m)await delIss(m.id,i)}
   CUR=null;jobSaved(k,i);say(T('ยกเลิกแล้ว','Taken back'))}
@@ -1541,7 +1548,7 @@ function log2(){
  <div class="flex wrap gap logf">${sel('logS2',logS2,T('ทุกสถานะ','All statuses'),[['open',T('ต้องแก้ไข','Open fixes')],['problem',T('ติดปัญหา','Problem reports')],['going',stWord('g')],['done',stWord('1')],['wait',stWord('w')]])}${sel('logF2',logF2,T('ทุกชั้น','All floors'),FLOORS.map(f=>[f,T('ชั้น','Floor')+' '+f]))}${sel('logC2',logC2,T('ทุกหมวด','All categories'),CATS.map(c=>[c,c]))}${sel('logW2',logW2,T('ทุกคน','Everyone'),[['me',T('ของฉัน','Mine')],['cs','CS'],...who.map(([n])=>[n,n])])}</div>
  ${logQ2||logS2||logF2||logC2||logW2?btn('resetLog',T('ล้างตัวกรอง','Clear filters'),'quiet gap'):''}
  ${rows.length?`<div class="hist2 card gap">${rows.slice(0,logN2).map(v=>{const u=BY.get(v.k),h=headOf(v.t),c=!crewNote(v)?'sx':h==='done'?'s1':h==='going'?'sg':'sw';
-  return `<div class="h2 ${c}"><i></i><div class="grow">${v.i in u.st?btn('hit:'+v.k+':'+v.i,`<b>${T('ห้อง','Room')} ${esc(u.u)} · ${esc(jobName(v.i))}</b>`,'linkish'):`<b>${esc(u.u)} · ${esc(jobName(v.i))}</b>`} · ${whatOf(v)}${crewNote(v)&&v.st==='open'?` <span class="tag2 sx">${stWord('x')}</span>`:''}<br><small>${esc(crewNote(v)?v.by:v.cs||v.by)} · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${textOf(v)?`<p>${tx(textOf(v))}</p>`:''}${notePics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`}).join('')}</div>
+  return `<div class="h2 ${c}"><i></i><div class="grow">${v.i in u.st?btn('hit:'+v.k+':'+v.i,`<b>${T('ห้อง','Room')} ${esc(u.u)} · ${esc(jobName(v.i))}</b>`,'linkish'):`<b>${esc(u.u)} · ${esc(jobName(v.i))}</b>`} · ${whatOf(v)}${crewNote(v)&&v.st==='open'?` <span class="tag2 sx">${stWord('x')}</span>`:''}<br><small>${byOf(v)} · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${textOf(v)?`<p>${tx(textOf(v))}</p>`:''}${notePics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`}).join('')}</div>
  ${rows.length>logN2?btn('log2more',T('ดูเพิ่ม','Show more')+` (${num(rows.length-logN2)})`,'wide gap'):''}`:`<div class="empty gap"><p class="muted">${T('ไม่มีบันทึกตามที่เลือก','No notes for this choice')}</p></div>`}`
 }
 // Actions of the new screens; act() hands every unknown one here.
@@ -1590,8 +1597,8 @@ async function act2(a,k,b){
  case 'find':return find2();
  case 'hit':{const [,rk,...ri]=b.dataset.act.split(':');if(BY.has(rk)&&(view2==='log'&&!sheet.open||view2==='floor'&&JOB&&!sheet.open))return jobHere(rk,ri.join(':'));room2(rk);return job2(ri.join(':'))}
  case 'jobfind':{JOB=k;if(!floorUnits(F2).some(u=>jobIds(u,k).length)){const f=FLOORS.find(f=>floorUnits(f).some(u=>jobIds(u,k).length));if(f!=null)setF2(f)}return go2('floor')}
- case 'ms2save':{const pairs=[...MS2].flatMap(k=>msIds(k).map(i=>[k,i]));if(!confirm(`${T('ตั้งเป็นเสร็จ','Set done:')} ${jobName(JOB)} ${MS2.size} ${T('ห้อง?','rooms?')}`))return;return bulkDone(pairs)}
- case 'ms2go':{const pairs=[...MS2].flatMap(k=>msIds(k).filter(i=>!GO.has(k+'|'+i)).map(i=>[k,i]));if(!pairs.length)return say(T('ลงกำลังติดตั้งไว้แล้ว','Already marked installing'));if(!confirm(`${T('ตั้งเป็นกำลังติดตั้ง','Set installing:')} ${jobName(JOB)} ${new Set(pairs.map(p=>p[0])).size} ${T('ห้อง?','rooms?')}`))return;return bulkDone(pairs,'g')}
+ case 'ms2save':{const pairs=[...MS2].flatMap(k=>msIds(k).map(i=>[k,i]));if(!await gsAsk(T(`ตั้งเป็นเสร็จ ${MS2.size} ห้อง?`,`Set ${MS2.size} rooms done?`),{m:jobName(JOB),yes:T('เสร็จ','Done')}))return;return bulkDone(pairs)}
+ case 'ms2go':{const pairs=[...MS2].flatMap(k=>msIds(k).filter(i=>!GO.has(k+'|'+i)).map(i=>[k,i]));if(!pairs.length)return say(T('ลงกำลังติดตั้งไว้แล้ว','Already marked installing'));const nr=new Set(pairs.map(p=>p[0])).size;if(!await gsAsk(T(`ตั้งเป็นกำลังติดตั้ง ${nr} ห้อง?`,`Set ${nr} rooms installing?`),{m:jobName(JOB),yes:T('กำลังติดตั้ง','Installing')}))return;return bulkDone(pairs,'g')}
  case 'reason':{FORM.t=$('#t').value;if(k==='other'){FORM.r='';FORM.other=true}else{const r=FORM.rs[+k];FORM.r=FORM.r===r?'':r;FORM.other=false}return prob2(FORM)}
  }
 }
@@ -1611,7 +1618,7 @@ async function act(b){
  case 'night':{const n=document.documentElement.dataset.theme!=='dark';try{localStorage.setItem(themeKey,n?'1':'0')}catch{}palette();b.setAttribute('aria-pressed',String(n));if(sheetKind==='menu')menu();return}
  case 'menu':return menu();
  case 'avatar':case 'clearAvatar':return editProfilePhoto(a==='clearAvatar',async photo=>{
-  await call('POST','avatar',{photo});D.me.avatar=photo;render();if(sheetKind==='menu')menu();pull()
+  await call('POST','avatar',{photo});D.me.avatar=photo;D.me.own=!!photo;render();if(sheetKind==='menu')menu();pull()
  },say,T);
 
  case 'renameid':return renameForm();
@@ -1772,7 +1779,7 @@ let LOADED=0;
 async function load(force){
  const d=await call('GET','data'),j=JSON.stringify(d);
  if(!force&&D&&j===LASTJ)return false;
- LASTJ=j;D=d;LOADED=Date.now();
+ LASTJ=j;D=d;LOADED=Date.now();loadFaces();
  if(D.team.k!==teamWanted())try{localStorage.setItem(teamKey(),D.team.k)}catch{}
  index();return true
 }

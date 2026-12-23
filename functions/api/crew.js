@@ -1,6 +1,7 @@
 // The contractor app (LINE LIFF, /liff): a contractor signs in with LINE, an admin approves them into a team, and they
 // see only their team's checklist items: unit number, floor, type and status, never customer data.
 // "Installed" sets the item to done (r2) and adds a status note (issues) carrying `crew`, which the CS app shows as NEW.
+import { LINE_PIC, faceBook, faceKey, faces, photosOf } from "./faces.js";
 import { json } from "./_shared.js";
 import { onRequestPost as upload } from "./upload.js";
 import { onRequestGet as blob } from "./blob/[id].js";
@@ -254,8 +255,8 @@ async function data(env, u, unitsText, mb) {
   // tr: the contractor CS picked on the ticket. A crew ticket only copies its item's own trade, so the item's (with CS's map) counts there.
   const iss = issRows.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && owns(mb, v.i)).map(([id, v]) => ({ ...issOut(id, v, u, mb.adm, mb.can.w), tr: v.crew && v.tr === (its0[baseId(v.i)]?.tr || "") ? "" : String(v.tr || ""), ...(v.crew ? {} : { cs: names[v.by] || String(v.by || "CS") }) }));
   const plans = plansDoc?.d || {};
-  const { live, photo } = await working(env, units, mb, "crew:"+u.id);
-  return json({ me: { ...u, avatar:photo }, adm: mb.adm, can: mb.can, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, trades: tradeList(trDoc?.d), units: list, ord, iss, plans, live });
+  const { live, photo, own, pv } = await working(env, units, mb, "crew:"+u.id);
+  return json({ me: { ...u, avatar: photo, own, a: faceKey("crew:" + u.id) }, pv, adm: mb.adm, can: mb.can, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, trades: tradeList(trDoc?.d), units: list, ord, iss, plans, live });
 }
 
 // Who is working now (owner 2026-12-21, "กำลังทำงาน" from saved work, no app ping, no GPS): everyone, CS or contractor,
@@ -295,13 +296,14 @@ async function working(env, units, mb, self) {
     const key = cs ? "cs:"+m[2] : r.member ? "crew:"+r.member : "editor:"+r.who;
     if (!out.has(key)) out.set(key, { n:m[1].trim().slice(0,40),cs,u:x.u,k:x.k,f:x.f,at:r.at });
   }
-  const photos = (await env.DB.prepare("SELECT owner,photo FROM profile_photos WHERE owner IN (SELECT value FROM json_each(?))").bind(JSON.stringify([self,...out.keys()])).all()).results || [];
-  for (const {owner,photo} of photos) if (out.has(owner)) out.get(owner).photo=photo;
-  return {live:[...out.values()],photo:photos.find(x=>x.owner===self)?.photo||""};
+  const book = await faceBook(env), pics = await photosOf(env, book, [self, ...out.keys()]);
+  for (const [owner, x] of out) { x.a = mb ? faceKey(owner) : owner; if (pics.has(owner)) x.photo = pics.get(owner); }
+  // own: the picture is this account's upload, so it can be removed here.
+  return { live: [...out.values()], photo: pics.get(self) || "", own: book.src.get(self)?.up === self, pv: book.v };
 }
 
 // can: this user may edit or delete it (their own entry, or any contractor's entry for an app admin).
-const issOut = (id, v, u, adm, w = 1) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", me: v.crew?.id === u.id, can: !!w && (v.crew?.id === u.id || (!!adm && !!v.crew)), ed: !!v.edited });
+const issOut = (id, v, u, adm, w = 1) => ({ id, k: v.k, u: v.u, i: String(v.i), st: v.st, t: String(v.t || "").slice(0, 500), ph: [...(v.ph || []), ...(v.ph2 || [])].slice(0, 12), at: v.at, by: v.crew ? v.crew.n : "CS", a: faceKey(v.crew ? "crew:" + v.crew.id : "cs:" + v.by), me: v.crew?.id === u.id, can: !!w && (v.crew?.id === u.id || (!!adm && !!v.crew)), ed: !!v.edited });
 // Photo ids a contractor may attach: freshly uploaded ones, or ones the note already has. At most 8.
 const photoIds = (l, keep) => Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === "string" && (keep.includes(x) || /^(t_[A-Za-z0-9_.-]{10,420}|p[0-9a-z]{6,40})$/.test(x))))].slice(0, 8) : [];
 // POST {k, i, v: "1" (installed) | "p" (problem) | "n" (note: text or photos, status unchanged) | "g" (installing: assembled, not finished;
@@ -550,7 +552,12 @@ export async function crew(request, env, p, unitsText, poke, wait = () => {}, hu
   if (p === "/api/crew/avatar" && m === "POST") return saveAvatar(request,env,"crew:"+u.id,poke);
   // Notes and suggestions in the reader's language (owner 2026-12-23); correcting a translation stays with CS.
   if (p === "/api/crew/tr" && m === "POST") return translate({ request, env, user: { ro: true } });
-  if (p === "/api/crew/data" && m === "GET") return data(env, u, unitsText, mb);
+  if (p === "/api/crew/faces" && m === "GET") return faces(request, env, faceKey);
+  if (p === "/api/crew/data" && m === "GET") {
+    // LINE gives a new address when someone changes their picture and the old one stops working. "at" stays, so nobody editing this member gets a conflict.
+    if (!u.web && LINE_PIC.test(u.pic) && mb.m.pic !== u.pic) wait(env.DB.prepare("UPDATE docs SET data=json_set(data,'$.pic',?) WHERE col='crew' AND id=? AND del=0").bind(u.pic, u.id).run().catch(() => {}));
+    return data(env, u, unitsText, mb);
+  }
   if (m === "POST" && /^\/api\/crew\/(set|fix|photo)$/.test(p) && !mb.can.w) return json({ error: "view only" }, 403);
   if (p === "/api/crew/set" && m === "POST") { const r = await setItem(request, env, u, unitsText, mb); if (r.ok) poke(); return r; }
   if (p === "/api/crew/fix" && m === "POST") { const r = await fixNote(request, env, u, mb, unitsText); poke(); return r; }

@@ -47,6 +47,7 @@ import { json, adminOnly } from "../functions/api/_shared.js";
 import profile from "../public/profile.txt";
 const withProfile = page => page.replace("</head>", () => profile + "</head>");
 const html = withProfile(rawhtml), liffHtml = withProfile(rawliffHtml), crewHtml = withProfile(rawcrewHtml);
+import { faces } from "../functions/api/faces.js";
 import { crew, csPeople, saveAvatar } from "../functions/api/crew.js";
 import { authenticate, login, logout, me, changePassword } from "../functions/api/auth.js";
 import * as users from "../functions/api/users.js";
@@ -126,6 +127,7 @@ export default {
           await env.PHOTOS.put("plans/" + k, buf, { httpMetadata: { contentType: type } }); return json({ ok: true });
         }
       }
+      if (p === "/api/faces" && m === "GET") return await faces(request, env);
       if (p === "/api/people" && m === "GET") return await csPeople(env,units,user);
       if (p === "/api/avatar" && m === "POST") return await saveAvatar(request,env,"cs:"+user.id,poke);
       // A read-only account may look at everything but change nothing; it can still change its own password, print (doc numbers) and download photos (zip).

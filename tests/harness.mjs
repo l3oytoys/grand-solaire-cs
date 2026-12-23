@@ -22,6 +22,13 @@ export async function check(name, fn) {
   step(name);
   try { await fn(); } catch (e) { if (!process.env.KEEP_GOING) throw e; failed++; console.log("  FAILED: " + String(e.message).split("\n")[0] + " at " + (/tests\/[\w-]+\.mjs:\d+/.exec(e.stack || "")?.[0] || "?") + " " + (/waiting for .*/.exec(String(e.message))?.[0] || "").slice(0, 120)); }
 }
+// Does act(), waits for the app's question box (public/profile.txt gsAsk), answers it and returns its words.
+// reply: true, false, or the text to type.
+export async function answer(page, act, reply = true) {
+  const box = page.locator("dialog.ask[open]"), done = act(); await box.waitFor({ timeout: 8000 }); const said = await box.innerText();
+  if (typeof reply === "string") await box.locator("input").fill(reply);
+  await box.locator(reply === false ? ".askB .n" : ".askB .y").click(); await box.waitFor({ state: "detached" }); await done; return said;
+}
 export const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 export const run = (cmd, args, input) => {
   const r = spawnSync(cmd, args, { cwd: root, input, encoding: "utf8" });

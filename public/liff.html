@@ -67,6 +67,8 @@ textarea{width:100%;min-height:64px;border:1px solid var(--line);border-radius:1
 .go{width:100%;min-height:50px;border-radius:14px;border:0;background:var(--k);color:#fff;font-weight:700;font-size:16px;margin-top:10px}
 .go:disabled{opacity:.5}
 .hist{border-top:1px solid var(--line);margin-top:10px;padding-top:8px}
+dialog.ask{--card:var(--bg);--askc:var(--k);--askb:var(--k);--askt:#fff}
+.fc{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;overflow:hidden;flex:none;vertical-align:-5px;margin-right:5px;font-size:10px;font-weight:700;font-style:normal;line-height:1;color:#fff;background:hsl(var(--h,30) 45% 45%)}.fc img{width:100%;height:100%;object-fit:cover}.fc:has(img){background:none}
 .h{display:flex;gap:8px;padding:6px 0;font-size:13.5px}.trb{display:inline;border:0;background:none;color:var(--mute);font-size:12px;padding:6px 8px;text-decoration:underline}.h small{display:block;color:var(--mute);font-size:12px}
 .h .ths,.fxn .ths{display:flex;gap:6px;margin-top:4px}.h .ths img,.fxn .ths img{width:56px;height:56px;border-radius:8px;object-fit:cover}
 .note{background:#d9ad4522;border:1px solid #d9ad4566;border-radius:12px;padding:10px 12px;font-size:13.5px;margin-top:12px}
@@ -240,8 +242,8 @@ async function boot(){
 function msg(t,s){$("app").innerHTML=`<div class="big">🛠️</div><h2 style="text-align:center">${esc(t)}</h2><p class="m" style="text-align:center">${esc(s||"")}</p>`}
 function menu(){if(WEB)return webMenu();if($("mn"))return $("mn").remove();const cur=localStorage.getItem("gsCrewTheme")||"auto",m=document.createElement("div");m.id="mn";
   const tms=D?.teams||[];
-  m.innerHTML=`${D?`<button id="avatar">${ME.avatar?T("เปลี่ยนรูปโปรไฟล์","Change profile photo"):T("เพิ่มรูปโปรไฟล์","Add profile photo")}</button>${ME.avatar?`<button id="clearAvatar">${T("ลบรูปโปรไฟล์","Remove profile photo")}</button>`:""}`:""}${tms.length>1?`<small>${T("ทำงานในทีม","Working in team")}</small>${tms.map(t=>`<button data-tm="${esc(t.k)}" class="${t.k===D.team.k?"on":""}"><span>👷</span>${esc(tmN(t))}</button>`).join("")}`:""}<small>${T("ภาษา","Language")}</small>${[["th","🇹🇭","ไทย"],["en","🇬🇧","English"]].map(([k,i,n])=>`<button data-lang="${k}" class="${(k==="en")===EN?"on":""}"><span>${i}</span>${n}</button>`).join("")}<small>${T("การแสดงผล","Display")}</small>${[["auto","📱",T("ตามมือถือ","Follow phone")],["light","☀️",T("สว่าง","Light")],["dark","🌙",T("มืด","Dark")]].map(([k,i,n])=>`<button data-th="${k}" class="${k===cur?"on":""}"><span>${i}</span>${n}</button>`).join("")}`;
-  document.body.append(m);m.onclick=e=>{if(e.target.closest("#avatar,#clearAvatar")){m.remove();return editProfilePhoto(e.target.id==="clearAvatar",async photo=>{await api("POST","avatar",{photo});ME.avatar=D.me.avatar=photo;head();keep()},toast,T)}const tb=e.target.closest("[data-tm]");if(tb){m.remove();if(tb.dataset.tm!==D.team.k)switchTeam(tb.dataset.tm);return}
+  m.innerHTML=`${D?`<button id="avatar">${ME.avatar?T("เปลี่ยนรูปโปรไฟล์","Change profile photo"):T("เพิ่มรูปโปรไฟล์","Add profile photo")}</button>${ME.own?`<button id="clearAvatar">${T("ลบรูปโปรไฟล์","Remove profile photo")}</button>`:""}`:""}${tms.length>1?`<small>${T("ทำงานในทีม","Working in team")}</small>${tms.map(t=>`<button data-tm="${esc(t.k)}" class="${t.k===D.team.k?"on":""}"><span>👷</span>${esc(tmN(t))}</button>`).join("")}`:""}<small>${T("ภาษา","Language")}</small>${[["th","🇹🇭","ไทย"],["en","🇬🇧","English"]].map(([k,i,n])=>`<button data-lang="${k}" class="${(k==="en")===EN?"on":""}"><span>${i}</span>${n}</button>`).join("")}<small>${T("การแสดงผล","Display")}</small>${[["auto","📱",T("ตามมือถือ","Follow phone")],["light","☀️",T("สว่าง","Light")],["dark","🌙",T("มืด","Dark")]].map(([k,i,n])=>`<button data-th="${k}" class="${k===cur?"on":""}"><span>${i}</span>${n}</button>`).join("")}`;
+  document.body.append(m);m.onclick=e=>{if(e.target.closest("#avatar,#clearAvatar")){m.remove();return editProfilePhoto(e.target.id==="clearAvatar",async photo=>{await api("POST","avatar",{photo});ME.avatar=D.me.avatar=photo;ME.own=D.me.own=!!photo;head();keep()},toast,T)}const tb=e.target.closest("[data-tm]");if(tb){m.remove();if(tb.dataset.tm!==D.team.k)switchTeam(tb.dataset.tm);return}
     const lb=e.target.closest("[data-lang]");if(lb){m.remove();setLang(lb.dataset.lang==="en");return}
     const b=e.target.closest("[data-th]");if(!b)return;localStorage.setItem("gsCrewTheme",b.dataset.th);theme(b.dataset.th);navigator.vibrate?.(8);m.remove()};
   setTimeout(()=>document.addEventListener("click",function off(e){if(!e.target.closest("#mn,#hd")){$("mn")?.remove();document.removeEventListener("click",off)}}),0)}
@@ -266,7 +268,7 @@ function joinView(){
 function pending(){msg(T("ส่งคำขอแล้ว","Request sent"),T("รอแอดมินอนุมัติในเว็บ CS แล้วเปิดแอปนี้ใหม่อีกครั้ง","Wait for an admin to approve it, then open this app again"))}
 // Returns false when the data is the same as last time, so a pull can skip the redraw (most saves are other teams' work).
 let LASTJ="";
-async function load(){const d=await api("GET","data"),j=JSON.stringify(d);if(D&&j===LASTJ)return false;LASTJ=j;if(FORM&&$("t"))FORM.t=$("t").value;D=d;prep();keep();return true}
+async function load(){const d=await api("GET","data"),j=JSON.stringify(d);if(D&&j===LASTJ)return false;LASTJ=j;if(FORM&&$("t"))FORM.t=$("t").value;D=d;prep();keep();loadFaces();return true}
 // Live: a saved change anywhere (CS or another contractor) sends "sync"; the app pulls fresh data and redraws in place.
 // Battery (owner 2026-12-19 "มีคนบ่นว่าร้อนเวลาใช้งานนานๆ"): at most one pull per 20 s, no redraw when nothing changed,
 // and no socket while the app is hidden.
@@ -378,16 +380,22 @@ function qtTexts(i){const c=new Map();for(const v of D.iss)if(bOf(v.i)===i)for(c
   return [...c].sort((a,b)=>b[1]-a[1]).slice(0,8).map(x=>x[0])}
 const when=t=>new Date(t).toLocaleString(LOC(),{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"});
 let FL=null;
-function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1"><b>${v.cs?`${T("ผู้ตรวจ","Inspector")} ${esc(v.cs)}`:esc(v.by)}</b>${v.ed?`<span class="ed">${T("แก้ไขแล้ว","edited")}</span>`:""}<small>${esc(when(v.at))}${v.q?" · ⏳ "+T("รอส่ง","waiting"):""}</small>${noteHtml(v.t,true)}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
+// Everyone's picture, in one set for every screen (functions/api/faces.js); asked for again when its version changes. No picture: the first letter.
+let FACES={},FACEV="";
+const picIn=(p,l)=>p?`<img alt="" src="${esc(p)}" referrerpolicy="no-referrer" data-l="${esc(l)}" onerror="this.replaceWith(this.dataset.l)">`:esc(l);
+const face=(a,n)=>{const l=([...String(n||"")][0]||"?").toUpperCase(),h=[...String(n||"")].reduce((h,c)=>h*31+c.codePointAt(0)>>>0,7)%360;return `<i class="fc" style="--h:${h}" data-face="${esc(a||"")}" data-l="${esc(l)}" aria-hidden="true">${picIn(FACES[a],l)}</i>`};
+const faceBy=v=>face(v.a||(v.me?ME.a:""),v.cs||v.by);
+async function loadFaces(){const v=D?.pv;if(!v||v===FACEV)return;try{const d=await api("GET","faces?v="+v);FACEV=v;FACES=d.p;for(const e of document.querySelectorAll("[data-face]"))e.innerHTML=picIn(FACES[e.dataset.face],e.dataset.l)}catch{}}
+function histRow(v){return `<div class="h${v.id===FL?" flash":""}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}><div style="flex:1">${faceBy(v)}<b>${v.cs?`${T("ผู้ตรวจ","Inspector")} ${esc(v.cs)}`:esc(v.by)}</b>${v.ed?`<span class="ed">${T("แก้ไขแล้ว","edited")}</span>`:""}<small>${esc(when(v.at))}${v.q?" · ⏳ "+T("รอส่ง","waiting"):""}</small>${noteHtml(v.t,true)}${v.ph.length?`<div class="ths">${v.ph.slice(0,4).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div></div>`}
 // Which jobs the room shows: "todo" (not done, the default), "done" or "all".
 let RT="todo";
 // A team this person may only view (set per person in the CS app): the app only shows. Old cached data has no can.
 const CW=()=>!D?.can||!!D.can.w;
-function mayChangeItem(){
+// Runs go() at once when nothing is lost by leaving the open form, else after a yes. True when it ran at once.
+function mayChangeItem(go){
   if(BUSY)return false;
-  if(!FORM||FORM.busy)return true;
-  const text=($("t")?.value??FORM.t??"").trim();
-  return (!text&&!FORM.ph.length)||confirm(T("ยังไม่ได้บันทึก ต้องการทิ้งข้อความและรูปที่เลือกไว้ไหม","Discard the unsaved text and photos?"));
+  if(!FORM||FORM.busy||!($("t")?.value??FORM.t??"").trim()&&!FORM.ph.length){go();return true}
+  gsAsk(T("ทิ้งที่ยังไม่ได้บันทึกไหม?","Discard what is not saved?"),{m:T("ข้อความและรูปที่เลือกไว้จะหาย","The text and photos you added will be lost."),yes:T("ทิ้ง","Discard"),no:T("ทำต่อ","Keep editing"),red:1}).then(y=>{if(y)go()});return false
 }
 function roomView(){
   const u=D.by.get(V.k);if(!u){V={v:"home"};return show()}
@@ -419,7 +427,7 @@ function fixView(){const l=fixList(),mo=myOpen();if(!l.length&&!mo.length)return
   const rows=l.flatMap(u=>Object.keys(u.st).filter(i=>u.st[i]==="x").map(i=>[u,i]));
   return (rows.length?`<div class="dh"><span>${T("ต้องแก้ไข","To fix")} (${rows.length})</span></div>`:"")+rows.map(([u,i])=>{const cs=D.iss.filter(v=>v.k===u.k&&v.i===i&&(v.by==="CS"||v.st==="open"||v.st==="fixed")).sort((a,b)=>Number(b.st==="open")-Number(a.st==="open")||b.at-a.at).slice(0,3);
     return `<div class="card fx"><button class="row" style="width:100%;background:none;border:0;padding:0;text-align:left" data-k="${esc(u.k)}" data-ki="${esc(i)}"><div><b>${esc(u.u)}</b> ${esc(iLab(i,u))}</div><span class="pill px">${stT("x")}</span></button>
-      ${cs.map(v=>`<div class="fxn"><small>${v.by==="CS"?T("ผู้ตรวจ","Inspector"):T("ช่าง","Crew")} <b>${esc(v.cs||v.by)}</b> · ${esc(when(v.at))}</small>${v.t?`<div>${noteHtml(v.t,true)}</div>`:""}${v.ph.length?`<div class="ths">${v.ph.slice(0,6).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div>`).join("")||`<div class="fxn"><small>${T("ไม่มีรายละเอียดจาก CS","No details from CS")}</small></div>`}</div>`}).join("")
+      ${cs.map(v=>`<div class="fxn"><small>${faceBy(v)}${v.by==="CS"?T("ผู้ตรวจ","Inspector"):T("ช่าง","Crew")} <b>${esc(v.cs||v.by)}</b> · ${esc(when(v.at))}</small>${v.t?`<div>${noteHtml(v.t,true)}</div>`:""}${v.ph.length?`<div class="ths">${v.ph.slice(0,6).map(p=>thumb(p,v.id)).join("")}</div>`:""}</div>`).join("")||`<div class="fxn"><small>${T("ไม่มีรายละเอียดจาก CS","No details from CS")}</small></div>`}</div>`}).join("")
     +(mo.length?`<div class="dh"><span>${T("ที่ฉันแจ้งไว้ ยังไม่เสร็จ","My open problems")} (${mo.length})</span></div>`+mo.map(v=>{const u=D.by.get(v.k);return `<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}" data-ki="${esc(v.i)}"><div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12.5px">${esc(when(v.at))} · ${tx(v.t.replace(/^แจ้งปัญหา\n?/,"").slice(0,80))}</div></div><span class="pill pw">${T("ยังไม่เสร็จ","Not done")}</span></button>`}).join(""):"")}
 // Contractors' entries for the team's items (CS notes are left out, so the daily count is the contractors' work). The search box matches room, person,
 // item and text; the date box picks one day; the chips split mine from others. Typing redraws only #hl so focus stays.
@@ -440,15 +448,15 @@ function histList(){
   if(!l.length)return out+`<p class="m" style="text-align:center">${fil?T("ไม่พบรายการที่ค้นหา","Nothing found"):T("ยังไม่มีประวัติ","No history yet")}</p>`;
   for(const v of l.slice(0,300)){const d=day(v.at);if(d!==last){out+=`<div class="dh"><span>${esc(d)}</span></div>`;last=d}
     const u=D.by.get(v.k),c=u?pointState(u,v.i)||"-":"-",h=said(v.t),was=h==="g"?"installing":h==="p"?"x":h,tm=new Date(v.at).toLocaleTimeString(LOC(),{hour:"2-digit",minute:"2-digit"});
-    out+=`<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}" data-ki="${esc(v.i)}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}>${v.ph[0]?`<span class="shot" style="width:48px;height:48px">${thumb(v.ph[0],v.id)}</span>`:""}<div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12px">${esc(tm)} · ${v.me?T("ฉัน","me"):esc(v.by)}${v.ed?" · "+T("แก้ไขแล้ว","edited"):""}${v.q?" · ⏳ "+T("รอส่ง","waiting"):""}</div>${v.t?`<div class="m" style="font-size:12.5px;color:var(--ink)">${tx(bodyTx(v.t).slice(0,80))}</div>`:""}${was!==c?`<div class="m" style="font-size:12px">${T("ตอนนี้","Now")}: ${stT(c)}</div>`:""}</div><span class="pill ${was?ST[was][1]:"p-"}">${h==="p"?T("แจ้งปัญหา","Problem"):was?stT(was):T("โน้ต","Note")}</span></button>`}
+    out+=`<button class="card row" style="width:100%;background:var(--bg);text-align:left" data-k="${esc(v.k)}" data-ki="${esc(v.i)}"${v.can??v.me?` data-nid="${esc(v.id)}"`:""}>${v.ph[0]?`<span class="shot" style="width:48px;height:48px">${thumb(v.ph[0],v.id)}</span>`:""}<div><b>${esc(v.u)}</b> ${esc(iLab(v.i,u))}<div class="m" style="font-size:12px">${esc(tm)} · ${faceBy(v)}${v.me?T("ฉัน","me"):esc(v.by)}${v.ed?" · "+T("แก้ไขแล้ว","edited"):""}${v.q?" · ⏳ "+T("รอส่ง","waiting"):""}</div>${v.t?`<div class="m" style="font-size:12.5px;color:var(--ink)">${tx(bodyTx(v.t).slice(0,80))}</div>`:""}${was!==c?`<div class="m" style="font-size:12px">${T("ตอนนี้","Now")}: ${stT(c)}</div>`:""}</div><span class="pill ${was?ST[was][1]:"p-"}">${h==="p"?T("แจ้งปัญหา","Problem"):was?stT(was):T("โน้ต","Note")}</span></button>`}
   return out+(l.length>300?`<div class="hint">${T("แสดง 300 รายการล่าสุด พิมพ์ค้นหาหรือเลือกวันเพื่อดูเพิ่ม","Showing the latest 300. Search or pick a day to see more")}</div>`:"")+(nM||D.adm?`<div class="hint">${T(`กดค้างที่รายการ${D.adm?"ช่าง":"ของฉัน"} เพื่อแก้ไขหรือลบ`,`Hold ${D.adm?"a contractor's":"your"} entry to edit or delete it`)}</div>`:"");
 }
 // How much each contractor did: installed and logged on the day picked (today by default), installed in the last 7 days.
 function sumCard(){const day=HD||ymd(Date.now()),wk=Date.now()-7*864e5,P=new Map();
-  for(const v of D.iss){if(v.by==="CS")continue;const p=P.get(v.by)||{d1:0,dp:0,w:0,me:v.me},ok=/^สถานะ: เสร็จ/.test(v.t);
+  for(const v of D.iss){if(v.by==="CS")continue;const p=P.get(v.by)||{d1:0,dp:0,w:0,me:v.me,a:v.a||(v.me?ME.a:"")},ok=/^สถานะ: เสร็จ/.test(v.t);
     if(ymd(v.at)===day)ok?p.d1++:p.dp++;if(ok&&v.at>=wk)p.w++;P.set(v.by,p)}
   if(!P.size)return"";const rows=[...P].sort((a,b)=>b[1].d1-a[1].d1||b[1].w-a[1].w);
-  return`<details class="sum" open><summary>${T("สรุปรายคน","Per person")} · ${HD?esc(new Date(HD+"T00:00").toLocaleDateString(LOC(),{day:"numeric",month:"short"})):T("วันนี้","today")}</summary><table><tr><th></th><th>✓ ${T("ติดตั้ง","Installed")}</th><th>${T("บันทึก","Notes")}</th><th>✓ ${T("7 วัน","7 days")}</th></tr>${rows.map(([n,p])=>`<tr><td>${p.me?T("ฉัน","me"):esc(n)}</td><td><b>${p.d1}</b></td><td>${p.dp}</td><td>${p.w}</td></tr>`).join("")}</table></details>`}
+  return`<details class="sum" open><summary>${T("สรุปรายคน","Per person")} · ${HD?esc(new Date(HD+"T00:00").toLocaleDateString(LOC(),{day:"numeric",month:"short"})):T("วันนี้","today")}</summary><table><tr><th></th><th>✓ ${T("ติดตั้ง","Installed")}</th><th>${T("บันทึก","Notes")}</th><th>✓ ${T("7 วัน","7 days")}</th></tr>${rows.map(([n,p])=>`<tr><td>${face(p.a,n)}${p.me?T("ฉัน","me"):esc(n)}</td><td><b>${p.d1}</b></td><td>${p.dp}</td><td>${p.w}</td></tr>`).join("")}</table></details>`}
 function histRedraw(){$("hl").innerHTML=histList();fillImgs($("hl"))}
 // Every screen is a history entry, so LINE's back swipe steps back inside the app; it closes only from the first screen.
 function go(v,mode){const s=history.state;if(mode==="push")history.pushState({V:v,d:(s?.d||0)+1,p:V},"");else history.replaceState({V:v,d:s?.d||0,p:s?.p},"");V=v;FORM=null;show();scrollTo(0,0)}
@@ -458,7 +466,7 @@ function up(v){const s=history.state;s?.d>0&&JSON.stringify(s.p)===JSON.stringif
 function openRoom(k,mode="push",i=""){const u=D.by.get(k),at=i&&u&&i in u.st;go({v:"room",k,f:u?.f,...(at?{i}:{})},mode);
   if(at){if(FORM?.i!==i){FORM={i,v:"",ph:[],t:""};show()}document.querySelector(".card.on")?.scrollIntoView({block:"start"})}}
 addEventListener("popstate",e=>{if(!D)return;const ov=$("lv")||$("pv")||$("ed");
-  if(WEB&&!ov&&V.v==="room"&&FORM&&!mayChangeItem()){history.pushState({V,d:(e.state?.d||0)+1,p:e.state?.V},"");return}
+  let held=false;if(WEB&&!ov&&V.v==="room"&&FORM&&!mayChangeItem(()=>{if(held){FORM=null;history.back()}})){held=true;history.pushState({V,d:(e.state?.d||0)+1,p:e.state?.V},"");return}
   ov?.remove();if(e.state?.pv)return;
   if(ov&&JSON.stringify(e.state?.V)===JSON.stringify(V)){if(ov.id==="ed"||ov.id==="lv"){if(FORM&&$("t"))FORM.t=$("t").value;show()}return}V=e.state?.V||{v:"home"};FORM=null;show()});
 // A photo starts uploading as soon as it is picked; saving only waits for what is still on the way. Its id stays with it,
@@ -587,17 +595,17 @@ document.addEventListener("click",e=>{
   if(t.dataset.mi){MI.has(t.dataset.mi)?MI.delete(t.dataset.mi):MI.add(t.dataset.mi);show();return}
   if(t.id==="msgo"){msSave(t);return}if(t.id==="msgi"){msSave(t,"g");return}
   if(t.dataset.qf!=null){qFlush();return}
-  if(t.dataset.qmine!=null){if(confirm(T(`ส่งรายการค้าง ${lostQ().length} รายการในชื่อ ${ME.name}?`,`Send ${lostQ().length} waiting saves as ${ME.name}?`)))qAdopt(ME.id).then(()=>{qApply();redraw();qBar();qFlush()});return}
+  if(t.dataset.qmine!=null){gsAsk(T(`ส่งรายการค้าง ${lostQ().length} รายการในชื่อ ${ME.name}?`,`Send ${lostQ().length} waiting saves as ${ME.name}?`),{yes:T("ส่ง","Send")}).then(y=>y&&qAdopt(ME.id).then(()=>{qApply();redraw();qBar();qFlush()}));return}
   if(t.dataset.k&&MS&&V.v==="floor"&&t.classList.contains("cell")){const u=D.by.get(t.dataset.k);if(uSt(u)==="1")return;MS.has(u.k)?MS.delete(u.k):MS.add(u.k);if(!MS.size)MS=null;navigator.vibrate?.(6);show();return}
   if(t.dataset.k){openRoom(t.dataset.k,"push",t.dataset.ki);return}
   if(t.dataset.ty!=null){TYF=t.dataset.ty;show();return}
   if(t.id==="itSel"){itPick();return}
   if(t.dataset.hf){HF=t.dataset.hf;histRedraw();return}
   if(t.dataset.hclr!=null){HQ=HD="";$("hq").value=$("hdt").value="";histRedraw();return}
-  if(t.dataset.back){if(WEB&&!mayChangeItem())return;if(WEB)FORM=null;up({v:"floor",f:V.f});return}
+  if(t.dataset.back){const go=()=>{if(WEB)FORM=null;up({v:"floor",f:V.f})};if(WEB)mayChangeItem(go);else go();return}
   if(t.dataset.plan){plan(t.dataset.plan);return}
-  if(t.dataset.rt){if(t.dataset.rt===RT||!mayChangeItem())return;RT=t.dataset.rt;FORM=null;show();return}
-  if(t.dataset.it){if(FORM?.i===t.dataset.it||!mayChangeItem())return;FORM={i:t.dataset.it,v:"",ph:[],t:""};show();return}
+  if(t.dataset.rt){if(t.dataset.rt!==RT)mayChangeItem(()=>{RT=t.dataset.rt;FORM=null;show()});return}
+  if(t.dataset.it){if(FORM?.i!==t.dataset.it)mayChangeItem(()=>{FORM={i:t.dataset.it,v:"",ph:[],t:""};show()});return}
   if(t.dataset.v){FORM.t=$("t")?.value||FORM.t;FORM.v=t.dataset.v;show();return}
   if(t.dataset.rm){FORM.t=$("t")?.value||FORM.t;FORM.ph.splice(+t.dataset.rm,1);show();return}
   if(t.dataset.qt!=null){const a=$("t"),v=a.value.trim(),q=tipIn(t.dataset.qt);a.value=v?v+", "+q:q;FORM.t=a.value;return}

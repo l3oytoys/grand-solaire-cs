@@ -1,6 +1,6 @@
 // Run against an isolated D1. A CS user and two contractors work in the same room.
 import assert from "node:assert/strict";
-import { suite, ALICE, root } from "./harness.mjs";
+import { suite, ALICE, BOB, root } from "./harness.mjs";
 suite("CS, LINE and crew web share people and open fixes", async ({session,login,browser,base})=>{
   const A=await session(ALICE), headers={"content-type":"application/json"};
   await A("PUT","/api/doc/settings/crews",{list:[{k:"supply",n:"ทีมประปา",items:["0","1"]}]});
@@ -54,6 +54,16 @@ suite("CS, LINE and crew web share people and open fixes", async ({session,login
   await p.click('[data-act="v2:log"]');await p.fill('#logSearch','ไม่สโลป');
   await p.waitForSelector('[data-act="hit:u812:0"]');await p.selectOption('[data-set2="logS2"]','open');
   await p.waitForSelector('.hist2 .sx');
+  // One set of pictures everywhere a name stands (owner 2026-12-23 "avatar ไม่แสดงในหลายๆที่"): history, new-from-crew, search, users, LINE.
+  const shot=async(pg,n)=>{if(process.env.SHOT){await pg.waitForTimeout(500);await pg.screenshot({path:process.env.SHOT+"/"+n+".png"})}};
+  const pics=(pg,sel)=>pg.waitForFunction(s=>{const l=[...document.querySelectorAll(s)];return l.length&&l.every(e=>e.querySelector("img")?.naturalWidth>0)},sel);
+  await pics(p,".hist2 [data-face]");await shot(p,"f-log");await p.click('[data-act="hit:u812:0"]');await p.waitForSelector("#sheet .hist2, #sheet .jb");await shot(p,"f-job");
+  await l.reload();await l.waitForFunction(()=>!!D?.units);await l.evaluate(()=>openRoom("u812"));await l.waitForTimeout(400);await l.evaluate(()=>go({v:"hist"}));await pics(l,"#hl [data-face]");await shot(l,"f-line");
+  const cd=await p.evaluate(()=>fetch("/api/crew-web/faces",{headers:{"x-crew-web":"1","x-crew-id":ID}}).then(r=>r.text()));assert.ok(!/Uline1|cs:|crew:/.test(cd),"no LINE ids or CS logins in the crew's faces");
+  await cs.reload();await cs.waitForSelector("#map .fl");await cs.evaluate(()=>crewSheet());await pics(cs,"#sheet .crw [data-face]");await shot(cs,"f-new");
+  await cs.evaluate(()=>{closeSheet();pick("u812");itemSheet("0")});await pics(cs,"#sheet .cmh [data-face]");await shot(cs,"f-item");await cs.evaluate(()=>closeSheet());
+  await cs.evaluate(()=>searchSheet());await cs.fill("#srQ","LineOne");await pics(cs,"#sheet [data-srp] [data-face]");await shot(cs,"f-find");
+  await cs.evaluate(()=>{closeSheet();menuSheet()});await cs.click("#m-users");await pics(cs,'#sheet .usr[data-u="alice"] [data-face]');assert.equal(await cs.textContent('#sheet .usr[data-u="bob"] .av'),"B","a letter without a picture");await shot(cs,"f-users");await cs.evaluate(()=>closeSheet());
   const {live}= (await A("GET","/api/people")).body;
   assert.equal(live.length,3);assert.equal(live.filter(x=>x.cs).length,1);
   for(const v of live){assert.ok(v.photo?.startsWith("data:image/jpeg;base64,"));assert.equal(v.u,"812");assert.ok(!v.id)}
@@ -72,6 +82,12 @@ suite("CS, LINE and crew web share people and open fixes", async ({session,login
   await cs.waitForSelector('.c[data-k="u812"] .recentCrew');
   assert.equal(await cs.textContent('.c[data-k="u812"] .recentCrew'),"+2");
   assert.equal((await A("POST","/api/avatar",{photo:""},headers)).status,200);
+  // A person without an upload here takes the one under the same login in the other app; it cannot be removed from here.
+  {const jpg=await p.evaluate(()=>D.me.avatar);assert.ok(jpg);assert.equal((await A("POST","/api/crew-accounts",{login:"bob",name:"บ๊อบ",tm:"supply",pw:"temp-pass-1x"},headers)).status,200);
+   const B=await session(BOB);assert.equal((await B("GET","/api/people")).body.photo,"");assert.equal((await B("POST","/api/avatar",{photo:jpg},headers)).status,200);
+   const f=(await A("GET","/api/faces")).body,id=(await A("GET","/api/crew-accounts")).body,m=(id.accounts||id).find(x=>x.login==="bob").member;assert.equal(f.p["crew:"+m],jpg);assert.equal(f.p["cs:bob"],jpg);
+   assert.match((await A("GET","/api/faces?v="+f.v)).headers.get("cache-control"),/immutable/);assert.match((await A("GET","/api/faces?v=old")).headers.get("cache-control"),/no-store/);
+   assert.equal((await B("POST","/api/avatar",{photo:""},headers)).status,200);assert.notEqual((await A("GET","/api/faces")).body.v,f.v)}
   const updated=(await A("GET","/api/people")).body;
   assert.equal(updated.photo,"");assert.equal(updated.live.filter(x=>x.photo).length,2);
 });

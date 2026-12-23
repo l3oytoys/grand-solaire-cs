@@ -1,6 +1,6 @@
 // The 16 symptom groups of wiki/crew-bug-review.md, each repeated the way it was found. Run by backend.mjs.
 import assert from "node:assert/strict";
-import { ALICE, root } from "./harness.mjs";
+import { ALICE, answer, root } from "./harness.mjs";
 export async function crewBugs({ session, login, browser, base }) {
   const A = await session(ALICE), J = { "content-type": "application/json" }, B29 = "-".repeat(29), PIC = root + "/public/gs-logo-gold.png";
   const doc = async (col, id) => (await A("GET", "/api/sync?since=0")).body.docs.find((d) => d.col === col && d.id === id);
@@ -50,7 +50,7 @@ export async function crewBugs({ session, login, browser, base }) {
 
   // ---- LINE page
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, serviceWorkers: "block" }), errs = [];
-  const l = await ctx.newPage(); l.setDefaultTimeout(12000); l.on("pageerror", (e) => errs.push(e.message)); l.on("dialog", (d) => d.accept());
+  const l = await ctx.newPage(); l.setDefaultTimeout(12000); l.on("pageerror", (e) => errs.push(e.message));
   const go = async (id) => { await l.goto(base + `/liff?t=test:${id}:${id}`); await l.waitForFunction((n) => document.getElementById("hd")?.textContent.includes(n) && D?.me?.id === n && boot.ok, id); };
   const open = (k, i) => l.evaluate(([k, i]) => { FORM = null; openRoom(k, "push", i); }, [k, i]), sent = [];
   l.on("request", (r) => { if (/\/api\/crew\/(set|photo)$/.test(r.url()) && r.method() === "POST") sent.push([r.url().endsWith("photo") ? "photo" : "set", r.url().endsWith("set") ? r.postDataJSON() : null]); });
@@ -94,11 +94,11 @@ export async function crewBugs({ session, login, browser, base }) {
   assert.deepEqual(errs, []); await ctx.close();
 
   // ---- CS. 12: no "installing" tag once the crew says not installed. 11: leaving "to fix" with a ticket open asks first.
-  const { page: cs, errors } = await login(ALICE); let ask = "", yes = false; cs.on("dialog", (d) => { ask = d.message(); return yes ? d.accept() : d.dismiss(); });
+  const { page: cs, errors } = await login(ALICE); 
   await set(a, "u706", "g"); await cs.reload(); await cs.waitForSelector("#map .fl"); await cs.evaluate(() => pick("u704")); await cs.waitForSelector('#unit .it[data-i="0"]'); assert.equal(await cs.locator('#unit .it[data-i="0"] .goT').count(), 0);
   await cs.evaluate(() => pick("u706")); await cs.waitForSelector('#unit .it[data-i="0"] .goT');
-  await cs.evaluate(() => { pick("u703"); itemSheet(1); }); await cs.click('#sheet button[data-st="w"]'); assert.match(ask, /ใบแก้ที่ยังเปิดอยู่ 1 ใบ/); assert.equal(await st("u703", 1), "x");
-  yes = true; await cs.click('#sheet button[data-st="w"]'); await cs.waitForSelector('#sheet button[data-st="w"][aria-pressed="true"]'); for (let n = 0; n < 40 && await st("u703", 1) !== "w"; n++) await cs.waitForTimeout(100); assert.equal(await st("u703", 1), "w");
+  await cs.evaluate(() => { pick("u703"); itemSheet(1); }); assert.match(await answer(cs, () => cs.click('#sheet button[data-st="w"]'), false), /ใบแก้ที่ยังเปิดอยู่ 1 ใบ/); assert.equal(await st("u703", 1), "x");
+  await answer(cs, () => cs.click('#sheet button[data-st="w"]')); await cs.waitForSelector('#sheet button[data-st="w"][aria-pressed="true"]'); for (let n = 0; n < 40 && await st("u703", 1) !== "w"; n++) await cs.waitForTimeout(100); assert.equal(await st("u703", 1), "w");
   assert.deepEqual(errors, []); await cs.context().close();
 
   // ---- crew web

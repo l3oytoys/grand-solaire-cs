@@ -70,3 +70,19 @@ Only `@media(min-width:901px)`; phones keep their own layout. `placeNav()` moves
 - รายการ: `.bimx` scrolls in its own box, with unit numbers, item names, category and "ชั้น N · n ห้อง" always in view. The scroll place is kept in `BI.y`/`BI.x` because every sync draws the table again.
 
 Parity with the old PC screen: five pages and badges ✓, search all ✓ (one box), unit filter ✓ (in ตัวกรอง), filters, count and clear ✓, text/Excel/print ✓ (ส่งออก), menu and account ✓, floors with % / found / crew problems / new ✓ (panel; the small bar per floor became the tint and the tooltip), floor plan ✓, team/stage legend ✓, recent updates and add rooms ✓, item picker ✓, floor counts ✗ and ยังไม่ติดตั้ง ✓ (✗ on the tile, both in the tooltip), status filter ✓, copy text ✓.
+
+## Question boxes (owner 2026-12-23 "ไม่สวย เห็น url")
+
+- `gsAsk(title,{m,yes,no,red,val,ph,max})` in `public/profile.txt` (put into the CS, crew and LIFF pages by `src/index.js`) replaces `confirm`, `alert` and `prompt`. It returns a promise: true/false, or the text/null when `val` is given; `no:""` only tells. The lint fails on a browser box in `public/`.
+- Back, Escape and a tap outside answer no. On iPhone, back comes through history: the box swallows it and goes forward again. `gsAsking()` tells `bwBack` that the back was for the box.
+- `mayClose(go)` in CS and `mayChangeItem(go)` in LIFF run `go` at once when nothing is unsaved, else after a yes. Tests answer with `answer(page, act, reply)` from tests/harness.mjs.
+- Left as the browser's own: leaving the page while a photo batch is still going up (`beforeunload`; browsers do not allow another box there).
+
+## Top row of an open unit in CS (owner 2026-12-23 "ชั้นไม่ต้องมี, ประวัติอยู่ด้านล่างแล้ว")
+
+- The floor chip and the clock are gone from `.umeta`; the row fits one line on a phone. The full change log (`#unitLog`) is now the button "ดูว่าใครแก้อะไรบ้าง" at the foot of the unit, under ประวัติ (which holds notes and photos only).
+- Room photos use the line icon `image`, not an emoji; its count is neutral. Yellow means photos waiting.
+- Owner picked B: a word under every icon (แปลน, รูปห้อง, รอคัด, จดโน้ต, แก้ไข) in one even row, and the type under MOTI/POY.
+- Room details (`infoLine`: Priority, Mirror, house number, size, view, furniture, then the sale) stand right under the number on phone and PC. On a phone they used to sit at the very bottom unless the room was Priority (owner "ห้องที่มีรายละเอียดหละ ไม่เห็นจะไปเอามาดู").
+- Item boxes are one width on every screen (owner "การแบ่ง box ไม่เท่ากันเหมือน desktop"): 3 columns on a phone, 2 at 320 px, 6 on a tablet. The four counts share the row equally, with the word under the number.
+- A long step name (ลูกค้าเข้าตรวจห้อง) is cut with "…" on a narrow phone instead of running under the type pill.

@@ -1,6 +1,7 @@
 // People management in the crew web (owner 2026-12-21 "ระบบจัดการบุคคลเอาใส่ให้ แอดมินด้วย แล้วไปเอาจาก cs ออกได้"):
 // a crew app admin (crew doc adm) sees every contractor, their teams and the join requests, and changes them as the CS
 // "ทีมช่าง" sheet did. Every write goes through the doc handlers, so it is audited the same way, under the admin's name.
+import { faceBook, photosOf } from "./faces.js";
 import { json } from "./_shared.js";
 import { onRequestPatch, onRequestDelete, onRequestPut } from "./doc/[[path]].js";
 import { catalog, floorList } from "./crew.js";
@@ -12,9 +13,8 @@ const read = async (env, col, id) => { const r = await env.DB.prepare("SELECT da
 const doc = (handler, env, who, col, id, body, at) => handler({ env, user: { who }, params: { path: [col, id] },
   request: new Request("https://x/api/doc", { method: "POST", headers: at == null ? {} : { "x-base": String(at) }, body: body == null ? undefined : JSON.stringify(body) }) });
 // Only the fields the people screen shows; never LINE ids of others' chats or anything about customers.
-// photo: the person's own upload, else their LINE picture (owner 2026-12-22 "จัดการช่างยังไม่มีรูป").
-const LINE_PIC = /^https:\/\/profile\.line-scdn\.net\/[\w./-]+$/;
-const out = ([id, m], own = new Map()) => ({ photo: own.get("crew:" + id) || (LINE_PIC.test(str(m.pic)) ? m.pic : ""), id, n: str(m.n), role: m.role === "lead" ? "lead" : "", fl: str(m.fl), tm: str(m.tm), tms: Array.isArray(m.tms) ? m.tms.map(String) : [], ro: Array.isArray(m.ro) ? m.ro.map(String) : [], all: m.all ? 1 : 0, adm: !!m.adm, ok: !!m.ok, web: !!m.web, at: +m.at || 0 });
+// photo: see faces.js (owner 2026-12-22 "จัดการช่างยังไม่มีรูป").
+const out = ([id, m], pics = new Map()) => ({ photo: pics.get("crew:" + id) || "", id, n: str(m.n), role: m.role === "lead" ? "lead" : "", fl: str(m.fl), tm: str(m.tm), tms: Array.isArray(m.tms) ? m.tms.map(String) : [], ro: Array.isArray(m.ro) ? m.ro.map(String) : [], all: m.all ? 1 : 0, adm: !!m.adm, ok: !!m.ok, web: !!m.web, at: +m.at || 0 });
 
 export async function people(request, env, units, me, who, poke) {
   const crews = await read(env, "settings", "crews"), teams = Array.isArray(crews?.d?.list) ? crews.d.list : [], keys = new Set(teams.map((t) => String(t.k)));
@@ -22,10 +22,9 @@ export async function people(request, env, units, me, who, poke) {
     const [mem, acc, pho, items, floors] = await Promise.all([
       env.DB.prepare("SELECT id,data FROM docs WHERE col='crew' AND del=0").all(),
       env.DB.prepare("SELECT login,member,must FROM crew_accounts a JOIN docs d ON d.col='crew' AND d.id=a.member AND d.del=0 ORDER BY login").all(),
-      env.DB.prepare("SELECT owner,photo FROM profile_photos WHERE owner LIKE 'crew:%'").all(),
+      faceBook(env).then((b) => photosOf(env, b)),
       catalog(env), floorList(env, units)]);
-    const own = new Map(pho.results.map((r) => [r.owner, r.photo]));
-    const members = mem.results.map((r) => [r.id, JSON.parse(r.data)]).filter(([, m]) => m && typeof m === "object").map((x) => out(x, own));
+    const members = mem.results.map((r) => [r.id, JSON.parse(r.data)]).filter(([, m]) => m && typeof m === "object").map((x) => out(x, pho));
     return json({ me, teams: teams.map((t) => ({ k: String(t.k), n: str(t.n), items: (t.items || []).map(String), trs: Array.isArray(t.trs) ? t.trs.map(String) : [] })), members, accounts: acc.results, items, floors });
   }
   const b = (await request.json().catch(() => null)) || {}, id = str(b.id);

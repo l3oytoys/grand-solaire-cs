@@ -8,7 +8,7 @@ const src = readFileSync(new URL("../public/index.html", import.meta.url), "utf8
 // Values people can type: contractor, category and item names, display names, unit fields, defect and CS-step fields.
 const USER = /\btrName\(|\biName\(|\bnm\(|\bnameOf\(|\bP\((?!ST\b|STB\b|RES\b|IST\b)|\b[a-z]\w*\??\.(t|u|type|fu|sqm|hn|team|cs|sale|view|sm|rnd|r|st|due|fn|name|was|th|en|label|gname)\b(?!\s*\()|\]\??\.(type|fu|sqm|hn|team|cs|sale|view|sm|u)\b/;
 const TAG = /<\/?[a-z][a-z0-9]*[\s>/]/i;
-const WRAP = /\b\b(n|esc|hl|tx|xe|encodeURIComponent|fmtD|fmtY|fmt|teamPill|trPill|stPill|sPill|photos|tColor|sColor|tyDot|tyColor|tyTag|tyVars|mtDD|countOf)\(/;
+const WRAP = /\b\b(n|esc|hl|tx|xe|encodeURIComponent|fmtD|fmtY|fmt|teamPill|trPill|stPill|sPill|photos|tColor|sColor|tyDot|tyColor|tyTag|tyVars|mtDD|countOf|faceC|picIn)\(/;
 // Removes what cannot leak user text: string literals, calls that escape or format, comparisons and lengths.
 function strip(e) {
   let s = e.replace(/"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*'/g, '""');
@@ -63,6 +63,8 @@ const ALLOW = new Set(["r.r"]);
 // an argument of a function (which decides what to do with it), T() excepted, since T() returns its argument.
 const html = (t) => !!t && (t.html ??= TAG.test(t.text) || ((!t.call || t.call === "T") && html(t.parent)));
 const bad = [];
+// The browser's own boxes show the site's address and look foreign (owner 2026-12-23): ask with gsAsk (public/profile.txt).
+for (const f of ["index.html", "crew.html", "liff.html", "login.html", "profile.txt"]) for (const m of readFileSync(new URL("../public/" + f, import.meta.url), "utf8").matchAll(/(?<![\w.$])(?:window\.)?(confirm|alert|prompt)\(/g)) bad.push(`public/${f}: ${m[1]}() is the browser's box; use gsAsk()`);
 for (const m of src.matchAll(/<script>([^]*?)<\/script>/g)) {
   const base = m.index + "<script>".length;
   for (const t of scan(m[1])) {

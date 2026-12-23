@@ -312,3 +312,10 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 
 - `JIC` in `crew.html` maps words in a job's Thai or English name to a line icon; the first match wins, a box is the fallback. No tile behind the icon (owner "icon ขอ ไม่มีพื้นหลัง"). A job added in CS gets its icon by itself.
 - The line under a room number in the one-job list marks the room opened last (`LASTR`). The owner asked what it meant, then chose to keep it as it is ("เก็บไว้", 23 December 2026).
+
+## One picture per person, everywhere (owner 23 December 2026, "avatar ไม่แสดงในหลายๆที่")
+
+- Cause: the picture was stored with each record when it was saved, and crew web saves always stored an empty one; uploads in the crew web never reached CS; histories had no picture at all.
+- Now `functions/api/faces.js` answers for all three apps: own upload, else the upload under the same login in the other app, else the LINE picture, else a letter. The same login in CS and the crew web counts as the same person.
+- `/api/people` and crew `data` carry `pv` (version). A page fetches `faces?v=<pv>` only when it changes and repaints `[data-face]` in place. Crew apps get hashed keys (`a`), never LINE ids or CS logins.
+- Shown in CS (notes, ใหม่จากช่าง, search, users, gallery), the crew web (histories, search, CS notes) and LINE (histories, per-person summary). "ลบรูปโปรไฟล์" shows only for one's own upload. Test: tests/crew-fixes.mjs.

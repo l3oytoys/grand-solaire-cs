@@ -1,7 +1,52 @@
 <style>
 .gs-photo{width:100%;height:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;display:block}
+/* The app's own question box, in place of the browser's (which shows the site's address and looks foreign). */
+dialog.ask{width:min(360px,calc(100vw - 40px));max-width:none;max-height:86dvh;margin:auto;padding:22px 20px 18px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink);box-shadow:0 24px 70px #00000052;overflow:auto;overscroll-behavior:contain;text-align:center;font-size:15px;line-height:1.5}
+dialog.ask[open]{display:block}dialog.ask:focus{outline:none}
+dialog.ask::backdrop{background:#17140f8c}
+dialog.ask .askI{display:grid;place-items:center;width:46px;height:46px;margin:0 auto 12px;border-radius:50%;background:color-mix(in srgb,var(--askc) 15%,transparent);color:var(--askc)}
+dialog.ask .askI svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+dialog.ask h2{margin:0;font-size:18px;font-weight:600;line-height:1.4;text-wrap:balance;overflow-wrap:anywhere;color:var(--ink)}
+dialog.ask p{margin:8px 0 0;font-size:15px;color:var(--mute);white-space:pre-line;overflow-wrap:anywhere}
+dialog.ask p.ls{text-align:left}
+dialog.ask input{display:block;width:100%;box-sizing:border-box;min-height:48px;margin:16px 0 0;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+dialog.ask .askB{display:flex;gap:10px;margin-top:20px}
+dialog.ask .askB button{flex:1;display:block;min-width:0;min-height:48px;margin:0;padding:8px 12px;border:1px solid var(--line);border-radius:14px;background:transparent;color:var(--ink);font:inherit;font-size:16px;font-weight:600;line-height:1.3;cursor:pointer}
+dialog.ask .askB .y{border-color:var(--askb);background:var(--askb);color:var(--askt)}
+dialog.ask{--askc:var(--accent,var(--brand));--askb:var(--brand);--askt:#14110d}
+dialog.ask.red{--askc:#d1402b;--askb:#c23520;--askt:#fff}
+dialog.ask :is(button,input):focus-visible{outline:2px solid var(--askc);outline-offset:2px}
+@media(max-width:699px){dialog.ask:has(input){margin-top:12dvh}}
+@media(prefers-reduced-motion:no-preference){dialog.ask[open]{animation:askin .2s cubic-bezier(.2,.8,.2,1)}dialog.ask[open]::backdrop{animation:askbg .2s}@keyframes askin{from{opacity:0;transform:scale(.94)}}@keyframes askbg{from{opacity:0}}}
 </style>
 <script>
+// gsAsk(title,{m,yes,no,red,val,ph,max}) → true or false. With val (a string) it asks for text: the text, or null. no:"" tells
+// only. Back, Escape and a tap outside answer no. One question at a time.
+{let D=null,END=0,BACK=false;
+ const I={ask:'<path d="M8.2 8.6a3.9 3.9 0 1 1 5.8 3.4c-1.4.8-2 1.6-2 3M12 19.2v.1"/>',red:'<path d="M12 8v5M12 16.5v.1M10.4 4.2 2.9 17.4A1.9 1.9 0 0 0 4.5 20.2h15a1.9 1.9 0 0 0 1.6-2.8L13.6 4.2a1.9 1.9 0 0 0-3.2 0Z"/>'};
+ window.gsAsk=(title,o={})=>new Promise(res=>{
+  const txt=typeof o.val==="string";if(D)return res(txt?null:false);
+  const en=document.documentElement.lang==="en",d=D=document.createElement("dialog"),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+  d.className="ask"+(o.red?" red":"");d.setAttribute("role","alertdialog");d.setAttribute("aria-label",title);
+  if(!txt){const i=el("div","askI");i.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+I[o.red?"red":"ask"]+"</svg>";d.append(i)}
+  d.append(el("h2","",title));if(o.m)d.append(el("p",o.m.includes("\n")?"ls":"",o.m));
+  const f=txt&&el("input");if(f){f.value=o.val;f.placeholder=o.ph||"";f.maxLength=o.max||200;f.setAttribute("aria-label",title);f.enterKeyHint="done";d.append(f)}
+  const b=el("div","askB"),no=el("button","n",o.no??(en?"Cancel":"ยกเลิก")),yes=el("button","y",o.yes||(en?"OK":"ตกลง"));no.type=yes.type="button";if(o.no!=="")b.append(no);b.append(yes);d.append(b);
+  const end=v=>{if(D!==d)return;D=null;END=Date.now();d.close();d.remove();res(txt?v?f.value:null:v)};d.no=()=>end(false);
+  yes.onclick=()=>end(true);no.onclick=()=>end(false);d.oncancel=e=>{e.preventDefault();end(false)};d.onclose=()=>end(false);
+  d.addEventListener("click",e=>{if(e.target!==d||f)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)end(false)});
+  d.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.repeat)e.preventDefault()});
+  if(f)f.onkeydown=e=>{if(e.key==="Enter"&&!e.isComposing){e.preventDefault();end(true)}};
+  // The page behind has its own keys and taps: none of them may hear this box.
+  for(const t of["keydown","keyup","click","touchstart","touchmove","touchend"])d.addEventListener(t,e=>e.stopPropagation(),{passive:true});
+  // The Enter that opened the box must not press its button too, so the button gets the focus a moment later.
+  d.autofocus=!f;document.body.append(d);d.showModal();if(f)f.focus();else setTimeout(()=>(o.red&&o.no!==""?no:yes).focus(),150);
+ });
+ // A browser without close requests (iPhone) sends back through history: it answers no, and the page stays where it was.
+ addEventListener("popstate",e=>{if(BACK){BACK=false;e.stopImmediatePropagation();return}if(D){e.stopImmediatePropagation();D.no();BACK=true;history.forward()}});
+ // True while a question is open or was just answered: the back that answered it is not one for the page.
+ window.gsAsking=()=>!!D||Date.now()-END<120;
+}
 window.editProfilePhoto=function(remove,save,notice,T){
  async function send(file){
   let bitmap;
@@ -19,7 +64,7 @@ window.editProfilePhoto=function(remove,save,notice,T){
   }catch{notice(T("บันทึกรูปไม่ได้ ลองใหม่อีกครั้ง","Could not save photo. Try again"))}
   finally{bitmap?.close()}
  }
- if(remove){if(confirm(T("ลบรูปโปรไฟล์ของคุณ?","Remove your profile photo?")))send();return}
+ if(remove){gsAsk(T("ลบรูปโปรไฟล์ของคุณ?","Remove your profile photo?"),{yes:T("ลบรูป","Remove"),red:1}).then(y=>{if(y)send()});return}
  const pick=document.createElement("input");pick.type="file";pick.accept="image/*";
  pick.onchange=()=>{if(pick.files[0])send(pick.files[0])};pick.click();
 }

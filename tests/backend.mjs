@@ -1,7 +1,7 @@
 // API-level regression checks for the doc write rules, login lockout, caching and the user script. Run by `npm test`.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { suite, check, run, root, ALICE, BOB, who } from "./harness.mjs";
+import { suite, check, answer, run, root, ALICE, BOB, who } from "./harness.mjs";
 import { crewSend } from "./crew-send.mjs";
 import { crewLang } from "./crew-lang.mjs";
 import { crewBugs } from "./crew-bugs.mjs";
@@ -133,7 +133,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     // Several rooms done at once: pick an item, then the rooms.
     await p.click('[data-act="v2:floor"]');await p.click('[data-act="f2:8"]');await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');
     await p.click('[data-act="ms2"]');await p.click('[data-act="jroom:u816"]');await p.click('[data-act="jroom:u817"]');
-    p.once("dialog",d=>d.accept());await p.click('[data-act="ms2save"]');await p.waitForSelector(".msbar",{state:"detached"});
+    await answer(p, () => p.click('[data-act="ms2save"]'));await p.waitForSelector(".msbar",{state:"detached"});
     assert.equal((await doc("r2","u816")).data.b[0],"1");assert.equal((await doc("r2","u817")).data.b[0],"1");
     // One point with a note: room 812's fix, then the contractor changes the note.
     // The job's drawer (owner picked A 2026-12-22): a status saves on tap, then its note joins it; an edit comes back to the drawer.
@@ -151,7 +151,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.ok((await A("GET","/api/sync?since=0")).body.docs.some(x=>x.col==="issues"&&/เปลี่ยนอะไหล่แล้ว/.test(x.data?.t||"")),"the note was changed");
     // Owner 2026-12-21 "ปิดใบงานเองเลย": the contractor's done closed the CS ticket; deleting that note reopens it.
     assert.equal((await doc("issues","ifix812")).data.st,"closed","done closes the open CS ticket");
-    await note812();p.once("dialog",d=>d.accept());await p.click('#sheet [data-act="delnote"]');await p.waitForSelector("#sheet .jb");await toRoom();
+    await note812();await answer(p, () => p.click('#sheet [data-act="delnote"]'));await p.waitForSelector("#sheet .jb");await toRoom();
     await p.waitForSelector('#sheet [data-act="job:0"]:not(.s1)');
     assert.equal((await doc("issues","ifix812")).data.st,"open","deleting the done note reopens it");
     assert.equal((await doc("r2","u812")).data.b[0],"x","its ticket is open again: to fix");
@@ -185,11 +185,11 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await pc("POST","people",{op:"teamdel",k:"supply"})).s,400,"the last team stays");
     const tks=async()=>(await doc("settings","crews")).data.list.map(t=>t.n);await p.evaluate(()=>{PPL=null;return mg("t")});
     assert.equal(await p.locator('#sheet [data-act^="mgtd:"]').count(),0,"nothing to remove with one team");
-    p.once("dialog",d=>d.accept("ทีมใหม่"));await p.click('[data-act="mgnt"]');await p.waitForSelector('#sheet .mgcard >> nth=1');assert.deepEqual(await tks(),["ทีมประปา","ทีมใหม่"]);
+    await answer(p, () => p.click('[data-act="mgnt"]'), "ทีมใหม่");await p.waitForSelector('#sheet .mgcard >> nth=1');assert.deepEqual(await tks(),["ทีมประปา","ทีมใหม่"]);
     assert.equal((await pc("POST","people",{op:"teamdel",k:"supply"})).s,400,"people work in it");
-    let why="";p.once("dialog",d=>{why=d.message();d.accept()});await p.click('[data-act="mgtd:supply"]');assert.match(why,/ยังลบ “ทีมประปา” ไม่ได้[\s\S]*เพิ่มโดยแอดมิน/);
-    p.once("dialog",d=>d.dismiss());await p.locator('#sheet [data-act^="mgtd:"]').nth(1).click();assert.equal((await tks()).length,2,"cancel keeps it");
-    p.once("dialog",d=>d.accept());await p.locator('#sheet [data-act^="mgtd:"]').nth(1).click();await p.waitForSelector('#sheet .mgcard >> nth=1',{state:"detached"});assert.deepEqual(await tks(),["ทีมประปา"]);
+    const why=await answer(p,()=>p.click('[data-act="mgtd:supply"]'));assert.match(why,/ยังลบ “ทีมประปา” ไม่ได้[\s\S]*เพิ่มโดยแอดมิน/);
+    await answer(p, () => p.locator('#sheet [data-act^="mgtd:"]').nth(1).click(), false);assert.equal((await tks()).length,2,"cancel keeps it");
+    await answer(p, () => p.locator('#sheet [data-act^="mgtd:"]').nth(1).click());await p.waitForSelector('#sheet .mgcard >> nth=1',{state:"detached"});assert.deepEqual(await tks(),["ทีมประปา"]);
     await p.click('#sheet .handle [data-act="close"]');await p.waitForSelector("#sheet",{state:"hidden"});
     assert.equal((await pc("POST","people",{op:"teams",list:[{k:"supply",n:"ทีมประปา",items:["0","1","2"],trs:[]}]})).ok,true);
     assert.deepEqual((await doc("settings","crews")).data.list[0].items,["0","1","2"]);
@@ -231,7 +231,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.click('#sheet [data-act="job:0"]');await set("u812","0","g");await toRoom();
     await p.waitForSelector('#sheet .it2.sx[data-act="job:0"] >> text=กำลังติดตั้ง');assert.equal((await doc("r2","u812")).data.b[0],"x");
     await p.click('#sheet [data-act="job:0"]');await p.waitForSelector("#sheet .st4 .sg.on");
-    p.once("dialog",d=>d.accept());await p.click('#sheet '+J("jundo","u812","0"));await p.waitForSelector("#sheet .st4 .sg:not(.on)");await toRoom();
+    await answer(p, () => p.click('#sheet '+J("jundo","u812","0")));await p.waitForSelector("#sheet .st4 .sg:not(.on)");await toRoom();
     assert.ok(!/กำลังติดตั้ง/.test(await p.textContent('#sheet .it2[data-act="job:0"]')));
     await p.click('#sheet [data-act="job:0"]');await set("u812","0","1");await toRoom();
     await p.waitForSelector('#sheet .it2.s1[data-act="job:0"]');
@@ -242,7 +242,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.click('#sheet [data-act="job:1"]');assert.deepEqual(await p.$$eval("#sheet .st4 button",x=>x.map(b=>b.dataset.act.split(":")[3])),["p","1"]);await set("u812","1","p");assert.equal((await doc("r2","u812")).data.b[1],"x");assert.deepEqual(await probs(),["แจ้งปัญหา"]);
     await p.click('#sheet .jt2 [data-tip="ของยังไม่มา"]');assert.equal(await p.inputValue("#sheet .jc textarea"),"ของยังไม่มา");await note("ของยังไม่มา, รอของ","u812","1");
     assert.deepEqual(await probs(),["แจ้งปัญหา\nของยังไม่มา, รอของ"]);assert.ok(await p.evaluate(()=>reasonOf(NOTES.get("u812|1")[0])==="ของยังไม่มา"),"the first part is the reason");
-    await toRoom();await p.click('#sheet [data-act="job:0"]');p.once("dialog",d=>d.accept());await p.click('#sheet '+J("jundo","u812","0"));await p.waitForSelector("#sheet .st4 .s1:not(.on)");await toRoom();
+    await toRoom();await p.click('#sheet [data-act="job:0"]');await answer(p, () => p.click('#sheet '+J("jundo","u812","0")));await p.waitForSelector("#sheet .st4 .s1:not(.on)");await toRoom();
     await p.waitForSelector('#sheet .it2.sx[data-act="job:0"]');
     assert.equal((await doc("r2","u812")).data.b[0],"x","undo takes the done back: CS's ticket is open again");
     await p.click('#sheet [data-act="close"]');await p.waitForFunction(()=>!sheet.open);
@@ -262,7 +262,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       assert.equal(await p.locator('main [data-act="room2:u816"]').count(),1,"back from the room stays on the floor");
     }
     await p.evaluate(()=>document.querySelector("#sheet").setAttribute("closedby","none"));
-    await p.click('[data-act="room2:u816"]');await p.click('#sheet [data-act="job:0"]');p.once("dialog",d=>d.accept());await p.click('#sheet '+J("jundo","u816","0"));await p.waitForSelector("#sheet .st4 .sg:not(.on)");await toRoom();await p.click('#sheet .handle [data-act="close"]');await p.waitForFunction(()=>!sheet.open);
+    await p.click('[data-act="room2:u816"]');await p.click('#sheet [data-act="job:0"]');await answer(p, () => p.click('#sheet '+J("jundo","u816","0")));await p.waitForSelector("#sheet .st4 .sg:not(.on)");await toRoom();await p.click('#sheet .handle [data-act="close"]');await p.waitForFunction(()=>!sheet.open);
     // The gesture itself (a CloseWatcher per step): job → room, then the drawer goes down and the floor stays.
     {const back=()=>p.evaluate(()=>{const w=BW.at(-1);w.requestClose()}),n=()=>p.evaluate(()=>BW.length);
       await p.click('[data-act="room2:u816"]');await p.click('#sheet [data-act="job:0"]');assert.equal(await n(),2);
@@ -295,13 +295,13 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       await p.click(row("u816","1"));await p.goBack();await p.waitForFunction(()=>!sheet.open);assert.deepEqual(await at(),["","floor","1"])}
     await p.click('[data-act="ms2"]');assert.equal(await p.locator(".msbar button").count(),1,"no faded buttons before a room is picked");assert.notEqual(await p.evaluate(()=>getComputedStyle(document.querySelector(".msbar")).backgroundColor),"rgba(0, 0, 0, 0)");
     await p.click('[data-act="jroom:u816"]');await p.click('[data-act="jroom:u817"]');
-    p.once("dialog",d=>d.accept());await p.click('[data-act="ms2go"]');await p.waitForSelector("#rapid-u816 .rst.sg");await p.waitForSelector("#rapid-u817 .rst.sg");
+    await answer(p, () => p.click('[data-act="ms2go"]'));await p.waitForSelector("#rapid-u816 .rst.sg");await p.waitForSelector("#rapid-u817 .rst.sg");
     assert.deepEqual([(await doc("r2","u816")).data.b[1],(await doc("r2","u817"))?.data.b],["w",u817],"CS statuses unchanged");
     const setTo=async(v,q)=>{await p.click(row("u816","1"));await hist("u816|1");await p.locator('#sheet [data-act^="edit:"]').first().click();await p.click(`#sheet [data-act="fv:${v}"]`);await p.click('#sheet [data-act="send"]');await p.waitForSelector("#sheet .jb");await shut();await p.waitForSelector("#rapid-u816 .rst."+q)};
     await setTo("1","s1");assert.equal(await b816(1),"1");
     // Done goes back only after a yes.
-    await p.click(row("u816","1"));p.once("dialog",d=>d.dismiss());await p.click("#sheet "+J("jset","u816","1","g"));assert.equal(await b816(1),"1");
-    p.once("dialog",d=>d.accept());await set("u816","1","g");await shut();await p.waitForSelector("#rapid-u816 .rst.sg");assert.equal(await b816(1),"w");
+    await p.click(row("u816","1"));await answer(p, () => p.click("#sheet "+J("jset","u816","1","g")), false);assert.equal(await b816(1),"1");
+    await answer(p, () => set("u816","1","g"));await shut();await p.waitForSelector("#rapid-u816 .rst.sg");assert.equal(await b816(1),"w");
     await setTo("1","s1");await setTo("w","sw");await setTo("g","sg");assert.equal(await b816(1),"w");
     // From the ประวัติ tab a job opens on its own: ✕ and a save both return to the list, not to a room.
     await p.click('[data-act="v2:log"]');
@@ -323,7 +323,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       await set("u816","0","p",".pcp ");await p.waitForSelector(col("u816","sx"));assert.equal(await head(),"816");await note("เทส","u816","0",".pcp ");await p.waitForSelector(".pcp .hist2 >> text=เทส");
       await p.fill(".pcp textarea","ค้าง");await p.evaluate(()=>render());assert.deepEqual(await p.evaluate(()=>[document.activeElement.value,document.activeElement.selectionStart]),["ค้าง",4],"a redraw keeps the text and the caret");await p.fill(".pcp textarea","");
       await p.click(".pcp "+J("jset","u816","0","g"));await p.waitForSelector(".pcp .st4 .sg.on");await p.waitForSelector(col("u816","sx"));await p.click(".pcp "+J("jundo","u816","0"));await p.waitForSelector(".pcp .st4 .sp.on");await p.waitForSelector(col("u816","sx"));
-      p.once("dialog",d=>d.accept());await p.click(".pcp "+J("jundo","u816","0"));await p.waitForSelector(col("u816","sw"));
+      await answer(p, () => p.click(".pcp "+J("jundo","u816","0")));await p.waitForSelector(col("u816","sw"));
       await p.click('.pcp [data-act="rowstep:1"]');assert.equal(await head(),"817");await p.click('.pcp [data-act="rowstep:-1"]');assert.equal(await head(),"816");
       assert.deepEqual([await head(),await p.evaluate(()=>[view2,JOB].join())],["816","floor,0"]);
       await p.click('.pcf [data-act="f2:9"]');await p.waitForSelector('.pcf .on >> text="9"');assert.equal(await p.locator(".pcp button").count(),0,"another floor clears the pick");await p.click('.pcf [data-act="f2:8"]');
