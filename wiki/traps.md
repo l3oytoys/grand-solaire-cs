@@ -62,3 +62,4 @@
 - **A redraw under a finger loses the tap** (2026-12-23): the browser sends no click when the pressed button was replaced. A redraw for data nobody asked for goes through `gsIdle()` or `emit(cols,true)`.
 - **`light-dark()` needs `oldcss.txt` in the page** (2026-12-23): it reads `<style>` elements only, so never write `light-dark()` in a `style=""` attribute or from script.
 - Press effects use the `scale` property, never `transform`: `button:active{transform:…}` replaces the `translate` that places a button, so it jumps from under the pointer and the click is lost.
+- 2026-12-23, seen once and not explained: in a full run the summary check ("progress by job and by floor") clicked a floor cell (`[data-pgo]`) and the item page did not open. 275 repeated taps, some with a slow CPU and saves from someone else, never lost one. If it comes back, log pointerdown / click / renderDash around that click before rerunning.
