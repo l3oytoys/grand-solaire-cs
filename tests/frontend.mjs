@@ -656,6 +656,24 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.ok(!d.data.ph[0].startsWith("l-"), "the photo has the server's id");
   });
 
+  await check("a photo saved before it was made small does not hold the save, and goes up small", async () => {
+    const { page } = a, text = "big photo " + Date.now();
+    await fresh(page);
+    // Making a photo small takes 1.5 s here; the save must not wait for it.
+    await page.evaluate(() => { const real = window.createImageBitmap; window.createImageBitmap = async (...x) => { await new Promise((r) => setTimeout(r, 1500)); return real(...x); }; });
+    const big = await page.evaluate(async () => { const c = document.createElement("canvas"); c.width = 3000; c.height = 2250; const g = c.getContext("2d"); for (let n = 0; n < 4000; n++) { g.fillStyle = `hsl(${n * 7 % 360} 80% 50%)`; g.fillRect(n * 97 % 3000, n * 61 % 2250, 60, 40); } const b = await new Promise((r) => c.toBlob(r, "image/jpeg", .95)); return Array.from(new Uint8Array(await b.arrayBuffer())); });
+    await openUnit(page, "514"); await openItem(page, 7); await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmT"); await page.fill("#cmT", text);
+    await page.setInputFiles("#cmP", { name: "big.jpg", mimeType: "image/jpeg", buffer: Buffer.from(big) }); await page.waitForSelector('[data-phg="cmP"] img');
+    const t0 = Date.now(); await page.click("#ntF button.pri");
+    await page.waitForFunction(() => !document.getElementById("cmT")?.value, null, { polling: 30 });
+    assert.ok(Date.now() - t0 < 1200, "the save waited for the photo: " + (Date.now() - t0) + " ms");
+    await page.waitForFunction(() => document.getElementById("offB").hidden, null, { timeout: 30000 });
+    const d = await defect(text); assert.equal(d?.data.ph.length, 1); assert.ok(!d.data.ph[0].startsWith("l-"));
+    const got = Buffer.from(await (await fetch(base + "/api/blob/" + encodeURIComponent(d.data.ph[0]), { headers: { cookie: (await page.context().cookies()).map((c) => c.name + "=" + c.value).join("; ") } })).arrayBuffer());
+    const wh = await page.evaluate(async (a) => { const i = new Image(); i.src = URL.createObjectURL(new Blob([new Uint8Array(a)])); await i.decode(); return [i.naturalWidth, i.naturalHeight]; }, Array.from(got));
+    assert.deepEqual(wh, [1280, 960], "sent small");
+  });
+
   await check("offline: a CS step is kept on the phone and sent when the network is back", async () => {
     const { page } = a, ctx = page.context(), text = "offline step " + Date.now();
     await fresh(page); await page.waitForFunction(() => navigator.serviceWorker?.controller);

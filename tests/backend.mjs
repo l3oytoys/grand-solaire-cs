@@ -9,6 +9,8 @@ import { crewBugs } from "./crew-bugs.mjs";
 suite("backend: doc writes, audit, login, caching, scripts", async ({ base, persist, session, browser, login }) => {
   const A = await session(ALICE), B = await session(BOB);
   const audit = async (id) => (await A("GET", "/api/audit?after=0")).body.rows.filter((r) => r.id === id);
+  // A crew page shows a save at once and sends it behind: read the server once the page has sent everything (offline it cannot).
+  const docSent = (page) => async (col, id) => { const p = page(); if (p && !p.isClosed()) await p.waitForFunction(() => typeof Q === "undefined" || !navigator.onLine || (!Q.length && !qBusy), null, { timeout: 12000 }); return doc(col, id); };
   const doc = async (col, id) => (await A("GET", "/api/sync?since=0")).body.docs.find((d) => d.col === col && d.id === id);
 
   await check("browser crew: CS issues a temporary login, change before work, independent sessions, reset and revoke", async () => {
@@ -65,6 +67,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
   });
 
   await check("browser crew: CS creates ID, mobile changes password, opens a room and saves, then signs out", async () => {
+    const doc=docSent(()=>{try{return p}catch{return null}});// p is made further down
     await A("PUT","/api/doc/settings/crews",{list:[{k:"supply",n:"ทีมประปา",items:["0","1"]}]});
     await A("PUT","/api/doc/r2/u812",{b:"x1"+"-".repeat(27),e:{},c:false,d:"",by:"x",at:Date.now()});
     await A("PUT","/api/doc/issues/ifix812",{k:"u812",u:"812",i:0,st:"open",t:"ยาแนวไม่เรียบ",ph:[],by:"alice",at:Date.now()});
@@ -200,7 +203,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     for(const [n,s] of [[1,".cam"],[2,":not(.cam)"]]){await p.setInputFiles(`#sheet .addpic${s} input`,onePic);await p.waitForFunction(n=>document.querySelectorAll("#sheet .pics .thumb").length>=n,n);assert.equal(await p.locator("#sheet .pics .thumb").count(),n,"one photo each time")}
     for(const n of [1,0]){await p.click('#sheet [data-act="rmpic:0"]');await p.waitForFunction(n=>document.querySelectorAll("#sheet .pics .thumb").length===n,n)}
     await p.fill("#t","เปลี่ยนอะไหล่แล้ว");await p.click('#sheet [data-act="send"]');await p.waitForSelector("#sheet .hist2 >> text=เปลี่ยนอะไหล่แล้ว");await toRoom();
-    assert.ok((await A("GET","/api/sync?since=0")).body.docs.some(x=>x.col==="issues"&&/เปลี่ยนอะไหล่แล้ว/.test(x.data?.t||"")),"the note was changed");
+    assert.ok((await doc("r2","u812"),await A("GET","/api/sync?since=0")).body.docs.some(x=>x.col==="issues"&&/เปลี่ยนอะไหล่แล้ว/.test(x.data?.t||"")),"the note was changed");
     // Owner 2026-12-21 "ปิดใบงานเองเลย": the contractor's done closed the CS ticket; deleting that note reopens it.
     assert.equal((await doc("issues","ifix812")).data.st,"closed","done closes the open CS ticket");
     await note812();await answer(p, () => p.click('#sheet [data-act="delnote"]'));await p.waitForSelector("#sheet .jb");await toRoom();
@@ -293,7 +296,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.waitForSelector('#sheet .it2.s1[data-act="job:0"]');
     assert.equal((await doc("r2","u812")).data.b[0],"1","one tap เสร็จ saves");
     // ติดปัญหา works as the others do: saved with no reason first, then a suggestion and words join it.
-    const probs=async()=>(await A("GET","/api/sync?since=0")).body.docs.filter(x=>x.col==="issues"&&x.data?.k==="u812"&&String(x.data?.i)==="1"&&/^แจ้งปัญหา/.test(x.data?.t||"")).map(x=>x.data.t);
+    const probs=async()=>(await doc("r2","u812"),await A("GET","/api/sync?since=0")).body.docs.filter(x=>x.col==="issues"&&x.data?.k==="u812"&&String(x.data?.i)==="1"&&/^แจ้งปัญหา/.test(x.data?.t||"")).map(x=>x.data.t);
     // CS marked this one done: a crew problem brings it back as an open fix.
     await p.click('#sheet [data-act="job:1"]');assert.deepEqual(await p.$$eval("#sheet .st4 button",x=>x.map(b=>b.dataset.act.split(":")[3])),["w","g","p","1"]);
     // Anyone in the team changes a done, CS's too, after a question (owner 2026-12-24 "เปลี่ยนเสร็จได้ทุกคน"); taking it back gives the done back.

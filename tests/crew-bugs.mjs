@@ -109,12 +109,12 @@ export async function crewBugs({ session, login, browser, base }) {
   assert.deepEqual(await w.evaluate(() => [pctOf({ "-": 0, w: 0, x: 1, 1: 199 }), pctOf({ "-": 0, w: 0, x: 0, 1: 200 }), pctOf({ "-": 0, w: 0, x: 0, 1: 0 })]), [99, 100, 0]);
   // 05: several rooms with a photo that did not go up: every save waits with the photo, then goes with it.
   for (const k of ["u801", "u802"]) await kit(k); await w.route("**/api/crew-web/photo", (r) => r.abort());
-  await w.evaluate(async () => { await load(); const f = new File([new Uint8Array([255, 216, 255, 217])], "a.jpg", { type: "image/jpeg" }); await bulkDone([["u801", "0"], ["u802", "0"]], "w", "รอของ", [], [f]); });
-  assert.deepEqual(await w.evaluate(() => Q.map((j) => [j.k, j.files.length])), [["u801", 1], ["u802", 1]]);
+  await w.evaluate(async () => { await load(); const f = new File([new Uint8Array([255, 216, 255, 217])], "a.jpg", { type: "image/jpeg" }); await bulkDone([["u801", "0"], ["u802", "0"]], "w", "รอของ", ["Lt"], { Lt: f }); });
+  assert.deepEqual(await w.evaluate(() => Q.map((j) => [j.k, j.ph.length])), [["u801", 1], ["u802", 1]]);
   await w.unroute("**/api/crew-web/photo"); await w.waitForFunction(() => !qBusy); await w.evaluate(() => qFlush()); await w.waitForFunction(() => !Q.length);
   for (const k of ["u801", "u802"]) assert.equal((await A("GET", "/api/sync?since=0")).body.docs.find((d) => d.col === "issues" && d.data?.k === k).data.ph.length, 1, k);
   // 04: the crew web skips a room changed since it was picked. 03: busy keeps the save.
-  await kit("u801"); await kit("u802"); await w.evaluate(() => load()); await set(b, "u801", "p", { t: "แตก" }); await w.evaluate(() => bulkDone([["u801", "0"], ["u802", "0"]]));
+  await kit("u801"); await kit("u802"); await w.evaluate(() => load()); await set(b, "u801", "p", { t: "แตก" }); await w.evaluate(() => bulkDone([["u801", "0"], ["u802", "0"]])); await w.waitForFunction(() => !Q.length && !qBusy);
   assert.deepEqual([await st("u801"), await st("u802")], ["x", "1"]);
   await kit("u803"); await w.route("**/api/crew-web/set", (r) => r.fulfill({ status: 409, contentType: "application/json", body: "{}" })); await w.evaluate(() => bulkDone([["u803", "0"]])); await w.evaluate(() => qFlush()); assert.equal(await w.evaluate(() => Q.length), 1);
   await w.unroute("**/api/crew-web/set"); await w.waitForFunction(() => !qBusy); await w.evaluate(() => qFlush()); await w.waitForFunction(() => !Q.length); assert.equal(await st("u803"), "1");
@@ -130,6 +130,25 @@ export async function crewBugs({ session, login, browser, base }) {
   // One rule: a point with an open ticket is to fix on the floor, in the summary, in ส่งงาน and on paper, whatever its status says.
   await w.evaluate(() => { BY.get("u804").st["0"] = "w"; index(); });
   assert.deepEqual(await w.evaluate(() => { const u = BY.get("u804"); return [sOf(u, "0"), viewSt(u, "0"), jobOf(u, "0").s, [...sdAll().x.values()].flat().some((r) => r.u === u && r.i === "0"), /ติดปัญหา/.test(prRoom(u))]; }), ["x", "p", "x", true, true]);
+  // ---- 2026-12-24 (owner "การบันทึกทุกอย่างขอให้เร็วที่สุด"): a save shows at once, goes out behind, and is neither lost nor doubled.
+  { const jb = (k, v) => `#sheet [data-act="jset:${k}:0:${v}"]`, on = () => w.evaluate(() => document.querySelector("#sheet .st4 .on")?.dataset.act.split(":").pop()), sentAll = () => w.waitForFunction(() => !Q.length && !qBusy, null, { timeout: 12000 });
+    const notes = async (k) => (await A("GET", "/api/sync?since=0")).body.docs.filter((d) => d.col === "issues" && !d.del && d.data?.k === k), jobOpen = async (k) => { await kit(k); await w.evaluate(() => { if (sheet.open) close(sheet); }); await w.waitForFunction(() => !history.state?.popup); await w.evaluate(async (k) => { await load(); room2(k); job2("0"); }, k); await w.waitForTimeout(500); };
+    // The server holds its answer: the status is on screen already, and a note typed meanwhile joins it.
+    let go2; const held = new Promise((r) => { go2 = r; }); await jobOpen("u805"); await w.route("**/api/crew-web/set", async (r) => { await held; await r.continue(); }); await w.click(jb("u805", "g"));
+    assert.deepEqual([await on(), await w.evaluate(() => Q.length)], ["g", 1], "shown before the server has answered");
+    await w.fill("#sheet .jb textarea", "ระหว่างส่ง"); await w.click("#sheet .jf button[data-act^=jsave]"); await w.waitForSelector("#sheet .hist2 >> text=ระหว่างส่ง"); go2(); await sentAll(); await w.unroute("**/api/crew-web/set");
+    assert.deepEqual((await notes("u805")).map((d) => d.data.t), ["สถานะ: กำลังติดตั้ง\nระหว่างส่ง"]);
+    // Saved, but the answer was lost: sent again by itself, one note.
+    await jobOpen("u806"); let lost = false; await w.route("**/api/crew-web/set", async (r) => { if (lost) return r.continue(); lost = true; await r.fetch(); await r.abort(); }); await w.click(jb("u806", "1")); await sentAll(); await w.unroute("**/api/crew-web/set");
+    assert.deepEqual([(await notes("u806")).length, await st("u806")], [1, "1"]);
+    // Refused: the screen goes back to what the server has.
+    await jobOpen("u807"); await w.route("**/api/crew-web/set", (r) => r.fulfill({ status: 412, contentType: "application/json", body: "{}" })); await w.click(jb("u807", "1")); await sentAll(); await w.unroute("**/api/crew-web/set");
+    await w.waitForFunction(() => document.querySelector("#sheet .st4 .on")?.dataset.act.split(":").pop() !== "1"); assert.equal(await st("u807"), "-");
+    // Taken back before it left the phone: the server never hears of it.
+    await jobOpen("u808"); await w.context().setOffline(true); await w.click(jb("u808", "g")); assert.equal(await on(), "g"); await w.click('#sheet [data-act^="jundo:"]'); await w.waitForFunction(() => !Q.length); await w.context().setOffline(false); assert.equal((await notes("u808")).length, 0);
+    // Closed before it was sent: it is still shown when the page opens again, and then goes.
+    await w.route("**/api/crew-web/set", (r) => r.abort()); await w.evaluate(async () => { await load(); await jPost("u808", "0", "1", "ก่อนปิดแอป"); }); await w.reload(); await w.waitForSelector("#dock");
+    await w.waitForFunction(() => BY.get("u808")?.st["0"] === "1" && NOTES.get("u808|0")?.some((v) => /ก่อนปิดแอป/.test(v.t))); assert.equal(await st("u808"), "-"); await w.unroute("**/api/crew-web/set"); await w.evaluate(() => qFlush()); await sentAll(); assert.deepEqual([await st("u808"), (await notes("u808")).length], ["1", 1]); }
   // No signal while changing teams: the team on screen stays.
   await w.route("**/api/crew-web/data", (r) => r.abort()); await w.evaluate(() => setTeam("tb")); assert.deepEqual(await w.evaluate(() => [D.team.k, !document.querySelector("main .boot")]), ["goi", true]); await w.unroute("**/api/crew-web/data");
   assert.deepEqual(errs, []); await c2.close();

@@ -1351,7 +1351,12 @@ function renderNotInst(){const L=wiUnits(),box=$("fixList");$("fixCount").textCo
 function wiText(){const tr=$("fTr").value;return [`${T("รายการที่ยังไม่ติดตั้ง","Items not installed yet")}${tr?` · ${trName(tr)}`:""} (${new Date().toLocaleDateString(loc())})`,...wiItems().map(e=>`\n▪ ${iName(e.b)} (${wiGrp(e.b)}) · ${e.n} ${T("ห้อง","units")}\n`+[...e.fl.entries()].map(([f,us])=>`${T("ชั้น","Fl")} ${f}: ${us.map(u=>u.u).join(", ")}`).join("\n"))].join("\n")}
 const typing=()=>document.activeElement?.tagName==="TEXTAREA"||!!document.activeElement?.closest?.(".pf,.ad")||!!$("pfP")?.files?.length||Object.values(STASH).some(a=>a.length);
 const unitTyping=()=>!!document.activeElement?.closest?.("#unit textarea,#unit .pf,#unit .ad")||!!$("pfP")?.files?.length||!!(STASH.pfP?.length);
-function render(){if(EMITTING){RPEND=true;return}clearTimeout(RLATER);RLATER=0;MC.clear();placeUnit();renderTotals();renderMap();const dk=!$("sheet").hidden&&$("sheet").classList.contains("dock");if((($("sheet").hidden&&!typing())||(dk&&!unitTyping()))&&(!phone()||document.body.classList.contains("uopen"))){renderUnit();if(dk)posDock(true)}else if(!$("sheet").hidden){ibvSet();ibvSync()}renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView();if(view==="plan")renderPlans();csPopSync()}
+// With an item open, what the person looks at is that item: the counts, the map and the lists behind it follow after its frame,
+// and not while something is being pressed.
+let RBACK=0;
+function render(){if(EMITTING){RPEND=true;return}clearTimeout(RLATER);RLATER=0;clearTimeout(RBACK);RBACK=0;MC.clear();placeUnit();const dk=!$("sheet").hidden&&$("sheet").classList.contains("dock");if((($("sheet").hidden&&!typing())||(dk&&!unitTyping()))&&(!phone()||document.body.classList.contains("uopen"))){renderUnit();if(dk)posDock(true)}else if(!$("sheet").hidden){ibvSet();ibvSync()}
+  if($("sheet").hidden||!$("ntF"))return renderBack();const t=Date.now(),go=()=>{RBACK=gsBusy(t)?setTimeout(go,80):(renderBack(),0)};RBACK=setTimeout(go,120)}
+function renderBack(){MC.clear();renderTotals();renderMap();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView();if(view==="plan")renderPlans();csPopSync()}
 function warn(m){$("warn").textContent=m;$("warn").hidden=!m}
 // fn(state) returns the patch. If someone else saved this unit since we last saw it, set() gets the newer copy and runs this again, so the patch is rebuilt from it.
 // The change is queued as the items it touched (see the outbox below), so it lands on whatever the server has when it is sent.
@@ -1525,7 +1530,9 @@ async function shrink(file){
     const b=await jpg(1280,.8)||file;b._th=await jpg(240,.7);return b}catch{return file}finally{bm?.close?.()}
 }
 // Photo picker: a camera button (opens the camera directly; each shot is kept) and a gallery button (pick several).
-let STASH={};
+let STASH={},SMALL=Promise.resolve();
+// A picked photo is made small at once, one after another, so Save does not wait for it (f._b). One that is not ready is kept as it is and made small on its way up.
+const phSmall=f=>{SMALL=SMALL.then(()=>shrink(f)).then(b=>{f._b=b},()=>{})};
 function phIn(id){const fs=STASH[id]||[];return `<div class="phg" data-phg="${id}">${fs.map((f,j)=>`<span class="pht"><img src="${f._u||=URL.createObjectURL(f)}" alt=""><button type="button" data-phrm="${id}|${j}" aria-label="${T("เอารูปออก","Remove photo")}">✕</button></span>`).join("")}<label class="pht add">${icon("camera")}<span>${T("ถ่ายรูป","Camera")}</span><input type="file" id="${id}C" data-cam="${id}" accept="image/*" capture="environment" hidden></label><label class="pht add">${icon("image")}<span>${T("คลังภาพ","Gallery")}</span><input type="file" id="${id}" data-cam="${id}" accept="image/*" multiple hidden></label><span class="phn" id="${id}N" hidden></span></div>`}
 document.addEventListener("click",e=>{const b=e.target.closest?.("[data-phrm]");if(!b)return;e.preventDefault();e.stopPropagation();const[id,j]=b.dataset.phrm.split("|");(STASH[id]||[]).splice(+j,1);phCount(id)},true);
 // Tapping a picked photo (not yet saved) opens it in the photo viewer, with the others picked beside it.
@@ -1534,7 +1541,7 @@ document.addEventListener("click",e=>{const im=e.target.closest?.("[data-phg] .p
 function phCount(id){const g=document.querySelector(`[data-phg="${id}"]`);if(g)g.outerHTML=phIn(id);if(id==="cmP"&&$("ntF")){ntSync();ibvSync()}}
 // Copies each picked photo into memory before the input is cleared: on some Android browsers clearing it leaves the camera's file unreadable ("Failed to fetch").
 async function memFiles(fs,onProg){const out=[];for(let i=0;i<fs.length;i++){const f=fs[i];try{const buf=await f.arrayBuffer();if(!buf.byteLength)throw 0;out.push(new File([buf],f.name||"photo.jpg",{type:f.type||"image/jpeg",lastModified:f.lastModified||Date.now()}))}catch{warn(T("อ่านรูปนี้ไม่ได้ ลองถ่ายหรือเลือกรูปใหม่อีกครั้ง","Could not read that photo. Take or pick it again."))}if(onProg)onProg(i+1,fs.length)}return out}
-document.addEventListener("change",e=>{const t=e.target;if(t.dataset?.cam){const id=t.dataset.cam,fs=[...t.files];if(!fs.length)return;const phn=$(id+"N");if(phn){phn.hidden=false;phn.innerHTML=`<span class="spn"></span>${T("กำลังเตรียมรูป","Reading photos")} 0/${fs.length}…`}memFiles(fs,(d,tot)=>{const n=$(id+"N");if(n){n.hidden=false;n.innerHTML=`<span class="spn"></span>${T("กำลังเตรียมรูป","Reading photos")} ${d}/${tot}…`}}).then(m=>{(STASH[id]??=[]).push(...m);t.value="";phCount(id)})}else if(t.type==="file"&&t.id&&$(t.id+"N"))phCount(t.id)},true);
+document.addEventListener("change",e=>{const t=e.target;if(t.dataset?.cam){const id=t.dataset.cam,fs=[...t.files];if(!fs.length)return;const phn=$(id+"N");if(phn){phn.hidden=false;phn.innerHTML=`<span class="spn"></span>${T("กำลังเตรียมรูป","Reading photos")} 0/${fs.length}…`}memFiles(fs,(d,tot)=>{const n=$(id+"N");if(n){n.hidden=false;n.innerHTML=`<span class="spn"></span>${T("กำลังเตรียมรูป","Reading photos")} ${d}/${tot}…`}}).then(m=>{(STASH[id]??=[]).push(...m);t.value="";phCount(id);m.forEach(phSmall)})}else if(t.type==="file"&&t.id&&$(t.id+"N"))phCount(t.id)},true);
 // Uploads the photos picked in `input`. They stay picked (in STASH) until the caller has saved its record, so nothing is lost if the save fails.
 // Returns all their ids, or null if any photo failed: the failed ones stay on screen marked ! with the reason in msg, and the caller must not save.
 // A photo that already uploaded keeps its id (f._id) and is not sent again on the next try.
@@ -1569,7 +1576,7 @@ async function uploadAll(input,msg,cap){
   // Only if the phone cannot keep it is it sent here, three at a time, 20 s each; one that takes longer waits on the phone.
   const c1=cap||($("sheet").querySelector("h2")?.textContent||"").replace(/\s+/g," ").trim();let done=0,next=0,slow=false;bar(0);
   const one=async n=>{const f=fs[n];if(f._id){th[n]?.classList.add("ok");return}th[n]?.classList.remove("bad","ok");th[n]?.classList.add("up");let b;
-    try{b=await shrink(f);if(!RO()&&await keepPh(f,b,c1)){th[n]?.classList.replace("up","ok");return}if(slow||OFF)throw new TypeError("slow network");f._id=(await assets.upload(b,c1,20000)).id;if(b._th&&!f._id.startsWith("t_"))await assets.thumb(f._id,b._th);th[n]?.classList.replace("up","ok")}
+    try{if(!RO()&&await keepPh(f,f._b||f,c1)){th[n]?.classList.replace("up","ok");return}b=f._b||await shrink(f);if(slow||OFF)throw new TypeError("slow network");f._id=(await assets.upload(b,c1,20000)).id;if(b._th&&!f._id.startsWith("t_"))await assets.thumb(f._id,b._th);th[n]?.classList.replace("up","ok")}
     catch(e){if(b&&isNet(e))slow=true;if(b&&isNet(e)&&await keepPh(f,b,c1))th[n]?.classList.replace("up","ok");else{bad++;why=e.message;th[n]?.classList.replace("up","bad")}}};
   await Promise.all([0,1,2].map(async()=>{while(next<fs.length){await one(next++);bar(++done)}}));
   if(!bad){bar(fs.length);return fs.map(f=>f._id)}
@@ -1591,7 +1598,7 @@ function shTrack(open){const nw=SHPEND;open=open||SHFORCE;SHFORCE=false;
   SHCUR=nw;if(SHST.length){const h=$("sheet").querySelector(".uh");h&&h.insertAdjacentHTML("afterbegin",bkBtn('id="shB"'))}}
 function shBack(){const x=SHST.pop();if(!x)return closeSheet();SHBACK=true;SHPEND=x;try{x.f(...x.a)}finally{SHBACK=false;SHPEND=null}}
 let FXB=null;
-function closeSheet(){adFlush();const sh=$("sheet"),bye=!sh.hidden&&matchMedia("(max-width:699px) and (prefers-reduced-motion:no-preference)").matches,shI=sh.dataset.i,wasItem=!sh.hidden&&shI!=null&&shI!=="-1"&&!!$("ntF");if(wasItem)LASTI={k:sel,i:shI};if(FXB){sel=FXB.sel;FXB=null;setTimeout(()=>renderFix(),0)}if(BI.hk){BILAST={k:BI.hk,b:BI.hb};BI.hk=BI.hb=BI.ids=null;setTimeout(()=>{biCross();biMark(true)},0)}SHST=[];SHCUR=null;LSV=null;dropPhotos();rgClose(1);sh.classList.remove("dock","dock-r","swap","wideS","ovU");sh.hidden=true;sh.querySelector("#ibvU")?.removeAttribute("id");$("scrim").hidden=true;if(bye){clearTimeout(BYE);for(const e of[sh,$("scrim")]){e.classList.add("bye");e.inert=true}BYE=setTimeout(byeEnd,220)}renderUnit();
+function closeSheet(){adFlush();const sh=$("sheet"),bye=!sh.hidden&&matchMedia("(max-width:699px) and (prefers-reduced-motion:no-preference)").matches,shI=sh.dataset.i,wasItem=!sh.hidden&&shI!=null&&shI!=="-1"&&!!$("ntF");if(wasItem)LASTI={k:sel,i:shI};if(FXB){sel=FXB.sel;FXB=null;setTimeout(()=>renderFix(),0)}if(BI.hk){BILAST={k:BI.hk,b:BI.hb};BI.hk=BI.hb=BI.ids=null;setTimeout(()=>{biCross();biMark(true)},0)}SHST=[];SHCUR=null;LSV=null;dropPhotos();rgClose(1);sh.classList.remove("dock","dock-r","swap","wideS","ovU");sh.hidden=true;sh.querySelector("#ibvU")?.removeAttribute("id");$("scrim").hidden=true;if(bye){clearTimeout(BYE);for(const e of[sh,$("scrim")]){e.classList.add("bye");e.inert=true}BYE=setTimeout(byeEnd,220)}if(RBACK){clearTimeout(RBACK);RBACK=0;renderBack()}renderUnit();
   if(wasItem){const el=[...document.querySelectorAll("#unit button.it[data-i]")].find(e=>e.dataset.i===String(shI));if(el){el.scrollIntoView({block:"nearest",behavior:"smooth"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1300)}}}
 const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:16px;height:16px"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function formHTML(u,i,kind){
@@ -2483,7 +2490,7 @@ async function flush1(){
   if(phKeys.length){UPBG.total=Math.max(UPBG.total,UPBG.done+phKeys.length);offUI()}
   // Walk photos (stage: R2 only) go up three at a time; the others post to Telegram, which allows about 20 a minute per group, so they go one by one.
   let bad=null,tgq=Promise.resolve();
-  const ph1=async lid=>{const r=await IDB.get("ph",lid);if(!r){await IDB.del("ph",lid).catch(()=>{});return}offUI();let id,rel=null;
+  const ph1=async lid=>{const r=await IDB.get("ph",lid);if(!r){await IDB.del("ph",lid).catch(()=>{});return}if(r.raw){r.b=await shrink(r.b);r.th=r.b._th||null}offUI();let id,rel=null;
     if(!r.stage){const prev=tgq;tgq=new Promise(x=>rel=x);await prev}
     try{if(bad)return;id=(await upOnce(r.b,r.cap,30000,r.stage?"&stage=1":"&lid="+lid)).id}finally{rel?.()}
     if(r.th)await assets.thumb(id,r.th);await phKeep(id,{blob:new Response(r.b),thumb:r.th&&new Response(r.th)});swapId("l-"+lid,id);await qSave();await IDB.del("ph",lid);UPBG.done++;offUI()};
@@ -2505,7 +2512,7 @@ async function flush1(){
     Q.shift();for(const x of Q)if(x.c===e.c&&x.id===e.id)qApply(x);emit(new Set([e.c]),true);await qSave();offUI()}}
   OFF=false;snapSave();return true}
 // Keeps a photo that could not upload for lack of network on the phone; it uploads with the outbox.
-async function keepPh(f,b,cap,stage){try{const lid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);await IDB.put("ph",lid,{b,th:b._th||null,cap,...(stage?{stage:1}:{})});f._id="l-"+lid;UPBG.total++;offUI();return true}catch{return false}}
+async function keepPh(f,b,cap,stage){try{const lid=Date.now().toString(36)+Math.random().toString(36).slice(2,6);await IDB.put("ph",lid,{b,th:b._th||null,cap,...(stage?{stage:1}:{}),...(b===f&&!stage?{raw:1}:{})});f._id="l-"+lid;UPBG.total++;offUI();return true}catch{return false}}
 function offUI(){const b=$("offB");if(!b)return;IDB.keys("ph").catch(()=>[]).then(k=>{const phN=k.length,n=Q.length+phN;b.hidden=!OFF&&!n;
   if(!n&&!OFF){UPBG={run:false,done:0,total:0};b.classList.remove("on","up");return}
   const active=!OFF&&(!!FL||UPBG.run);
