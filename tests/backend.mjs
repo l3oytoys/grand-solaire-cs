@@ -137,7 +137,8 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await doc("r2","u816")).data.b[0],"1");assert.equal((await doc("r2","u817")).data.b[0],"1");
     // One point with a note: room 812's fix, then the contractor changes the note.
     // The job's drawer (owner picked A 2026-12-22): a status saves on tap, then its note joins it; an edit comes back to the drawer.
-    const J=(a,k,i,x="")=>`[data-act="${a}:${k}:${i}${x&&":"+x}"]`,set=async(k,i,v,root="#sheet ")=>{await p.click(root+J("jset",k,i,v));await p.waitForSelector(`${root}${J("jset",k,i,v)}.on:not(.wait)`)},
+    const J=(a,k,i,x="")=>`[data-act="${a}:${k}:${i}${x&&":"+x}"]`,settle=()=>p.waitForFunction(()=>performance.now()-OPENAT>420&&!sheet.getAnimations({subtree:true}).some(a=>a.playState==="running"&&a.effect.getTiming().iterations!==Infinity)), // a drawer still moving, or a second tap in the first 0.4 s, is no person's tap
+      set=async(k,i,v,root="#sheet ")=>{await settle();await p.click(root+J("jset",k,i,v));await p.waitForSelector(`${root}${J("jset",k,i,v)}.on:not(.wait)`)},
       note=async(t,k,i,root="#sheet ")=>{await p.fill(root+".jc textarea",t);await p.click(root+J("jsave",k,i));await p.waitForFunction(()=>!DR.size&&!busy)},toRoom=async()=>{await p.click('#sheet .handle [data-act="close"]');await p.waitForSelector("#sheet .rhead")},
       hist=async key=>{const h=`#sheet [data-act="hist:${key}"]`;assert.equal(await p.getAttribute(h,"aria-expanded"),"true",key+": a job's history shows at once");await p.waitForSelector('#sheet [data-p="hist"] .hist2')};
     const note812=async()=>{await p.click('#sheet [data-act="job:0"]');await hist("u812|0");await p.locator('#sheet [data-act^="edit:"]').first().click()};
@@ -168,7 +169,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     {const t=await p.evaluate(()=>["","p","w"].map(s=>["0","1"].map(i=>tipsOf(i,s))));const [none,prob,wait]=t;
       assert.ok(none[0].includes("อ่างโยก")&&!none[0].some(x=>/ชักโครก|ประตู/.test(x)),none[0].join());assert.ok(prob[1].includes("โถโยก")&&prob[1].includes("ของยังไม่มา")&&!prob[1].some(x=>/อ่าง|ประตู/.test(x)),prob[1].join());assert.deepEqual(wait[1].slice(-4),["ของยังไม่มา","วัสดุไม่พอ","รอทีมอื่น","เข้าห้องไม่ได้"]);}await toRoom();
     // Typing brings the near ones to the front, and a tap finishes the word (owner 2026-12-24).
-    await p.evaluate(()=>room2("u817"));await p.click('#sheet .it2[data-act="job:1"]');
+    await p.evaluate(()=>room2("u817"));await p.click('#sheet .it2[data-act="job:1"]');await settle();
     {const chips=()=>p.$$eval("#sheet .jt2 button",l=>l.map(e=>e.dataset.tip)),box="#sheet .jb textarea",first=async(q,want)=>{await p.fill(box,q);assert.equal((await chips())[0],want,q)},calm=await chips();
       await first("ฝารอง","ฝารองนั่งหลวม");await first("น้ำรัวที่ฐา","น้ำรั่วที่ฐาน");await first("ยาแนวหลุด, โยก","โถโยก");await p.click("#sheet .jt2 button");assert.equal(await p.inputValue(box),"ยาแนวหลุด, โถโยก");assert.equal((await chips())[0],"โถโยก","the row stays put after the tap");
       await first("หลังตู้ โยก","โถโยก");await p.click("#sheet .jt2 button");assert.equal(await p.inputValue(box),"หลังตู้, โถโยก");
@@ -184,6 +185,16 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       await p.waitForTimeout(350);await drag(3,170);await p.waitForFunction(()=>!document.querySelector("#photo").open);assert.equal(await p.locator("#sheet .jb").count(),1,"the job stays open");
       await p.click('#sheet [data-act="photo:pv1:0"]');await up("1 / 3");await p.keyboard.press("Escape");await p.waitForFunction(()=>!document.querySelector("#photo").open);assert.equal(await p.locator("#sheet .jb").count(),1);
       await p.evaluate(()=>{D.iss=D.iss.filter(v=>!/^pv/.test(v.id));index()});await p.unroute("**/blob/pvt*")}
+    // A sideways drag (owner 2026-12-24 "เวลาปัดซ้ายปัดขวาจะเห็นอันก่อน…อันถัดไปด้วย", "ช่างด้วยนะ"): the job or room beside comes in with the finger, lands or springs back.
+    {const cdp=await p.context().newCDPSession(p),t=(type,x,y)=>cdp.send("Input.dispatchTouchEvent",{type,touchPoints:type==="touchEnd"?[]:[{x,y,id:1}]}),w=p.viewportSize().width;
+      const drag=async(q,dx)=>{const r=await p.locator(q).first().boundingBox(),x=dx>0?r.x+60:r.x+Math.min(r.width,w)-60,y=r.y+r.height/2;await t("touchStart",x,y);for(let n=1;n<=5;n++){await t("touchMove",x+dx*n/5,y+2);await p.waitForTimeout(60)}
+        const g=await p.evaluate(()=>{const g=sheet.querySelector(".shGh"),a=sheet.getBoundingClientRect(),r=g?.getBoundingClientRect();return g&&[g.querySelector("h2").textContent,r.left<a.right&&r.right>a.left]});await t("touchEnd");await p.waitForFunction(()=>!PEEK&&!sheet.querySelector(".shGh")&&[...sheet.children].every(e=>!e.style.translate));await p.waitForTimeout(80);return g};
+      const at=()=>p.evaluate(()=>[focus,JI,sheet.querySelector("h2").textContent]);
+      await p.evaluate(()=>{const u=BY.get("u817");room2(u.k);job2(u.ids[0])});await p.waitForTimeout(400);const a0=await at(),ids=await p.evaluate(()=>BY.get("u817").ids);
+      let g=await drag("#sheet .jok",-60);assert.ok(g[1]);assert.notEqual(g[0],a0[2]);assert.deepEqual(await at(),a0,"a short drag springs back");
+      g=await drag("#sheet .jok",-170);assert.deepEqual([(await at())[1],(await at())[2]],[ids[1],g[0]],"the next job is the one that came in");
+      g=await drag("#sheet .handle",170);assert.deepEqual(await at(),a0,"the head takes it too");assert.equal(await drag("#sheet .jok",170),null,"nothing before the first job");assert.equal((await at())[1],ids[0]);
+      await p.evaluate(()=>room2("u817"));await p.waitForTimeout(400);g=await drag("#sheet .cnt4",-170);const b0=await at();assert.notEqual(b0[0],"u817");assert.equal(b0[2],g[0]);await drag("#sheet .cnt4",170);assert.equal((await at())[0],"u817");assert.equal(await p.evaluate(()=>sheet.open),true)}
     await toRoom();await p.evaluate(()=>room2("u812"));
     await note812();assert.equal(await ways(".addpic"),"environmentfalse,-true");
     for(const [n,s] of [[1,".cam"],[2,":not(.cam)"]]){await p.setInputFiles(`#sheet .addpic${s} input`,onePic);await p.waitForFunction(n=>document.querySelectorAll("#sheet .pics .thumb").length>=n,n);assert.equal(await p.locator("#sheet .pics .thumb").count(),n,"one photo each time")}

@@ -342,3 +342,7 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 - `floor2()` toolbar: `‹ FLOOR n ›` (`fstep`, `floorpick` → `#sheet[data-k=floors]` with % per floor, it replaced the floor rail), status bubbles, ทั้งห้อง/งานเดียว. The bubbles drop their words by container width (`.tlw`), the tooltip stays.
 - The room, its jobs and a note's form are the same `#sheet`, opened with `show()` instead of `showModal()` and class `dock`: `dockOn(kind)` decides, `reseat()` switches between panel and modal (also when the window crosses 1000 px). The map behind stays usable and redraws live. Search, menu, print and people opened from there are modal and come back to the room (`deeperHere`, `overDock`, `shut`).
 - One job on a floor keeps its board (`pcBoard`) with `pcPanel` fixed at the right.
+
+## Sideways drag shows the page beside (owner 2026-12-24 "ช่างด้วยนะ")
+In `public/crew.html` a job or room drawer dragged sideways brings the one before or after in beside it, as in CS. `jobView`/`roomView` return what a page shows without opening it; `swipe(prev,next)` keeps
+how to go and a `peek`; `pkMove`/`pkEnd` move it (`PEEK`, `.shGh`). The head takes the drag too. Suggestions, text boxes and the left 20 px do not. A note not saved stays with its job and says so, as before.

@@ -45,7 +45,7 @@ tablet, then desktop), clean, complete, not wordy, with motion where it helps. N
 - Design reference for that pass: the open-source `ui-ux-pro-max` skill (MIT, github.com/nextlevelbuilder/ui-ux-pro-max-skill),
   checked 2026-12-15: its SKILL.md and a `--domain ux` search work offline (Python, CSV data). Not installed in this
   repo yet; ask the owner before adding it under `.claude/skills/`.
-- Item popup swipe (phone admins, 2026-12-19) was removed on 2026-12-20 (owner "หน้า cs เอาปุ่ม ถัดไป ก่อนหน้า กลับมา swipe ไม่ถูกใจ"): phones use the ‹ › buttons (`#shPrev`/`#shNext`, `stepItem`) like desktop; the `.car`, `.shGh` and `SW` code is gone.
+- Item popup swipe (phone admins, 2026-12-19) was removed on 2026-12-20 (owner "หน้า cs เอาปุ่ม ถัดไป ก่อนหน้า กลับมา swipe ไม่ถูกใจ"): phones use the ‹ › buttons (`#shPrev`/`#shNext`, `stepItem`) like desktop; the `.car`, `.shGh` and `SW` code is gone. **Reversed 2026-12-24** at the owner's word: the item popup swipes again, with the neighbour in view (see CS item popup below).
 
 ## Page frame of CS (owner's pick cs-layout-pc, 2026-12-22)
 - Phone (≤900px): `#hd` is one line (page name `#vt`, account, photo inbox, search, filter); `#nav` is the bottom menu (สรุป, ผังห้อง, รายการ, งานค้าง, เมนู). It hides while a unit is open. The number box and filters show only after the filter button, or while the number box has text.
@@ -105,9 +105,12 @@ and a key press still works. A new arrow of this kind goes in the `NAVB` list.
 - `POST /api/name` changes one's own display name (read-only accounts too), with the same audit row as an admin's rename. Saved work keeps the name it was signed with; `faceBook` finds the picture under current and earlier names.
 - Face sizes: 32px in the header, search, people lists and new-from-crew; 24px beside a name; 22px on a tile; 44px in the own menu.
 
-## CS item popup like the crew web (owner 2026-12-24 "เอา cs ปรับให้เหมือนของช่างเลย มีอะไรบ้างใส่หมดเลย ทั้ง guesture ui ux") · mockups sent, not built
-Bring over: low drawer on a phone, pulled up by the handle or while typing; four statuses with icons, the chosen one filled; one line "✓ บันทึกแล้ว … เลิกทำ"; the note box always
-open with suggestions for that item and status, sorted while typing; camera and gallery icons (camera needs `capture`); Save inside the box; the drawer moves to the next item from the side.
-Must stay (parity): 4 CS statuses and keys 1–4, linked "ยังไม่ติดตั้ง", photo strip with likely photos and the gallery, next unchecked item, contractor / due date / customer flag, own quick words (`.qtc`
-edit by hold), translated notes, edit and delete of records, ‹ › buttons, docked popup with arrow on a computer, read only accounts, saves kept offline.
-Conflict to ask: swiping sideways to the next item was removed from CS on 2026-12-20 at the owner's word; the crew web has it.
+## CS item popup like the crew web (owner 2026-12-24 "เอา cs ปรับให้เหมือนของช่างเลย", "ตามภาพ ใส่ปัดด้วย และ ข้อต่อไปไม่ต้อง ปรับเรื่องช่องว่าง")
+`itemHTML(i)` draws it, `itemSheet(i)` opens it (class `itS`). Everything the old popup did is still there except the next-unchecked button, which the owner dropped.
+- **Head** ("ขาดหัวแบบ drawer ด้วย"): on a phone a low drawer with a handle; the head stays while the page scrolls. Pull the head up for more room, down to go back low, down again to close. Typing opens it taller.
+- **Swipe** ("เวลาปัดซ้ายปัดขวาจะเห็นอันก่อนและ…อันถัดไปด้วย"): a sideways drag shows the neighbour beside it (`ghMake`/`ghMove`/`ghEnd`, `.shGh`, a copy without ids). A short drag springs back; unsaved words ask first.
+  Drags that start on text boxes, suggestions, the photo strip, the viewer or the left 20 px are left alone. ‹ › and the arrow keys change at once.
+- **Status** saves on a tap; "✓ บันทึกแล้ว … เลิกทำ" (`lsMark`, `lsUndo`) puts back the statuses, linked items, reopened fixes and photos of that tap. Offered only while the item still reads as the tap left it.
+- **Note box** always open. Save is off until there are words or photos. No keyboard by itself on a phone. Camera and gallery are separate inputs; the camera one is hidden on a computer.
+- **Suggestions** (`tipRow`, `tipSort`, `tipTap`): the team's own words, then `FAULTS`/`WAITS` for that item and status; typing brings the near ones first, a tap finishes the word, a second tap takes it out. Hold still edits. Other forms keep `qtChips` (top 5 and ดูเพิ่ม).
+- **Words** (owner 2026-12-24): "ผู้รับเหมา" became "ช่าง" on every CS screen, print and Excel file; English stays "Contractor" ("trade" is not used by the team; Technician and งาน / Jobs were considered and dropped).

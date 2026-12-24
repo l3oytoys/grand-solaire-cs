@@ -203,7 +203,6 @@ Tried first on /try (two real rooms shown blank, nothing saved; that page and `s
   They come from the place in the walk (`LKW`, 10 checked rooms of floor 1). Leaving each room out in turn: a photo that was really attached is among
   the 5 for 90% of 198 items, the very first for 46%. Not measured on other floors. No marks when 5 or fewer photos are left.
 - `lkWalk` keeps the walk's order on the device (`gsWalk`, last 12 units), since used photos leave the inbox and a reload forgets them.
-- **Next unchecked item** (`nxHTML`, `.nxI`) stands under the statuses in the unit page's popup, not in ตามรายการ or งานค้าง, and not for read only accounts.
-  "ตรวจครบทุกข้อแล้ว" shows only to the person who checked something on this visit.
+- The next-unchecked button (`.nxI`) was removed the same day (owner "ข้อต่อไปไม่ต้อง"); swipe or ‹ › goes on.
 - **Leaving** (`ckLeave`): back, phone back and another room ask first, naming what is unchecked, only when this person set 3 or more unchecked items on this
   visit (`CKV`, filled in `applyStatus`). Changing one thing or only looking never asks. The menu (หน้าหลัก, สรุป…) does not ask.

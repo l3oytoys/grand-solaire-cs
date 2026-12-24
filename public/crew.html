@@ -276,7 +276,7 @@ textarea.snm{display:block;margin-top:12px;min-height:200px;resize:none;overflow
 @media(min-width:900px){.v2 main{max-width:1000px}.tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
 /* new screens: motion (owner 2026-12-21 "ux animation ขาดหาย"); off for people who ask their phone for less motion */
 @keyframes v2up{from{transform:translateY(100%)}}@keyframes v2rise{from{transform:translateY(14px) scale(.985);opacity:0}}@keyframes v2fade{from{opacity:0}}
-@keyframes v2inR{from{transform:translateX(56px);opacity:0}}@keyframes v2inL{from{transform:translateX(-56px);opacity:0}}@keyframes v2pop{35%{transform:scale(1.1)}70%{transform:scale(.97)}}
+#sheet:is(.swp,.swe){overflow:hidden}#sheet>.shGh{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);box-shadow:-1px 0 var(--line),1px 0 var(--line);pointer-events:none}#sheet.dock>.shGh{background:var(--card)}#sheet.swe>*{transition:translate .22s cubic-bezier(.2,.8,.2,1)!important}.inside:has(+.shGh){padding-bottom:calc(18px + var(--sab))}@keyframes v2inR{from{transform:translateX(56px);opacity:0}}@keyframes v2inL{from{transform:translateX(-56px);opacity:0}}@keyframes v2pop{35%{transform:scale(1.1)}70%{transform:scale(.97)}}
 :root:has(.v2) #sheet[open]{animation:v2rise .26s cubic-bezier(.2,.8,.2,1)}:root:has(.v2) #sheet[open]::backdrop{animation:v2fade .22s}
 @media(max-width:650px){:root:has(.v2) #sheet[open]{animation:v2up .3s cubic-bezier(.2,.8,.2,1)}}
 #sheet[data-k=menu]{margin:0;left:var(--mx);right:auto;top:var(--my);bottom:auto;width:284px;max-height:calc(100dvh - var(--my) - 10px);border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 14px 40px #00000033}
@@ -522,12 +522,13 @@ const openSheet=()=>{const k=dockOn(sheetKind);sheet.classList.toggle('dock',k);
 function reseat(){if(sheet.open&&docked()!==dockOn(sheetKind)){OWN.add(sheet);sheet.close();openSheet()}}
 // A menu, a search or a print opened over the panel goes back to it.
 const overDock=()=>sheet.open&&!docked()&&dockOn(STACK.at(-1)?.kind),shut=()=>overDock()?history.back():closeAnim();
+const pageHtml=(title,subtitle,content,actions,nav)=>`<div class="handle"><div class="grow"><h2>${title}</h2><small>${subtitle}</small></div>${nav}${icon('close','close',T('ปิด','Close'))}</div><div class="inside">${content}</div>${actions?`<div class="actions">${actions}</div>`:''}`;
 function show(kind,title,subtitle,content,actions,keep=false,nav=''){
  const y=typeof keep==='number'?keep:keep?$('.inside')?.scrollTop||0:0;
  // An open sheet keeps its height when its page changes (owner 2026-12-21: tapping a job in the room shrank the sheet).
  const tall=sheet.open&&!docked()&&!dockOn(kind)&&sheetKind!=='menu'&&kind!=='menu'&&kind!=='floors'&&sheetKind!=='floors'&&kind!=='job'&&!(kind==='room'&&sheetKind==='job')?sheet.offsetHeight:0;sheet.dataset.k=kind;
  hide();sheetKind=kind;sheet.style.minHeight=tall?tall+'px':'';
- sheet.innerHTML=`<div class="handle"><div class="grow"><h2>${title}</h2><small>${subtitle}</small></div>${nav}${icon('close','close',T('ปิด','Close'))}</div><div class="inside">${content}</div>${actions?`<div class="actions">${actions}</div>`:''}`;
+ sheet.innerHTML=pageHtml(title,subtitle,content,actions,nav);
  sheet.setAttribute('aria-label',title.replace(/<[^>]*>/g,''));
  if(sheet.open)reseat();else{lastY=scrollY;openSheet();OPENAT=performance.now();history.pushState({popup:true},'')}
  $('.inside').scrollTop=y;lazy(sheet);
@@ -1028,8 +1029,8 @@ function closeAnim(from=0,back=true){
 function drag2(head){
  let y0=0,dy=0,t0=0,up=false;
  head.onpointerdown=e=>{if(e.target.closest('button')||held())return;y0=e.clientY;t0=Date.now();dy=0;up=false;head.setPointerCapture(e.pointerId);sheet.style.transition='none'};
- head.onpointermove=e=>{if(!y0)return;up=e.clientY-y0<-40;dy=Math.max(0,e.clientY-y0);sheet.style.transform=`translateY(${dy}px)`};
- head.onpointerup=head.onpointercancel=()=>{if(!y0)return;y0=0;const v=dy/Math.max(1,Date.now()-t0);
+ head.onpointermove=e=>{if(!y0||SWD?.x)return;up=e.clientY-y0<-40;dy=Math.max(0,e.clientY-y0);sheet.style.transform=`translateY(${dy}px)`};
+ head.onpointerup=head.onpointercancel=()=>{if(!y0)return;y0=0;if(SWD?.x){sheet.style.transition=sheet.style.transform='';return}const v=dy/Math.max(1,Date.now()-t0);
   if(up&&sheetKind==='job')sheet.classList.add('up');
   if(dy>110||v>.5&&dy>30)return closeAnim(dy);sheet.style.transition='transform .24s cubic-bezier(.2,.8,.2,1)';sheet.style.transform='';setTimeout(()=>sheet.style.transition='',260)}
 }
@@ -1284,25 +1285,30 @@ function room2(k,keep=false){
  const back=(sheetKind==='job'||sheetKind==='form')&&ROOMY?.k===k,from=sheetKind==='room'&&focus&&focus!==k?D.units.indexOf(BY.get(focus)):-1;
  if(back){roomF=ROOMY.f;keep=ROOMY.y;upTo('room',k)}
  if(LASTR!==k){const was=LASTR;LASTR=k;saveLast();for(const t of $$(`main [data-act$=":${was}"],main [data-act$=":${k}"]`))t.classList.toggle('last',t.dataset.act.endsWith(':'+k))}else if(!keep&&!back)roomF='';focus=k;
- const low=sheet.offsetHeight,ids=u.ids;const inF=i=>(roomF==='p'?viewSt:sOf)(u,i)===roomF;if(roomF&&!ids.some(inF))roomF='';const c=unitC(u),order=D.units,at=order.indexOf(u),prev=order[at-1],next=order[at+1];
+ const low=sheet.offsetHeight,v=roomView(u,roomF),at=D.units.indexOf(u),go=n=>n&&Object.assign(()=>room2(n.k),{peek:()=>roomView(n,'')});roomF=v.rf;
+ show('room',...v.page.slice(0,4),keep,v.page[4]);
+ if(!back||!rise(Math.max(0,sheet.offsetHeight-low)+'px'))slide(back?-1:from<0?0:at>from?1:-1);swipe(go(v.prev),go(v.next));
+ for(const x of POP)if(x[0]!=='m')POP.delete(x);
+ if(docked()&&!keep)$('main .tile2.last')?.scrollIntoView({block:'nearest'})
+}
+// What one room's page shows; rf: its status filter, dropped when nothing in the room has that status.
+function roomView(u,rf){
+ const ids=u.ids,inF=i=>(rf==='p'?viewSt:sOf)(u,i)===rf;if(rf&&!ids.some(inF))rf='';const c=unitC(u),order=D.units,at=order.indexOf(u),prev=order[at-1],next=order[at+1];
  const areas=new Map();for(const i of ids){const g=catOf(i,u)||T('อื่นๆ','Other');if(!areas.has(g))areas.set(g,[]);areas.get(g).push(i)}
  c.p=ids.filter(i=>viewSt(u,i)==='p').length;// a stuck job is in ต้องแก้ไข too, as on the floor cards and the CS map
- const counts=`<div class="cnt4">${['-','w','g','p','x','1'].map(s=>btn('rf:'+s,`<b>${stIc(s)}${c[s]}</b>${stWord(s)}`,`${stCls(s)}${roomF===s?' on':''}`)).join('')}</div>`;
+ const counts=`<div class="cnt4">${['-','w','g','p','x','1'].map(s=>btn('rf:'+s,`<b>${stIc(s)}${c[s]}</b>${stWord(s)}`,`${stCls(s)}${rf===s?' on':''}`)).join('')}</div>`;
  const plans=planOpts(u.f,u.ty).map(o=>btn('planroom:'+o[0],ic('grid')+(o[0]==='u'?T('แปลนห้อง','Room plan'):T('แปลนชั้น','Floor plan')),'quiet')).join('');
- let n=0;const zones=[...areas].map(([g,a],z)=>{const shown=roomF?a.filter(inF):a;if(!shown.length)return '';
+ let n=0;const zones=[...areas].map(([g,a],z)=>{const shown=rf?a.filter(inF):a;if(!shown.length)return '';
   return `<div class="zone"><div class="between"><h3>${esc(g)}</h3><small>${stWord('1')} ${a.filter(i=>sOf(u,i)==='1').length}/${a.length}</small></div><div class="chips">${shown.map(i=>{n++;const s=viewSt(u,i);
    return btn('job:'+i,`${esc(jobName(i))}<small>${stWord(s)}${goX(u,i)}${drafted(jKey(u.k,i))?' · '+T('ยังไม่บันทึก','Not saved'):''}</small>${qHas(u.k,i)?'<i class="qdot"></i>':''}`,'it2 '+stCls(s)+(POP.has(u.k+'|'+i)?' pop':''))}).join('')}</div></div>`}).join('');
  // The room's notes, newest first, as the old room page listed them: what CS and the crew wrote, with แก้ไข on your own.
  const rn=D.iss.filter(v=>v.k===u.k&&v.i in u.st).sort((a,b)=>b.at-a.at),rshow=HALL===u.k?rn:rn.slice(0,5);
  const hopen=HOPEN===u.k,rhist=rn.length?btn('hist:'+u.k,`<b>${T('ประวัติห้องนี้','This room\'s history')}</b> <small class="muted">${rn.length}</small><span class="grow"></span><small class="muted">${hopen?T('ย่อ','Hide'):T('ดู','Show')}</small>${ic('right')}`,'hhead gap'+(hopen?' on':''))+(!hopen?'':`<div class="hist2">${rshow.map(v=>{const c=!crewNote(v)?'sx':stCls(codeOf(v)||'-');
   return `<div class="h2 ${c}"><i></i><div class="grow">${btn('job:'+v.i,`<b>${esc(jobName(v.i))}</b>`,'linkish')} · ${whatOf(v)} · ${byOf(v)}<small> · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${textOf(v)?`<p>${tx(textOf(v))}</p>`:''}${notePics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`}).join('')}</div>${rn.length>rshow.length?btn('hall:'+u.k,T('ดูทั้งหมด','Show all')+` (${rn.length})`,'quiet gap'):''}`):'';
- show('room',`<span class="rtt">${T('ห้อง','Room')} ${esc(u.u)} <span class="rty">${esc(u.ty)}</span>${u.s?` <span class="pill side ${/^(POY|MOTI)$/.test(u.s)?u.s:''}">${esc(u.s)}</span>`:''}</span>`,'',
+ return{rf,prev,next,page:[`<span class="rtt">${T('ห้อง','Room')} ${esc(u.u)} <span class="rty">${esc(u.ty)}</span>${u.s?` <span class="pill side ${/^(POY|MOTI)$/.test(u.s)?u.s:''}">${esc(u.s)}</span>`:''}</span>`,'',
   `<div class="between rhead"><div class="flex wrap grow">${plans}${btn('printroom',ic('print')+T('พิมพ์','Print'),'quiet')}</div></div>
   ${counts}${zones||`<p class="muted gap">${T('ไม่มีงานสถานะนี้','No job with this status')}</p>`}${rhist}`,
-  (prev?btn('room2:'+prev.k,ic('back')+prev.u):'')+(next?btn('room2:'+next.k,T('ห้องถัดไป','Next room')+' '+esc(next.u)+ic('right'),'primary'):''),keep,ring(pctOf(c)));
- if(!back||!rise(Math.max(0,sheet.offsetHeight-low)+'px'))slide(back?-1:from<0?0:at>from?1:-1);swipe(prev&&(()=>room2(prev.k)),next&&(()=>room2(next.k)));
- for(const x of POP)if(x[0]!=='m')POP.delete(x);
- if(docked()&&!keep)$('main .tile2.last')?.scrollIntoView({block:'nearest'})
+  (prev?btn('room2:'+prev.k,ic('back')+prev.u):'')+(next?btn('room2:'+next.k,T('ห้องถัดไป','Next room')+' '+esc(next.u)+ic('right'),'primary'):''),ring(pctOf(c))]}
 }
 // Next room / next job slides in from the right, previous from the left; a finger drags the page and a swipe turns it.
 // On a phone a job rises from the bottom over its room, and the room rises back from the job's height (owner 2026-12-24
@@ -1311,16 +1317,33 @@ function rise(from){
  if(docked()||!matchMedia('(max-width:650px)').matches)return false;
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches)sheet.animate([{transform:`translateY(${from})`},{transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'});return true
 }
-function slide(d){const el=$('.inside');if(el&&d)el.classList.add(d>0?'inR':'inL')}
-function swipe(prev,next){
- const el=$('.inside');if(!el)return;if(!(prev||next)){el.onpointerdown=null;return}let x0=0,y0=0,dx=0,on=false;
- const reset=()=>{el.style.transform='';el.style.opacity='';el.style.transition=''};
- el.onpointerdown=e=>{if(e.pointerType==='mouse'||held()||e.target.closest('.jt2,textarea'))return;x0=e.clientX;y0=e.clientY;dx=0;on=true};
- el.onpointermove=e=>{if(!on)return;dx=e.clientX-x0;const dy=e.clientY-y0;
-  if(Math.abs(dx)<12)return;if(Math.abs(dy)>Math.abs(dx)){on=false;reset();return}
-  const can=dx<0?next:prev,m=can?dx*.7:dx*.2;el.style.transition='none';el.style.transform=`translateX(${m}px)`;el.style.opacity=String(1-Math.min(.45,Math.abs(m)/500))};
- el.onpointerup=el.onpointercancel=e=>{if(!on)return;on=false;if(Math.abs(dx)>=12)DRAG=Date.now();const go=e.type==='pointerup'&&Math.abs(dx)>70&&(dx<0?next:prev);reset();if(go)go()}
+function slide(d){const el=$('.inside');if(el&&d&&!LAND)el.classList.add(d>0?'inR':'inL')}
+/* The room or job before / after comes in beside the open one, under the finger, and lands or springs back (owner 2026-12-24 "เวลาปัดซ้ายปัดขวาจะเห็นอันก่อน
+   และปัดอีกทางจะเห็นอันถัดไปด้วย", "ช่างด้วยนะ"). SWP: how to go to either and what it looks like. SWD: the finger. PEEK: the page beside, only while it moves. */
+let SWP=[],SWD=null,PEEK=null,LAND=false;
+function swipe(prev,next){SWP=[prev,next]}
+function pkAt(m){const w=sheet.clientWidth;for(const e of sheet.children)if(e!==notice)e.style.translate=(e===PEEK.el?PEEK.d*w+m:m)+'px 0'}
+function pkMove(dx){
+ const d=dx<0?1:-1;
+ if(PEEK?.d!==d||PEEK.el&&!PEEK.el.isConnected){PEEK?.el?.remove();const go=SWP[d>0?1:0],v=go&&go.peek();PEEK={d,go,el:null};
+  if(v){const el=PEEK.el=document.createElement('div');el.className='shGh';el.inert=true;el.setAttribute('aria-hidden','true');el.innerHTML=pageHtml(...v.page).replace(/ id="[^"]*"/g,'');sheet.append(el);lazy(el);for(const t of el.querySelectorAll('.jb textarea'))if(t.value)jGrow(t)}}
+ sheet.classList.add('swp');pkAt(PEEK.el?dx:dx*.2)
 }
+function pkEnd(ok){
+ const g=PEEK;if(!g||g.fin)return;const land=()=>ok&&g.el?.isConnected&&sheet.open&&!CLOSING;sheet.classList.replace('swp','swe');pkAt(land()?-g.d*sheet.clientWidth:0);
+ g.fin=()=>{clearTimeout(g.t);if(PEEK!==g)return;PEEK=null;const go=land();sheet.classList.remove('swp','swe');for(const e of sheet.children)e.style.translate='';g.el?.remove();if(go){LAND=true;try{g.go()}finally{LAND=false}}};
+ g.t=setTimeout(g.fin,matchMedia('(prefers-reduced-motion: reduce)').matches?0:220)
+}
+sheet.addEventListener('pointerdown',e=>{
+ if(PEEK?.fin)return PEEK.fin();if(!e.isPrimary){if(SWD?.x)pkEnd(false);SWD=null;return}
+ SWD=e.pointerType!=='mouse'&&!held()&&!CLOSING&&(sheetKind==='job'||sheetKind==='room')&&(SWP[0]||SWP[1])&&e.clientX>20&&e.target.closest('.handle,.inside')&&!e.target.closest('.jt2,textarea,input,select')?{x0:e.clientX,y0:e.clientY,t:Date.now(),x:false}:null});
+sheet.addEventListener('pointermove',e=>{
+ if(!SWD||!e.isPrimary)return;const dx=e.clientX-SWD.x0,dy=e.clientY-SWD.y0;
+ if(!SWD.x){if(Math.abs(dx)<12&&Math.abs(dy)<12)return;if(Math.abs(dy)>=Math.abs(dx)){SWD=null;return}SWD.x=true;sheet.style.transform=''}
+ pkMove(dx)});
+for(const n of ['pointerup','pointercancel'])sheet.addEventListener(n,e=>{
+ if(!SWD||!e.isPrimary)return;const w=SWD,dx=e.clientX-w.x0;SWD=null;if(!w.x)return;DRAG=Date.now();
+ pkEnd(n==='pointerup'&&!held()&&(Math.abs(dx)>Math.min(90,innerWidth*.25)||Math.abs(dx)>30&&Date.now()-w.t<250))});
 // A drag that moved the page is not a tap on what was under the finger.
 sheet.addEventListener('click',e=>{if(Date.now()-DRAG<400){e.stopPropagation();e.preventDefault();DRAG=0}},true);
 // What a note says happened, in the same words in the room's, the job's and the ประวัติ tab's history.
@@ -1518,19 +1541,23 @@ function jobHere(k,i){
  focus=k;FLOG=true;NAVL=view2==='floor'&&JOB?floorUnits(F2).map(u=>[u,jobOf(u,JOB)]).filter(x=>x[1]&&rfOk(x)).flatMap(([u,j])=>j.ids.map(x=>u.k+':'+x)):null;
  if(LASTR!==k&&view2==='floor'){LASTR=k;saveLast()}job2(i)
 }
-function jobStep(d){const l=NAVL||BY.get(focus).ids.map(x=>focus+':'+x),n=l[l.indexOf(focus+':'+JI)+d];if(!n||held())return;const [k,i]=n.split(':');leftOver();focus=k;if(NAVL){LASTR=k;saveLast()}job2(i,false,d)}
+const jobList=k=>NAVL||BY.get(k).ids.map(x=>k+':'+x),jobAt=d=>{const l=jobList(focus);return l[l.indexOf(focus+':'+JI)+d]};
+// What one job's drawer shows. The head reads as the item popup in CS (owner 2026-12-24 "การจัดเรียงเอาเหมือน cs"): room › area, the job, its English name.
+function jobView(u,i){
+ const l=jobList(u.k),at=l.indexOf(u.k+':'+i),w=NAVL?T('ห้อง','room'):T('งาน','job'),area=catOf(i,u),en=EN?'':itm(i)?.ne||'';
+ return{page:[`<span class="jcr"><b>${esc(u.u)}</b>${area?`<i> › </i>${esc(area)}`:''} </span>${esc(jobName(i))}`,en&&en!==jobName(i)?esc(en):'',jobBody(u,i),'',
+  `<div class="jnav">${btn('jstep:-1',ic('right'),'pv',`aria-label="${T(w+'ก่อนหน้า','Previous '+w)}"${at>0?'':' disabled'}`)}${btn('jstep:1',ic('right'),'',`aria-label="${T(w+'ถัดไป','Next '+w)}"${at<l.length-1?'':' disabled'}`)}</div>`]}
+}
+function jobStep(d){const n=jobAt(d);if(!n||held())return;const [k,i]=n.split(':');leftOver();focus=k;if(NAVL){LASTR=k;saveLast()}job2(i,false,d)}
 function job2(i,keep=false,dir=0){
  const u=BY.get(focus);if(!u||!(i in u.st))return;
  if(sheetKind==='room'){ROOMY={k:u.k,y:$('.inside')?.scrollTop||0,f:roomF};NAVL=null;deeper('room',u.k,()=>room2(u.k))}
  if(sheetKind==='form')upTo('job',i);
  const fromRoom=sheet.open&&sheetKind==='room';JI=i;if(!sheet.open||sheetKind!=='job')sheet.classList.remove('up');if(!curOf(jKey(u.k,i)))CUR=null;
- const l=NAVL||u.ids.map(x=>u.k+':'+x),at=l.indexOf(u.k+':'+i),w=NAVL?T('ห้อง','room'):T('งาน','job');
- const nav=`<div class="jnav">${btn('jstep:-1',ic('right'),'pv',`aria-label="${T(w+'ก่อนหน้า','Previous '+w)}"${at>0?'':' disabled'}`)}${btn('jstep:1',ic('right'),'',`aria-label="${T(w+'ถัดไป','Next '+w)}"${at<l.length-1?'':' disabled'}`)}</div>`;
- // The head reads as the item popup in CS (owner 2026-12-24 "การจัดเรียงเอาเหมือน cs"): room › area, the job, its English name.
- const area=catOf(i,u),en=EN?'':itm(i)?.ne||'';
- show('job',`<span class="jcr"><b>${esc(u.u)}</b>${area?`<i> › </i>${esc(area)}`:''} </span>${esc(jobName(i))}`,en&&en!==jobName(i)?esc(en):'',jobBody(u,i),'',keep,nav);
+ const v=jobView(u,i).page,go=d=>{const n=jobAt(d)?.split(':');return n&&BY.get(n[0])&&Object.assign(()=>jobStep(d),{peek:()=>jobView(BY.get(n[0]),n[1])})};
+ show('job',...v.slice(0,4),keep,v[4]);
  for(const t of $$('#sheet .jb textarea'))if(t.value)jGrow(t);
- if(fromRoom)OPENAT=performance.now();if(!fromRoom||!rise('100%'))slide(fromRoom?1:dir);swipe(at>0&&(()=>jobStep(-1)),at<l.length-1&&(()=>jobStep(1)));
+ if(fromRoom)OPENAT=performance.now();if(!fromRoom||!rise('100%'))slide(fromRoom?1:dir);swipe(go(-1),go(1));
  for(const x of POP)if(x[0]!=='m')POP.delete(x)
 }
 // ติดปัญหา reasons (owner 2026-12-21): all the same look, the most used first; a reason typed in "อื่น ๆ" twice or

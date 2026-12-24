@@ -68,3 +68,6 @@
 - `teamWanted()` answers from `D` once it is loaded, so it cannot tell whether the saved team is out of date; `load()` always writes it.
 - **Outbox, save at the end of a run (2026-12-24):** `flush()` returns the running `FL`; a save queued while that run was closing was not sent until the next sync (15 s, or 60 s with a live socket) although the screen said "บันทึกแล้ว". `FLW` notes such a call and `flush1` answers true only when the outbox was emptied, then it goes again. Never restart after a failed run there: the retry timer (`QRT`) or `loop` does that. Test "two saves in a row both go out at once".
 - **A flaky photo test was this bug.** Slow the page to find such races: CDP `Emulation.setCPUThrottlingRate` 4–6 in a copy of the test.
+- The ready-made fault words `FAULTS` stand in both `public/index.html` and `public/crew.html` (separate pages): change both.
+- `#sheet.dock>.uh` and friends outrank a plain `.itS .uh`: item popup rules start with `#sheet.itS`.
+- Crew tests: a drawer still sliding, or a second click at the same place within 0.4 s of opening it, loses the click (`OPENAT` guard). `settle()` in `tests/backend.mjs` waits for both; two runs in eight failed without it.
