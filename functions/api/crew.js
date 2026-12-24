@@ -289,7 +289,9 @@ async function working(env, units, mb, self) {
   // An edit of a note signed another way (another team, a new name, LINE and web) names no member: the name finds them, if only one has it.
   const byName = new Map();
   for (const c of (await env.DB.prepare("SELECT id,json_extract(data,'$.n') n FROM docs WHERE col='crew' AND del=0").all()).results || []) byName.set(c.n, byName.has(c.n) ? "" : c.id);
-  const out = new Map();
+  // One login in both apps is one person: only their latest room shows (owner 2026-12-24 "บุคคลขึ้น 2 อัน ต้องเอาแต่ล่าสุด").
+  const both = new Map(((await env.DB.prepare("SELECT login,member FROM crew_accounts WHERE login IN (SELECT id FROM users)").all()).results || []).map((x) => ["crew:" + x.member, "cs:" + x.login]));
+  const out = new Map(), seen = new Set();
   for (const r of rows) {
     const m = /^(.*\S)\s*\(([^()]*)\)$/.exec(r.who), x = units.get(String(r.k||""));
     if (!m || !x || (mb && !onFloor(mb,x.f))) continue;
@@ -297,7 +299,8 @@ async function working(env, units, mb, self) {
     // Each contractor status has a companion issue. Ignore the duplicate r2 write.
     if (!cs && r.col==="r2") continue;
     const id = r.member || byName.get(m[1].trim()), key = cs ? "cs:"+m[2] : id ? "crew:"+id : "editor:"+m[1].trim();
-    if (!out.has(key)) out.set(key, { n:m[1].trim().slice(0,40),cs,u:x.u,k:x.k,f:x.f,at:r.at });
+    const one = both.get(key) || key;
+    if (!seen.has(one) && seen.add(one)) out.set(key, { n:m[1].trim().slice(0,40),cs,u:x.u,k:x.k,f:x.f,at:r.at });
   }
   const book = await faceBook(env), pics = await photosOf(env, book, [self, ...out.keys()]);
   for (const [owner, x] of out) { x.a = mb ? faceKey(owner) : owner; if (pics.has(owner)) x.photo = pics.get(owner); }
@@ -311,7 +314,9 @@ const issOut = (id, v, u, adm, w = 1) => ({ id, k: v.k, u: v.u, i: String(v.i), 
 const photoIds = (l, keep) => Array.isArray(l) ? [...new Set(l.filter((x) => typeof x === "string" && (keep.includes(x) || /^(t_[A-Za-z0-9_.-]{10,420}|p[0-9a-z]{6,40})$/.test(x))))].slice(0, 8) : [];
 // POST {k, i, v: "1" (installed) | "p" (problem) | "n" (note: text or photos, status unchanged) | "g" (installing: assembled, not finished;
 // CS status unchanged, also on a point to fix, owner 2026-12-22), t, ph}: v "1" sets the item done;
+// from "1" with v "w" | "g" takes back a done someone else or CS set (any contractor of the team, owner 2026-12-24);
 // each adds a note the CS app shows as NEW.
+const STATUS = /^(สถานะ: |แจ้งปัญหา)/;
 const GOING = "สถานะ: กำลังติดตั้ง";
 async function setItem(request, env, u, unitsText, mb) {
   const b = await request.json().catch(() => ({}));
@@ -341,9 +346,11 @@ async function setItem(request, env, u, unitsText, mb) {
     if ((await openTickets(env, x.k, i)).length || !["w", "-"].includes(statusOf((await get(env, "r2", x.k))?.d, x, i))) return json({ error: "changed" }, 412);
   }
   const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.team.n})`, now = Date.now(), itemsP = get(env, "items_extra", baseId(i));
-  let changed = null;
+  let changed = null, back = [], last = null;
   // What the point said before, so taking this save back within ten minutes puts it back to not checked (see fixNote).
   const before = v === "n" ? "" : statusOf((await get(env, "r2", x.k))?.d, x, i);
+  const over = b.from === "1" && (v === "w" || v === "g"), und = before === "1" && (over || v === "p");
+  if (und) { last = (await pointNotes(env, x.k, i)).filter((n) => n.d.ev).at(-1); if (last?.d.ev !== "1") last = null; }
   if (v === "1") {
     // A queued floor tap must not close a fix opened while the phone was offline.
     if (b.quick === true && (await openTickets(env, x.k, i)).length) return json({ error: "changed" }, 412);
@@ -351,17 +358,25 @@ async function setItem(request, env, u, unitsText, mb) {
     if (result === "changed") return json({ error: "changed" }, 412);
     if (!result) return json({ error: "busy" }, 503);
     changed = "1";
+  } else if (over) {
+    if (before !== "1" || !await setR2(env, x.k, i, "1", "w", who, now)) return json({ error: "changed" }, 412);
+    // The fixes that done had closed are open again, as when its writer takes it back.
+    if (last) back = await reopen(env, last.d, last.id, who);
+    changed = (await openTickets(env, x.k, i)).length && await setR2(env, x.k, i, "w", "x", who, now) ? "x" : "w";
   } else if (v === "w" && await setR2(env, x.k, i, "-", "w", who, now, x.s0)) changed = "w";
   const items = await itemsP, id = cid ? "i" + cid : "i" + now.toString(36) + crypto.randomUUID().replace(/-/g, "").slice(0, 4);
   const note = { k: x.k, u: x.u, i: csItem(i), st: "note", t: v === "n" ? t : (v === "1" ? "สถานะ: เสร็จ" : v === "g" ? GOING : v === "w" ? "สถานะ: ยังไม่ติดตั้ง" : "แจ้งปัญหา") + (t ? "\n" + t : ""), team: x.team, tr: items?.d?.tr || "", due: "", ph, ph2: [], by: who, at: now, crew: { id: u.id, n: u.name, pic: u.pic, tm: mb.team.k, tn: mb.team.n } };
   if (before === "-" && u.web) note.was = "-"; // the LINE page deletes an entry and says "back to not installed"
+  // und: this note took a done away (that done's note, or true for one set in CS without a note); deleting it gives the
+  // done back. back: the fixes that opened again with it.
+  if (und) { note.und = last?.id || true; if (back.length) note.back = back; }
   if (v === "1") { note.ev = "1"; const { closed } = b.quick === true ? { closed: [] } : await closeOpen(env, x.k, i, who, now); if (closed.length) note.closed = closed; }
   if (v === "p") {
     if (!await report(env, x, id, note, 0, who, now)) return json({ error: "busy" }, 409);
     changed = "x";
   } else if (!await put(env, "issues", id, note, 0, who)) return json({ error: "busy" }, 409);
   // The app updates itself from this answer instead of loading everything again.
-  return json({ ok: true, id, iss: issOut(id, note, u), st: changed, closed: note.closed || [] });
+  return json({ ok: true, id, iss: issOut(id, note, u), st: changed, closed: note.closed || [], reopened: back });
 }
 
 // A problem is its own fix ticket, with the original photos/author. Repeated reports
@@ -454,9 +469,9 @@ async function closeOpen(env, k, i, who, now, skip, until = Infinity) {
 async function reopen(env, v, id, who) {
   const ids = Array.isArray(v.closed) ? v.closed : [];
   if (!ids.length) return [];
-  const later = (await pointNotes(env, v.k, v.i)).filter((n) => n.id !== id && n.d.ev && n.d.at > v.at).at(-1);
+  const later = (await pointNotes(env, v.k, v.i)).filter((n) => n.id !== id && (n.d.ev || n.d.und && !isProblem(n.d.t)) && n.d.at > v.at).at(-1);
   if (later) {
-    if (later.d.crew) await put(env, "issues", later.id, { ...later.d, closed: [...new Set([...(later.d.closed || []), ...ids])] }, later.base, who);
+    if (later.d.crew && later.d.ev) await put(env, "issues", later.id, { ...later.d, closed: [...new Set([...(later.d.closed || []), ...ids])] }, later.base, who);
     return [];
   }
   const back = []; let open = (await openTickets(env, v.k, v.i)).length;
@@ -472,7 +487,7 @@ async function reopen(env, v, id, who) {
 // ticket open, done if the last status left says done, else not installed.
 async function undone(env, v, id, who, now) {
   if ((await openTickets(env, v.k, v.i)).length) return await setR2(env, v.k, v.i, "1", "x", who, now) ? "x" : null;
-  const last = (await pointNotes(env, v.k, v.i)).filter((n) => n.id !== id && n.d.ev).at(-1);
+  const last = (await pointNotes(env, v.k, v.i)).filter((n) => n.id !== id && (n.d.ev || n.d.und)).at(-1);
   return last?.d.ev !== "1" && await setR2(env, v.k, v.i, "1", "w", who, now) ? "w" : null;
 }
 // Whether this contractor deleted the note: the deleted row keeps nothing, its audit row keeps the note.
@@ -499,9 +514,16 @@ async function fixNote(request, env, u, mb, unitsText) {
     if (!w.meta.changes) return json({ error: "busy" }, 409);
     const reopened = await reopen(env, v, id, who);
     let st = v.ev === "1" ? await undone(env, v, id, who, now) : await retract(env, v, id, who, now, reopened);
+    // It had taken a done away and nothing changed the point since: the done stands again, with the fixes it had closed.
+    if (v.und && (v.und === true || (await get(env, "issues", v.und))?.d.ev === "1") && !(await pointNotes(env, v.k, v.i)).some((n) => n.d.at > v.at && (n.d.ev || STATUS.test(n.d.t || "")))) {
+      const closed = [];
+      for (const t of await openTickets(env, v.k, v.i)) if ((v.back || []).includes(t.id) && await put(env, "issues", t.id, { ...JSON.parse(t.data), st: "closed", cb: who, cat: now }, t.at, who)) closed.push(t.id);
+      if (!(await openTickets(env, v.k, v.i)).length && (await setR2(env, v.k, String(v.i), "w", "1", who, now) || await setR2(env, v.k, String(v.i), "x", "1", who, now))) st = "1";
+      return json({ ok: true, st, reopened, closed });
+    }
     // An undo of a save on a point nobody had checked leaves no trace: back to not checked, unless another status note stands.
     if (v.was === "-" && now - v.at < 600000 && (st === "w" || !st && v.t.startsWith("สถานะ: ยังไม่ติดตั้ง"))
-      && !(await pointNotes(env, v.k, v.i)).some((n) => n.d.ev || /^(สถานะ: |แจ้งปัญหา)/.test(n.d.t || "")) && await setR2(env, v.k, String(v.i), "w", "-", who, now)) st = "-";
+      && !(await pointNotes(env, v.k, v.i)).some((n) => n.d.ev || STATUS.test(n.d.t || "")) && await setR2(env, v.k, String(v.i), "w", "-", who, now)) st = "-";
     return json({ ok: true, st, reopened });
   }
   const HEAD = /^(สถานะ: เสร็จ|สถานะ: กำลังติดตั้ง|สถานะ: ยังไม่ติดตั้ง|แจ้งปัญหา)/, head0 = HEAD.exec(String(v.t || ""))?.[1] || "";
@@ -525,7 +547,7 @@ async function fixNote(request, env, u, mb, unitsText) {
     return json({ok:true, iss:issOut(id,nv,u,mb.adm), st:"x",closed,reopened});
   }
   if (flip && v.crewFix) { nv.st="note"; delete nv.crewFix; delete nv.cb; delete nv.cat; delete nv.pat; }
-  if (flip) { if (head === "สถานะ: เสร็จ") { nv.ev = "1"; ({ closed, left } = await closeOpen(env, v.k, v.i, who, now, id, since(v))); if (closed.length) nv.closed = closed; } else { delete nv.ev; delete nv.closed; } }
+  if (flip) { if (head === "สถานะ: เสร็จ") { nv.ev = "1"; delete nv.und; delete nv.back; ({ closed, left } = await closeOpen(env, v.k, v.i, who, now, id, since(v))); if (closed.length) nv.closed = closed; } else { delete nv.ev; delete nv.closed; } }
   if (!await put(env, "issues", id, nv, cur.at, who)) { if (closed.length) await reopen(env, { ...nv, closed }, id, who); return json({ error: "busy" }, 409); }
   let st = null;
   // left: a newer problem is open, so this edit changed the history only.

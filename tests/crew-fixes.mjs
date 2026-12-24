@@ -103,7 +103,15 @@ suite("CS, LINE and crew web share people and open fixes", async ({session,login
    const B=await session(BOB);assert.equal((await B("GET","/api/people")).body.photo,"");assert.equal((await B("POST","/api/avatar",{photo:jpg},headers)).status,200);
    const f=(await A("GET","/api/faces")).body,id=(await A("GET","/api/crew-accounts")).body,m=(id.accounts||id).find(x=>x.login==="bob").member;assert.equal(f.p["crew:"+m],jpg);assert.equal(f.p["cs:bob"],jpg);
    assert.match((await A("GET","/api/faces?v="+f.v)).headers.get("cache-control"),/immutable/);assert.match((await A("GET","/api/faces?v=old")).headers.get("cache-control"),/no-store/);
-   assert.equal((await B("POST","/api/avatar",{photo:""},headers)).status,200);assert.notEqual((await A("GET","/api/faces")).body.v,f.v)}
+   assert.equal((await B("POST","/api/avatar",{photo:""},headers)).status,200);assert.notEqual((await A("GET","/api/faces")).body.v,f.v);
+   // The same login in CS and the crew web is one person, shown at the latest room only (owner 2026-12-24).
+   const mine=async()=>(await A("GET","/api/people")).body.live.filter(x=>x.a==="cs:bob"||x.a==="crew:"+m).map(x=>x.u+x.cs),note=async(id,n)=>assert.equal((await B("PUT","/api/doc/issues/"+id,{k:"u"+n,u:n,i:0,st:"note",t:"ลอง",ph:[],by:BOB.id,at:Date.now()})).status,200);
+   await note("ibob1","816");assert.deepEqual(await mine(),["816true"]);
+   const wb=async(path,b)=>fetch(base+"/api/crew-web/"+path,{method:"POST",headers:{"x-crew-web":"1","content-type":"application/json",...(ck?{cookie:ck,"x-crew-id":m,"x-crew-tm":"supply"}:{})},body:JSON.stringify(b)});let ck="";
+   const take=r=>{const c=r.headers.getSetCookie().map(x=>x.split(";")[0]).join("; ");if(c)ck=c;return r};
+   take(await wb("login",{login:"bob",pw:"temp-pass-1x"}));const pw=take(await wb("password",{pw:"bob-own-pass-1"}));assert.equal(pw.status,200,await pw.text());
+   const st=await wb("set",{k:"u817",i:"1",v:"n",t:"ลอง"});assert.equal(st.status,200,await st.text());assert.deepEqual(await mine(),["817false"],"one person, the latest room");
+   await note("ibob2","816");assert.deepEqual(await mine(),["816true"])}
   const updated=(await A("GET","/api/people")).body;
   assert.equal(updated.photo,"");assert.equal(updated.live.filter(x=>x.photo).length,2);
   // Data that arrives while a button is held must not swap the button away: the tap still counts (crew web and LINE).

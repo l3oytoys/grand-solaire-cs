@@ -157,7 +157,28 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal(await p.evaluate(()=>NOTES.get("u812|0").find(v=>v.me).ed),false,"finishing a save is not an edit");
     await toRoom();await p.waitForSelector('#sheet .it2.s1[data-act="job:0"]');
     assert.equal((await doc("r2","u812")).data.b[0],"1");
-    await note812();await p.fill("#t","เปลี่ยนอะไหล่แล้ว");await p.click('#sheet [data-act="send"]');await p.waitForSelector("#sheet .hist2 >> text=เปลี่ยนอะไหล่แล้ว");await toRoom();
+    // Android shows only the gallery for a plain picture input (owner 2026-12-24 "ของช่างขาดเปิดกล้อง"): a camera button and a gallery button, in a job and in a note.
+    const ways=s=>p.$$eval("#sheet "+s+" input[type=file]",l=>l.map(e=>(e.getAttribute("capture")||"-")+e.multiple).join()),onePic={name:"a.png",mimeType:"image/png",buffer:Buffer.from("iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAKUlEQVR4nO3NoQ0AAAwCMP5/ensBh2lS31wysVnFYrFYLBaLxWKxWFx5Pp2rjeB5c/4AAAAASUVORK5CYII=","base64")};
+    await p.click('#sheet .it2[data-act="job:0"]');await p.waitForSelector("#sheet .jf");assert.equal(await ways(".jf"),"environmentfalse,-true");
+    // On a phone the job is a low drawer from the bottom (owner 2026-12-24 "นิ้วโป้งควรถึงปุ่มกดสถานะง่ายๆ"); typing or a pull on the handle raises it.
+    {const vh=p.viewportSize().height,top=q=>p.evaluate(q=>Math.round(document.querySelector(q).getBoundingClientRect().top),q),still=()=>p.waitForFunction(()=>!document.querySelector("#sheet").getAnimations({subtree:true}).some(a=>a.playState==="running"));
+      await still();const low=await top("#sheet");assert.ok(low>vh*.2&&await top("#sheet .st4")>vh*.4,"statuses in the lower part: "+low);assert.equal(await p.locator("#sheet .inside.inR").count(),0,"not from the side");
+      await p.focus("#sheet .jb textarea");await still();assert.ok(await top("#sheet")<low-20,"typing raises it")}
+    // Suggestions are about this job only (owner 2026-12-24 "ดูคำแนะนำให้มันตรงกับสิ่งนั้นๆด้วย").
+    {const t=await p.evaluate(()=>["","p","w"].map(s=>["0","1"].map(i=>tipsOf(i,s))));const [none,prob,wait]=t;
+      assert.ok(none[0].includes("อ่างโยก")&&!none[0].some(x=>/ชักโครก|ประตู/.test(x)),none[0].join());assert.ok(prob[1].includes("โถโยก")&&prob[1].includes("ของยังไม่มา")&&!prob[1].some(x=>/อ่าง|ประตู/.test(x)),prob[1].join());assert.deepEqual(wait[1].slice(-4),["ของยังไม่มา","วัสดุไม่พอ","รอทีมอื่น","เข้าห้องไม่ได้"]);}await toRoom();
+    // Typing brings the near ones to the front, and a tap finishes the word (owner 2026-12-24).
+    await p.evaluate(()=>room2("u817"));await p.click('#sheet .it2[data-act="job:1"]');
+    {const chips=()=>p.$$eval("#sheet .jt2 button",l=>l.map(e=>e.dataset.tip)),box="#sheet .jb textarea",first=async(q,want)=>{await p.fill(box,q);assert.equal((await chips())[0],want,q)},calm=await chips();
+      await first("ฝารอง","ฝารองนั่งหลวม");await first("น้ำรัวที่ฐา","น้ำรั่วที่ฐาน");await first("ยาแนวหลุด, โยก","โถโยก");await p.click("#sheet .jt2 button");assert.equal(await p.inputValue(box),"ยาแนวหลุด, โถโยก");assert.equal((await chips())[0],"โถโยก","the row stays put after the tap");
+      await first("หลังตู้ โยก","โถโยก");await p.click("#sheet .jt2 button");assert.equal(await p.inputValue(box),"หลังตู้, โถโยก");
+      await p.fill(box,"ผมเขียนเอง");await p.click("#sheet .jt2 button >> nth=1");assert.match(await p.inputValue(box),/^ผมเขียนเอง, /,"own words stay");
+      await p.fill(box,"");assert.deepEqual(await chips(),calm)}
+    await toRoom();await p.evaluate(()=>room2("u812"));
+    await note812();assert.equal(await ways(".addpic"),"environmentfalse,-true");
+    for(const [n,s] of [[1,".cam"],[2,":not(.cam)"]]){await p.setInputFiles(`#sheet .addpic${s} input`,onePic);await p.waitForFunction(n=>document.querySelectorAll("#sheet .pics .thumb").length>=n,n);assert.equal(await p.locator("#sheet .pics .thumb").count(),n,"one photo each time")}
+    for(const n of [1,0]){await p.click('#sheet [data-act="rmpic:0"]');await p.waitForFunction(n=>document.querySelectorAll("#sheet .pics .thumb").length===n,n)}
+    await p.fill("#t","เปลี่ยนอะไหล่แล้ว");await p.click('#sheet [data-act="send"]');await p.waitForSelector("#sheet .hist2 >> text=เปลี่ยนอะไหล่แล้ว");await toRoom();
     assert.ok((await A("GET","/api/sync?since=0")).body.docs.some(x=>x.col==="issues"&&/เปลี่ยนอะไหล่แล้ว/.test(x.data?.t||"")),"the note was changed");
     // Owner 2026-12-21 "ปิดใบงานเองเลย": the contractor's done closed the CS ticket; deleting that note reopens it.
     assert.equal((await doc("issues","ifix812")).data.st,"closed","done closes the open CS ticket");
@@ -253,7 +274,12 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     // ติดปัญหา works as the others do: saved with no reason first, then a suggestion and words join it.
     const probs=async()=>(await A("GET","/api/sync?since=0")).body.docs.filter(x=>x.col==="issues"&&x.data?.k==="u812"&&String(x.data?.i)==="1"&&/^แจ้งปัญหา/.test(x.data?.t||"")).map(x=>x.data.t);
     // CS marked this one done: a crew problem brings it back as an open fix.
-    await p.click('#sheet [data-act="job:1"]');assert.deepEqual(await p.$$eval("#sheet .st4 button",x=>x.map(b=>b.dataset.act.split(":")[3])),["p","1"]);await set("u812","1","p");assert.equal((await doc("r2","u812")).data.b[1],"x");assert.deepEqual(await probs(),["แจ้งปัญหา"]);
+    await p.click('#sheet [data-act="job:1"]');assert.deepEqual(await p.$$eval("#sheet .st4 button",x=>x.map(b=>b.dataset.act.split(":")[3])),["w","g","p","1"]);
+    // Anyone in the team changes a done, CS's too, after a question (owner 2026-12-24 "เปลี่ยนเสร็จได้ทุกคน"); taking it back gives the done back.
+    {const b1=async()=>(await doc("r2","u812")).data.b[1],J1=v=>"#sheet "+J("jset","u812","1",v);assert.equal(await b1(),"1");
+      for(const v of ["w","g"]){await answer(p,()=>p.click(J1(v)));await p.waitForSelector(J1(v)+".on:not(.wait)");assert.equal(await b1(),"w",v+" over a done");
+        await p.click(v==="w"?"#sheet "+J("jundo","u812","1"):J1("1"));await p.waitForSelector(J1("1")+".on:not(.wait)");await p.waitForFunction(()=>!busy);assert.equal(await b1(),"1","undo gives the done back")}}
+    await set("u812","1","p");assert.equal((await doc("r2","u812")).data.b[1],"x");assert.deepEqual(await probs(),["แจ้งปัญหา"]);
     await p.click('#sheet .jt2 [data-tip="ของยังไม่มา"]');assert.equal(await p.inputValue("#sheet .jc textarea"),"ของยังไม่มา");await note("ของยังไม่มา, รอของ","u812","1");
     assert.deepEqual(await probs(),["แจ้งปัญหา\nของยังไม่มา, รอของ"]);assert.ok(await p.evaluate(()=>reasonOf(NOTES.get("u812|1")[0])==="ของยังไม่มา"),"the first part is the reason");
     await toRoom();await p.click('#sheet [data-act="job:0"]');await answer(p, () => p.click('#sheet '+J("jundo","u812","0")));await p.waitForSelector("#sheet .st4 .s1:not(.on)");await toRoom();
@@ -549,6 +575,28 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await doc("issues", problem.body.id)).data.st,"open");
     const duplicate=await S("POST","/api/crew/set",{ k:"u501",i:"cab1",v:"p",t:"repeat" });
     assert.equal(duplicate.body.iss.st,"note","repeated report does not duplicate a ticket");
+    // Anyone in the team takes back a done (owner 2026-12-24 "เปลี่ยนเสร็จได้ทุกคน"): a new note over it, the first writer's note stays.
+    {
+      await A("PUT", "/api/doc/crew/Umate2", { n: "Mate", tm: "goi", ok: true }); const M = L("test:Umate2:Mate"), P = { k: "u506", i: "1" };
+      const now = async (...ids) => [(await doc("r2", "u506")).data.b[1], ...(await Promise.all(ids.map((x) => doc("issues", x)))).map((x) => x.data?.st)].join();
+      const set = async (c, v, more) => { const r = await c("POST", "/api/crew/set", { ...P, v, ...more }); return { s: r.status, id: r.body.id, st: r.body.st }; }, del = async (c, id) => (await c("POST", "/api/crew/fix", { id, del: true })).body.st;
+      const fix = await set(S, "p"), d1 = await set(S, "1"); assert.equal(await now(fix.id), "1,closed");
+      assert.equal((await M("POST", "/api/crew/fix", { id: d1.id, v: "w", t: "" })).status, 403, "another person's note is not rewritten");
+      await set(M, "g"); assert.equal(await now(fix.id), "1,closed", "an old page's note leaves the done alone");
+      const back = await set(M, "w", { from: "1" }); assert.deepEqual([back.s, back.st], [200, "x"]); assert.equal(await now(fix.id, d1.id), "x,open,note", "the fix it had closed is open again");
+      assert.equal((await set(M, "g", { from: "1" })).s, 412, "no longer done: refused");
+      assert.equal(await del(M, back.id), "1"); assert.equal(await now(fix.id), "1,closed", "taken back: done and its fix as before");
+      let b2 = await set(M, "g", { from: "1" }); assert.equal(await del(S, d1.id), null); assert.equal(await now(fix.id), "x,open", "deleting the older done changes nothing now");
+      await del(M, b2.id); assert.equal(await now(fix.id), "x,open", "that done is gone: nothing to give back"); b2 = await set(M, "g");
+      const d2 = await set(M, "1"); assert.equal(await now(fix.id), "1,closed"); await del(M, b2.id); assert.equal(await now(fix.id), "1,closed", "a later done stands");
+      assert.equal(await del(M, d2.id), "x"); assert.equal(await now(fix.id), "x,open");
+      // Done by CS itself: no crew note under it.
+      await del(S, fix.id); { const d = await doc("r2", "u506"); await A("PUT", "/api/doc/r2/u506", { ...d.data, b: d.data.b[0] + "1" + d.data.b.slice(2) }, { "x-base": String(d.at) }); }
+      for (const v of ["w", "g"]) { const r = await set(M, v, { from: "1" }); assert.equal(await now(), "w"); assert.equal(await del(M, r.id), "1"); assert.equal(await now(), "1"); }
+      const p1 = await set(M, "p"); assert.equal(await now(p1.id), "x,open"); assert.equal(await del(M, p1.id), "1", "a problem taken back gives the done back");
+      const w1 = await set(M, "w", { from: "1" }), d3 = await set(S, "1"); assert.equal(await del(S, d3.id), "w", "under the later done the point was not installed"); await del(M, w1.id);
+      await A("DELETE", "/api/doc/crew/Umate2", null, { "x-base": String((await doc("crew", "Umate2")).at) });
+    }
     // Work per team (owner 2026-12-20, GPT team page): a team in ro is view only, all=1 views every team, the label alone changes nothing.
     assert.deepEqual((await S("GET", "/api/crew/data")).body.can, { w: 1 }, "a team they have: save");
     await A("PATCH", "/api/doc/crew/Ugoi1", { role: "lead" });
