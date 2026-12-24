@@ -339,7 +339,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     // Desktop (owner picked PC B 2026-12-22): floors, a board by status and the picked room's panel, saving through the same acts.
     {const col=(u,c)=>`.pcb section.${c} [data-act="rowopen:${u}:0"]`,head=()=>p.textContent(".pct h2");
       await p.setViewportSize({width:1000,height:760});await p.waitForSelector(".pcb");assert.equal(await p.locator("main .rrow,.strip").count(),0,"no phone list on a desktop");
-      assert.equal(await p.$eval(".pcf",e=>getComputedStyle(e,"::before").content),'"FLOOR"',"the floor list is named");
+      assert.match(await p.textContent('.stp [data-act="floorpick"]'),/^FLOOR8$/,"the floor stands in the toolbar");
       assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll(".pcb .cc button")].every(b=>b.getBoundingClientRect().right<=b.closest("section").getBoundingClientRect().right)),"cards stay in their column");
       await p.setViewportSize({width:1366,height:800});
       assert.equal(await p.locator(".pcp button").count(),0);await p.click(col("u816","sw"));assert.equal(await head(),"816");assert.equal(await p.locator(".pcp .st4 button").count(),4);
@@ -349,7 +349,17 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       await answer(p, () => p.click(".pcp "+J("jundo","u816","0")));await p.waitForSelector(col("u816","sw"));
       await p.click('.pcp [data-act="rowstep:1"]');assert.equal(await head(),"817");await p.click('.pcp [data-act="rowstep:-1"]');assert.equal(await head(),"816");
       assert.deepEqual([await head(),await p.evaluate(()=>[view2,JOB].join())],["816","floor,0"]);
-      await p.click('.pcf [data-act="f2:9"]');await p.waitForSelector('.pcf .on >> text="9"');assert.equal(await p.locator(".pcp button").count(),0,"another floor clears the pick");await p.click('.pcf [data-act="f2:8"]');
+      const at=f=>p.waitForFunction(f=>F2===f&&!sheet.open&&document.querySelector(".stp .f b").textContent===String(f),f);
+      await p.click('.stp [data-act="floorpick"]');await p.click('.pcf [data-act="f2:9"]');await at(9);assert.equal(await p.locator(".pcp button").count(),0,"another floor clears the pick");await p.click('[data-act="fstep:-1"]');await at(8);
+      // Whole rooms: the room and its jobs stand beside the map, which stays in use; what opens over them comes back to them (owner picked B 2026-12-24).
+      await p.click('[data-act="job2:"]');const dock=(k,u)=>p.waitForFunction(([k,u])=>sheet.open&&!sheet.matches(":modal")&&sheetKind===k&&focus===u&&!STACK.length===(k==="room"),[k,u]);
+      await p.click('main [data-act="room2:u812"]');await dock("room","u812");assert.ok(await p.evaluate(()=>[...document.querySelectorAll(".tile2,.tl button,.bar button")].every(e=>e.getBoundingClientRect().right<=sheet.getBoundingClientRect().left+1)),"the panel covers nothing");
+      await p.click('main [data-act="room2:u816"]');await dock("room","u816");await p.click('#sheet [data-act="job:0"]');await dock("job","u816");await p.fill("#sheet textarea","ค้าง");await p.evaluate(()=>redraw());assert.equal(await p.inputValue("#sheet textarea"),"ค้าง","news keeps what is being typed");await p.fill("#sheet textarea","");
+      await p.click('main [data-act="room2:u812"]');await dock("room","u812");await p.click('#sheet [data-act="job:0"]');await dock("job","u812");await p.keyboard.press("Escape");await dock("room","u812");
+      await p.keyboard.press("Slash");await p.waitForSelector("#q2");assert.ok(await p.evaluate(()=>sheet.matches(":modal")));await p.keyboard.press("Escape");await dock("room","u812");
+      await p.click('#dock [data-act="menu"]');await p.waitForSelector("#sheet .me");await p.click('#sheet [data-act="close"]');await dock("room","u812");
+      await p.setViewportSize({width:700,height:800});await p.waitForFunction(()=>sheet.matches(":modal")&&sheetKind==="room");await p.setViewportSize({width:1366,height:800});await dock("room","u812");
+      await p.goBack();await at(8);assert.equal(await p.evaluate(()=>view2),"floor");await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');await p.waitForSelector(".pcb");
       await p.setViewportSize({width:390,height:844});await p.waitForSelector("#rapid-u816");assert.equal((await doc("r2","u816")).data.b[0],"w")}
     // No signal: the status and then its note wait as one save, undo takes it off the phone, and it goes by itself later.
     await p.context().setOffline(true);await p.click(row("u816","0"));await set("u816","0","g");await p.click("#sheet "+J("jundo","u816","0"));await p.waitForFunction(()=>!Q.length&&!busy);

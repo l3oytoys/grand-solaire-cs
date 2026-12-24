@@ -36,7 +36,7 @@ Open, needs the owner's pick (layout or meaning):
 Phone and desktop, light and dark, from screenshots. Fixed, nothing removed:
 - CS: the four counts on phones use short labels and no longer run into each other; room header, inbox and deliveries use the line icons (were emoji); the dashboard ring was a filled disc (it inherited the room ring's background) and its legend is a 2×2 grid; room status counts stack number over label on phones as on the crew web; ยังไม่ติดตั้ง and badge text are darker; at 360px the search and its buttons stay on one row (`#fQ` basis 250px was overriding the phone rule); the inbox button is hidden on รายการ on phones only (it took a row alone; it is in the menu).
 - Crew: legend and สรุป tiles follow the order of the bar; job list is left aligned; room tools fit one row; ห้องถัดไป is centred in the first room.
-Left for a mockup: crew web on desktop uses a middle column only and rooms open over the floor; the job sheet (A/B waits for the pick).
+Crew web on a computer: rebuilt 2026-12-24 as design B, see [crew-app](crew-app.md).
 
 ## CS summary (2026-12-22)
 Owner: "แก้หน้าสรุปของ cs ด้วย ให้ใช้รูปแบบเดียวกันกับ ช่าง ตรงความคืบหน้า". `progOf(team)` counts rooms per job and floor with the crew web's rule (a room is done for a
