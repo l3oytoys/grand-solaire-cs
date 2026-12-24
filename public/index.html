@@ -962,7 +962,7 @@ body:is(.uopen,.ubye) .side>#unit .pu-top{top:0;z-index:4;margin:0 calc(var(--pd
 /* A drawer's head stands out from its page, as in the contractors' web (owner 2026-12-24 "ปรับสีให้เห็นเป็นหัวด้วย"): head --card, page --bg; what was --bg inside turns --card. */
 #sheet.itS,#sheet.hdS,body:is(.uopen,.ubye) .side>#unit,#unit>.shGh,#sheet>.shGh{background:var(--bg)}
 #sheet:is(.itS,.hdS)>.uh,#sheet.itS>.shGh>.uh,body:is(.uopen,.ubye) .side>#unit .pu-top{background:var(--card)}
-#sheet>.shGh,#unit>.shGh{--bg:inherit}#sheet:is(.itS,.hdS)>:not(.shGh),#sheet>.shGh>*,#unit>:not(.shGh),#unit>.shGh>*{--bg:var(--card)}
+#sheet>.shGh,#unit>.shGh{--bg:inherit}.shGh *{animation:none!important}#sheet:is(.itS,.hdS)>:not(.shGh),#sheet>.shGh>*,#unit>:not(.shGh),#unit>.shGh>*{--bg:var(--card)}
 @media(min-width:901px){#sheet:is(.itS,.hdS).dock::after{background:var(--bg)}}
 #map .c.ok{background:color-mix(in srgb,var(--s1) 12%,var(--card))}
 /* The item popup beside the unit keeps one place and height, so ‹ › only change what is in it. */
@@ -1630,7 +1630,11 @@ const teamOpts=v=>[...new Set(U.map(u=>u.team).filter(Boolean))].sort().map(t=>`
 const dropPhotos=()=>{for(const k of Object.keys(STASH))if(k!=="pfP")delete STASH[k]};
 // A sheet's HTML is built before it opens, so its photo pickers may show the last sheet's photos: clear them and redraw the pickers empty.
 function byeEnd(){clearTimeout(BYE);for(const e of[$("sheet"),$("scrim")]){e.classList.remove("bye");e.inert=false}$("sheet").style.removeProperty("--y")}let BYE=0;
-function openSheet(html,opt){byeEnd();const sh=$("sheet"),wasOpen=!sh.hidden,wasDock=sh.classList.contains("dock"),dock=!!(opt?.dock&&!phone());delete sh.dataset.iss;delete sh.dataset.shid;delete sh.dataset.cspop;dropPhotos();sh.classList.toggle("dock",dock);sh.classList.toggle("wideS",!!opt?.wide);sh.classList.remove("srT");if(!wasOpen)sh.classList.remove("seen");sh.classList.toggle("itS",!!opt?.it);if(!opt?.it||!wasOpen)sh.classList.remove("up");if(!dock)sh.classList.remove("dock-r");sh.classList.toggle("swap",wasOpen&&dock&&wasDock);sh.innerHTML=html;sh.classList.toggle("hdS",!opt?.it&&!!sh.firstElementChild?.classList.contains("uh"));for(const g of sh.querySelectorAll("[data-phg]"))phCount(g.dataset.phg);sh.hidden=false;$("scrim").hidden=dock;sh.querySelector("button,textarea,input")?.focus({preventScroll:true,focusVisible:false});sh.scrollTop=0;shTrack(opt?.fresh?false:wasOpen)}
+function openSheet(html,opt){byeEnd();const sh=$("sheet"),wasOpen=!sh.hidden,h0=wasOpen?sh.offsetHeight:0,was=SHCUR,was0=sh.classList.contains("itS"),wasDock=sh.classList.contains("dock"),dock=!!(opt?.dock&&!phone());delete sh.dataset.iss;delete sh.dataset.shid;delete sh.dataset.cspop;dropPhotos();sh.classList.toggle("dock",dock);sh.classList.toggle("wideS",!!opt?.wide);sh.classList.remove("srT");if(!wasOpen){sh.classList.remove("seen");SHA?.cancel()}sh.classList.toggle("itS",!!opt?.it);if(!opt?.it||!wasOpen)sh.classList.remove("up");if(!dock)sh.classList.remove("dock-r");sh.classList.toggle("swap",wasOpen&&dock&&wasDock);sh.innerHTML=html;sh.classList.toggle("hdS",!opt?.it&&!!sh.firstElementChild?.classList.contains("uh"));for(const g of sh.querySelectorAll("[data-phg]"))phCount(g.dataset.phg);sh.hidden=false;$("scrim").hidden=dock;sh.querySelector("button,textarea,input")?.focus({preventScroll:true,focusVisible:false});sh.scrollTop=0;shTrack(opt?.fresh?false:wasOpen);const nw=!wasOpen||was?.f!==SHCUR?.f;if(nw)sh.style.minHeight=wasOpen&&!opt?.it&&!was0&&innerWidth<700?`min(${h0}px,94dvh)`:""}
+// A drawer on a phone keeps its height when its page changes (as in the contractors' web), and when a page fills in after loading its top edge moves there instead of jumping.
+let SHH=0,SHW=0,SHA=null;
+new ResizeObserver(()=>{const sh=$("sheet"),h=sh.hidden?0:sh.offsetHeight,h0=SHH,same=SHW===innerWidth+"x"+innerHeight;if(SHA&&h)return;SHH=h;SHW=innerWidth+"x"+innerHeight;
+  if(h&&h0&&same&&Math.abs(h-h0)>24&&!sh.matches(".itS,.drag,.snap,.bye")&&!sh.contains(document.activeElement?.closest?.("textarea"))&&matchMedia("(max-width:699px) and (prefers-reduced-motion:no-preference)").matches){SHA=sh.animate([{height:h0+"px"},{height:h+"px"}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});const end=()=>{SHA=null;SHH=sh.hidden?0:sh.offsetHeight};SHA.finished.then(end,end)}}).observe($("sheet"));
 // sheet history: when a sheet opens from another sheet, show a back button
 let SHST=[],SHCUR=null,SHPEND=null,SHBACK=false,SHFORCE=false;
 const shWrap=f=>function(...a){const prev=SHPEND;SHPEND={f,a};try{return f.apply(this,a)}finally{SHPEND=prev}};
@@ -1639,6 +1643,8 @@ function shTrack(open){const nw=SHPEND;open=open||SHFORCE;SHFORCE=false;
   SHCUR=nw;if(SHST.length){const h=$("sheet").querySelector(".uh");h&&h.insertAdjacentHTML("afterbegin",bkBtn('id="shB"'))}}
 function shBack(){const x=SHST.pop();if(!x)return closeSheet();SHBACK=true;SHPEND=x;try{x.f(...x.a)}finally{SHBACK=false;SHPEND=null}}
 let FXB=null;
+// Back (phone, Escape) goes one page up where the head shows ‹, else it closes the drawer.
+const shOut=()=>phone()&&SHST.length?shBack():closeSheet();
 function closeSheet(){adFlush();const sh=$("sheet"),bye=!sh.hidden&&matchMedia("(max-width:699px) and (prefers-reduced-motion:no-preference)").matches,shI=sh.dataset.i,wasItem=!sh.hidden&&shI!=null&&shI!=="-1"&&!!$("ntF");if(wasItem)LASTI={k:sel,i:shI};if(FXB){sel=FXB.sel;FXB=null;setTimeout(()=>renderFix(),0)}if(BI.hk){BILAST={k:BI.hk,b:BI.hb};BI.hk=BI.hb=BI.ids=null;setTimeout(()=>{biCross();biMark(true)},0)}SHST=[];SHCUR=null;LSV=null;dropPhotos();rgClose(1);sh.classList.remove("dock","dock-r","swap","wideS","ovU");sh.hidden=true;sh.querySelector("#ibvU")?.removeAttribute("id");$("scrim").hidden=true;if(bye){clearTimeout(BYE);for(const e of[sh,$("scrim")]){e.classList.add("bye");e.inert=true}BYE=setTimeout(byeEnd,220)}if(RBACK){clearTimeout(RBACK);RBACK=0;renderBack()}renderUnit();
   if(wasItem){const el=[...document.querySelectorAll("#unit button.it[data-i]")].find(e=>e.dataset.i===String(shI));if(el){el.scrollIntoView({block:"nearest",behavior:"smooth"});el.classList.remove("flash");void el.offsetWidth;el.classList.add("flash");setTimeout(()=>el.classList.remove("flash"),1300)}}}
 const xBtn=`<button id="shX" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none;width:16px;height:16px"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
@@ -1835,7 +1841,7 @@ $("unit").addEventListener("animationend",e=>{if(e.target.id==="unit")e.target.c
 // Back closes the photo viewer, then a sheet, then the open unit, then goes to the map; on the map it stays.
 // Two guards: two quick backs on a slow phone used to outrun the one and leave (2026-12-23).
 const gBack=()=>{if(!history.state)history.pushState({g:1},"");if(history.state.g===1)history.pushState({g:2},"")};addEventListener("pointerdown",gBack,{capture:true,passive:true});
-addEventListener("popstate",e=>{if($("lb"))return;if($("ctx")){ctxClose();if(document.body.classList.contains("uopen"))history.pushState({u:1},"");gBack();return}if($("rgW")){rgClose();gBack();return}if(dpOn()==="meP"){dpSet("");if(document.body.classList.contains("uopen"))history.pushState({u:1},"");gBack();return}if(!$("sheet").hidden){mayClose(()=>{closeSheet();if(e.hasUAVisualTransition)byeEnd()});if(document.body.classList.contains("uopen"))history.pushState({u:1},"");gBack();return}if(document.body.classList.contains("uopen")){if(!ckLeave(()=>{unpick();if(e.hasUAVisualTransition)ubEnd()}))history.pushState({u:1},"")}else if(view!=="map")setView(VBACK||"map");gBack()});
+addEventListener("popstate",e=>{if($("lb"))return;if($("ctx")){ctxClose();if(document.body.classList.contains("uopen"))history.pushState({u:1},"");gBack();return}if($("rgW")){rgClose();gBack();return}if(dpOn()==="meP"){dpSet("");if(document.body.classList.contains("uopen"))history.pushState({u:1},"");gBack();return}if(!$("sheet").hidden){mayClose(()=>{shOut();if(e.hasUAVisualTransition)byeEnd()});if(document.body.classList.contains("uopen"))history.pushState({u:1},"");gBack();return}if(document.body.classList.contains("uopen")){if(!ckLeave(()=>{unpick();if(e.hasUAVisualTransition)ubEnd()}))history.pushState({u:1},"")}else if(view!=="map")setView(VBACK||"map");gBack()});
 // On a touch screen back goes to a CloseWatcher while a drawer, menu or photo is open. Through history, Chrome slides the
 // whole page sideways instead of the drawer down (owner 2026-12-22). Without CloseWatcher (iPhone) history still does it.
 const BW=[];let BWT=0;
@@ -1843,7 +1849,7 @@ const bwN=()=>[phone()&&document.body.classList.contains("uopen"),!$("sheet").hi
 function bwSync(){const n=bwN();
   while(BW.length>n)BW.pop().destroy();
   while(BW.length<n){const w=new CloseWatcher();BW.push(w);w.onclose=()=>{const i=BW.indexOf(w);if(i<0)return;BW.splice(i,1);if(!BWT)BWT=setTimeout(bwBack)}}}
-function bwBack(){BWT=0;if(bwN()<=BW.length)return;if(gsAsking())return bwSync();if(document.querySelector("#ctx:not(.out)"))ctxClose();else if(document.querySelector("#lb:not(.out)")||$("rgW"))history.back();else if(!$("sheet").hidden){if(!mayClose(closeSheet))bwSync()}else if(!ckLeave(leaveUnit))bwSync()}
+function bwBack(){BWT=0;if(bwN()<=BW.length)return;if(gsAsking())return bwSync();if(document.querySelector("#ctx:not(.out)"))ctxClose();else if(document.querySelector("#lb:not(.out)")||$("rgW"))history.back();else if(!$("sheet").hidden){mayClose(shOut);bwSync()}else if(!ckLeave(leaveUnit))bwSync()}
 let BWS=()=>{};
 if("CloseWatcher"in window&&matchMedia("(pointer:coarse)").matches){BWS=bwSync;const o=new MutationObserver(bwSync);o.observe(document.body,{childList:true});o.observe($("sheet"),{attributeFilter:["hidden"]})}
 function placeUnit(){const open=!!byKey[sel]&&document.body.classList.contains("uopen"),on=view==="item"&&!phone()&&open,fx=view==="fix"&&open,to=on?$("biSide"):fx?$("fxSide"):document.querySelector("#vMap .side");$("vItem").classList.toggle("main",on);$("vFix").classList.toggle("main",fx||view==="fix"&&!phone());if($("unit").parentNode!==to&&!document.body.classList.contains("ubye"))to.prepend($("unit"))}
@@ -1993,7 +1999,7 @@ for(const sh of[$("sheet"),$("unit")]){let d=null;const un=sh.id==="unit",low=()
     let y=Math.max(0,dy);if(ok&&(dy>Math.min(140,h0/3)||fast)&&(un?ckLeave(()=>{sh.style.setProperty("--y",y+"px");leaveUnit()}):mayClose(()=>{sh.style.transform="";sh.style.setProperty("--y",y+"px");closeSheet()})))return;y=0;back()};
   sh.addEventListener("touchend",end,{passive:true});sh.addEventListener("touchcancel",end,{passive:true})}
 document.addEventListener("keydown",e=>{if($("sheet").hidden||$("ctx")||$("lb")||document.querySelector(".qtpop"))return;if($("rgW")){if(e.key==="Escape"){e.preventDefault();history.back()}return}
-  if(e.key==="Escape"){e.preventDefault();mayClose(closeSheet);return}
+  if(e.key==="Escape"){e.preventDefault();mayClose(shOut);return}
   if(phone()||!$("ntF")||e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.("input,textarea,select,[contenteditable]"))return;
   const k={"1":"-","2":"w","3":"x","4":"1"}[/^Digit[1-4]$/.test(e.code)&&!e.shiftKey?e.code[5]:e.key];
   if(k){e.preventDefault();document.querySelector(`#sheet button[data-st="${k}"]`)?.click();return}
@@ -2057,7 +2063,10 @@ document.addEventListener("click",async e=>{
   if(t.dataset.nf!=null&&sel){adFlush();OPEN=OPEN===t.dataset.nf?null:t.dataset.nf;renderUnit();setTimeout(()=>document.querySelector("#unit .adT")?.focus(),30);return}
   if(t.id==="menu"){menuSheet();return}
   if(t.id==="srch"){if($("sheet").hidden)searchSheet();else mayClose(()=>{closeSheet();searchSheet()});return}
-  if(t.id?.startsWith("m-")){const m=t.id.slice(2),keep=SHCUR;closeSheet();SHCUR=keep;SHFORCE=true;setTimeout(()=>{SHFORCE=false});
+  if(t.id?.startsWith("m-")){const m=t.id.slice(2);
+    // From one page of the drawer to another the drawer stays: closing it first showed the map for a moment and brought a new drawer up.
+    const pg={inbox:inboxHubSheet,types:typesSheet,jobs:sendSheet,xlsx:exportSheet,trade:trSetSheet,rooms:roomSheet,log:logSheet,ship:shipSheet,grp:grpSheet,cfg:cfgSheet,deps:depsSheet,users:usersSheet,print:printSheet,pw:pwSheet}[m];if(pg&&!$("sheet").hidden){pg();return}
+    const keep=SHCUR;closeSheet();SHCUR=keep;SHFORCE=true;setTimeout(()=>{SHFORCE=false});
     if(m==="home"){if(document.body.classList.contains("uopen"))unpick();setView("map");document.body.classList.remove("showmap");scrollTo({top:0})}
     if(m==="plan")setView("plan");if(m==="byitem")byItemSheet();if(m==="inbox")inboxHubSheet();if(m==="types")typesSheet();if(m==="jobs")sendSheet();if(m==="xlsx")exportSheet();if(m==="print")printSheet();if(m==="trade")trSetSheet();if(m==="rooms")roomSheet();if(m==="log")logSheet();if(m==="ship")shipSheet();if(m==="grp")grpSheet();
     if(m==="fix"){if(document.body.classList.contains("uopen"))unpick();setView("fix");scrollTo({top:0})}

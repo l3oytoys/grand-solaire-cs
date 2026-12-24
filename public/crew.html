@@ -276,7 +276,7 @@ textarea.snm{display:block;margin-top:12px;min-height:200px;resize:none;overflow
 @media(min-width:900px){.v2 main{max-width:1000px}.tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
 /* new screens: motion (owner 2026-12-21 "ux animation ขาดหาย"); off for people who ask their phone for less motion */
 @keyframes v2up{from{transform:translateY(100%)}}@keyframes v2rise{from{transform:translateY(14px) scale(.985);opacity:0}}@keyframes v2fade{from{opacity:0}}
-#sheet:is(.swp,.swe){overflow:hidden}#sheet>.shGh{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);box-shadow:-1px 0 var(--line),1px 0 var(--line);pointer-events:none}#sheet.swe>*{transition:translate .22s cubic-bezier(.2,.8,.2,1)!important}.inside:has(+.shGh){padding-bottom:calc(18px + var(--sab))}@keyframes v2inR{from{transform:translateX(56px);opacity:0}}@keyframes v2inL{from{transform:translateX(-56px);opacity:0}}@keyframes v2pop{35%{transform:scale(1.1)}70%{transform:scale(.97)}}
+#sheet:is(.swp,.swe){overflow:hidden}/* a copy never starts its animations again */.shGh *{animation:none!important}#sheet>.shGh{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);box-shadow:-1px 0 var(--line),1px 0 var(--line);pointer-events:none}#sheet.swe>*{transition:translate .22s cubic-bezier(.2,.8,.2,1)!important}.inside:has(+.shGh){padding-bottom:calc(18px + var(--sab))}@keyframes v2inR{from{transform:translateX(56px);opacity:0}}@keyframes v2inL{from{transform:translateX(-56px);opacity:0}}@keyframes v2pop{35%{transform:scale(1.1)}70%{transform:scale(.97)}}
 :root:has(.v2) #sheet[open]{animation:v2rise .26s cubic-bezier(.2,.8,.2,1)}:root:has(.v2) #sheet[open]::backdrop{animation:v2fade .22s}
 @media(max-width:650px){:root:has(.v2) #sheet[open]{animation:v2up .3s cubic-bezier(.2,.8,.2,1)}}
 #sheet[data-k=menu]{margin:0;left:var(--mx);right:auto;top:var(--my);bottom:auto;width:284px;max-height:calc(100dvh - var(--my) - 10px);border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 14px 40px #00000033}
@@ -326,22 +326,22 @@ textarea.snm{display:block;margin-top:12px;min-height:200px;resize:none;overflow
 
 #sheet[data-k=job] .handle h2{font-size:19px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}#sheet[data-k=job] .handle small{display:block;font-size:13px;line-height:1.3;color:var(--dim)}#sheet[data-k=job] .handle small:empty{display:none}.jcr{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:3px;font-size:13px;font-weight:500;color:var(--dim)}.jcr b{padding:1px 7px;border-radius:6px;background:var(--track);color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums}.jcr i{font-style:normal;opacity:.5}
 #sheet:is([data-k=job],[data-k=room]) .handle>button,#sheet:is([data-k=job],[data-k=room]) .jnav button{width:44px;min-width:44px;min-height:44px;height:44px;padding:0;border:0;border-radius:50%;background:var(--track);box-shadow:none}
-.jnav{display:flex;gap:6px}.jnav button{width:44px;min-height:44px;padding:0;border-radius:50%}.jnav .pv svg{transform:scaleX(-1)}.jnav button:disabled{opacity:.3;cursor:default}#sheet:has(.jb){height:min(88dvh,780px)}@media(max-width:650px){#sheet[data-k=room]{height:calc(100dvh - env(safe-area-inset-top) - 8px);max-height:none}}
+.jnav{display:flex;gap:6px}.jnav button{width:44px;min-height:44px;padding:0;border-radius:50%}.jnav .pv svg{transform:scaleX(-1)}.jnav button:disabled{opacity:.3;cursor:default}#sheet[data-k=job]{height:min(88dvh,780px)}@media(max-width:650px){#sheet[data-k=room]{height:calc(100dvh - env(safe-area-inset-top) - 8px);max-height:none}}
 /* On a phone a job is a low drawer, so the thumb reaches the four statuses (owner 2026-12-24 "นิ้วโป้งควรถึงปุ่มกดสถานะง่ายๆ"). .up: typing, or the handle pulled up. */
-@media(max-width:650px){#sheet:has(.jb){height:min(88dvh,max(60dvh,490px));transition:height .24s cubic-bezier(.2,.8,.2,1)}#sheet.up:has(.jb){height:min(88dvh,780px)}}@media(prefers-reduced-motion:reduce){#sheet:has(.jb){transition:none}}
+@media(max-width:650px){#sheet[data-k=job]{height:min(88dvh,max(60dvh,490px));transition:height .24s cubic-bezier(.2,.8,.2,1)}#sheet[data-k=job].up{height:min(88dvh,780px)}}@media(prefers-reduced-motion:reduce){#sheet[data-k=job]{transition:none}}
 .jfold{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .28s cubic-bezier(.2,.8,.2,1),visibility 0s .28s}.jfold.on{grid-template-rows:1fr;visibility:visible;transition:grid-template-rows .28s cubic-bezier(.2,.8,.2,1)}.jfold>div{min-height:0;overflow:hidden}.jb .hhead{border:0;background:none;box-shadow:none;padding:0 2px;margin-top:8px;font-size:15px}
 @media(prefers-reduced-motion:reduce){.jfold,.jfold.on,.st4 button,.st4 i{transition:none}.jok.new,.jc .thumb,.st4 .wait i{animation:none}}
 .rlinks{display:flex;gap:6px;margin-top:6px}.rlinks button{flex:1;background:none;border-color:transparent;box-shadow:none;font-size:14px;font-weight:500;padding-inline:6px;white-space:nowrap}
 .fchips{display:flex;gap:8px;overflow-x:auto;margin:12px calc(var(--pad)*-1);padding:2px var(--pad);scrollbar-width:none}.fchips::-webkit-scrollbar{display:none}.fchips button{flex:none;min-height:44px;border-radius:99px;padding:0 14px;font-size:14.5px;font-weight:500;gap:7px}.fchips .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .hist2 .photos{margin-top:6px}.hc{padding:10px 12px 10px 14px;border-radius:4px 12px 12px 4px;background:var(--card);box-shadow:inset 3px 0 var(--c,var(--line))}.hc+.hc{margin-top:8px}.hc.sx{background:color-mix(in srgb,var(--sx) 7%,var(--card))}.hch{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;min-height:32px}.hch b{font-size:15px}.hch .av.fc{width:24px;height:24px;margin:-2px 7px 0 0}.hch .tag2{font-size:12px;padding:2px 9px}.hcs{border:1px solid var(--line);border-radius:99px;padding:1px 8px;font-size:12px;color:var(--mute)}.hc:has(>.ed2){position:relative}.hc>.ed2{position:absolute;top:2px;right:2px;min-width:44px;min-height:44px;font-size:14px}.hch:has(+.ed2){padding-right:80px}@media(max-width:699px){.hc>.ed2 span{display:none}.hch:has(+.ed2){padding-right:40px}}.trb{display:inline-flex;align-items:center;gap:4px;min-height:32px;padding:2px 8px;margin-left:4px;border:0;background:none;color:var(--accent);font-size:12px;font-weight:500;vertical-align:middle;white-space:nowrap}.trb .ic{width:14px;height:14px}
 /* The computer frame as CS (owner picked B 2026-12-24): --sw side menu, --dw room panel. */
-@media(min-width:1000px){:root{--sbw:72px;--dw:370px}.v2{padding-left:var(--sbw)}.v2:has(.pcp),:root:has(#sheet.dock[open]) .v2{padding-right:var(--dw)}
+@media(min-width:1000px){:root{--sbw:72px;--dw:370px}.v2{padding-left:var(--sbw)}.v2:has(.pcp),:root:has(#sheet.dock[open],.dku) .v2{padding-right:var(--dw)}
 .v2 .bar{max-width:none;min-height:58px;padding-inline:24px}.v2 .identity{display:none}.v2 .bar>.tools{flex:1;gap:14px;margin:0!important}.v2 .bar>.tools button{width:auto;height:40px;min-height:40px;border-radius:10px;padding:0 14px;gap:8px;font-size:14px}.vt{font-size:19px;white-space:nowrap}
 .v2 .bar>.tools .vs{flex:0 1 520px;min-width:0;margin:0 auto 0 34px;justify-content:flex-start;color:var(--dim);font-weight:400}.vs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.vs .ic{flex:none;width:17px}.vs kbd{margin-left:auto;border:1px solid var(--line);border-radius:6px;padding:0 7px;font:12px/20px "DM Sans",sans-serif}
 .v2 #dock{inset:0 auto 0 0;width:var(--sbw);box-sizing:border-box;display:flex;flex-direction:column;gap:4px;padding:12px 10px;border:0;border-right:1px solid var(--line);background:var(--card);box-shadow:none;overflow-y:auto;scrollbar-width:none}.v2 #dock>.dlg{display:flex;align-items:center;justify-content:center;gap:10px;margin:0 0 12px;flex:none}.dlg .logo{width:36px;height:36px;border-radius:9px}.dlg b{font-size:16px}
 .v2 #dock button{flex:none;flex-direction:row;justify-content:center;gap:12px;width:100%;min-height:42px;padding:0 13px;border-radius:10px;color:var(--ink);font-size:15px;font-weight:500}.v2 #dock .ic{width:19px;height:19px;flex:none}.v2 #dock .selected{background:var(--ink);color:var(--bg)}
 .v2 #dock .dh{margin:14px 13px 4px;font-size:12.5px;color:var(--dim)}.v2 #dock>.tools{display:block;margin:auto 0 0;padding-top:8px;border-top:1px solid var(--line)}.v2 #dock .dme{height:auto;min-height:52px;background:none;border:0;box-shadow:none;padding:4px}.dme .nl{min-width:0;text-align:left;line-height:1.3}.dme b,.dme small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.dme b{font-size:14.5px;font-weight:600}.dme small{font-size:12px;font-weight:400;color:var(--dim)}.dme .av{flex:none}
-.v2 main{padding-bottom:40px}.v2 .msbar{bottom:0;left:var(--sbw);padding-inline:max(24px,calc((100vw - var(--sbw))/2 - 380px))}.v2:has(.pcp) .msbar,:root:has(#sheet.dock[open]) .msbar{right:var(--dw)}
+.v2 main{padding-bottom:40px}.v2 .msbar{bottom:0;left:var(--sbw);padding-inline:max(24px,calc((100vw - var(--sbw))/2 - 380px))}.v2:has(.pcp) .msbar,:root:has(#sheet.dock[open],.dku) .msbar{right:var(--dw)}
 .v2 main.pcmain{max-width:none;padding:0}.pcm{padding:14px 24px 60px;min-width:0}.pcm .fastTitle{border:0;gap:14px}
 /* The filter's words go when the row has no room for them: the icon, the count and the tooltip stay. */
 .tlw{container-type:inline-size}@container(max-width:960px){.tl .lgb button:not(.all) span{display:none}}@container(max-width:1190px){.tl .lgb:has(button:nth-child(6)) button:not(.all) span{display:none}}
@@ -357,7 +357,7 @@ textarea.snm{display:block;margin-top:12px;min-height:200px;resize:none;overflow
 .pcf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 8px}.pcf::before{grid-column:1/-1;margin:0 0 4px}.pcf button{display:grid;grid-template-columns:26px 1fr 38px;gap:8px;min-height:40px;padding:0 8px;border:0;border-radius:10px;background:none;box-shadow:none;font-size:14.5px}.pcf b{text-align:left;font-variant-numeric:tabular-nums}.pcf small{font-size:12.5px;text-align:right;color:var(--dim);font-weight:500}.pcf .b4{height:5px;margin:0}.pcf .on{background:var(--ink);color:var(--bg)}.pcf .on small{color:inherit}
 #sheet[data-k=menu]{top:var(--my);bottom:var(--mb,auto);height:fit-content;margin:auto 0 0;max-height:calc(100dvh - 90px)}}
 @media(min-width:1000px) and (max-width:1249px){#dock .nl{display:none}.pcb{grid-auto-flow:row;grid-template-columns:repeat(3,minmax(0,1fr))}.pcp{padding:16px 14px}}
-@media(min-width:1000px) and (max-width:1499px){:root:has(#sheet.dock[open]) .vs{margin-left:10px}}
+@media(min-width:1000px) and (max-width:1499px){:root:has(#sheet.dock[open],.dku) .vs{margin-left:10px}}
 @media(min-width:1250px){:root{--sbw:236px;--dw:430px}.v2 #dock{padding:12px}.v2 #dock>.dlg{justify-content:flex-start;padding:2px 6px}.v2 #dock button{justify-content:flex-start}}
 .fastTitle .b4{flex:1;min-width:30px;margin:0}.fastTitle>b{white-space:nowrap}.fastTitle>button{min-height:44px}@media(max-width:374px){.st4{gap:5px}.st4 button{font-size:12.5px;white-space:normal;padding-inline:3px}}
 
@@ -531,13 +531,18 @@ function show(kind,title,subtitle,content,actions,keep=false,nav=''){
  if(CLOSING){CLOSING=false;sheet.style.pointerEvents=sheet.style.transform=sheet.style.transition='';for(const x of sheet.getAnimations({subtree:true}))x.cancel();if(!history.state?.popup)history.pushState({popup:true},'')}
  // An open sheet keeps its height when its page changes (owner 2026-12-21: tapping a job in the room shrank the sheet).
  const tall=sheet.open&&!docked()&&!dockOn(kind)&&sheetKind!=='menu'&&kind!=='menu'&&kind!=='floors'&&sheetKind!=='floors'&&kind!=='job'&&!(kind==='room'&&sheetKind==='job')?sheet.offsetHeight:0;sheet.dataset.k=kind;
+ // Whatever opens from a room comes up over it (roomUnder), as its jobs do.
+ const over=sheet.open&&!NAV&&sheetKind==='room'&&kind!=='room'&&STACK.at(-1)?.kind==='room';
+ const pw=sheet.open?sheetKind:'',pd=docked(),h0=sheet.offsetHeight,turn=pw&&pw!==kind&&!over&&kind!=='room'&&![pw,kind].some(x=>x==='menu'||x==='floors'),cp=turn&&!NAV&&kind!=='job'?pageCopy():null;
  if(OUT)sheet.style.transform=sheet.style.transition='';
- hide();const nk=sheet.open&&sheetKind!==kind;sheetKind=kind;sheet.style.minHeight=tall?tall+'px':'';
+ hide();const nk=sheet.open&&sheetKind!==kind;sheetKind=kind;sheet.style.minHeight=tall?`min(${tall}px,calc(100dvh - env(safe-area-inset-top) - 8px))`:'';
  sheet.innerHTML=pageHtml(title,subtitle,content,actions,nav);
  sheet.setAttribute('aria-label',title.replace(/<[^>]*>/g,''));
- if(sheet.open)reseat();else{lastY=scrollY;openSheet();OPENAT=performance.now();history.pushState({popup:true},'')}
+ if(sheet.open){reseat();if(docked()&&RU?.dk)for(const a of sheet.getAnimations())a.cancel()}else{lastY=scrollY;openSheet();OPENAT=performance.now();history.pushState({popup:true},'')}
  if(nk){sheet.style.transition='none';void sheet.offsetHeight;sheet.style.transition=''}// a new kind of page takes its own height at once
- $('.inside').scrollTop=y;lazy(sheet);roomUnder();
+ $('.inside').scrollTop=y;lazy(sheet);roomUnder();if(over)rise();
+ // Another page of the same drawer: the old one leaves while the new one comes in, and the top edge moves to the new height instead of jumping.
+ const d=STACK.length<DEP?-1:1;DEP=STACK.length;if(turn&&docked()===pd){if(cp)glide(cp,d);const h1=sheet.offsetHeight;if(LOWP()&&Math.abs(h1-h0)>2&&!matchMedia('(prefers-reduced-motion: reduce)').matches)sheet.animate([{height:h0+'px'},{height:h1+'px'}],{duration:240,easing:'cubic-bezier(.2,.8,.2,1)'})}
  if(kind==='menu'){$('.handle').prepend($('.tools [data-act=menu] .av').cloneNode(true));menuPlace();return}
  if(kind==='floors')menuPlace();if(docked())return;
  const head=$('.handle');let start=0;
@@ -560,7 +565,7 @@ for(const d of [sheet,photo]){
  d.onclick=e=>{if(e.target!==d||d===sheet&&held())return;const r=d.getBoundingClientRect();if(e.clientY<r.top||e.clientY>r.bottom||e.clientX<r.left||e.clientX>r.right)d===sheet&&D?shut():close(d)}
 }
 addEventListener('popstate',e=>{if(SKIP){if(!--SKIP)for(const d of LATER.splice(0))history.pushState({popup:true,d},'');return}
- if(!photo.open&&sheet.open&&e.state?.popup&&(e.state.d||0)<STACK.length){const d=e.state.d||0,x=STACK[d],was=sheetKind;STACK.length=d;NAV=true;formLeft();try{x.fn()}finally{NAV=false}if(!e.hasUAVisualTransition&&!(was==='job'&&sheetKind==='room'))slide(-1);return}
+ if(!photo.open&&sheet.open&&e.state?.popup&&(e.state.d||0)<STACK.length){const d=e.state.d||0,x=STACK[d],was=sheetKind,pd=docked(),g=pageCopy();STACK.length=d;NAV=true;formLeft();try{x.fn()}finally{NAV=false;OUT=0}if(!e.hasUAVisualTransition&&!(was!=='room'&&sheetKind==='room'&&LOWP()))docked()===pd&&glide(g,-1);return}
  if(photo.open)close(photo,false);if(sheet.open&&!e.state?.popup)D&&!held()&&!e.hasUAVisualTransition?closeAnim(0,false):close(sheet,false);
  if(!e.state||e.state.root||e.state.g===1){if(!sheet.open&&!photo.open&&D&&view2!=='sum')go2('sum');gBack()}});
 // Phone back never leaves the web (owner 2026-12-21 "กด back เครื่อง แล้วมันออก"): a guard entry sits under every popup, set
@@ -619,7 +624,7 @@ const teamName=()=>D.team.k==='*'?T('ทุกทีม','All teams'):tmN(D.team
 
 // ---- a room, a job and their forms
 // SOFT: the save under way is a status tap. It finishes by itself, so closing and moving on need not wait for it.
-let focus=null,FORM=null,busy=false,SOFT=false;const held=()=>busy&&!SOFT;
+let DEP=0,focus=null,FORM=null,busy=false,SOFT=false;const held=()=>busy&&!SOFT;
 const noteById=id=>D.iss.find(v=>v.id===id);
 // Plans (owner 2026-12-21): the type plan of a room and the floor plan, the same files as CS (FPLAN groups in index.html).
 const FPLAN=[[1,1,'1'],[2,2,'2'],[3,3,'3'],[4,4,'4'],[5,5,'5'],[6,6,'6'],[7,7,'7'],[8,35,'8-35'],[36,36,'36'],[37,37,'37'],[38,42,'38-42'],[43,43,'43'],[45,45,'45'],[46,48,'46-48'],[49,49,'49'],[50,50,'50'],[51,55,'51-55'],[56,56,'56'],[57,61,'57-61'],[62,62,'62'],[63,63,'63'],[64,64,'64'],[65,65,'65'],[66,66,'66'],[67,67,'67']];
@@ -1101,7 +1106,7 @@ async function setTeam(k){
 // (owner 2026-12-21 "back ใช้งานไม่ได้ กดแล้วมันออกเลย", "drawer ไม่ลากลงแล้วเห็น animation หรอ").
 const under=()=>{if(docked())render();else stale=true};
 let STACK=[],SKIP=0,NAV=false,CLOSING=false;
-function deeper(kind,k,fn){if(!sheet.open||NAV)return;STACK.push({kind,k,fn});SKIP?LATER.push(STACK.length):history.pushState({popup:true,d:STACK.length},'')}
+function deeper(kind,k,fn){if(!sheet.open||NAV)return;if(sheetKind==='room')ROOMY={k:focus,y:$('.inside')?.scrollTop||0,f:roomF};STACK.push({kind,k,fn,u:focus,y:$('.inside')?.scrollTop||0});SKIP?LATER.push(STACK.length):history.pushState({popup:true,d:STACK.length},'')}
 // history.go lands later. A step opened before it lands (job → search → another job of the same room) waits in LATER, or the go undid it and the next back skipped a step.
 const LATER=[],hUp=n=>{const q=Math.min(n,LATER.length);LATER.length-=q;if(n-=q){SKIP++;history.go(-n)}};
 // Coming back up by a button (or after a save) takes the steps above off history, so phone back stays in step.
@@ -1109,7 +1114,7 @@ function upTo(kind,k){if(NAV)return;const j=STACK.findLastIndex(x=>x.kind===kind
 function deeperHere(){const k=sheetKind,i=JI,r=focus;if(k==='job')deeper('job',i,()=>job2(i));else if(k==='room')deeper('room',r,()=>room2(r))}
 function closeAnim(from=0,back=true){
  if(!sheet.open||held()||CLOSING)return;
- if(back&&RU?.h.isConnected&&!FLOG){if((sheetKind==='job'||sheetKind==='form')&&BY.get(focus)){OUT=from;formLeft();return room2(focus)}sheet.style.transform=sheet.style.transition='';return history.back()}
+ if(back&&RU?.h.isConnected&&!FLOG){if((sheetKind==='job'||sheetKind==='form')&&BY.get(focus)){OUT=from;formLeft();return room2(focus)}if(STACK.at(-1)?.kind==='room')OUT=from;else sheet.style.transform=sheet.style.transition='';return history.back()}
  const me=CLOSING={};const phone=matchMedia('(max-width:650px)').matches,quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
  sheet.style.pointerEvents='none';
  const done=()=>{if(CLOSING&&CLOSING!==me)return;sheet.style.pointerEvents=sheet.style.transform=sheet.style.transition='';if(!CLOSING)return;CLOSING=false;close(sheet,back)};if(quiet)return done();
@@ -1373,12 +1378,12 @@ function room2(k,keep=false){
  const u=BY.get(k);if(!u)return;if(dockOn('room')&&+u.f!==F2){setF2(u.f);render()}FLOG=false;if(sheetKind==='job')leftOver();
  // Back from a job (or after saving one) the room comes back as it was: same filter, same scroll.
  if(sheetKind==='find'){const q=q2;deeper('find','',()=>{q2=q;find2()})}
- const back=(sheetKind==='job'||sheetKind==='form')&&ROOMY?.k===k,from=sheetKind==='room'&&focus&&focus!==k?D.units.indexOf(BY.get(focus)):-1;
+ const was=sheetKind,back=(was==='job'||was==='form'||NAV&&was!=='room')&&ROOMY?.k===k,from=sheetKind==='room'&&focus&&focus!==k?D.units.indexOf(BY.get(focus)):-1;
  if(back){roomF=ROOMY.f;keep=ROOMY.y;upTo('room',k)}
  if(LASTR!==k){const was=LASTR;LASTR=k;saveLast();for(const t of $$(`main [data-act$=":${was}"],main [data-act$=":${k}"]`))t.classList.toggle('last',t.dataset.act.endsWith(':'+k))}else if(!keep&&!back)roomF='';focus=k;
- const old=back&&LOWP()||sheetKind==='room'&&from>=0?pageCopy():null,low=sheet.offsetHeight,v=roomView(u,roomF),at=D.units.indexOf(u),go=n=>n&&Object.assign(()=>room2(n.k),{peek:()=>roomView(n,'')});roomF=v.rf;
+ const old=back&&!(NAV&&!LOWP())||was==='find'&&!NAV||sheetKind==='room'&&from>=0?pageCopy():null,low=sheet.offsetHeight,v=roomView(u,roomF),at=D.units.indexOf(u),go=n=>n&&Object.assign(()=>room2(n.k),{peek:()=>roomView(n,'')});roomF=v.rf;
  show('room',...v.page.slice(0,4),keep,v.page[4]);
- if(!back||!goDown(old,low))glide(old,back?-1:from<0?0:at>from?1:-1);swipe(go(v.prev),go(v.next));
+ if(!back||!goDown(old,low,was))glide(old,NAV?0:back?-1:was==='find'?1:from<0?0:at>from?1:-1);swipe(go(v.prev),go(v.next));
  for(const x of POP)if(x[0]!=='m')POP.delete(x);
  if(docked()&&!keep)$('main .tile2.last')?.scrollIntoView({block:'nearest'})
 }
@@ -1416,19 +1421,21 @@ function shade(kind){
  const h=document.createElement('div'),d=document.createElement('gs-page'),dim=document.createElement('i'),root=h.attachShadow({mode:'closed'});h.inert=true;h.setAttribute('aria-hidden','true');
  h.style.cssText='position:absolute;inset:0;overflow:hidden;pointer-events:none;background:none;box-shadow:none';dim.style.cssText='position:absolute;inset:0;background:#17140f80';
  d.id='sheet';d.dataset.k=kind;d.setAttribute('open','');d.style.cssText='position:absolute;inset:auto 0 0 0;width:100%;max-width:none;margin:0;min-height:0;overflow:hidden;animation:none;transition:none';
- for(const e of document.head.querySelectorAll('style')){const c=document.createElement('style');c.textContent=e.textContent.replaceAll(':root[data-theme=dark]',':host([data-theme=dark])').replace(/\bdialog\b/g,'gs-page');root.append(c)}h.dataset.theme=document.documentElement.dataset.theme||'';const y=$('body>svg').cloneNode(true);root.append(y,dim,d);return{h,d,dim}
+ for(const e of document.head.querySelectorAll('style')){const c=document.createElement('style');c.textContent=e.textContent.replaceAll(':root[data-theme=dark]',':host([data-theme=dark])').replace(/\bdialog\b/g,'gs-page');root.append(c)}const no=document.createElement('style');no.textContent='*{animation:none!important}';root.append(no);h.dataset.theme=document.documentElement.dataset.theme||'';const y=$('body>svg').cloneNode(true);root.append(y,dim,d);return{h,d,dim}
 }
+// On a computer the same goes for the panel at the right while a print, search or menu stands over it: without it the map grew wide and the panel came in again.
 function roomUnder(){
- const x=sheet.open&&sheetKind!=='room'&&LOWP()&&STACK.findLast(x=>x.kind==='room'),u=x&&BY.get(x.k);if(!u){RU?.h.remove();RU=null;return}
- if(!RU){RU=shade('room');RU.h.style.position='fixed';RU.h.style.zIndex=60;document.body.append(RU.h)}
- const m=ROOMY?.k===u.k?ROOMY:{f:'',y:0},v=roomView(u,m.f),p=pageHtml(...v.page).replace(' autofocus','');
- if(RU.p!==p){RU.p=p;RU.d.innerHTML=p;lazy(RU.d)}RU.d.querySelector('.inside').scrollTop=m.y
+ const dk=overDock(),x=dk?STACK.at(-1):sheet.open&&sheetKind!=='room'&&LOWP()&&STACK.findLast(x=>x.kind==='room'),u=x&&BY.get(x.kind==='room'?x.k:x.u);
+ if(RU&&(!u||RU.dk!==dk||RU.d.dataset.k!==x.kind)){RU.h.remove();RU=null}if(!u)return;
+ if(!RU){RU=shade(x.kind);RU.dk=dk;RU.h.style.position='fixed';RU.h.style.zIndex=dk?6:60;if(dk){RU.h.className='dku';RU.dim.remove();RU.d.classList.add('dock');RU.d.style.cssText='animation:none;transition:none;overflow:hidden'}document.body.append(RU.h)}
+ const m=ROOMY?.k===u.k?ROOMY:{f:'',y:0},v=x.kind==='room'?roomView(u,m.f):jobView(u,x.k),p=pageHtml(...v.page).replace(' autofocus','');
+ if(RU.p!==p){RU.p=p;RU.d.innerHTML=p;lazy(RU.d)}RU.d.querySelector('.inside').scrollTop=x.kind==='room'?m.y:x.y
 }
-matchMedia('(max-width:650px)').addEventListener('change',()=>{if(D)roomUnder()});
+for(const q of ['(max-width:650px)','(min-width:1000px)'])matchMedia(q).addEventListener('change',()=>{if(D)roomUnder()});
 // Back to the room: it is there at once, and a copy of the page that was over it goes down from where the finger left it.
-function goDown(g,h){
+function goDown(g,h,kind){
  if(!LOWP())return false;const from=OUT;OUT=0;if(!g)return true;
- const c=shade('job'),o={duration:240,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'};c.h.className='shGh';c.h.style.zIndex=5;c.d.style.height=h+'px';c.d.style.maxHeight='none';c.d.append(...g.children);sheet.append(c.h);
+ const c=shade(kind),o={duration:240,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'};c.h.className='shGh';c.h.style.zIndex=5;c.d.style.height=h+'px';c.d.style.maxHeight='none';c.d.append(...g.children);sheet.append(c.h);
  [...c.d.querySelectorAll('.inside,.jt2')].forEach((e,n)=>{const p=g._x[n];if(p){e.scrollLeft=p[0];e.scrollTop=p[1]}});
  c.dim.animate([{opacity:1},{opacity:0}],o);c.d.animate([{transform:`translateY(${from}px)`},{transform:'translateY(100%)'}],o).onfinish=()=>c.h.remove();return true
 }
@@ -1665,13 +1672,13 @@ function jobView(u,i){
 function jobStep(d){const n=jobAt(d);if(!n||held())return;const [k,i]=n.split(':');leftOver();focus=k;if(NAVL){LASTR=k;saveLast()}job2(i,false,d)}
 function job2(i,keep=false,dir=0){
  const u=BY.get(focus);if(!u||!(i in u.st))return;
- if(sheetKind==='room'){ROOMY={k:u.k,y:$('.inside')?.scrollTop||0,f:roomF};NAVL=null;deeper('room',u.k,()=>room2(u.k))}
+ if(sheetKind==='room'){NAVL=null;deeper('room',u.k,()=>room2(u.k))}
  if(sheetKind==='form')upTo('job',i);
  const fromRoom=sheet.open&&sheetKind==='room';JI=i;if(!sheet.open||sheetKind!=='job')sheet.classList.remove('up');if(!curOf(jKey(u.k,i)))CUR=null;
  const v=jobView(u,i).page,go=d=>{const n=jobAt(d)?.split(':');return n&&BY.get(n[0])&&Object.assign(()=>jobStep(d),{peek:()=>jobView(BY.get(n[0]),n[1])})};
- const old=dir?pageCopy():null;show('job',...v.slice(0,4),keep,v[4]);
+ const fm=sheetKind==='form'&&!NAV,old=dir||fm||fromRoom&&!LOWP()?pageCopy():null;show('job',...v.slice(0,4),keep,v[4]);
  for(const t of $$('#sheet .jb textarea'))if(t.value)jGrow(t);
- if(fromRoom)OPENAT=performance.now();if(!fromRoom||!rise())glide(old,fromRoom?1:dir);swipe(go(-1),go(1));
+ if(fromRoom)OPENAT=performance.now();if(!fromRoom||!LOWP())glide(old,fromRoom?1:dir||(fm?-1:0));swipe(go(-1),go(1));
  for(const x of POP)if(x[0]!=='m')POP.delete(x)
 }
 // ติดปัญหา reasons (owner 2026-12-21): all the same look, the most used first; a reason typed in "อื่น ๆ" twice or

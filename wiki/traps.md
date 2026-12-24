@@ -77,3 +77,9 @@
 - **A copy of a page is still in the page.** `.shGh` (the sliding or dragged neighbour) lives inside `#sheet`/`#unit` for up to 0.3 s, and `cloneNode` keeps typed text in a textarea: `sheetDirty` once asked "ยังไม่ได้บันทึก" for the copy. Skip `.shGh` when reading a drawer; in tests use `#unit>.pu-top …`.
 - **Crew drawer reopened while closing**: `show()` during `CLOSING` keeps the drawer open and puts the history entry back. Before, the end of the closing animation shut the new page as well.
 - A small pull let go must not replay the opening: the opening animation hangs on `#unit.uin`, removed when it ends or a drag starts.
+- **Taking off a class that says `animation:none` starts the animation again** (2026-12-24, owner's video: a drawer let go fell to the bottom and came up). An opening animation belongs to the opening, not to the state: `#sheet.seen` / `#unit.uin` in CS. Copies (`.shGh`, `shade()`) never animate.
+- **A copy of a page needs the look of ids too.** CSS by id does not reach a copy whose ids were stripped: in CS the copy keeps them as `data-id`, and every rule for an id inside `#sheet`/`#unit` is written `:is(#x,[data-id=x])`. A new id rule there needs the same, or the page changes its look as it lands.
+- **Never close a drawer to open another page of it.** The page behind flashes and a new drawer comes up. CS: call the page function while the sheet is open (`shTrack` adds ‹). Crew web: `deeper()` then `show()`; what lies under stays through `roomUnder()`.
+- **Do not put an open `<dialog>` in a copy**: Chrome gives it its own close request and it swallows the next phone back. `shade()` uses `<gs-page>`.
+- Tests that wait for something in `#sheet` can find it in the leaving copy: write `#sheet>.inside …` in the crew web.
+- To hunt flashes and jumps, film the real screen (`Page.startScreencast`) and look for pixels that change and come back; log `animationstart` beside it. A look at the end state misses all of these.

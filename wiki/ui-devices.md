@@ -122,3 +122,11 @@ and a key press still works. A new arrow of this kind goes in the `NAVB` list.
 - **Photos of the room** is an icon with a count in the note box's button row, not a box between the statuses and the note.
 - **Photo viewers** (both apps): the photo beside follows the finger (`.lbx`, `.pvx`).
 - Computer: the page's own scrollbar (10 px) stays at the right of the room drawer.
+
+## Drawer motion, both apps (2026-12-24)
+Owner's two videos ("จุดที่ต้องแก้เรื่องสี กระพริบ การเด้ง", "เวลาเปิดแล้วหน้า checklist มันหาย … เหมือนแก้ไม่ใช่จาก root cause") and "ไปย้อนดู ทุกๆการให้แก้ จะต้องแก้จาก root cause แล้วไล่แก้ด้วย".
+- One rule: what lies under a page stays in sight, and nothing is closed only to be opened again.
+- Crew web, phone: whatever opens from a room (job, print, search) comes up over it and goes down again. `roomUnder()` draws the room in a closed shadow root under the one `#sheet`; `goDown()` lets a copy of the page leave. Edit note and search results move sideways (`glide`), and the drawer's top edge moves to a new height.
+- Crew web, computer: the panel at the right stays under a print, search or menu, so the map keeps its width.
+- CS: a page opened from the menu replaces it in the same drawer, same height, with ‹. The phone's back goes one page up where ‹ shows, then closes. ✕, a pull down and a press outside still close all.
+

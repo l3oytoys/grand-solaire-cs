@@ -2077,6 +2077,15 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.deepEqual(errors, []); await ctx.close();
   });
 
+  // The same cause as the owner's second video: the menu was closed before its page opened, so the map flashed and a new drawer came up.
+  await check("from the menu to a page the drawer stays where it is, and the phone's back goes one page up", async () => {
+    const { page, errors, ctx } = await login(ALICE, { phone: true }); await page.emulateMedia({ reducedMotion: "no-preference" }); await fresh(page); await page.click("#menu"); await page.waitForTimeout(500);
+    const top = await page.evaluate(() => { window.__t = []; window.__a = []; addEventListener("animationstart", (e) => { if (e.target.id === "sheet" || e.target.id === "scrim") __a.push(e.animationName); }, true); (function f() { const e = document.getElementById("sheet"); __t.push(e.hidden ? -1 : Math.round(e.getBoundingClientRect().top)); requestAnimationFrame(f); })(); return Math.round(document.getElementById("sheet").getBoundingClientRect().top); });
+    for (const m of ["m-log", "m-users", "m-cfg", "m-types"]) { await page.click("#" + m); await page.waitForSelector("#shB"); await page.waitForTimeout(400); await page.keyboard.press("Escape"); await page.waitForSelector("#m-log"); await page.waitForTimeout(150); }
+    assert.deepEqual(await page.evaluate(() => [[...new Set(__t)], __a]), [[top], []]);
+    await page.keyboard.press("Escape"); await page.waitForSelector("#sheet", { state: "hidden" }); assert.deepEqual(errors, []); await ctx.close();
+  });
+
   await check("the photo viewer shows the photo beside while a finger drags", async () => {
     const { page, errors, ctx } = await login(ALICE, { phone: true }); await page.emulateMedia({ reducedMotion: "no-preference" }); await fresh(page);
     await page.evaluate(() => { const c = document.createElement("canvas"); c.width = 60; c.height = 80; const l = ["red", "green", "blue"].map((k) => { const g = c.getContext("2d"); g.fillStyle = k; g.fillRect(0, 0, 60, 80); return c.toDataURL(); }); lbOpen(l, 0); }); await page.waitForTimeout(300);

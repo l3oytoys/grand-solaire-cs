@@ -212,7 +212,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
         for(const how of["x","back","above","pull"]){await p.evaluate(()=>job2(BY.get("u817").ids[0]));await p.waitForTimeout(450);assert.deepEqual(await under(),["817",8,0,n],how);const y=await p.evaluate(()=>sheet.getBoundingClientRect().top);assert.ok(y>200);
           if(how==="x")await p.click('#sheet .handle [data-act="close"]');if(how==="back")await p.goBack();if(how==="above")await p.mouse.click(180,60);if(how==="pull"){await p.mouse.move(150,y+12);await p.mouse.down();await p.mouse.move(150,y+190,{steps:6});await p.mouse.up()}
           await p.waitForFunction(()=>sheetKind==="room");assert.equal((await room())[3],8,"the room is in its place at once: "+how);await p.waitForTimeout(400);assert.deepEqual(await room(),["room",true,"u817",8,0],how);assert.equal(await under(),null);assert.equal(await p.locator("#sheet .shGh").count(),0)}
-        await p.click('#sheet [data-act="printroom"]');await p.waitForFunction(()=>sheetKind==="print");await p.goBack();await p.waitForFunction(()=>sheetKind==="room"&&sheet.open);await p.waitForTimeout(400)}
+        await p.click('#sheet [data-act="printroom"]');await p.waitForFunction(()=>sheetKind==="print");assert.equal((await under())[0],"817","the room stays behind the print too");await p.goBack();await p.waitForFunction(()=>sheetKind==="room"&&sheet.open);await p.waitForTimeout(400)}
       // A room opened while the drawer is still going down stays open, and one back closes it.
       await p.evaluate(()=>closeAnim());await p.waitForTimeout(50);await p.evaluate(()=>room2("u812"));await p.waitForTimeout(600);assert.deepEqual(await p.evaluate(()=>[sheet.open,focus]),[true,"u812"]);await p.goBack();await p.waitForFunction(()=>!sheet.open);await p.evaluate(()=>room2("u817"));await p.waitForTimeout(450)}
     await toRoom();await p.evaluate(()=>room2("u812"));
@@ -337,7 +337,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     for(const native of [false,true]){
       if(native)await p.evaluate(()=>document.querySelector("#sheet").removeAttribute("closedby"));
       await p.click('[data-act="room2:u816"]');await p.click('#sheet [data-act="job:0"]');if(!native)await set("u816","0","g");await hist("u816|0");await p.click('#sheet [data-act^="edit:"]');await p.waitForSelector("#sheet #t");
-      await p.keyboard.press("Escape");await p.waitForSelector("#sheet .jb");
+      await p.keyboard.press("Escape");await p.waitForSelector("#sheet>.inside .jb");
       await p.keyboard.press("Escape");await p.waitForSelector('#sheet [data-act="job:0"]');
       await p.keyboard.press("Escape");await p.waitForSelector("#sheet",{state:"hidden"});
       assert.equal(await p.locator('main [data-act="room2:u816"]').count(),1,"back from the room stays on the floor");assert.deepEqual(await p.evaluate(()=>{const t=document.querySelector('main [data-act="room2:u816"]');return[t.querySelector(".sg use")?.getAttribute("href"),/กำลังติดตั้ง 1/.test(t.getAttribute("aria-label"))]}),["#i-drill",true],"the room shows its installing job as an icon");
@@ -432,6 +432,8 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       await p.click('main [data-act="room2:u812"]');await dock("room","u812");await p.click('#sheet [data-act="job:0"]');await dock("job","u812");{const j=()=>p.evaluate(()=>JI);await p.keyboard.press("ArrowRight");assert.equal(await j(),"1","the next job of the room");await p.keyboard.press("ArrowLeft");assert.equal(await j(),"0")}await dock("job","u812");await p.keyboard.press("Escape");await dock("room","u812");
       await p.keyboard.press("Slash");await p.waitForSelector("#q2");assert.ok(await p.evaluate(()=>sheet.matches(":modal")));await p.keyboard.press("Escape");await dock("room","u812");
       await p.click('#dock [data-act="menu"]');await p.waitForSelector("#sheet .me");await p.click('#sheet [data-act="close"]');await dock("room","u812");
+      // A print over the panel at the right: the panel and the map beside it stay as they are, there and back.
+      {const w=()=>p.evaluate(()=>[Math.round(document.querySelector("main .c,main .tile2").getBoundingClientRect().width),docked()||!!RU?.h.isConnected,sheetKind]),m=await w();await p.click('#sheet [data-act="printroom"]');await p.waitForFunction(()=>sheetKind==="print");assert.deepEqual(await w(),[m[0],true,"print"],"the panel stays beside the map under a print");await p.goBack();await p.waitForFunction(()=>sheetKind==="room");assert.deepEqual(await w(),m)}
       await p.setViewportSize({width:700,height:800});await p.waitForFunction(()=>sheet.matches(":modal")&&sheetKind==="room");await p.setViewportSize({width:1366,height:800});await dock("room","u812");
       await p.goBack();await at(8);assert.equal(await p.evaluate(()=>view2),"floor");await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');await p.waitForSelector(".pcb");
       await p.setViewportSize({width:390,height:844});await p.waitForSelector("#rapid-u816");assert.equal((await doc("r2","u816")).data.b[0],"w")}
