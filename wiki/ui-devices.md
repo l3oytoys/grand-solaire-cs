@@ -104,3 +104,10 @@ and a key press still works. A new arrow of this kind goes in the `NAVB` list.
 - `#who` opens `#meP` (`mePop`), one of the popovers in `DP`: change name, change or remove photo, change password, sign out. These left the main menu; Users moved to the admin group there. Back, Escape and a tap outside only close it.
 - `POST /api/name` changes one's own display name (read-only accounts too), with the same audit row as an admin's rename. Saved work keeps the name it was signed with; `faceBook` finds the picture under current and earlier names.
 - Face sizes: 32px in the header, search, people lists and new-from-crew; 24px beside a name; 22px on a tile; 44px in the own menu.
+
+## CS item popup like the crew web (owner 2026-12-24 "เอา cs ปรับให้เหมือนของช่างเลย มีอะไรบ้างใส่หมดเลย ทั้ง guesture ui ux") · mockups sent, not built
+Bring over: low drawer on a phone, pulled up by the handle or while typing; four statuses with icons, the chosen one filled; one line "✓ บันทึกแล้ว … เลิกทำ"; the note box always
+open with suggestions for that item and status, sorted while typing; camera and gallery icons (camera needs `capture`); Save inside the box; the drawer moves to the next item from the side.
+Must stay (parity): 4 CS statuses and keys 1–4, linked "ยังไม่ติดตั้ง", photo strip with likely photos and the gallery, next unchecked item, contractor / due date / customer flag, own quick words (`.qtc`
+edit by hold), translated notes, edit and delete of records, ‹ › buttons, docked popup with arrow on a computer, read only accounts, saves kept offline.
+Conflict to ask: swiping sideways to the next item was removed from CS on 2026-12-20 at the owner's word; the crew web has it.
