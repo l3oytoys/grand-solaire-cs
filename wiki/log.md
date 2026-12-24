@@ -339,3 +339,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-24: live 74e386b2. Owner: the room check design was still unclear, "ขอเสมือนจริงหน่อย ลองดึงมาสักห้อง 2 ห้อง เอาแค่ข้อมูลมาแต่ไม่เอาที่ลงบันทึกไว้". New admin page /try: the real app on units 120 and 115 with blank results and design 1, nothing saved (photo-inbox.md). Full suite 4 PASS; live check on a phone profile: 63 and 53 blank items, photos load, 12 items marked, no write request.
 
 - 2026-12-24 เว็บช่างรุ่น `2c498485`: กล้อง/คลังภาพเป็นไอคอน แผงงานเตี้ยจากล่างบนมือถือ เปลี่ยน "เสร็จ" ได้ทุกคนในทีมรวมที่ CS ลง คำแนะนำตรงกับงานและเรียงใหม่ตามที่พิมพ์ หัวแผงงานเรียงแบบ CS และคนที่มีสองบัญชีชื่อเข้าใช้เดียวกันขึ้นเฉพาะห้องล่าสุด ดู [crew-app](crew-app.md)
+- 2026-12-24 รุ่น `b14dd1d1`: ตัวดูรูปเว็บช่างใหม่ตาม CS (เจ้าของ "photo viewer เหมือนยังไม่มีของช่างนะ ลองดูรูปแล้วแปลกๆ") แก้ลำดับย้อนหน้าใน crew.html (`LATER`, `hUp`) และกันกดเพิ่มของเข้าซ้ำใน CS
