@@ -334,3 +334,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-24: /liff leads to the contractors' web app (owner "แก้ไข lineliff แก้ ให้พาไปยังแอพใหม่"): opens gs-crew /crew outside LINE by itself, with a button and copy link; unsent work is sent first. All 9 LINE members have a web ID.
 - 2026-12-24: owner "แก้ desktop ช่าง ยังไม่ชอบ เอาคล้ายๆ cs ได้": mockups next.
 - 2026-12-24: room 720: the crew report "กระจกแตก" (LINE) moved from ฟลอร์เดรน to ราว/กระจกระเบียง at the owner's ask, drain back to ยังไม่ตรวจ; audit 34469-34470, migrations/2026-12-24-room720-railing.sql (run once, do not replay).
+- 2026-12-24: live 92d50c45. Owner picked B for the crew web on a computer: side menu and toolbar as CS, a room opens in a panel on the right with the map still in view.
