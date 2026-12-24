@@ -174,6 +174,16 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       await first("หลังตู้ โยก","โถโยก");await p.click("#sheet .jt2 button");assert.equal(await p.inputValue(box),"หลังตู้, โถโยก");
       await p.fill(box,"ผมเขียนเอง");await p.click("#sheet .jt2 button >> nth=1");assert.match(await p.inputValue(box),/^ผมเขียนเอง, /,"own words stay");
       await p.fill(box,"");assert.deepEqual(await chips(),calm)}
+    // The photo viewer (owner 2026-12-24): all photos of the job in one row; swipe, double tap, a tap to retry; down and back close only the photo.
+    {await p.route("**/blob/pvt*",r=>r.fulfill(r.request().url().endsWith("pvt3")&&!r3++?{status:500,body:"{}"}:{contentType:"image/png",body:onePic.buffer}));let r3=0;
+      await p.evaluate(()=>{const u=BY.get("u817"),mk=(id,at,ph,t)=>({id,k:u.k,u:u.u,i:"1",at:Date.now()-at,by:"ช่างทดสอบ",cl:1,t,ph});D.iss.push(mk("pv1",6e4,["pvt1","pvt2"],"แจ้งปัญหา\nน้ำซึม"),mk("pv2",9e6,["pvt3"],"สถานะ: เสร็จ"));index();room2(u.k);job2("1")});
+      const n=()=>p.textContent("#photo .pvc small b"),up=t=>p.waitForFunction(t=>document.querySelector("#photo .pvc small b")?.textContent===t&&document.querySelector("#photo .pvs").className==="pvs",t),v=p.viewportSize(),x=v.width/2,y=v.height*.45,drag=async(dx,dy)=>{await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x+dx,y+dy,{steps:6});await p.mouse.up()};
+      await p.click('#sheet [data-act="photo:pv1:1"]');await up("2 / 3");assert.match(await p.textContent("#photo"),/817 › .*ช่างทดสอบ.*น้ำซึม/s);assert.equal(await p.locator("#photo .pvf button").count(),3);
+      await drag(130,4);await up("1 / 3");await drag(-130,4);await up("2 / 3");await drag(-130,4);if(await p.locator("#photo .pvs.err").count())await p.mouse.click(x,y);await up("3 / 3");
+      await p.mouse.dblclick(x,y);await p.waitForSelector("#photo.zoomed");await drag(-130,0);assert.equal(await n(),"3 / 3","a zoomed photo moves, it does not change");await p.mouse.dblclick(x,y);await p.waitForSelector("#photo:not(.zoomed)");
+      await p.waitForTimeout(350);await drag(3,170);await p.waitForFunction(()=>!document.querySelector("#photo").open);assert.equal(await p.locator("#sheet .jb").count(),1,"the job stays open");
+      await p.click('#sheet [data-act="photo:pv1:0"]');await up("1 / 3");await p.keyboard.press("Escape");await p.waitForFunction(()=>!document.querySelector("#photo").open);assert.equal(await p.locator("#sheet .jb").count(),1);
+      await p.evaluate(()=>{D.iss=D.iss.filter(v=>!/^pv/.test(v.id));index()});await p.unroute("**/blob/pvt*")}
     await toRoom();await p.evaluate(()=>room2("u812"));
     await note812();assert.equal(await ways(".addpic"),"environmentfalse,-true");
     for(const [n,s] of [[1,".cam"],[2,":not(.cam)"]]){await p.setInputFiles(`#sheet .addpic${s} input`,onePic);await p.waitForFunction(n=>document.querySelectorAll("#sheet .pics .thumb").length>=n,n);assert.equal(await p.locator("#sheet .pics .thumb").count(),n,"one photo each time")}

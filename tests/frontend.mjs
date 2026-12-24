@@ -533,9 +533,12 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const iso = (d) => new Date(Date.now() + d * 864e5 + 7 * 36e5).toISOString().slice(0, 10);
     await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-ship", (x) => x.click());
     await page.click("#shAdd"); await page.fill("#shN", "Room door-11"); await page.fill("#shLd", iso(-2)); await page.fill("#shEta", iso(3));
-    await page.click("#shF button[type=submit]");
+    /* a second press while the first is on its way adds nothing */
+    await page.evaluate(() => { const b = document.querySelector("#shF button[type=submit]"); b.click(); b.click(); });
     const mine = async () => (await docs("ship")).find((d) => d.data.name === "Room door-11");
     assert.ok(await until(mine), "saved on the server");
+    await page.waitForSelector('#shF:not([data-id=""])'); /* the add form gives way to the item before the date is changed */
+    assert.equal((await docs("ship")).filter((d) => d.data.name === "Room door-11").length, 1, "added once");
     assert.equal(await page.$("#shDel"), null, "no delete button for a non-admin");
     await page.fill("#shEta", iso(5)); await page.click("#shF button[type=submit]");
     assert.ok(await until(async () => (await mine())?.data.eta === iso(5)));

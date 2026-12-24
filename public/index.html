@@ -3799,9 +3799,9 @@ document.addEventListener("click",async e=>{const t=e.target;
 document.addEventListener("submit",async e=>{const f=e.target;if(f.id!=="shF"&&f.id!=="shR")return;e.preventDefault();
   if(f.id==="shF"){const id=f.dataset.id||"s"+Date.now().toString(36),name=$("shN").value.trim().slice(0,80),ld=$("shLd").value,eta=$("shEta").value,qty=Math.max(1,Math.min(99,parseInt($("shQ").value)||1));
     if(!name||!dISO.test(ld)){$("shM").textContent=T("ใส่ชื่อรายการและวันโหลด","Enter the item and the loading date");return}if(eta&&eta<ld){$("shM").textContent=T("วันถึงต้องไม่ก่อนวันโหลด","The ETA can't be before the loading date");return}
-    const nw=!f.dataset.id,no=nw?Math.max(0,...Object.values(SHIP).map(x=>x.no))+1:undefined;
-    await shSave(id,cur=>{const moved=cur&&(cur.ld!==ld||(cur.eta||"")!==eta),ren=cur&&(cur.name!==name||cur.qty!==qty);
-      return{name,ld,eta,qty,...(nw?{no,rc:null}:{}),h:nw?shLog(cur,{a:"new"}):moved||ren?shLog(cur,moved?{a:"date",ld:cur.ld||"",eta:cur.eta||""}:{a:"edit"}):cur.h||[]}});
+    const b=f.querySelector("button[type=submit]");if(b.disabled)return;b.disabled=true;const nw=!f.dataset.id,no=nw?Math.max(0,...Object.values(SHIP).map(x=>x.no))+1:undefined;
+    try{await shSave(id,cur=>{const moved=cur&&(cur.ld!==ld||(cur.eta||"")!==eta),ren=cur&&(cur.name!==name||cur.qty!==qty);
+      return{name,ld,eta,qty,...(nw?{no,rc:null}:{}),h:nw?shLog(cur,{a:"new"}):moved||ren?shLog(cur,moved?{a:"date",ld:cur.ld||"",eta:cur.eta||""}:{a:"edit"}):cur.h||[]}})}finally{b.disabled=false}
     toastSaved();if(nw)SHCUR=null;shipItemSheet(id);return}
   const id=$("sheet").dataset.shid,m=$("shRm"),d=$("shRd").value;if(!id||!dISO.test(d)){m.textContent=T("ใส่วันที่รับ","Enter the date received");return}
   const b=f.querySelector("button.pri");b.disabled=true;try{const sx=SHIP[id];const ph=await uploadAll($("shP"),m,tgCap(null,{cat:"ของเข้า / ตู้คอนเทนเนอร์",kind:"รับของเข้า",where:sx?.name||"",t:`${P(SHCOND[$("shRc").value])}`+($("shRt").value.trim()?` · ${$("shRt").value.trim()}`:""),tag:"#ของเข้า"}));if(ph===null)return;
