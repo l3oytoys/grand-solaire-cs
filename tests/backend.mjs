@@ -401,6 +401,10 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       await p.click(".pcp "+J("jset","u816","0","g"));await p.waitForSelector(".pcp .st4 .sg.on");await p.waitForSelector(col("u816","sp"));await p.click(".pcp "+J("jundo","u816","0"));await p.waitForSelector(".pcp .st4 .sp.on");await p.waitForSelector(col("u816","sp"));
       await answer(p, () => p.click(".pcp "+J("jundo","u816","0")));await p.waitForSelector(col("u816","sw"));
       await p.click('.pcp [data-act="rowstep:1"]');assert.equal(await head(),"817");await p.click('.pcp [data-act="rowstep:-1"]');assert.equal(await head(),"816");
+      // The keys of the CS popup: ← → for the room beside, 1-4 for the statuses in the order shown; a digit typed in the note is only text.
+      await p.keyboard.press("ArrowRight");assert.equal(await head(),"817");await p.keyboard.press("ArrowLeft");assert.equal(await head(),"816");
+      await p.keyboard.press("Digit3");await p.waitForSelector(".pcp .st4 .sp.on:not(.wait)");await p.click(".pcp "+J("jundo","u816","0"));await p.waitForSelector(".pcp .st4 .sw.on");
+      await p.focus(".pcp textarea");await p.keyboard.type("4");assert.deepEqual([await p.inputValue(".pcp textarea"),await p.locator(".pcp .st4 .s1.on").count()],["4",0]);await p.fill(".pcp textarea","");await p.evaluate(()=>document.activeElement.blur());
       assert.deepEqual([await head(),await p.evaluate(()=>[view2,JOB].join())],["816","floor,0"]);
       const at=f=>p.waitForFunction(f=>F2===f&&!sheet.open&&document.querySelector(".stp .f b").textContent===String(f),f);
       await p.click('.stp [data-act="floorpick"]');await p.click('.pcf [data-act="f2:9"]');await at(9);assert.equal(await p.locator(".pcp button").count(),0,"another floor clears the pick");await p.click('[data-act="fstep:-1"]');await at(8);
@@ -408,7 +412,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       await p.click('[data-act="job2:"]');const dock=(k,u)=>p.waitForFunction(([k,u])=>sheet.open&&!sheet.matches(":modal")&&sheetKind===k&&focus===u&&!STACK.length===(k==="room"),[k,u]);
       await p.click('main [data-act="room2:u812"]');await dock("room","u812");assert.ok(await p.evaluate(()=>[...document.querySelectorAll(".tile2,.tl button,.bar button")].every(e=>e.getBoundingClientRect().right<=sheet.getBoundingClientRect().left+1)),"the panel covers nothing");
       await p.click('main [data-act="room2:u816"]');await dock("room","u816");await p.click('#sheet [data-act="job:0"]');await dock("job","u816");await p.fill("#sheet textarea","ค้าง");await p.evaluate(()=>redraw());assert.equal(await p.inputValue("#sheet textarea"),"ค้าง","news keeps what is being typed");await p.fill("#sheet textarea","");
-      await p.click('main [data-act="room2:u812"]');await dock("room","u812");await p.click('#sheet [data-act="job:0"]');await dock("job","u812");await p.keyboard.press("Escape");await dock("room","u812");
+      await p.click('main [data-act="room2:u812"]');await dock("room","u812");await p.click('#sheet [data-act="job:0"]');await dock("job","u812");{const j=()=>p.evaluate(()=>JI);await p.keyboard.press("ArrowRight");assert.equal(await j(),"1","the next job of the room");await p.keyboard.press("ArrowLeft");assert.equal(await j(),"0")}await dock("job","u812");await p.keyboard.press("Escape");await dock("room","u812");
       await p.keyboard.press("Slash");await p.waitForSelector("#q2");assert.ok(await p.evaluate(()=>sheet.matches(":modal")));await p.keyboard.press("Escape");await dock("room","u812");
       await p.click('#dock [data-act="menu"]');await p.waitForSelector("#sheet .me");await p.click('#sheet [data-act="close"]');await dock("room","u812");
       await p.setViewportSize({width:700,height:800});await p.waitForFunction(()=>sheet.matches(":modal")&&sheetKind==="room");await p.setViewportSize({width:1366,height:800});await dock("room","u812");

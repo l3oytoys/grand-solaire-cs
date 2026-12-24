@@ -87,11 +87,13 @@ Not covered: real phones, Safari on a real iPhone, printers. The CS toolbar stil
 
 Fixed: a second finger during a pull left the CS item popup half moved with its motion off; crew history dots follow the status of each note (`noteCls`: a closed fix green, ติดปัญหา dark orange, plain CS words grey), before that every CS note was red; the crew's search drawer showed every count in red because its tile rules only applied inside `.v2`.
 
-Open, for the owner to choose (looks or use, not built):
-- Words: CS says ผ่าน on the map, summary and search but เสร็จ in the room; the crew web says เสร็จ everywhere. English: Stuck / Problem, Needs fix / To fix, Unchecked / Not checked, unit / room.
-- Finished room tile: tinted in the crew web, plain with "ครบแล้ว" in CS.
-- Next room: a filled bar at the bottom in the crew web, a small button at the top in CS; no previous room in CS's head.
-- Search: rows in CS, tiles in the crew web.
-- Crew history has five native selects over three rows on a phone.
-- Crew desktop: no arrow keys or digits 1-4 in the job panel, CS has both.
-- ส่งงาน in the crew web still says ผู้รับเหมา once.
+Owner 2026-12-24 "ทำทุกข้อ". Built (words and keys):
+- **One set of words in both apps.** Thai: ยังไม่ตรวจ, ยังไม่ติดตั้ง, กำลังติดตั้ง, ติดปัญหา, ต้องแก้ไข, เสร็จ, and เสร็จครบ for a whole room. English: Not checked, Not installed, Installing, Problem, To fix, Done, All done; a condo ห้อง is always "unit". "ตรวจผ่าน / Passed" stays only where CS has inspected a repair, and "ผ่าน / ไม่ผ่าน" only on the customer's inspection record. "Room Ready" stays as the name of that figure.
+- ส่งงาน in the crew web says ช่าง.
+- Crew web on a computer: 1-4 set the status in the order shown, ← → go to the job or room beside it (panel, and the board's panel); not while typing.
+
+Looks, mockups shown first, waiting for the owner's pick (A or B each):
+- 4 finished room tile: A tinted in both, B plain in both.
+- 5 next room on a phone: A bar at the bottom in both, B ‹ › in the head in both.
+- 7 crew history filters on a phone: A one row that scrolls sideways, B one "กรอง" button with the active filters as chips.
+- 8 rooms in search: A tiles in both, B rows with a bar in both.
