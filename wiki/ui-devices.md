@@ -130,3 +130,10 @@ Owner's two videos ("จุดที่ต้องแก้เรื่อง�
 - Crew web, computer: the panel at the right stays under a print, search or menu, so the map keeps its width.
 - CS: a page opened from the menu replaces it in the same drawer, same height, with ‹. The phone's back goes one page up where ‹ shows, then closes. ✕, a pull down and a press outside still close all.
 
+### Keyboard, scroll bars, corners (2026-12-24, second round)
+- **Keyboard** (owner: "keyboard ฝั่ง cs เปิดไม่สุดแบบช่าง แก้ from root cause", "ไล่ดูจุดอื่นด้วย"). No page knew the keyboard was up. Android: `interactive-widget=resizes-content` in the viewport makes the page shorter. iPhone: the same small script in `index.html`, `crew.html` and `liff.html` reads `visualViewport` and sets `html.kb`, `--kb` (covered), `--vv` (left to see), `--vt` (how far the view moved). While `html.kb` holds, a drawer uses all that is left, the bottom bar is away, and `show()` keeps the whole note box with its save button under the head. A new drawer or fixed box with a text field needs nothing unless it has its own place on the screen: then give it an `html.kb` rule.
+- **Scroll bars** (owner: "เจอละมันกระตุกตรง scrolling bar"). The styled `::-webkit-scrollbar` took 10 px from long pages only, so a swipe from ต้องแก้ไข to เสร็จ moved everything. Styled bars are now for a mouse only; on a computer the item drawer (CS) and room/job panel (crew) keep the bar's place (`scrollbar-gutter:stable`).
+- **Drawer corners**: `#sheet` and `#unit` on phones are 99.5% solid on purpose. Solid, Chrome drops what lies under their round corners after a swipe.
+- The unit that slides in beside another wears its NEW frames already (`crewItems(root,k)`).
+- What lies behind a crew drawer is blurred as in CS; the job opened last has a blue frame in its room (`.it2.last`).
+- A swipe in CS: the map, counts and lists behind are redrawn after the slide (`renderBack`), and the landing page takes over the loaded photos of its copy (`stripKeep`; crew web `hold`/`lazy`).

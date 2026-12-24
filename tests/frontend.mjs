@@ -1788,6 +1788,9 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector('#map .c.cnw[data-k="u503"]', { state: "detached" });
     await fresh(b.page);
     await toFloor(b.page, 5); await b.page.waitForSelector('#map .c.cnw[data-k="u503"]'); await b.page.waitForSelector("#crewBar");
+    // The unit that slides in beside another already wears its NEW frames.
+    await openUnit(b.page, "502"); assert.equal(await b.page.evaluate(() => { const u = document.querySelector("#unit"); ghMove(-60, u); const n = u.querySelectorAll('.shGh .it.inw[data-i="cabx"]').length; ghEnd(false); return n; }), 1);
+    await b.page.waitForFunction(() => !document.querySelector(".shGh")); await b.page.click("#back"); await b.page.waitForSelector("#unit", { state: "hidden" });
     // Press and hold (right-click here) on one's own entry: change its text, then delete it, which undoes "installed".
     await lp.click('[data-fl="5"]'); await lp.click('[data-k="u503"]');
     // A real finger hold opens the editor, and lifting the finger does not close it again.
@@ -2128,6 +2131,20 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const m = await drag(-60, 0, beside); assert.equal(await I(), "24"); assert.equal(await page.locator(".shGh").count(), 0); assert.ok(m[1] > 200 && m[1] < 390, JSON.stringify(m)); assert.equal(m[3], 1);
     await page.waitForTimeout(100); await drag(-160, 0); const nx = await I(); assert.notEqual(nx, "24"); assert.equal((await page.textContent("#sheet .shm")), m[0], "it was the item that came in"); assert.equal(await page.locator("#shB").count(), 0);
     const p = await drag(160, 0, beside); assert.equal(await I(), "24"); assert.ok(p[2] > 0 && p[2] < 200, JSON.stringify(p));
+    // A long page is as wide as a short one: the scroll bar takes no room on a phone, in the item, the room or the map (owner 2026-12-24 "มันกระตุกตรง scrolling bar").
+    assert.deepEqual(await page.evaluate(() => { const e = document.querySelector("#sheet"), d = e.appendChild(document.createElement("div")); d.style.height = "2000px"; const w = [e.scrollHeight > e.clientHeight, e.offsetWidth - e.clientWidth, document.querySelector("#unit").offsetWidth - document.querySelector("#unit").clientWidth, innerWidth - document.documentElement.clientWidth]; d.remove(); return w; }), [true, 0, 0, 0]);
+    // The keyboard comes up: the head, the whole note box and its save button stay in what is left to see (owner 2026-12-24 "keyboard ฝั่ง cs เปิดไม่สุด"). An iPhone does not make
+    // the page shorter: it only covers it, and moves what is seen.
+    { const size = page.viewportSize(), seen = (top, h) => page.waitForFunction(([t, h]) => { const r = (q) => document.querySelector(q).getBoundingClientRect(), f = r("#ntF"), s = r("#ntF .jf button.pri"), u = r("#sheet>.uh"); return document.documentElement.classList.contains("kb") && u.top >= t && f.top >= u.bottom - 1 && s.bottom <= t + h && document.activeElement.id === "cmT"; }, [top, h]);
+      const gone = () => page.waitForFunction(() => !document.documentElement.classList.contains("kb"));
+      await page.evaluate(() => document.querySelector("#cmT").focus()); await page.setViewportSize({ width: size.width, height: 370 }); await seen(0, 370); assert.ok(!await page.locator("#nav").isVisible()); await page.setViewportSize(size); await gone();
+      const cover = (h, t) => page.evaluate(([h, t]) => { for (const [k, v] of [["height", h], ["offsetTop", t]]) if (v === null) delete visualViewport[k]; else Object.defineProperty(visualViewport, k, { configurable: true, get: () => v }); visualViewport.dispatchEvent(new Event("resize")); }, [h, t]);
+      await cover(370, 90); await seen(90, 370); await cover(null, null); await gone(); await page.evaluate(() => { document.activeElement.blur(); document.querySelector("#sheet").classList.remove("up"); document.querySelector("#sheet").scrollTop = 0; }); }
+    // A photo in the item that comes in is the one its copy had loaded: it does not blink as the swipe lands (owner 2026-12-24 "เวลาปัดแล้วui กระตุก").
+    { const ph = (await A("POST", "/api/upload", new Uint8Array(PNG.buffer), { "content-type": "image/png" })).body.id; await A("PUT", "/api/doc/issues/iswph", { k: "u524", u: "524", i: +nx, st: "open", t: "มีรูป", ph: [ph], ph2: [], by: "alice", at: Date.now() });
+      await page.waitForTimeout(700);
+      await drag(-160, 0, async () => { const g = document.querySelector("#sheet .shGh"); for (let n = 0; n < 60 && !g.querySelector("img.ok"); n++) await new Promise((r) => setTimeout(r, 30)); for (const e of g.querySelectorAll("img.ok")) e._seen = 1; }); assert.equal(await I(), nx);
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("#sheet .cmL img")].map((e) => !!e._seen && e.complete)), [true], "the same picture"); await drag(160, 0); assert.equal(await I(), "24"); await A("DELETE", "/api/doc/issues/iswph"); await page.waitForTimeout(400); }
     // A second finger lands while the first pulls: the drawer lets go and keeps its place and its motion.
     { const r = await page.locator("#sheet>.uh").boundingBox(), y = r.y + 40, two = (y1) => cdp.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 200, y: y1, id: 1 }, { x: 90, y: y1 + 60, id: 2 }] });
       await t("touchStart", 200, y); await t("touchMove", 200, y + 30); await t("touchMove", 200, y + 60); await two(y + 60); await t("touchEnd"); await page.waitForFunction(() => { const e = document.querySelector("#sheet"); return !e.hidden && !e.classList.contains("drag") && !e.style.transform; }); assert.equal(await I(), "24"); }

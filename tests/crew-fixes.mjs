@@ -117,7 +117,7 @@ suite("CS, LINE and crew web share people and open fixes", async ({session,login
   // Data that arrives while a button is held must not swap the button away: the tap still counts (crew web and LINE).
   const hold=async(pg,sel,sync,done)=>{const el=pg.locator(sel).first(),b=await el.boundingBox();await pg.mouse.move(b.x+b.width/2,b.y+b.height/2);await pg.mouse.down();await sync();await pg.waitForTimeout(1200);await pg.mouse.up();await pg.waitForFunction(done,null,{timeout:3000})};
   await p.reload();await p.waitForSelector("#dock .selected");await p.click("#dock [data-act$=floor],#dock button >> nth=1");await p.waitForTimeout(1500);
-  const at=await p.evaluate(()=>view2);await hold(p,"#dock button:not(.selected)",()=>p.evaluate(v=>{window.at0=v;window.redraws=0;const o=render;render=(...a)=>{redraws++;return o(...a)};LASTJ="";pull(true)},at),()=>view2!==at0);
+  const at=await p.evaluate(()=>view2);await hold(p,"#dock button:not(.selected)",()=>p.evaluate(v=>{window.at0=v;window.redraws=0;const o=render;render=(...a)=>{redraws++;return o(...a)};pull(true)},at),()=>view2!==at0);
   assert.ok(await p.evaluate(()=>redraws)>=1,"the waiting redraw still comes");
   await l.reload();await l.waitForSelector("[data-fl]");await l.waitForTimeout(1500);
   await hold(l,"[data-fl]",()=>l.evaluate(()=>{const o=load;load=async()=>{await o();return true};pull(true)}),()=>V.v==="floor");

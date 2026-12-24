@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="th"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <title>Grand Solaire · ช่าง · Contractor</title>
 <link rel="icon" href="/favicon.png" type="image/png">
 <link rel="preconnect" href="https://api.line.me"><link rel="preload" href="https://static.line-scdn.net/liff/edge/2/sdk.js" as="script">
@@ -125,11 +125,28 @@ button:active:not(:disabled),.cell:active{transform:scale(.96)}
 :root[data-theme=dark] :is(.pg,.cell.installing,.seg :is([data-v=g],[data-es=g])){background:#382a42;color:#edd9fa;border-color:#9476a4}
 :root[data-theme=dark] .cell.installing b{color:inherit}
 :root[data-theme=dark] .seg :is([data-v=g],[data-es=g]).ong{background:#d9b8eb;color:#30213b}
+html.kb #ed{top:var(--vt);bottom:var(--kb)}html.kb #ed>*{max-height:calc(var(--vv) - 8px);overflow:auto}
 </style></head><body>
 <header id="hd" hidden></header>
 <main id="app"><p class="m" style="text-align:center;margin-top:40vh">กำลังโหลด… · Loading…</p></main>
 <div id="toast" hidden></div>
 <script>
+/* The phone's keyboard (owner 2026-12-24 "keyboard ฝั่ง cs เปิดไม่สุด"): no page knew it was there, so it lay over the lower half of a drawer and the browser only
+   showed the line being typed. Android makes the page itself shorter (interactive-widget in the viewport); iPhones do not, so --kb says how much it covers and --vv how much is
+   left to see. html.kb holds while it is up: a drawer uses all that is left, and the whole box being typed in, its save button too, stays in sight. */
+(()=>{const vv=window.visualViewport,R=document.documentElement;if(!vv||!matchMedia("(pointer:coarse)").matches)return;let W=0,H=0,until=0,raf=0;
+  const field=()=>{const e=document.activeElement;return e&&e.matches("textarea:not([readonly]),input:not([type=checkbox],[type=radio],[type=file],[type=button],[type=submit],[type=range],[type=color])")?e:null};
+  const show=()=>{raf=0;const f=field();if(!f||!R.classList.contains("kb"))return;let s=f.parentElement;while(s&&!(/auto|scroll/.test(getComputedStyle(s).overflowY)&&s.clientHeight>120))s=s.parentElement;
+    const r=s?s.getBoundingClientRect():{top:0,bottom:innerHeight},hd=s&&[...s.children].find(e=>getComputedStyle(e).position==="sticky"&&e.offsetHeight>30),top=Math.max(r.top,vv.offsetTop,hd?hd.getBoundingClientRect().bottom:0)+8,bot=Math.min(r.bottom,vv.offsetTop+vv.height)-10;
+    let b=f.closest("form,#ed>*")||f,q=b.getBoundingClientRect();if(q.height>bot-top){b=f;q=f.getBoundingClientRect()}
+    const d=q.bottom>bot?Math.min(q.bottom-bot,Math.max(0,q.top-top)):q.top<top?q.top-top:0;if(Math.abs(d)>1)(s||window).scrollBy({top:d,behavior:"instant"});
+    if(performance.now()<until)raf=requestAnimationFrame(show)};
+  const keep=ms=>{until=performance.now()+ms;if(!raf)raf=requestAnimationFrame(show)};
+  const fit=()=>{if(vv.scale>1.02)return;if(W!==innerWidth){W=innerWidth;H=0}H=Math.max(H,vv.height);const on=H-vv.height>120&&(R.classList.contains("kb")||!!field());R.classList.toggle("kb",on);
+    R.style.setProperty("--vv",Math.round(vv.height)+"px");R.style.setProperty("--kb",(on?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0)+"px");R.style.setProperty("--vt",Math.round(vv.offsetTop)+"px");return on};
+  vv.addEventListener("resize",()=>{if(fit())keep(420)});vv.addEventListener("scroll",fit);
+  document.addEventListener("focusin",()=>{if(R.classList.contains("kb"))keep(420)});document.addEventListener("input",()=>{if(R.classList.contains("kb"))keep(60)});
+  document.addEventListener("pointerdown",()=>{until=0},{passive:true,capture:true});fit()})();
 const CFG=__CFG__;
 // shared crew start
 const WEB=!!CFG.web;

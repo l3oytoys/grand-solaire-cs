@@ -66,6 +66,36 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await A("DELETE","/api/doc/settings/crews");
   });
 
+  await check("crew web: the answer kept on the phone plus what changed is the whole answer", async () => {
+    await A("PUT","/api/doc/settings/crews",{list:[{k:"k1",n:"ทีมหนึ่ง",items:["0","1"]},{k:"k2",n:"ทีมสอง",items:["2"]}]});
+    const b={login:"crewkeep",name:"Keep Tester",tm:"k1",pw:"temp-pass-1x"},id=(await A("POST","/api/crew-accounts",b,{"content-type":"application/json"})).body.member;let cookie="";
+    const W=async(path,body)=>{const r=await fetch(base+"/api/crew-web/"+path,{method:body?"POST":"GET",headers:{"content-type":"application/json","x-crew-web":"1","x-crew-id":id,"x-crew-tm":"k1",cookie},body:body?JSON.stringify(body):undefined});if(r.headers.get("set-cookie"))cookie=r.headers.get("set-cookie").split(";")[0];const j=await r.json();assert.equal(r.status,200,path+" "+j.error);return j};
+    await W("login",{login:b.login,pw:b.pw});await W("password",{pw:"kept-pass-456"});
+    await A("PUT","/api/doc/issues/ikeep1",{k:"u830",u:"830",i:0,st:"open",t:"ก่อน",ph:[],by:ALICE.id,at:Date.now()});
+    const whole=()=>W("data?v=2"),since=d=>W(`data?v=2&since=${d.at}&key=${d.key}`),by=l=>[...l].sort((x,y)=>x[0]<y[0]?-1:1);
+    // The rows say what the old form says (pages still open on it, and LINE, keep that form).
+    const old=await W("data"),d=await whole();assert.equal(d.since,undefined);
+    assert.deepEqual(d.units.map(([k,u,f,ty,s,o,c])=>({k,u,f,ty,s,o,st:Object.fromEntries(d.ids[o].map((i,n)=>[i,c[n]]))})),old.units);
+    for(const [o,l] of Object.entries(d.ids))assert.deepEqual(l,old.ord[o].filter(i=>l.includes(i)),"CS's order");
+    assert.deepEqual(by(d.iss).map(r=>[r[0],r[1],r[2],r[3],r[4],r[7],r[11]]),old.iss.map(v=>[v.id,v.k,v.i,v.st,v.t,v.by,v.cs]).sort((x,y)=>x[0]<y[0]?-1:1));
+    // Each kind of change, taken into the first answer as the page does.
+    const units=new Map(d.units.map(r=>[r[0],[...r]])),iss=new Map(d.iss.map(r=>[r[0],r]));let at=d;
+    const same=async why=>{const c=await since(at),n=await whole();assert.ok(c.since,"only what changed: "+why);for(const [k,x] of c.units)units.get(k)[6]=x;for(const x of c.gone)iss.delete(x);for(const x of c.iss)iss.set(x[0],x);
+      assert.deepEqual([by(units.values()),by(iss.values())],[by(n.units),by(n.iss)],why);at={...c,key:c.key};return c};
+    await same("nothing");
+    await A("PUT","/api/doc/r2/u830",{b:"x1"+"-".repeat(27),e:{},c:false,d:"",by:"x",at:Date.now()});assert.ok((await same("a room CS checked")).units.some(([k,x])=>k==="u830"&&x[d.ids[units.get(k)[5]].indexOf("0")]==="x"));
+    await W("set",{k:"u831",i:"1",v:"1"});await same("our own save");
+    await A("PATCH","/api/doc/issues/ikeep1",{t:"หลัง",at:Date.now()});await same("a note's words");assert.equal(iss.get("ikeep1")[4],"หลัง");
+    await A("PATCH","/api/doc/issues/ikeep1",{i:2,at:Date.now()});await same("a note that went to another team's item");assert.ok(!iss.has("ikeep1"));
+    await A("PATCH","/api/doc/issues/ikeep1",{i:0,at:Date.now()});await same("and back");await A("DELETE","/api/doc/issues/ikeep1");await same("a note taken away");assert.ok(!iss.has("ikeep1"));
+    await A("DELETE","/api/doc/r2/u830");await same("a room's results taken away");
+    // Whatever shapes the answer sends everything: a setting, the team's items, another key.
+    await A("PUT","/api/doc/settings/typeitems",{hide:{}});assert.equal((await since(at)).since,undefined,"a setting changed");await A("DELETE","/api/doc/settings/typeitems");
+    const n2=await whole();assert.equal((await W(`data?v=2&since=${Date.now()}&key=other`)).since,undefined);
+    await A("PUT","/api/doc/settings/crews",{list:[{k:"k1",n:"ทีมหนึ่ง",items:["0"]}]});const n3=await since({...n2,at:Date.now()});assert.deepEqual([n3.since,n3.items.map(x=>x.i)],[undefined,["0"]],"the team's items changed");
+    await A("DELETE","/api/doc/crew/"+id);await A("DELETE","/api/doc/settings/crews");await A("DELETE","/api/doc/r2/u831");
+  });
+
   await check("browser crew: CS creates ID, mobile changes password, opens a room and saves, then signs out", async () => {
     const doc=docSent(()=>{try{return p}catch{return null}});// p is made further down
     await A("PUT","/api/doc/settings/crews",{list:[{k:"supply",n:"ทีมประปา",items:["0","1"]}]});
@@ -467,7 +497,26 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       await g.evaluate(()=>{const e=new Event("beforeinstallprompt",{cancelable:true});e.prompt=async()=>{window.asked=1};e.userChoice=Promise.resolve({outcome:"accepted"});dispatchEvent(e)});
       await g.click('#sheet [data-act="installgo"]');await g.waitForSelector("#sheet",{state:"hidden"});assert.equal(await g.evaluate(()=>window.asked),1,"the phone's own install question");
       for(const c of opened)await c.close()}
+    // The app opens from the last answer kept on the phone, before the network says anything; what changed meanwhile comes in on the page as it stands.
+    {const kept1=()=>p.waitForFunction(()=>!DIRTY&&kept(COPYK)===ID&&!Q.length&&!qBusy);await p.evaluate(()=>{keepSoon();room2("u816")});await kept1();const was=await p.evaluate(()=>BY.get("u817").st["0"]);
+      const r817=(await A("GET","/api/sync?since=0")).body.docs.find(d=>d.col==="r2"&&d.id==="u817"&&!d.del);
+      let go;const gate=new Promise(r=>go=r);await p.route(/crew-web\/(data|session)/,async r=>{await gate;await r.continue()});await p.reload();await p.waitForSelector("#dock .selected");
+      assert.deepEqual(await p.evaluate(()=>[LOADED>0,BY.get("u817").st["0"],BY.get("u816").st["0"]]),[true,was,"1"],"the app is there with no answer yet");await p.evaluate(()=>{room2("u817");window.same=document.querySelector("main")});
+      await A("PUT","/api/doc/r2/u817",{b:(was==="x"?"1":"x")+"-".repeat(28),e:{},c:false,d:"",by:"x",at:Date.now()});go();await p.waitForFunction(w=>BY.get("u817").st["0"]!==w,was);
+      await p.waitForSelector(was==="x"?"#sheet .it2.s1":"#sheet .it2.sx");assert.deepEqual(await p.evaluate(()=>[window.same===document.querySelector("main"),sheetKind,focus]),[true,"room","u817"],"the open room stays");await p.unroute(/crew-web\/(data|session)/);
+      // The job opened last has a frame in its room, as in CS, and what is behind a drawer is blurred.
+      await p.click('#sheet [data-act="job:1"]');await p.waitForSelector("#sheet .jb");assert.match(await p.evaluate(()=>getComputedStyle(sheet,"::backdrop").backdropFilter),/blur/);
+      // With the keyboard up the whole note box and its save button are in sight, under the head.
+      const vs=p.viewportSize();await p.evaluate(()=>document.querySelector("#sheet .jb textarea").focus());await p.setViewportSize({width:vs.width,height:390});
+      await p.waitForFunction(()=>{const r=q=>document.querySelector(q).getBoundingClientRect();return r("#sheet>.handle").top>=0&&r("#sheet .jb .jc").top>=r("#sheet>.handle").bottom-1&&r("#sheet .jb .jf button").bottom<=innerHeight});await p.setViewportSize(vs);await p.waitForFunction(()=>!document.documentElement.classList.contains("kb"));await p.evaluate(()=>document.activeElement.blur());await p.keyboard.press("Escape");await p.waitForSelector("#sheet>.inside .it2.last");assert.deepEqual(await p.$$eval("#sheet>.inside .it2.last",l=>l.map(e=>e.dataset.act)),["job:1"]);
+      await p.keyboard.press("Escape");await p.waitForSelector("#sheet",{state:"hidden"});
+      // Signed out somewhere else: the copy is gone, the sign-in page comes once.
+      await kept1();const ck=await p.context().cookies();await p.context().clearCookies();await p.reload();await p.waitForSelector("#login");assert.equal(await p.evaluate(()=>kept(COPYK)),null);assert.equal(await p.locator(".v2 main").count(),0);
+      await p.context().addCookies(ck);await p.reload();await p.waitForSelector("#dock .selected");
+      // The checks after this one count the rooms to fix: 817 goes back to what it was.
+      await (r817?A("PUT","/api/doc/r2/u817",{...r817.data,at:Date.now()}):A("DELETE","/api/doc/r2/u817"));await p.waitForFunction(w=>BY.get("u817").st["0"]===w,was);await kept1()}
     await p.click('.tools [data-act="menu"]');await p.click('#sheet [data-act="logout"]');await p.waitForSelector("#login");
+    assert.deepEqual(await p.evaluate(async()=>[kept(COPYK),await copyRead(),(await copyTx("readonly",st=>st.count()))]),[null,null,0],"signing out takes the copy away");
     // English (owner 2026-12-21 "สลับภาษาอังกฤษ"): kept per phone, Thai again with the same button.
     await p.click('[data-act="lang"]');await p.waitForFunction(()=>document.querySelector("h1")?.textContent==="Sign in");
     assert.equal(await p.getAttribute("#login","placeholder"),"Contractor ID");

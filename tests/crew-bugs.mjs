@@ -150,7 +150,7 @@ export async function crewBugs({ session, login, browser, base }) {
     await w.route("**/api/crew-web/set", (r) => r.abort()); await w.evaluate(async () => { await load(); await jPost("u808", "0", "1", "ก่อนปิดแอป"); }); await w.reload(); await w.waitForSelector("#dock");
     await w.waitForFunction(() => BY.get("u808")?.st["0"] === "1" && NOTES.get("u808|0")?.some((v) => /ก่อนปิดแอป/.test(v.t))); assert.equal(await st("u808"), "-"); await w.unroute("**/api/crew-web/set"); await w.evaluate(() => qFlush()); await sentAll(); assert.deepEqual([await st("u808"), (await notes("u808")).length], ["1", 1]); }
   // No signal while changing teams: the team on screen stays.
-  await w.route("**/api/crew-web/data", (r) => r.abort()); await w.evaluate(() => setTeam("tb")); assert.deepEqual(await w.evaluate(() => [D.team.k, !document.querySelector("main .boot")]), ["goi", true]); await w.unroute("**/api/crew-web/data");
+  await w.route("**/api/crew-web/data*", (r) => r.abort()); await w.evaluate(() => setTeam("tb")); assert.deepEqual(await w.evaluate(() => [D.team.k, !document.querySelector("main .boot")]), ["goi", true]); await w.unroute("**/api/crew-web/data*");
   assert.deepEqual(errs, []); await c2.close();
   await A("DELETE", "/api/doc/settings/crews"); for (const id of ["Ua", "Ub"]) await A("DELETE", "/api/doc/crew/" + id);
 }

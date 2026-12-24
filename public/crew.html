@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<html lang="th"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#f7f5f1"><title>GS ช่าง · Grand Solaire</title>
 <link rel="manifest" href="/crew.webmanifest" crossorigin="use-credentials"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="GS ช่าง"><meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="icon" href="/favicon.png"><link rel="apple-touch-icon" href="/crew-touch.png">
@@ -102,7 +102,7 @@ body:has(dialog[open]){overflow:hidden}dialog{color:inherit;border:none;padding:
 .mgrm{color:#e5484d}.mgchips{margin:8px 0}.mgchip{display:inline-flex;gap:4px;align-items:center;border:1px solid var(--line);border-radius:10px;padding:2px 4px 2px 10px;margin:0 6px 6px 0;font-size:14px;background:var(--card)}.mgx{min-height:40px;min-width:40px;padding:0;border:0;background:none;color:var(--dim)}
 .mg h3 small{display:inline;margin-left:6px;font-weight:500}.mgg{margin-top:8px}.mgg .mgchips{margin:4px 0 0}.mgcard{border:1px solid var(--line);border-radius:14px;padding:12px;background:var(--card);margin-bottom:10px}.mgcard select{width:100%}.mgcard .mgtd{color:#e5484d;min-height:44px;padding:0;margin-top:4px;display:flex}.mgsys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:6px 0 4px}.mgsys button{flex-direction:column;gap:1px;min-height:54px;padding:6px}.mgsys small{color:var(--dim);font-size:13px;font-weight:400}.mgsys .on{border-color:var(--brand);background:var(--soft)}.mgwide{width:100%}
 .mgokb{background:#2fc8b0;color:#06231f;border-color:#2fc8b0;font-weight:700}.mgmsg{border:1px dashed var(--line);border-radius:12px;padding:12px;background:var(--bg);font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;user-select:all}
-dialog[open]{display:flex;flex-direction:column}dialog .inside{flex:1 1 auto}dialog::backdrop{background:#17140f80}.handle{background:var(--card);padding:18px 20px;touch-action:none;flex:none;border-bottom:1px solid var(--line)}.inside{padding:18px;overflow:auto;overscroll-behavior:contain}.inside:last-child{padding-bottom:calc(18px + var(--sab))}.actions{padding:13px var(--pad) calc(13px + var(--sab));background:var(--bg);border-top:1px solid var(--line)}.actions button{flex:1}.actions .primary{flex:1.8}.job{display:block;margin-bottom:12px}.job h3,.job p,.break{overflow-wrap:anywhere;white-space:pre-wrap}.job h3{margin:5px 0}.job p{font-size:16px}.photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.photos .thumb{height:104px;width:104px}.job .primary,.job .soft{margin-top:14px}.job:last-child{margin-bottom:0}.tip{font-size:14px;padding:12px 14px;background:var(--wait-bg);color:var(--wait);border-radius:12px}.info{margin-bottom:12px;justify-content:space-between;flex-wrap:wrap}.success{color:var(--accent);background:var(--soft)}
+dialog[open]{display:flex;flex-direction:column}dialog .inside{flex:1 1 auto}/* the same veil and blur behind a drawer as in CS (owner 2026-12-24 "ช่างไม่มีเบลอหรอ"); .shd: the copy of it under a job (shade) */dialog::backdrop,.shd{background:#0000002e;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}:root[data-theme=dark] dialog::backdrop,:root[data-theme=dark] .shd{background:#00000080}#photo::backdrop{-webkit-backdrop-filter:none;backdrop-filter:none}.shd{position:absolute;inset:0}.handle{background:var(--card);padding:18px 20px;touch-action:none;flex:none;border-bottom:1px solid var(--line)}.inside{padding:18px;overflow:auto;overscroll-behavior:contain}.inside:last-child{padding-bottom:calc(18px + var(--sab))}.actions{padding:13px var(--pad) calc(13px + var(--sab));background:var(--bg);border-top:1px solid var(--line)}.actions button{flex:1}.actions .primary{flex:1.8}.job{display:block;margin-bottom:12px}.job h3,.job p,.break{overflow-wrap:anywhere;white-space:pre-wrap}.job h3{margin:5px 0}.job p{font-size:16px}.photos{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.photos .thumb{height:104px;width:104px}.job .primary,.job .soft{margin-top:14px}.job:last-child{margin-bottom:0}.tip{font-size:14px;padding:12px 14px;background:var(--wait-bg);color:var(--wait);border-radius:12px}.info{margin-bottom:12px;justify-content:space-between;flex-wrap:wrap}.success{color:var(--accent);background:var(--soft)}
 #photo{background:#11100f;width:100%;max-width:100%;height:100dvh;max-height:100dvh;border-radius:0;color:white}#photo img{width:100%;flex:1;min-height:0;object-fit:contain}#photo .between{padding:14px}#photo .icon{background:#ffffff1d;border:0;color:white}#photo .caption{padding:15px 18px 28px;text-align:center;overflow:auto;max-height:30vh}
 #notice{position:fixed;z-index:10;bottom:80px;left:50%;transform:translateX(-50%);border-radius:12px;color:white;background:var(--toast);padding:14px 18px;text-align:center;width:max-content;max-width:94%;pointer-events:none;box-shadow:0 5px 20px #0002}
 .field{display:block;font-weight:600;margin:14px 0 8px}.field select,.field input{display:block;font-weight:400;margin-top:6px}.toggle{padding:13px 0;font-weight:600}.toggle input{margin:0;width:22px;height:22px;flex:none;accent-color:var(--accent)}.choice{padding:8px 0;border-bottom:1px solid var(--line)}.choice select{width:140px;font-size:15px}.person{margin-top:10px}.person .link{white-space:nowrap}.avatar{width:45px;height:45px;border-radius:13px;background:var(--soft);color:var(--accent);justify-content:center}.listprint{border-bottom:1px solid var(--line);padding:12px 0}.listprint .name{font-weight:bold;font-size:15px}.listprint small{overflow-wrap:anywhere}.listprint .thumb{width:61px;height:61px}#paper{display:none}
@@ -263,7 +263,7 @@ textarea.snm{display:block;margin-top:12px;min-height:200px;resize:none;overflow
 .zone{margin-top:14px}.zone h3{font-size:14px;color:var(--dim)}.zone .between button{min-height:34px;font-size:13px;padding:4px 8px}
 .chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}.chips .it2{overflow-wrap:anywhere;justify-content:center}.zone .between small{font-size:13px;color:var(--dim)}.handle .rtt{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}#sheet[data-k=room] .handle{padding:16px 15px 8px}@media(min-width:651px){#sheet[data-k=room] .handle{padding:12px 18px}}#sheet[data-k=room] .handle small:empty{display:none}#sheet[data-k=room] .inside{padding-top:12px}#sheet[data-k=room] .rtt .pill{margin:0}.handle .rtt .pill{margin:0}.handle>.ring{width:40px;height:40px}.handle>.ring span{width:32px;height:32px;font-size:11px}
 .it2{flex-direction:column;align-items:flex-start;gap:0;min-height:0;padding:6px 11px;border-radius:12px;text-align:left;line-height:1.25;font-size:14.5px;position:relative;background:color-mix(in srgb,var(--c) 11%,var(--card));border-color:color-mix(in srgb,var(--c) 40%,transparent);color:color-mix(in srgb,var(--c) 78%,var(--ink))}
-.it2.sw{color:color-mix(in srgb,var(--c) 52%,var(--ink))}.it2.s0{background:var(--card);color:var(--ink);border-color:var(--line)}.it2 small{font-size:11.5px;font-weight:500;opacity:.85}
+.it2.last{box-shadow:0 0 0 2px #1a73e859,0 2px 10px #1a73e82e}:root[data-theme=dark] .it2.last{box-shadow:0 0 0 2px #5b9cff80,0 2px 10px #5b9cff33}.it2.sw{color:color-mix(in srgb,var(--c) 52%,var(--ink))}.it2.s0{background:var(--card);color:var(--ink);border-color:var(--line)}.it2 small{font-size:11.5px;font-weight:500;opacity:.85}
 .tag2{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:9px;background:color-mix(in srgb,var(--c) 16%,var(--card));color:color-mix(in srgb,var(--c) 80%,var(--ink))}
 .hist2 .h2{display:flex;gap:9px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.hist2 .h2:first-child{border:0}.hist2 .h2>i{width:9px;height:9px;border-radius:50%;background:var(--c);margin-top:7px;flex:none}.hist2 p{white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}.hist2 small{display:inline}.hist2 .quiet{min-height:36px;padding:4px 8px}
 .reasons{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}.reasons button{border-radius:22px;min-height:42px;font-weight:500}.reasons .on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -276,7 +276,7 @@ textarea.snm{display:block;margin-top:12px;min-height:200px;resize:none;overflow
 @media(min-width:900px){.v2 main{max-width:1000px}.tiles{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}}
 /* new screens: motion (owner 2026-12-21 "ux animation ขาดหาย"); off for people who ask their phone for less motion */
 @keyframes v2up{from{transform:translateY(100%)}}@keyframes v2rise{from{transform:translateY(14px) scale(.985);opacity:0}}@keyframes v2fade{from{opacity:0}}
-#sheet:is(.swp,.swe){overflow:hidden}/* a copy never starts its animations again */.shGh *{animation:none!important}#sheet>.shGh{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);box-shadow:-1px 0 var(--line),1px 0 var(--line);pointer-events:none}#sheet.swe>*{transition:translate .22s cubic-bezier(.2,.8,.2,1)!important}.inside:has(+.shGh){padding-bottom:calc(18px + var(--sab))}@keyframes v2inR{from{transform:translateX(56px);opacity:0}}@keyframes v2inL{from{transform:translateX(-56px);opacity:0}}@keyframes v2pop{35%{transform:scale(1.1)}70%{transform:scale(.97)}}
+#sheet:is(.swp,.swe){overflow:hidden}/* a copy never starts its animations again */.shGh *{animation:none!important}/* long and short pages stand at the same width: the bar keeps its place where it takes room */@media(hover:hover) and (pointer:fine){#sheet:is([data-k=room],[data-k=job]) .inside{scrollbar-gutter:stable;scrollbar-width:thin}}#sheet>.shGh{position:absolute;inset:0;display:flex;flex-direction:column;background:var(--bg);box-shadow:-1px 0 var(--line),1px 0 var(--line);pointer-events:none}#sheet.swe>*{transition:translate .22s cubic-bezier(.2,.8,.2,1)!important}.inside:has(+.shGh){padding-bottom:calc(18px + var(--sab))}@keyframes v2inR{from{transform:translateX(56px);opacity:0}}@keyframes v2inL{from{transform:translateX(-56px);opacity:0}}@keyframes v2pop{35%{transform:scale(1.1)}70%{transform:scale(.97)}}
 :root:has(.v2) #sheet[open]{animation:v2rise .26s cubic-bezier(.2,.8,.2,1)}:root:has(.v2) #sheet[open]::backdrop{animation:v2fade .22s}
 @media(max-width:650px){:root:has(.v2) #sheet[open]{animation:v2up .3s cubic-bezier(.2,.8,.2,1)}}
 #sheet[data-k=menu]{margin:0;left:var(--mx);right:auto;top:var(--my);bottom:auto;width:284px;max-height:calc(100dvh - var(--my) - 10px);border:1px solid var(--line);border-radius:16px;background:var(--card);box-shadow:0 14px 40px #00000033}
@@ -367,9 +367,29 @@ textarea.snm{display:block;margin-top:12px;min-height:200px;resize:none;overflow
 .inst .top{display:flex;gap:14px;align-items:center;margin-bottom:14px}.inst .top img{width:60px;height:60px;border-radius:15px;border:1px solid var(--line)}.inst .top b{font-size:17px;display:block}.inst .top small,.inst .ben{color:var(--dim);font-size:14.5px;line-height:1.5}
 .inst ol{list-style:none;padding:0;margin:14px 0 0;display:grid;gap:10px}.inst li{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15.5px;line-height:1.45}.inst li i{font-style:normal;flex:none;width:28px;height:28px;border-radius:50%;background:var(--soft);color:var(--accent);display:grid;place-items:center;font-weight:700}.inst li svg{flex:none;width:24px;height:24px;margin-left:auto;color:var(--accent)}
 @media(pointer:coarse){.hist2 .ed2,button.rk2,.prc button,.mgx{min-height:44px}.mgx{min-width:44px}.linkish{padding:12px 0;margin:-12px 0}}
+/* The keyboard is up (see html.kb): --kb is what it covers, --vv what is left to see, --vt how far down the phone has moved the page. */
+html.kb dialog[open]:not(.dock,#photo){max-height:calc(var(--vv) - 8px)}html.kb #sheet[data-k=job]:not(.dock){height:calc(var(--vv) - 8px)}html.kb #sheet.dock{top:var(--vt);bottom:auto;height:var(--vv)!important}
+@media(max-width:650px){html.kb dialog[open]:not(.dock,#photo){margin-bottom:var(--kb)}}@media(min-width:651px){html.kb dialog[open]:not(.dock,#photo){margin-top:calc(var(--vt) + 4px)}}
+@media(max-width:999px){html.kb :is(#dock,.msbar){display:none}}
 </style>
 </head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-stuck" viewBox="0 0 256 256"><g fill="currentColor" stroke="none"><path d="M215.46 216H40.54c-12.62 0-20.54-13.21-14.41-23.91l87.46-151.87c6.3-11 22.52-11 28.82 0l87.46 151.87c6.13 10.7-1.79 23.91-14.41 23.91" opacity=".2"/><path d="M236.8 188.09L149.35 36.22a24.76 24.76 0 0 0-42.7 0L19.2 188.09a23.51 23.51 0 0 0 0 23.72A24.35 24.35 0 0 0 40.55 224h174.9a24.35 24.35 0 0 0 21.33-12.19a23.51 23.51 0 0 0 .02-23.72m-13.87 15.71a8.5 8.5 0 0 1-7.48 4.2H40.55a8.5 8.5 0 0 1-7.48-4.2a7.59 7.59 0 0 1 0-7.72l87.45-151.87a8.75 8.75 0 0 1 15 0l87.45 151.87a7.59 7.59 0 0 1-.04 7.72M120 144v-40a8 8 0 0 1 16 0v40a8 8 0 0 1-16 0m20 36a12 12 0 1 1-12-12a12 12 0 0 1 12 12"/></g></symbol><symbol id="i-tofix" viewBox="0 0 256 256"><g fill="currentColor" stroke="none"><path d="M224 96a64 64 0 0 1-94.94 56L73 217a24 24 0 0 1-34-34l65-56.06a64 64 0 0 1 80-90.29L144 80l5.66 26.34L176 112l43.35-40A63.8 63.8 0 0 1 224 96" opacity=".2"/><path d="M226.76 69a8 8 0 0 0-12.84-2.88l-40.3 37.19l-17.23-3.7l-3.7-17.23l37.19-40.3A8 8 0 0 0 187 29.24A72 72 0 0 0 88 96a72.3 72.3 0 0 0 6 28.94L33.79 177c-.15.12-.29.26-.43.39a32 32 0 0 0 45.26 45.26c.13-.13.27-.28.39-.42L131.06 162A72 72 0 0 0 232 96a71.6 71.6 0 0 0-5.24-27M160 152a56.14 56.14 0 0 1-27.07-7a8 8 0 0 0-9.92 1.77l-55.9 64.74a16 16 0 0 1-22.62-22.62L109.18 133a8 8 0 0 0 1.77-9.93a56 56 0 0 1 58.36-82.31l-31.2 33.81a8 8 0 0 0-1.94 7.1l5.66 26.33a8 8 0 0 0 6.14 6.14l26.35 5.66a8 8 0 0 0 7.1-1.94l33.81-31.2A56.06 56.06 0 0 1 160 152"/></g></symbol><symbol id="i-drill" viewBox="0 0 24 24"><g stroke-width="1.7"><path fill="currentColor" fill-opacity=".22" d="M13 10H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1zM10 18a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H5a3 3 0 0 1-3-3 1 1 0 0 1 1-1z"/><path d="M14 4h3a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-3M18 6h4M5 10l-2 8M7 18l2-8"/></g></symbol><symbol id="i-box" viewBox="0 0 256 256"><path d="M28 79l92 51v98l-92-51z" fill="currentColor" stroke="none" opacity=".2"/><path d="M214 98V79L120 27 26 79v98l84 47M26 79l94 52 94-52M120 131v84" fill="none" stroke-width="17"/><path d="M168 134h76M168 244h76" stroke-width="17"/><path d="M174 134h64c0 33-20 41-20 55s20 22 20 55h-64c0-33 20-41 20-55s-20-22-20-55z" fill="currentColor" stroke="none"/></symbol><symbol id="i-unck" viewBox="0 0 256 256"><g fill="currentColor" stroke="none"><path d="M208 48v168a8 8 0 0 1-8 8H56a8 8 0 0 1-8-8V48a8 8 0 0 1 8-8h40a39.83 39.83 0 0 0-8 24v8h80v-8a39.83 39.83 0 0 0-8-24h40a8 8 0 0 1 8 8" opacity=".2"/><path d="M168 152a8 8 0 0 1-8 8H96a8 8 0 0 1 0-16h64a8 8 0 0 1 8 8m-8-40H96a8 8 0 0 0 0 16h64a8 8 0 0 0 0-16m56-64v168a16 16 0 0 1-16 16H56a16 16 0 0 1-16-16V48a16 16 0 0 1 16-16h36.26a47.92 47.92 0 0 1 71.48 0H200a16 16 0 0 1 16 16M96 64h64a32 32 0 0 0-64 0m104-16h-26.75A47.9 47.9 0 0 1 176 64v8a8 8 0 0 1-8 8H88a8 8 0 0 1-8-8v-8a47.9 47.9 0 0 1 2.75-16H56v168h144Z"/></g></symbol></svg><div id="app"><p class="boot">กำลังเปิดเว็บช่าง…</p></div><dialog id="sheet" closedby="none"></dialog><dialog id="photo" closedby="none"></dialog><div id="notice" role="status" hidden></div><div id="print"></div>
 <script>
+/* The phone's keyboard (owner 2026-12-24 "keyboard ฝั่ง cs เปิดไม่สุด"): no page knew it was there, so it lay over the lower half of a drawer and the browser only
+   showed the line being typed. Android makes the page itself shorter (interactive-widget in the viewport); iPhones do not, so --kb says how much it covers and --vv how much is
+   left to see. html.kb holds while it is up: a drawer uses all that is left, and the whole box being typed in, its save button too, stays in sight. */
+(()=>{const vv=window.visualViewport,R=document.documentElement;if(!vv||!matchMedia("(pointer:coarse)").matches)return;let W=0,H=0,until=0,raf=0;
+  const field=()=>{const e=document.activeElement;return e&&e.matches("textarea:not([readonly]),input:not([type=checkbox],[type=radio],[type=file],[type=button],[type=submit],[type=range],[type=color])")?e:null};
+  const show=()=>{raf=0;const f=field();if(!f||!R.classList.contains("kb"))return;let s=f.parentElement;while(s&&!(/auto|scroll/.test(getComputedStyle(s).overflowY)&&s.clientHeight>120))s=s.parentElement;
+    const r=s?s.getBoundingClientRect():{top:0,bottom:innerHeight},hd=s&&[...s.children].find(e=>getComputedStyle(e).position==="sticky"&&e.offsetHeight>30),top=Math.max(r.top,vv.offsetTop,hd?hd.getBoundingClientRect().bottom:0)+8,bot=Math.min(r.bottom,vv.offsetTop+vv.height)-10;
+    let b=f.closest("form,.jc")||f,q=b.getBoundingClientRect();if(q.height>bot-top){b=f;q=f.getBoundingClientRect()}
+    const d=q.bottom>bot?Math.min(q.bottom-bot,Math.max(0,q.top-top)):q.top<top?q.top-top:0;if(Math.abs(d)>1)(s||window).scrollBy({top:d,behavior:"instant"});
+    if(performance.now()<until)raf=requestAnimationFrame(show)};
+  const keep=ms=>{until=performance.now()+ms;if(!raf)raf=requestAnimationFrame(show)};
+  const fit=()=>{if(vv.scale>1.02)return;if(W!==innerWidth){W=innerWidth;H=0}H=Math.max(H,vv.height);const on=H-vv.height>120&&(R.classList.contains("kb")||!!field());R.classList.toggle("kb",on);
+    R.style.setProperty("--vv",Math.round(vv.height)+"px");R.style.setProperty("--kb",(on?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0)+"px");R.style.setProperty("--vt",Math.round(vv.offsetTop)+"px");return on};
+  vv.addEventListener("resize",()=>{if(fit())keep(420)});vv.addEventListener("scroll",fit);
+  document.addEventListener("focusin",()=>{if(R.classList.contains("kb"))keep(420)});document.addEventListener("input",()=>{if(R.classList.contains("kb"))keep(60)});
+  document.addEventListener("pointerdown",()=>{until=0},{passive:true,capture:true});fit()})();
 'use strict';
 // /crew: the contractors' own web app (owner 2026-12-21 "ให้สร้างใหม่เลย"), built on the GPT "Easy" design
 // (prototypes/crew-preview/easy). It shares no code with the LINE app (public/liff.html), only the server API:
@@ -447,12 +467,12 @@ function palette(){let n=deviceDark.matches;try{const s=localStorage.getItem(the
 palette();deviceDark.addEventListener('change',palette);
 
 // ---- server
-let ID='',LOGIN='',D=null,LASTJ='',leaving=false;
+let ID='',LOGIN='',D=null,leaving=false;
 async function call(method,path,body,raw=false,tm=''){
  const r=await fetch('/api/crew-web/'+path,{method,keepalive:method==='POST'&&!raw,cache:path.startsWith('faces')?'default':'no-store',credentials:'same-origin',
   headers:{'x-crew-web':'1','x-crew-id':ID,'x-crew-tm':tm||teamWanted(),...(body!=null&&!raw?{'content-type':'application/json'}:{})},
   body:body==null?undefined:raw?body:JSON.stringify(body)});
- if(!r.ok){if((r.status===401||r.status===403&&path==='data'&&D)&&ID&&!leaving){leaving=true;location.replace('/crew')}throw Object.assign(new Error(String(r.status)),{status:r.status})}
+ if(!r.ok){if((r.status===401||r.status===403&&path.startsWith('data')&&D)&&ID&&!leaving){leaving=true;forget();location.replace('/crew')}throw Object.assign(new Error(String(r.status)),{status:r.status})}
  return r.headers.get('content-type')?.includes('json')?r.json():r
 }
 const teamKey=()=> 'gsCrewTm-'+ID;
@@ -461,7 +481,7 @@ function teamWanted(){if(D)return D.team.k;try{return localStorage.getItem(teamK
 // ---- data, indexed once per load
 // Statuses from the server: "1" done, "x" to fix (CS), "w" not installed, "-" not checked yet.
 let ITEM,BY,NOTES,LOGS,FLOORS,CATS;
-const bOf=i=>String(i).replace(/~\d+$/,''),rOf=i=>+(/~(\d+)$/.exec(i)?.[1]||1),itm=i=>ITEM.get(bOf(i));
+const BOF=new Map(),bOf=i=>{let b=BOF.get(i);if(b===undefined)BOF.set(i,b=String(i).replace(/~\d+$/,''));return b},rOf=i=>+(/~(\d+)$/.exec(i)?.[1]||1),itm=i=>ITEM.get(bOf(i));
 const iN=x=>EN?tmN(x?.ne||x?.n||''):x?.n||'',iG=x=>EN?tmN(x?.ge||x?.g||''):x?.g||'';
 function catOf(i,u){const n=u?u.ids.filter(x=>bOf(x)===bOf(i)).length:1;return iG(itm(i))+(n>1||rOf(i)>1?' '+rOf(i):'')}
 const crewNote=v=>v.by!=='CS';
@@ -475,18 +495,19 @@ const codeOf=v=>{const h=headOf(v.t);return h==='done'?'1':h==='going'?'g':h==='
 // CS keeps its own status; this only colours the crew's view.
 // GOX: the same on a point to fix, reported after CS opened the fix. It stays "to fix" in every count; only a tag is added.
 let GO=new Set(),GOX=new Set();const goX=(u,i)=>GOX.has(u.k+'|'+i)?' · '+stWord('g'):'';// One rule for every screen: a point with an open ticket is to fix, whatever its status says; then our own กำลังติดตั้ง; then the status.
-const sOf=(u,i)=>hasTicket(u.k,i)?'x':GO.has(u.k+'|'+i)?'g':u.st[i];
+// u.m: the room's points where a ticket or our own entry says more than the status, made once per index(): the summary asks for every point.
+const sOf=(u,i)=>u.m?.get(i)||u.st[i];
 function index(){IDX++;unlay();
  ITEM=new Map(D.items.map(x=>[String(x.i),x]));
  BY=new Map(D.units.map(u=>[u.k,u]));
- // u.ids: the room's jobs in CS's order for that unit type (D.ord), since st's number keys come out in number order.
- for(const u of D.units){const o=D.ord?.[u.o]||[],r=new Map(o.map((i,x)=>[i,x]));u.ids=Object.keys(u.st).sort((p,q)=>(r.get(p)??1e6)-(r.get(q)??1e6))}
  overlay();
  NOTES=new Map();for(const v of D.iss){const k=v.k+'|'+v.i;if(!NOTES.has(k))NOTES.set(k,[]);NOTES.get(k).push(v)}
  for(const a of NOTES.values())a.sort((x,y)=>y.at-x.at);
  // Earlier clients logged some waiting items without changing the checklist.
  for(const v of D.iss){const u=crewNote(v)&&codeOf(v)==='w'&&BY.get(v.k);if(u&&u.st[v.i]==='-')u.st[v.i]='w'}
  GO=new Set();GOX=new Set();for(const [k,a] of NOTES){const t=a.find(v=>crewNote(v)?headOf(v.t):v.st==='open'),x=t&&BY.get(t.k);if(x&&crewNote(t)&&headOf(t.t)==='going'&&x.st[t.i]==='x')GOX.add(k);const v=a.find(v=>crewNote(v)&&headOf(v.t)),u=BY.get(v?.k);if(u&&headOf(v.t)==='going'&&(u.st[v.i]==='-'||u.st[v.i]==='w'))GO.add(k)}
+ for(const u of D.units)u.m=null;
+ for(const [key,a] of NOTES){const k=a[0].k,i=String(a[0].i),x=a.some(v=>v.st==='open'||v.st==='fixed')?'x':GO.has(key)?'g':'',u=x&&BY.get(k);if(u)(u.m??=new Map()).set(i,x)}
  LOGS=D.iss.filter(crewNote).sort((a,b)=>b.at-a.at);
  FLOORS=uniq(D.units.map(u=>u.f)).sort((a,b)=>a-b);
  CATS=uniq(D.items.map(iG).filter(Boolean));
@@ -498,8 +519,10 @@ const IMG=new Map(),BLOBS=new Map();let imgBusy=0;const imgWait=[];
 function fetchUrl(path){if(!IMG.has(path))IMG.set(path,new Promise(res=>{const go=async()=>{imgBusy++;try{const bl=await(await call('GET',path)).blob(),u=URL.createObjectURL(bl);BLOBS.set(u,bl);res(u)}catch{IMG.delete(path);res('')}finally{imgBusy--;imgWait.shift()?.()}};imgBusy<4?go():imgWait.push(go)}));return IMG.get(path)}
 const blobUrl=id=>fetchUrl('blob/'+encodeURIComponent(id));
 const seen=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){seen.unobserve(e.target);fill(e.target)}},{rootMargin:'300px'});
-function fill(el){const id=el.dataset.ph;el.removeAttribute('data-ph');blobUrl(id).then(u=>{if(u)el.src=u;else{el.parentElement?.classList.add('error');el.remove()}})}
-function lazy(root=document){for(const el of root.querySelectorAll('img[data-ph]'))seen.observe(el)}
+function fill(el){const id=el.dataset.ph;el.removeAttribute('data-ph');el._ph=id;blobUrl(id).then(u=>{if(u)el.src=u;else{el.parentElement?.classList.add('error');el.remove()}})}
+// A page drawn again, or the page a swipe lands on, hangs the pictures it already has (hold, before the old page goes), so none blinks.
+let HELD=[];const hold=root=>{HELD.push(...[...root.querySelectorAll('img')].filter(e=>e._ph&&e.complete&&e.naturalWidth))};
+function lazy(root=document){const l=HELD;HELD=[];for(const el of root.querySelectorAll('img[data-ph]')){const j=l.findIndex(o=>!o.isConnected&&o._ph===el.dataset.ph);if(j<0)seen.observe(el);else el.replaceWith(l.splice(j,1)[0])}}
 const thumb=(id,n=0)=>`<div class="thumb">${ic(id?'photo':'work')}${id?`<img alt="" data-ph="${esc(id)}">`:''}${n>1?`<span>${ic('photo')}${n}</span>`:''}</div>`;
 
 // ---- notices, sheets and history
@@ -536,7 +559,7 @@ function show(kind,title,subtitle,content,actions,keep=false,nav=''){
  const pw=sheet.open?sheetKind:'',pd=docked(),h0=sheet.offsetHeight,turn=pw&&pw!==kind&&!over&&kind!=='room'&&![pw,kind].some(x=>x==='menu'||x==='floors'),cp=turn&&!NAV&&kind!=='job'?pageCopy():null;
  if(OUT)sheet.style.transform=sheet.style.transition='';
  hide();const nk=sheet.open&&sheetKind!==kind;sheetKind=kind;sheet.style.minHeight=tall?`min(${tall}px,calc(100dvh - env(safe-area-inset-top) - 8px))`:'';
- sheet.innerHTML=pageHtml(title,subtitle,content,actions,nav);
+ hold(sheet);sheet.innerHTML=pageHtml(title,subtitle,content,actions,nav);
  sheet.setAttribute('aria-label',title.replace(/<[^>]*>/g,''));
  if(sheet.open){reseat();if(docked()&&RU?.dk)for(const a of sheet.getAnimations())a.cancel()}else{lastY=scrollY;openSheet();OPENAT=performance.now();history.pushState({popup:true},'')}
  if(nk){sheet.style.transition='none';void sheet.offsetHeight;sheet.style.transition=''}// a new kind of page takes its own height at once
@@ -615,7 +638,7 @@ async function logout(){
  if(busy)return;
  if(Q.length&&!await gsAsk(T('ออกจากระบบไหม?','Sign out?'),{m:T(`มี ${Q.length} รายการรอส่ง ต้องเข้าด้วย ID เดิมในเครื่องนี้เพื่อส่งต่อ`,`There are ${Q.length} items waiting to send. Sign in with the same ID on this phone to send them.`),yes:T('ออกจากระบบ','Sign out'),red:1}))return;
  try{await call('POST','logout',{})}catch(e){if(e.status!==401)return say(T('ออกจากระบบไม่ได้ ตรวจสัญญาณแล้วลองอีกครั้ง','Cannot sign out. Check your signal and try again'))}
- leaving=true;ID='';live.ws?.close();try{localStorage.removeItem(TRK)}catch{}location.replace('/crew')
+ leaving=true;ID='';forget();live.ws?.close();try{localStorage.removeItem(TRK)}catch{}location.replace('/crew')
 }
 
 // ---- views
@@ -775,7 +798,7 @@ async function delNote(){
 function tickets(r){const at=id=>D.srv.find(v=>v.id===id);for(const id of r.closed||[]){const v=at(id);if(v)v.st='closed'}for(const id of r.reopened||[]){const v=at(id);if(v)v.st='open'}}
 // After a save: the change is already in D, so the lists are rebuilt here instead of loading everything again.
 // An edit opened from a job's drawer goes back to that drawer.
-function after(msg){EDR.delete(FORM?.id);FORM=null;LASTJ='';index();if(STACK.at(-1)?.kind==='job'){renderSoon();job2(JI,true);return say(msg)}if(FLOG){close(sheet);render();return say(msg)}renderSoon();room2(focus,true);say(msg)}
+function after(msg){EDR.delete(FORM?.id);FORM=null;index();if(STACK.at(-1)?.kind==='job'){renderSoon();job2(JI,true);return say(msg)}if(FLOG){close(sheet);render();return say(msg)}renderSoon();room2(focus,true);say(msg)}
 // ---- saves (owner 2026-12-21 offline queue; 2026-12-24 "การบันทึกกทุกอย่างขอให้เร็วที่สุด", under 0.2 s): every save is kept in
 // IndexedDB on this phone first, per account, shows at once, and goes out in order behind it, with or without a signal now.
 // A job is a new note (no op; its cid makes a resend harmless, the note's id is i+cid), a change of a note (fix) or its
@@ -783,7 +806,7 @@ function after(msg){EDR.delete(FORM?.id);FORM=null;LASTJ='';index();if(STACK.at(
 // comes after it is a job of its own. A job is dropped only when the server refuses it for good (team or rights changed).
 const cidNew=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 let Q=[],qBusy=false,SENT=0,OV=[];
-const hasTicket=(k,i)=>NOTES.get(k+'|'+i)?.some(v=>v.st==='open'||v.st==='fixed');
+const hasTicket=(k,i)=>BY.get(k)?.m?.get(i)==='x';
 function qdb(){return qdb.p??=new Promise((res,rej)=>{const r=indexedDB.open('gsCrewQ',1);r.onupgradeneeded=()=>r.result.createObjectStore('jobs',{keyPath:'cid'});r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
 async function qTx(mode,fn){const db=await qdb();return new Promise((res,rej)=>{const t=db.transaction('jobs',mode),st=t.objectStore('jobs'),r=fn(st);t.oncomplete=()=>res(r?.result);t.onerror=t.onabort=()=>rej(t.error)})}
 async function qLoad(){
@@ -795,7 +818,7 @@ async function qPut(...l){try{await qTx('readwrite',st=>{for(const j of l)st.put
 const FRESH=new Set();
 async function qAdd(...l){let n=0;for(const j of l)Object.assign(j,{member:ID,tm:D.team.k,at:Date.now()+n++/1000,slow:!navigator.onLine});
  // In the queue before it is stored: a photo id that changes meanwhile changes here too.
- Q.push(...l);LASTJ='';for(const j of l)FRESH.add(j);try{await qPut(...l)}catch(e){Q=Q.filter(j=>!l.includes(j));throw e}finally{for(const j of l)FRESH.delete(j)}qBar();setTimeout(qSlow,4100)}
+ Q.push(...l);for(const j of l)FRESH.add(j);try{await qPut(...l)}catch(e){Q=Q.filter(j=>!l.includes(j));throw e}finally{for(const j of l)FRESH.delete(j)}qBar();setTimeout(qSlow,4100)}
 function qOut(...l){for(const j of l)j.gone=true;Q=Q.filter(j=>!j.gone);return qTx('readwrite',st=>{for(const j of l)st.delete(j.cid)}).catch(()=>{})}
 // Only a save that takes long is shown as waiting; the others are gone before anyone could read it.
 function qSlow(){let n=0;for(const j of Q)if(!j.slow&&Date.now()-j.at>4000){j.slow=true;n++}if(!n||!D)return;qBar();if(sheet.open&&sheetKind==='job'&&!busy)jobSync(focus,JI)}
@@ -833,11 +856,11 @@ function overlay(){
 // Changes a note: inside its save while that is still here, else as a job of its own.
 async function noteEdit(id,{t,ph,fs={},v=''}){
  const n=noteById(id),j=Q.findLast(j=>!j.sent&&(j.op?j.op==='fix'&&j.id===id:'i'+j.cid===id));pop(n.k,n.i);
- if(j){j.t=t;j.ph=ph;Object.assign(j.fs,fs);if(v)j.v=v;if(!j.op)arm(j);LASTJ='';await qPut(j)}
+ if(j){j.t=t;j.ph=ph;Object.assign(j.fs,fs);if(v)j.v=v;if(!j.op)arm(j);await qPut(j)}
  else await qAdd({cid:cidNew(),op:'fix',id,k:n.k,i:n.i,t,ph,fs,v})
 }
 async function noteDel(id,s0=''){
- const n=noteById(id),l=Q.filter(j=>!j.sent&&(j.op==='fix'?j.id===id:!j.op&&'i'+j.cid===id)),here=l.some(j=>!j.op);await qOut(...l);LASTJ='';
+ const n=noteById(id),l=Q.filter(j=>!j.sent&&(j.op==='fix'?j.id===id:!j.op&&'i'+j.cid===id)),here=l.some(j=>!j.op);await qOut(...l);
  if(!here)await qAdd({cid:cidNew(),op:'del',id,k:n.k,i:n.i,t:'',ph:[],fs:{},v:'',s0})
 }
 function qBar(){
@@ -876,7 +899,7 @@ async function qFlush(){
    SENT++;if(j.slow)sent++;const here=D&&j.tm===D.team.k,u=here&&BY.get(j.k),look=()=>u&&u.st[j.i]+(NOTES.get(j.k+'|'+j.i)||[]).map(v=>v.id+v.st),a=look(),out=qOut(j);
    if(r.id&&r.id!=='i'+j.cid&&!j.op)for(const x of Q)if(x.id==='i'+j.cid)x.id=r.id;
    if(here){unlay();if(u&&r.st)u.st[j.i]=r.st;if(j.op==='del')D.srv=D.srv.filter(v=>v.id!==j.id);else if(r.iss){const x=D.srv.findIndex(v=>v.id===r.iss.id);if(x<0)D.srv.push(r.iss);else D.srv[x]=r.iss}
-    tickets(r);LASTJ='';index();if(j.slow||a!==look())moved=true;if(r.dup)pull(true);
+    tickets(r);saved(j,r);index();if(j.slow||a!==look())moved=true;if(r.dup)pull(true);
     if(r.kept)setTimeout(()=>say(T('แก้เฉพาะประวัติ · มีคนแจ้งปัญหาใหม่กว่าอยู่ จุดนี้ยังต้องแก้','Only the note changed: someone reported a newer problem, still to fix')),350)}
    await out;qFlush.n=0
   }catch(e){
@@ -885,7 +908,7 @@ async function qFlush(){
    if(!e.status||e.status===401||e.status>=500){if(!e.status&&!(e instanceof TypeError))console.error(e);wait=true;break}
    (e.status===412?conflicts:fail).push(BY?.get(j.k)?.u||j.k);SENT++;
    // What was to follow a refused save has nothing to follow.
-   await qOut(j,...(j.op?[]:Q.filter(x=>x.op&&x.id==='i'+j.cid)));LASTJ='';if(D)index();moved=true
+   await qOut(j,...(j.op?[]:Q.filter(x=>x.op&&x.id==='i'+j.cid)));if(D)index();moved=true
   }
  }}finally{qBusy=false;if(qFlush.again){qFlush.again=false;setTimeout(qFlush,0)}else if(wait&&navigator.onLine)qFlush.t=setTimeout(qFlush,Math.min(30000,1500*2**(qFlush.n=(qFlush.n||0)+1)))}
  qBar();const lost=qSend.lost;qSend.lost=0;if(moved&&D){await gsIdle();if(!busy)qShow();else stale=true}
@@ -1105,7 +1128,7 @@ async function setTeam(k){
 // ---- new screens: back goes one step (job → room → search), the drawer follows the finger down and slides away
 // (owner 2026-12-21 "back ใช้งานไม่ได้ กดแล้วมันออกเลย", "drawer ไม่ลากลงแล้วเห็น animation หรอ").
 const under=()=>{if(docked())render();else stale=true};
-let STACK=[],SKIP=0,NAV=false,CLOSING=false;
+let STACK=[],SKIP=0,NAV=false,CLOSING=false,LASTIT='';
 function deeper(kind,k,fn){if(!sheet.open||NAV)return;if(sheetKind==='room')ROOMY={k:focus,y:$('.inside')?.scrollTop||0,f:roomF};STACK.push({kind,k,fn,u:focus,y:$('.inside')?.scrollTop||0});SKIP?LATER.push(STACK.length):history.pushState({popup:true,d:STACK.length},'')}
 // history.go lands later. A step opened before it lands (job → search → another job of the same room) waits in LATER, or the go undid it and the next back skipped a step.
 const LATER=[],hUp=n=>{const q=Math.min(n,LATER.length);LATER.length-=q;if(n-=q){SKIP++;history.go(-n)}};
@@ -1195,7 +1218,7 @@ function render(){
  clearTimeout(renderSoon.t);stale=false;loadLast();frame2();if(!FLOORS.includes(F2))F2=FLOORS.find(hasLeft)??FLOORS[0]??0;
  const main=$('main'),y=scrollY,pp=$('.pcp')?.scrollTop,ta=document.activeElement?.closest?.('.pcp textarea'),sel=ta&&[ta.closest('.jb').dataset.j,ta.selectionStart,ta.selectionEnd];
  main.classList.toggle('enter',ENTER);ENTER=false;main.classList.toggle('pcmain',view2==='floor'&&WIDE());main.classList.toggle('summain',view2==='sum'||view2==='send');
- main.innerHTML=(CW()?'':roView())+(view2==='sum'?sum2():view2==='log'?log2():view2==='send'?send2():floor2());
+ hold(main);main.innerHTML=(CW()?'':roView())+(view2==='sum'?sum2():view2==='log'?log2():view2==='send'?send2():floor2());
  for(const x of POP)if(x[0]==='m')POP.delete(x);
  const st=$('.strip'),on=st?.querySelector('.on');if(on)st.scrollLeft+=on.getBoundingClientRect().left-st.getBoundingClientRect().left-(st.clientWidth-on.clientWidth)/2;
  if(st){const fade=()=>{edgeFade(st);const[l,r]=st.parentNode.querySelectorAll('[data-act^="stripgo:"]');l.disabled=!st.classList.contains('fl');r.disabled=!st.classList.contains('fr')};st.onscroll=fade;fade()}
@@ -1396,7 +1419,7 @@ function roomView(u,rf){
  const plans=planOpts(u.f,u.ty).map(o=>btn('planroom:'+o[0],ic('grid')+(o[0]==='u'?T('แปลนห้อง','Unit plan'):T('แปลนชั้น','Floor plan')),'quiet')).join('');
  let n=0;const zones=[...areas].map(([g,a],z)=>{const shown=rf?a.filter(inF):a;if(!shown.length)return '';
   return `<div class="zone"><div class="between"><h3>${esc(g)}</h3><small>${stWord('1')} ${a.filter(i=>sOf(u,i)==='1').length}/${a.length}</small></div><div class="chips">${shown.map(i=>{n++;const s=viewSt(u,i);
-   return btn('job:'+i,`${esc(jobName(i))}<small>${stWord(s)}${goX(u,i)}${drafted(jKey(u.k,i))?' · '+T('ยังไม่บันทึก','Not saved'):''}</small>${qLate(u.k,i)?'<i class="qdot"></i>':''}`,'it2 '+stCls(s)+(POP.has(u.k+'|'+i)?' pop':''))}).join('')}</div></div>`}).join('');
+   return btn('job:'+i,`${esc(jobName(i))}<small>${stWord(s)}${goX(u,i)}${drafted(jKey(u.k,i))?' · '+T('ยังไม่บันทึก','Not saved'):''}</small>${qLate(u.k,i)?'<i class="qdot"></i>':''}`,'it2 '+stCls(s)+(POP.has(u.k+'|'+i)?' pop':'')+(LASTIT===u.k+'|'+i?' last':''))}).join('')}</div></div>`}).join('');
  // The room's notes, newest first, as the old room page listed them: what CS and the crew wrote, with แก้ไข on your own.
  const rn=D.iss.filter(v=>v.k===u.k&&v.i in u.st).sort((a,b)=>b.at-a.at),rshow=HALL===u.k?rn:rn.slice(0,5);
  const hopen=HOPEN===u.k,rhist=rn.length?btn('hist:'+u.k,`<b>${T('ประวัติห้องนี้','This unit\'s history')}</b> <small class="muted">${rn.length}</small><span class="grow"></span><small class="muted">${hopen?T('ย่อ','Hide'):T('ดู','Show')}</small>${ic('right')}`,'hhead gap'+(hopen?' on':''))+(!hopen?'':`<div class="hist2">${rshow.map(v=>{const c=noteCls(v);
@@ -1419,7 +1442,7 @@ function rise(){
 let RU=null,OUT=0;
 function shade(kind){
  const h=document.createElement('div'),d=document.createElement('gs-page'),dim=document.createElement('i'),root=h.attachShadow({mode:'closed'});h.inert=true;h.setAttribute('aria-hidden','true');
- h.style.cssText='position:absolute;inset:0;overflow:hidden;pointer-events:none;background:none;box-shadow:none';dim.style.cssText='position:absolute;inset:0;background:#17140f80';
+ h.style.cssText='position:absolute;inset:0;overflow:hidden;pointer-events:none;background:none;box-shadow:none';dim.className='shd';
  d.id='sheet';d.dataset.k=kind;d.setAttribute('open','');d.style.cssText='position:absolute;inset:auto 0 0 0;width:100%;max-width:none;margin:0;min-height:0;overflow:hidden;animation:none;transition:none';
  for(const e of document.head.querySelectorAll('style')){const c=document.createElement('style');c.textContent=e.textContent.replaceAll(':root[data-theme=dark]',':host([data-theme=dark])').replace(/\bdialog\b/g,'gs-page');root.append(c)}const no=document.createElement('style');no.textContent='*{animation:none!important}';root.append(no);h.dataset.theme=document.documentElement.dataset.theme||'';const y=$('body>svg').cloneNode(true);root.append(y,dim,d);return{h,d,dim}
 }
@@ -1429,7 +1452,7 @@ function roomUnder(){
  if(RU&&(!u||RU.dk!==dk||RU.d.dataset.k!==x.kind)){RU.h.remove();RU=null}if(!u)return;
  if(!RU){RU=shade(x.kind);RU.dk=dk;RU.h.style.position='fixed';RU.h.style.zIndex=dk?6:60;if(dk){RU.h.className='dku';RU.dim.remove();RU.d.classList.add('dock');RU.d.style.cssText='animation:none;transition:none;overflow:hidden'}document.body.append(RU.h)}
  const m=ROOMY?.k===u.k?ROOMY:{f:'',y:0},v=x.kind==='room'?roomView(u,m.f):jobView(u,x.k),p=pageHtml(...v.page).replace(' autofocus','');
- if(RU.p!==p){RU.p=p;RU.d.innerHTML=p;lazy(RU.d)}RU.d.querySelector('.inside').scrollTop=x.kind==='room'?m.y:x.y
+ if(RU.p!==p){RU.p=p;hold(RU.d);RU.d.innerHTML=p;lazy(RU.d)}RU.d.querySelector('.inside').scrollTop=x.kind==='room'?m.y:x.y
 }
 for(const q of ['(max-width:650px)','(min-width:1000px)'])matchMedia(q).addEventListener('change',()=>{if(D)roomUnder()});
 // Back to the room: it is there at once, and a copy of the page that was over it goes down from where the finger left it.
@@ -1470,7 +1493,7 @@ function pkMove(dx){
 }
 function pkEnd(ok){
  const g=PEEK;if(!g||g.fin)return;const land=()=>ok&&g.el?.isConnected&&sheet.open&&!CLOSING;sheet.classList.replace('swp','swe');pkAt(land()?-g.d*sheet.clientWidth:0);
- g.fin=()=>{clearTimeout(g.t);if(PEEK!==g)return;PEEK=null;const go=land();sheet.classList.remove('swp','swe');for(const e of sheet.children)e.style.translate='';g.el?.remove();if(go){LAND=true;try{g.go()}finally{LAND=false}}};
+ g.fin=()=>{clearTimeout(g.t);if(PEEK!==g)return;PEEK=null;const go=land();sheet.classList.remove('swp','swe');for(const e of sheet.children)e.style.translate='';if(go)hold(g.el);g.el?.remove();if(go){LAND=true;try{g.go()}finally{LAND=false}}};
  g.t=setTimeout(g.fin,matchMedia('(prefers-reduced-motion: reduce)').matches?0:220)
 }
 sheet.addEventListener('pointerdown',e=>{
@@ -1581,7 +1604,7 @@ function jobSync(k,i,flash=false){
  const u=BY.get(k);if(!u)return;
  if(RU)roomUnder();
  for(const el of jBoxes(k,i)){
-  const t=document.createElement('template');t.innerHTML=jobBody(u,i,!!el.closest('#sheet'));const nw=t.content.firstElementChild;
+  const t=document.createElement('template');t.innerHTML=jobBody(u,i,!!el.closest('#sheet'));const nw=t.content.firstElementChild;hold(el);
   for(const p of ['st','ok','hist']){const a=el.querySelector(`[data-p=${p}]`),b=nw.querySelector(`[data-p=${p}]`);if(a.outerHTML!==b.outerHTML){const f=a.contains(document.activeElement)&&document.activeElement.dataset.act;a.replaceWith(b);if(f)[...b.querySelectorAll('[data-act]')].find(x=>x.dataset.act===f)?.focus({preventScroll:true})}}
   const a=el.querySelector('.jc'),b=nw.querySelector('.jc');
   if(a&&b){a.className=b.className;for(const q of ['.t','.pics','.jt2']){const x=a.querySelector(q),y=b.querySelector(q);if(x.innerHTML!==y.innerHTML){const l=x.scrollLeft;x.innerHTML=y.innerHTML;x.scrollLeft=l}}
@@ -1592,7 +1615,7 @@ function jobSync(k,i,flash=false){
 }
 // After a save: the drawer at once, the page behind it after that frame, or as the drawer closes.
 function renderSoon(){const t=Date.now(),go=()=>{if(gsBusy(t))renderSoon.t=setTimeout(go,80);else if(D&&ID)render()};clearTimeout(renderSoon.t);renderSoon.t=setTimeout(go,120);stale=sheet.open}
-function jobSaved(k,i){LASTJ='';index();renderSoon();jobSync(k,i,true);if(sheet.open&&sheetKind==='room'&&focus===k)room2(k,true)}
+function jobSaved(k,i){index();renderSoon();jobSync(k,i,true);if(sheet.open&&sheetKind==='room'&&focus===k)room2(k,true)}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const jErr=e=>{index();return say(saveErr(e))};
 // One save of a point: kept on this phone, then sent.
@@ -1674,7 +1697,7 @@ function job2(i,keep=false,dir=0){
  const u=BY.get(focus);if(!u||!(i in u.st))return;
  if(sheetKind==='room'){NAVL=null;deeper('room',u.k,()=>room2(u.k))}
  if(sheetKind==='form')upTo('job',i);
- const fromRoom=sheet.open&&sheetKind==='room';JI=i;if(!sheet.open||sheetKind!=='job')sheet.classList.remove('up');if(!curOf(jKey(u.k,i)))CUR=null;
+ const fromRoom=sheet.open&&sheetKind==='room';JI=i;LASTIT=u.k+'|'+i;if(!sheet.open||sheetKind!=='job')sheet.classList.remove('up');if(!curOf(jKey(u.k,i)))CUR=null;
  const v=jobView(u,i).page,go=d=>{const n=jobAt(d)?.split(':');return n&&BY.get(n[0])&&Object.assign(()=>jobStep(d),{peek:()=>jobView(BY.get(n[0]),n[1])})};
  const fm=sheetKind==='form'&&!NAV,old=dir||fm||fromRoom&&!LOWP()?pageCopy():null;show('job',...v.slice(0,4),keep,v[4]);
  for(const t of $$('#sheet .jb textarea'))if(t.value)jGrow(t);
@@ -2164,21 +2187,70 @@ async function fitPages(p){
 }
 
 // ---- load, live updates
-let LOADED=0;
+// Opening waits for nothing (owner 2026-12-24 "โหลดหน้าแรกแอพช่วง ช้าเกิน"; the whole answer had grown to 7 MB for ทุกทีม): the last answer stays
+// on this phone, the app opens from it, and only what changed since comes over the network.
+// W: what the server said last. units: k → [k,u,f,type,team,o,statuses], a letter for each of ids[o], the jobs of that unit type in CS's order;
+// iss: id → note. D is made from it, with the saves still on their way laid over (overlay).
+let LOADED=0,W=null;
+const HEADS=['me','pv','adm','can','team','teams','live'];
+const noteOf=([id,k,i,st,t,ph,at,by,a,f,tr,cs])=>({id,k,u:W.units.get(k)?.[1]||'',i,st,t,ph,at,by,a,me:!!(f&1),can:!!(f&2),ed:!!(f&4),tr,...(cs===undefined?{}:{cs})});
+const rowOf=v=>[v.id,v.k,v.i,v.st,v.t,v.ph,v.at,v.by,v.a,(v.me?1:0)+(v.can?2:0)+(v.ed?4:0),v.tr??'',...(v.cs===undefined?[]:[v.cs])];
+const wire=d=>{W={...d,units:new Map(d.units.map(r=>[r[0],r])),iss:new Map()};for(const r of d.iss)W.iss.set(r[0],noteOf(r))};
+function adopt(){
+ D={items:W.items,trades:W.trades,plans:W.plans};for(const k of HEADS)D[k]=W[k];
+ D.units=[...W.units.values()].map(([k,u,f,ty,s,o,c])=>({k,u,f,ty,s,o,ids:W.ids[o],st:Object.fromEntries(W.ids[o].map((i,n)=>[i,c[n]]))}));
+ D.srv=D.iss=[...W.iss.values()];OV=[];LOADED=Date.now();loadFaces();
+ try{localStorage.setItem(teamKey(),D.team.k)}catch{}
+ index()
+}
+// Takes an answer in. False: nothing in it is new. Null: it names a room this phone does not have, so everything is needed.
+function take(d){
+ const h=JSON.stringify(HEADS.map(k=>d[k]));let ch=h!==JSON.stringify(HEADS.map(k=>W?.[k]));
+ if(!d.since){wire(d);W.full=Date.now();return true}
+ if(d.units.some(([k,c])=>W.ids[W.units.get(k)?.[5]]?.length!==c.length))return null;
+ for(const [k,c] of d.units){const r=W.units.get(k);if(r[6]!==c){r[6]=c;ch=true}}
+ for(const id of d.gone)if(W.iss.delete(id))ch=true;
+ for(const r of d.iss){const o=W.iss.get(r[0]);if(!o||JSON.stringify(rowOf(o))!==JSON.stringify(r)){W.iss.set(r[0],noteOf(r));ch=true}}
+ for(const k of HEADS)W[k]=d[k];W.at=d.at;return ch
+}
 // Returns false when nothing changed since the last load (most saves elsewhere are other teams' work).
 async function load(force,tm=''){
  // A save that lands while the answer is on its way is not in it: ask again, or the change would jump back for a moment.
- let d,n;for(let x=0;x<3&&n!==SENT;x++){n=SENT;d=await call('GET','data',null,false,tm)}const j=JSON.stringify(d);
- if(!force&&D&&j===LASTJ)return false;
- LASTJ=j;D=d;D.srv=d.iss;OV=[];LOADED=Date.now();loadFaces();
- try{localStorage.setItem(teamKey(),D.team.k)}catch{}
- index();return true
+ // Once a day the whole answer comes again.
+ let d,n,w;const was=D?.team.k;for(let x=0;x<3&&n!==SENT;x++){n=SENT;w=W&&!tm&&Date.now()-W.full<864e5?W:null;d=await call('GET','data?v=2'+(w?`&since=${w.at}&key=${w.key}`:''),null,false,tm)}
+ // Another team was opened meanwhile, or a later answer is already in.
+ if(!tm&&was!==D?.team.k||W?.team.k===d.team.k&&d.at<W.at||d.since&&w!==W)return false;
+ const ch=take(d);if(ch===null){W.full=0;return load(force,tm)}
+ if(ch)keepSoon();if(!ch&&!force)return false;
+ adopt();return true
+}
+// The server's answer to a save goes into W too, so the kept copy has it. (Notes are the same objects in W and D; see tickets.)
+function saved(j,r){
+ const u=W.units.get(j.k),x=u?W.ids[u[5]].indexOf(j.i):-1;if(x>=0&&r.st)u[6]=u[6].slice(0,x)+r.st+u[6].slice(x+1);
+ if(j.op==='del')W.iss.delete(j.id);else if(r.iss)W.iss.set(r.iss.id,r.iss);keepSoon()
+}
+// The copy: one per phone, for the account in gsCrewKeep. Without that mark it is never read, so signing out ends it at once.
+const COPYK='gsCrewKeep',COPYMAX=3*864e5;let DIRTY=false,keepT;
+async function copyTx(mode,fn){
+ const db=await(copyTx.p??=new Promise((res,rej)=>{const r=indexedDB.open('gsCrewD',1);r.onupgradeneeded=()=>r.result.createObjectStore('copy');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+ return new Promise((res,rej)=>{const t=db.transaction('copy',mode),q=fn(t.objectStore('copy'));t.oncomplete=()=>res(q?.result);t.onerror=t.onabort=()=>rej(t.error)})
+}
+function keepSoon(){DIRTY=true;clearTimeout(keepT);keepT=setTimeout(()=>gsIdle().then(keepNow),1500)}
+async function keepNow(){
+ if(!DIRTY||!W||!ID||leaving||INAPP)return;DIRTY=false;const id=ID;
+ try{const text=JSON.stringify({...W,units:[...W.units.values()],iss:[...W.iss.values()].map(rowOf)});await copyTx('readwrite',st=>st.put({id,login:LOGIN,text},1));if(ID===id&&!leaving)kept(COPYK,id)}catch{}
+}
+function forget(){kept(COPYK,null);copyTx('readwrite',st=>st.delete(1)).catch(()=>{})}
+// A phone whose storage does not answer opens the usual way.
+async function copyRead(){
+ const id=!INAPP&&kept(COPYK);if(!id)return null;
+ try{const c=await Promise.race([copyTx('readonly',st=>st.get(1)),new Promise(r=>setTimeout(r,600))]),d=c?.id===id&&JSON.parse(c.text);return d&&Date.now()-d.at<COPYMAX?{id,login:c.login,d:{...d,live:[]}}:null}catch{return null}
 }
 // A saved change anywhere sends "sync"; the app pulls at most once per 20 s, only while it is open, and redraws in place.
 function live(){
  if(live.ws||!window.WebSocket||!ID||document.hidden)return;
  const ws=new WebSocket((location.protocol==='https:'?'wss://':'ws://')+location.host+'/api/crew-web/live',['crew']);live.ws=ws;
- ws.onopen=()=>{live.n=0;qFlush();clearInterval(live.ping);live.ping=setInterval(()=>{try{ws.send('ping')}catch{}},25000)};
+ ws.onopen=()=>{live.n=0;qFlush();if(live.late)pull(true);live.late=true;clearInterval(live.ping);live.ping=setInterval(()=>{try{ws.send('ping')}catch{}},25000)};
  ws.onmessage=e=>{if(e.data==='sync')pull()};
  ws.onclose=()=>{clearInterval(live.ping);live.ws=null;if(!leaving)setTimeout(live,Math.min(30000,1000*2**(live.n=(live.n||0)+1)))};
 }
@@ -2199,7 +2271,7 @@ function mgAgain(){
  mg(PT,true,false);for(const [k,x] of v){const s=$(`#sheet [data-mgtm="${CSS.escape(k)}"]`);if(s){s.value=x;if(on===k)s.focus({preventScroll:true})}}
  if(q){const b=$('#mgq');b?.focus({preventScroll:true});b?.setSelectionRange(...q)}
 }
-document.addEventListener('visibilitychange',()=>{if(document.hidden){live.ws?.close();return}if(D&&ID){pull(true);live();qFlush()}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keepNow();live.ws?.close();return}if(D&&ID){pull(true);live();qFlush()}});
 addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 
 // ---- outside LINE, installed as an app (owner 2026-12-22 "ให้บังคับเปิดจาก browser ที่ไม่ใช่จากไลน์ … เด้งให้ติดตั้งแอพ",
@@ -2248,16 +2320,30 @@ function offerInstall(){
  kept(snoozeKey,String(Date.now()));installView()
 }
 
+const opened=()=>{app.innerHTML='';render();history.replaceState({root:true},'');setTimeout(offerInstall,900)};
 async function boot(){
+ const c=await copyRead();
+ if(c)try{ID=c.id;LOGIN=c.login;await qLoad();wire(c.d);adopt();opened();return fresh()}catch(e){console.error(e);forget();ID=LOGIN='';D=W=null}
  try{
   const s=await call('GET','session');
   if(s.must)return signView(true,s.name);
   ID=s.id;LOGIN=s.login||'';await qLoad();await load(true);if(await leaveApp())return;
-  app.innerHTML='';render();live();history.replaceState({root:true},'');qFlush();setTimeout(offerInstall,900)
+  opened();live();qFlush()
  }catch(e){
   if(e.status===401)return signView();
   app.innerHTML=`<section class="sign"><div class="empty" style="max-width:400px"><h2>${e.status===403?T('ยังไม่มีทีมที่ใช้ได้','No team yet'):T('เชื่อมต่อไม่ได้','Cannot connect')}</h2><p class="muted gap">${e.status===403?T('แจ้ง CS ให้ตรวจทีมของบัญชีนี้','Ask CS to check this account’s team'):T('ตรวจสัญญาณแล้วลองอีกครั้ง','Check your signal and try again')}</p><div class="flex gap" style="justify-content:center">${btn('retry',T('ลองอีกครั้ง','Try again'),'primary')}${e.status===403?btn('logout',T('ออกจากระบบ','Sign out')):''}</div></div></section>`
  }
+}
+// Opened from the copy: who is signed in and what changed since, behind the page. Signed out, or another account here: the page starts over (call).
+async function fresh(){
+ try{const [s,ch]=await Promise.all([call('GET','session'),load()]);
+  if(s.must||s.id!==ID){leaving=true;forget();return location.replace('/crew')}
+  LOGIN=s.login||'';if(ch){await gsIdle();redraw()}
+ }catch{
+  if(leaving)return;live.late=true;const t=new Date(W.at+15000),d=t.toDateString()===new Date().toDateString()?'':t.toLocaleDateString(EN?'en-GB':'th-TH',{day:'numeric',month:'short'})+' ';
+  say(T('ยังเชื่อมต่อไม่ได้ แสดงข้อมูลเมื่อ ','No connection yet. Showing data from ')+d+t.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}))
+ }
+ live();qFlush()
 }
 boot();
 </script></body></html>

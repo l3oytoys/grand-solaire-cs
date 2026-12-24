@@ -59,9 +59,9 @@ function roomOrder(a,b) {
 // The unit list as the CS app builds it (units.json, then units_extra and unit_meta), cut down to number, floor, type and the seed statuses.
 // Rebuilt at most once a minute per isolate: units.json is large and unit changes are rare.
 let UL = null;
-async function unitList(env, unitsText) {
-  if (UL && UL.exp > Date.now()) return UL.v;
-  const v = await unitList0(env, unitsText); UL = { v, exp: Date.now() + 60000 }; return v;
+async function unitList(env, unitsText, sig = "") {
+  if (UL && UL.exp > Date.now() && (!sig || UL.sig === sig)) return UL.v;
+  const v = await unitList0(env, unitsText); UL = { v, sig, exp: Date.now() + 60000 }; return v;
 }
 async function unitList0(env, unitsText) {
   const raw = JSON.parse(unitsText), extra = Object.fromEntries(await all(env, "units_extra")), meta = Object.fromEntries(await all(env, "unit_meta"));
@@ -108,8 +108,6 @@ async function tradeItems(env, trs) {
   return [...DEFTR.map((_, i) => String(i)), ...ex.map(([id]) => id)].filter((i) => want.has(trOf(i)) && !hidden.has(i) && C.on(C.grp(i)));
 }
 const MAXREP = 9;
-// D1 takes at most 100 bound values a query, so long id lists go in chunks (a systems team has hundreds of item ids with repeats).
-const inChunks = async (ids, run) => (await Promise.all(Array.from({ length: Math.ceil(ids.length / 90) }, (_, n) => run(ids.slice(n * 90, n * 90 + 90))))).flatMap((r) => r.results || []);
 function cats(gset, tyi, cust) {
   const names = gset.names || {}, nm = (k, th, en) => Array.isArray(names[k]) ? names[k] : [th, en], last = String(GROUPS.length - 1);
   const all = [...GROUPS.slice(0, -1).map((g, i) => [String(i), ...nm(String(i), g[0], g[1])]), ...(Array.isArray(gset.list) ? gset.list : []).map((x) => [x.k, ...nm(x.k, x.th, x.en)]), [last, ...nm(last, GROUPS.at(-1)[0], GROUPS.at(-1)[1])]];
@@ -223,40 +221,62 @@ export const floorList = async (env, unitsText) => [...new Set([...(await unitLi
 // Whether this person's open team has a room's item.
 const owns = (mb, i) => mb.items.includes(baseId(String(i)));
 
-async function data(env, u, unitsText, mb) {
+// The app keeps the last answer on the phone and opens from it at once; then it asks only for what changed (owner 2026-12-24
+// "โหลดหน้าแรกแอพช่าง ช้าเกิน": the whole answer had grown to 7 MB for ทุกทีม). `ask` (the web, ?v=2) = { since, key } of the kept answer.
+// key names everything that shapes the answer besides rooms' statuses and notes; when it differs the whole answer goes out.
+// `at` goes back 15 s because a save stamps its time before it lands (same overlap as /api/sync). Raise FMT when the answer's form changes.
+const FMT = 1, OVERLAP = 15000;
+const hash = (t) => { let h = 2166136261, g = 5381; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h = Math.imul(h ^ c, 16777619); g = Math.imul(g, 33) ^ c; } return (h >>> 0).toString(36) + (g >>> 0).toString(36); };
+async function data(env, u, unitsText, mb, ask = null) {
+  const now = Date.now(), users = env.DB.prepare("SELECT id, name FROM users").all();
+  // CS staff display names, so a contractor sees who checked (id and name only).
+  const names = async () => Object.fromEntries(((await users).results || []).map((x) => [x.id, x.name || x.id]));
+  if (!ask) { const { ids, gone, ...d } = await build(env, u, unitsText, mb, names); return json({ ...d, units: d.units.map(({ c, ...x }) => ({ ...x, st: Object.fromEntries(ids[x.o].map((i, n) => [i, c[n]])) })) }); }
+  // sig: every setting, added item or room and room detail, by number and time of save, so any change of one makes another key.
+  const [nm, sg] = await Promise.all([names(), env.DB.prepare("SELECT COUNT(*) n, SUM(at) s FROM docs WHERE col IN ('settings','items_extra','units_extra','unit_meta') AND NOT (col='settings' AND id IN ('crews','mirror'))").first()]), sig = sg.n + "." + sg.s;
+  const key = hash(JSON.stringify([FMT, sig, u.id, mb.team.k, mb.items, mb.fl, mb.adm, mb.can, nm])), since = ask.key === key ? ask.since : 0;
+  const d = await build(env, u, unitsText, mb, async () => nm, since, sig);
+  const head = { v: 2, at: now - OVERLAP, key, me: d.me, pv: d.pv, adm: d.adm, can: d.can, team: d.team, teams: d.teams, live: d.live };
+  // Rooms and notes as short rows: a room's statuses are one text, a letter for each of its type's ids (ids[o]).
+  const row = (v) => [v.id, v.k, v.i, v.st, v.t, v.ph, v.at, v.by, v.a, (v.me ? 1 : 0) + (v.can ? 2 : 0) + (v.ed ? 4 : 0), v.tr, ...(v.cs === undefined ? [] : [v.cs])], iss = d.iss.map(row);
+  if (since) return json({ ...head, since, units: d.units.map((x) => [x.k, x.c.join("")]), iss, gone: d.gone });
+  return json({ ...head, items: d.items, trades: d.trades, plans: d.plans, ids: d.ids, units: d.units.map((x) => [x.k, x.u, x.f, x.ty, x.s, x.o, x.c.join("")]), iss });
+}
+// since: only the rooms and notes saved after that time (gone: the ids of notes deleted or no longer this team's); sig: the state of the settings, for the unit list.
+async function build(env, u, unitsText, mb, staff, since = 0, sig = "") {
   const anyB = mb.items.some((i) => /^\d+$/.test(i)), safe = mb.items.filter((i) => /^[\w-]{1,64}$/.test(i));
   // Every id a team item can have: the custom item itself, and the repeats (i~2…) of any item, which live in r2.e.
   const cust = [...safe.filter((i) => !/^\d+$/.test(i)), ...safe.flatMap((i) => Array.from({ length: MAXREP - 1 }, (_, r) => `${i}~${r + 2}`))], allIds = [...new Set([...mb.items, ...cust.filter((i) => i.includes("~"))])];
-  const [units, items, r2rows, issRows, tyiDoc, plansDoc, gsetDoc, trDoc, staff] = await Promise.all([
-    unitList(env, unitsText),
-    inChunks(mb.items, (ids) => env.DB.prepare(`SELECT id,data FROM docs WHERE col='items_extra' AND del=0 AND id IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()),
+  // "+col": the few newest come by the index on `at`.
+  const [units, items, r2rows, issAll, tyiDoc, plansDoc, gsetDoc, trDoc, names] = await Promise.all([
+    unitList(env, unitsText, sig),
+    env.DB.prepare("SELECT id,data FROM docs WHERE col='items_extra' AND del=0 AND id IN (SELECT value FROM json_each(?))").bind(JSON.stringify(mb.items)).all(),
     // Only each room's statuses (b, e), and only the team's items' notes: the rest of the history never leaves D1.
-    env.DB.prepare(`SELECT id,${anyB ? "json_extract(data,'$.b')" : "''"} b,${cust.length ? "json_extract(data,'$.e')" : "NULL"} e FROM docs WHERE col='r2' AND del=0`).raw(),
-    inChunks(allIds, (ids) => env.DB.prepare(`SELECT id,data FROM docs WHERE col='issues' AND del=0 AND CAST(json_extract(data,'$.i') AS TEXT) IN (${ids.map(() => "?").join(",")})`).bind(...ids).all()),
-    get(env, "settings", "typeitems"), get(env, "settings", "plans"), get(env, "settings", "groups"), get(env, "settings", "trades"),
-    // CS staff display names, so a contractor sees who checked (id and name only).
-    env.DB.prepare("SELECT id, name FROM users").all()]);
-  const names = Object.fromEntries((staff.results || []).map((x) => [x.id, x.name || x.id]));
-  const its0 = Object.fromEntries(items.map((r) => [r.id, JSON.parse(r.data)]));
+    env.DB.prepare(`SELECT id,${anyB ? "json_extract(data,'$.b')" : "''"} b,${cust.length ? "json_extract(data,'$.e')" : "NULL"} e, del FROM docs WHERE ${since ? "+col='r2' AND at>?" : "col='r2' AND del=0 AND ?=0"}`).bind(since).raw(),
+    // One pass over the notes whatever the number of items: lists of 90 ids read them all once per list. A changed note comes in any case, so one that left the team is told.
+    env.DB.prepare(since ? "SELECT id,data FROM docs WHERE +col='issues' AND at>?" : "SELECT id,data FROM docs WHERE col='issues' AND del=0 AND CAST(json_extract(data,'$.i') AS TEXT) IN (SELECT value FROM json_each(?))").bind(since || JSON.stringify(allIds)).all(),
+    get(env, "settings", "typeitems"), since ? null : get(env, "settings", "plans"), get(env, "settings", "groups"), get(env, "settings", "trades"), staff()]);
+  const its0 = Object.fromEntries((items.results || []).map((r) => [r.id, JSON.parse(r.data)])), issRows = issAll.results || [];
   // Each row is [id, b, e]: only the statuses of the team's items go on to the phone.
-  const ce = new Set(cust), r2 = Object.fromEntries(r2rows.map(([id, b, e]) => { let o = {}; try { o = e ? JSON.parse(e) : {}; } catch {} return [id, { b: b || "", e: Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([i]) => ce.has(i))) }]; }));
+  const ce = new Set(cust), r2 = Object.fromEntries(r2rows.map(([id, b, e, del]) => { if (del) return [id, null]; let o = {}; try { o = e ? JSON.parse(e) : {}; } catch {} return [id, { b: b || "", e: Object.fromEntries(Object.entries(o && typeof o === "object" ? o : {}).filter(([i]) => ce.has(i))) }]; }));
   const C = cats(gsetDoc?.d || {}, tyiDoc?.d || {}, its0);
   // Items in CS's order, each with its category name (owner 2026-12-22: the job list follows CS, not the team's own order).
   const team = C.sorted(mb.items.map(String)), its = team.map((i) => ({ i, n: itemName(String(i), its0, gsetDoc?.d || {}), ne: itemName(String(i), its0, gsetDoc?.d || {}, true), g: C.name(C.grp(i)), ge: C.name(C.grp(i), true), tr: tradeOf(trDoc?.d?.map || {}, its0, i) }));
-  const list = [], ord = {};
+  // Rooms of one type and furnishing ("o") have the same ids. ord: CS's order of them, since an object's number keys come out in number order.
+  const list = [], ord = {}, ids = {}, keys = new Set();
   for (const x of units.values()) {
     if (!onFloor(mb, x.f)) continue;
-    const st = {}; for (const it of its) for (const id of C.ids(it.i, x)) st[id] = statusOf(r2[x.k], x, id);
-    // st's number keys come out in number order, so the CS order goes beside it, once a type ("o" names it).
-    const o = `${x.type}|${x.fu ? 1 : 0}`; if (Object.keys(st).length && !ord[o]) ord[o] = C.order(x.type, x.fu, team);
-    if (Object.keys(st).length) list.push({ k: x.k, u: x.u, f: x.f, ty: x.type, s: x.team, st, o });
+    const o = `${x.type}|${x.fu ? 1 : 0}`;
+    if (!ids[o]) { const all = its.flatMap((it) => C.ids(it.i, x)), has = new Set(all), first = all.length ? C.order(x.type, x.fu, team) : []; if (all.length) ord[o] = first; const at = new Set(first); ids[o] = [...first.filter((i) => has.has(i)), ...all.filter((i) => !at.has(i))]; }
+    if (!ids[o].length) continue;
+    keys.add(x.k); if (since && !(x.k in r2)) continue;
+    list.push({ k: x.k, u: x.u, f: x.f, ty: x.type, s: x.team, o, c: ids[o].map((id) => statusOf(r2[x.k], x, id)) });
   }
-  const keys = new Set(list.map((x) => x.k));
   // tr: the contractor CS picked on the ticket. A crew ticket only copies its item's own trade, so the item's (with CS's map) counts there.
   const iss = issRows.map((r) => [r.id, JSON.parse(r.data)]).filter(([, v]) => v && keys.has(v.k) && owns(mb, v.i)).map(([id, v]) => ({ ...issOut(id, v, u, mb.adm, mb.can.w), tr: v.crew && v.tr === (its0[baseId(v.i)]?.tr || "") ? "" : String(v.tr || ""), ...(v.crew ? {} : { cs: names[v.by] || String(v.by || "CS") }) }));
-  const plans = plansDoc?.d || {};
+  const plans = plansDoc?.d || {}, mine = new Set(iss.map((v) => v.id));
   const { live, photo, own, pv } = await working(env, units, mb, "crew:"+u.id);
-  return json({ me: { ...u, avatar: photo, own, a: faceKey("crew:" + u.id) }, pv, adm: mb.adm, can: mb.can, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, trades: tradeList(trDoc?.d), units: list, ord, iss, plans, live });
+  return { me: { ...u, avatar: photo, own, a: faceKey("crew:" + u.id) }, pv, adm: mb.adm, can: mb.can, team: { k: mb.team.k, n: mb.team.n }, teams: mb.teams.map((t) => ({ k: t.k, n: t.n })), items: its, trades: tradeList(trDoc?.d), units: list, ids, ord, iss, plans, live, gone: since ? issRows.filter((r) => !mine.has(r.id)).map((r) => r.id) : [] };
 }
 
 // Who is working now (owner 2026-12-21, "กำลังทำงาน" from saved work, no app ping, no GPS): everyone, CS or contractor,
@@ -587,7 +607,8 @@ export async function crew(request, env, p, unitsText, poke, wait = () => {}, hu
   if (p === "/api/crew/data" && m === "GET") {
     // LINE gives a new address when someone changes their picture and the old one stops working. "at" stays, so nobody editing this member gets a conflict.
     if (!u.web && LINE_PIC.test(u.pic) && mb.m.pic !== u.pic) wait(env.DB.prepare("UPDATE docs SET data=json_set(data,'$.pic',?) WHERE col='crew' AND id=? AND del=0").bind(u.pic, u.id).run().catch(() => {}));
-    return data(env, u, unitsText, mb);
+    const q = new URL(request.url).searchParams;
+    return data(env, u, unitsText, mb, u.web && q.get("v") === "2" ? { since: Math.max(0, parseInt(q.get("since") || "0", 10) || 0), key: q.get("key") || "" } : null);
   }
   if (m === "POST" && /^\/api\/crew\/(set|fix|photo)$/.test(p) && !mb.can.w) return json({ error: "view only" }, 403);
   if (p === "/api/crew/set" && m === "POST") { const r = await setItem(request, env, u, unitsText, mb); if (r.ok) poke(); return r; }

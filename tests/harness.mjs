@@ -57,7 +57,8 @@ export async function suite(name, body) {
       dev.stdout.on("data", on); dev.stderr.on("data", on);
       dev.on("exit", () => rej(new Error("wrangler dev exited:\n" + log)));
     });
-    browser = await pw.chromium.launch();
+    // Playwright hides scroll bars by itself; a bar that took room on phones went unseen for weeks because of it.
+    browser = await pw.chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
     // A signed-in fetch for API-level checks: call(method, path, body, headers) -> { status, body }
     const session = async (u) => {
       const r = await fetch(base + "/api/login", { method: "POST", body: JSON.stringify({ id: u.id, pw: u.pw }) });

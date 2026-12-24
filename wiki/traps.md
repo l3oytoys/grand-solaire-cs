@@ -83,3 +83,8 @@
 - **Do not put an open `<dialog>` in a copy**: Chrome gives it its own close request and it swallows the next phone back. `shade()` uses `<gs-page>`.
 - Tests that wait for something in `#sheet` can find it in the leaving copy: write `#sheet>.inside …` in the crew web.
 - To hunt flashes and jumps, film the real screen (`Page.startScreencast`) and look for pixels that change and come back; log `animationstart` beside it. A look at the end state misses all of these.
+- **Playwright hides scroll bars** (`--hide-scrollbars`): one that took room was never seen here. `tests/harness.mjs` starts Chromium with `ignoreDefaultArgs:["--hide-scrollbars"]`; do the same in any script that looks at layout.
+- **Keyboard in tests**: focus the field, then `setViewportSize` with less height (Android); for an iPhone put own `height`/`offsetTop` getters on `visualViewport` and dispatch `resize`. `html.kb` needs a touch context.
+- The crew web's floor page has no `main h1`: wait for `#dock .selected`.
+- A check that leaves rooms or notes to fix behind breaks later ones that count them (ส่งงาน, summary): put the documents back at its end.
+- An upload that hung for want of network was tried again only at the next pull, up to 60 s later with the live socket open. `SLOWN` brings the next try after 5 s. A test that passes alone and fails after others may be showing such a wait.

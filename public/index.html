@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="th"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>Grand Solaire CS</title>
 <link rel="icon" href="/favicon.png" type="image/png"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="claude:search" content="A shared room-readiness and defect (punch list) tracker for condo units, shown as a floor-by-floor building map. Each item in a unit moves through not started, work in, needs fix, fixed awaiting check and passed; defects get a description, responsible team, due date and before and after photos. A defects tab lists open fixes by team, and a button copies a progress summary for a group chat. Thai and English labels; similar to a snag list or handover inspection app.">
@@ -665,7 +665,10 @@ a[data-ph],a[data-ph] img,.fxi,.log[data-iss]{-webkit-touch-callout:none;-webkit
 @property --p{syntax:"<number>";inherits:false;initial-value:0}
 .umeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:2px 0 10px}.umeta .mch{display:inline-flex;align-items:center;gap:4px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:999px;font-size:13px;color:var(--mute);background:transparent;text-decoration:none;font-weight:500}.umeta .mch b{color:var(--ink);font-weight:600}.umeta button.mch{color:var(--ink);font-weight:600}.umeta .mirTag{height:28px;display:inline-flex;align-items:center}.umeta :is(#editMeta,[data-id=editMeta]){margin-left:auto;width:32px;height:32px;padding:0;justify-content:center;border:1px solid var(--line);border-radius:50%;color:var(--mute)}.umeta :is(#editMeta,[data-id=editMeta]) .ic{width:15px;height:15px}
 .csh{flex-basis:100%;border-top:1px solid var(--line);margin-top:4px;padding-top:6px}.csh summary{cursor:pointer;font-size:13px;color:var(--mute);font-weight:600;list-style:none;display:flex;align-items:center;gap:6px}.csh summary::-webkit-details-marker{display:none}.csh summary::after{content:"▾";margin-left:auto}.csh[open] summary::after{content:"▴"}.csh summary b{font-size:12px;background:var(--bg2,var(--line));border-radius:999px;padding:0 7px;color:var(--ink)}.csh .lg{margin-top:6px}
-::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 18%,transparent);border-radius:99px;border:3px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--ink) 34%,transparent)}::-webkit-scrollbar-corner{background:transparent}::-webkit-scrollbar-button{display:none}
+/* Bars of our own only where there is a mouse: on a phone a styled bar takes 10px of the page, so a swipe between a long page (to fix) and a short
+   one (done) moved everything sideways (owner 2026-12-24 "มันกระตุกตรง scrolling bar"). With a mouse the item's drawer keeps the bar's place. */
+@media(hover:hover) and (pointer:fine){::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--ink) 18%,transparent);border-radius:99px;border:3px solid transparent;background-clip:padding-box}::-webkit-scrollbar-thumb:hover{background-color:color-mix(in srgb,var(--ink) 34%,transparent)}::-webkit-scrollbar-corner{background:transparent}::-webkit-scrollbar-button{display:none}
+#sheet.itS{scrollbar-gutter:stable}}
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 22%,transparent) transparent}}
 .uhd>summary{list-style:none;cursor:pointer;display:flex;align-items:center}.uhd>summary::-webkit-details-marker{display:none}.uhd>summary h3{margin:0}.uhd>summary::after{content:"▾";margin-left:auto;color:var(--mute);transition:transform .2s}.uhd[open]>summary::after{transform:rotate(180deg)}
 
@@ -961,6 +964,8 @@ body:is(.uopen,.ubye) .side>#unit .pu-top{top:0;z-index:4;margin:0 calc(var(--pd
 @media(min-width:901px) and (max-width:1799px){body.uopen .dtb #mcl>button{font-size:0;gap:5px;padding:0 8px}body.uopen .dtb #mcl>button b,body.uopen .dtb #mcl>button[data-mshow=""]{font-size:13px}}@media(min-width:1301px) and (max-width:1799px){body.uopen .dtb{gap:6px;padding-inline:18px}body.uopen .dtb #mcl{gap:3px}body.uopen .dtb #mcl>button{padding:0 6px}body.uopen .dtb .mode button{padding:0 5px;font-size:12px}body.uopen .dtb .stp2 #tbF{min-width:64px;padding:0 4px}body.uopen .dtb .stp2 button{min-width:30px}}
 /* A drawer's head stands out from its page, as in the contractors' web (owner 2026-12-24 "ปรับสีให้เห็นเป็นหัวด้วย"): head --card, page --bg; what was --bg inside turns --card. */
 #sheet.itS,#sheet.hdS,body:is(.uopen,.ubye) .side>#unit,#unit>.shGh,#sheet>.shGh{background:var(--bg)}
+/* A hair less than solid: Chrome leaves out what lies under a solid box, its round corners too, so after a swipe the page stood there sharp and undimmed. */
+@media(max-width:900px){#sheet:is(.itS,.hdS),body:is(.uopen,.ubye) .side>#unit,#unit>.shGh,#sheet>.shGh{background:color-mix(in srgb,var(--bg) 99.5%,transparent)}}
 #sheet:is(.itS,.hdS)>.uh,#sheet.itS>.shGh>.uh,body:is(.uopen,.ubye) .side>#unit .pu-top{background:var(--card)}
 #sheet>.shGh,#unit>.shGh{--bg:inherit}.shGh *{animation:none!important}#sheet:is(.itS,.hdS)>:not(.shGh),#sheet>.shGh>*,#unit>:not(.shGh),#unit>.shGh>*{--bg:var(--card)}
 @media(min-width:901px){#sheet:is(.itS,.hdS).dock::after{background:var(--bg)}}
@@ -974,6 +979,12 @@ body:is(.uopen,.ubye) .side>#unit .pu-top{top:0;z-index:4;margin:0 calc(var(--pd
 #sheet.hdS>.uh+form{margin-top:0;padding-top:0;border-top:0}
 #sheet.hdS::before{content:"";display:block;position:sticky;top:8px;z-index:7;width:42px;height:5px;margin:0 auto -5px;border-radius:9px;background:color-mix(in srgb,var(--ink) 22%,transparent);pointer-events:none}
 @media(min-width:700px){#sheet.hdS{--pd:20px;padding-top:0}#sheet.hdS>.uh:first-child{padding-top:14px}#sheet.hdS::before{display:none}#sheet.hdS.dock{--pd:18px}}
+/* The keyboard is up (see html.kb): --kb is what it covers, --vv what is left to see, --vt how far down the phone has moved the page. */
+html.kb .sheet:not(.dock){bottom:var(--kb);max-height:calc(var(--vv) - 8px)}html.kb .sheet.itS:not(.dock){height:calc(var(--vv) - 8px)}
+html.kb .sheet.dock{max-height:min(var(--dmh,100vh),calc(var(--vt) + var(--vv) - var(--dt,76px) - 8px))}
+@media(min-width:700px){html.kb .sheet:not(.dock,.srT){top:calc(var(--vt) + var(--vv)/2);bottom:auto}}
+@media(max-width:900px){html.kb body:is(.uopen,.ubye) .side>#unit{top:calc(var(--vt) + 8px);bottom:var(--kb)}html.kb #nav{display:none}}
+html.kb .ctxM:has(input:not([type=checkbox]),textarea){top:auto!important;bottom:calc(var(--kb) + 10px);max-height:calc(var(--vv) - 20px)}html.kb .qtpop{top:var(--vt);bottom:var(--kb)}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-plan" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 12h8V4M11 9h4M15 4v8h6"/></symbol><symbol id="i-types" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
@@ -1063,6 +1074,22 @@ body:is(.uopen,.ubye) .side>#unit .pu-top{top:0;z-index:4;margin:0 calc(var(--pd
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shT"></div>
 <script>
+/* The phone's keyboard (owner 2026-12-24 "keyboard ฝั่ง cs เปิดไม่สุด"): no page knew it was there, so it lay over the lower half of a drawer and the browser only
+   showed the line being typed. Android makes the page itself shorter (interactive-widget in the viewport); iPhones do not, so --kb says how much it covers and --vv how much is
+   left to see. html.kb holds while it is up: a drawer uses all that is left, and the whole box being typed in, its save button too, stays in sight. */
+(()=>{const vv=window.visualViewport,R=document.documentElement;if(!vv||!matchMedia("(pointer:coarse)").matches)return;let W=0,H=0,until=0,raf=0;
+  const field=()=>{const e=document.activeElement;return e&&e.matches("textarea:not([readonly]),input:not([type=checkbox],[type=radio],[type=file],[type=button],[type=submit],[type=range],[type=color])")?e:null};
+  const show=()=>{raf=0;const f=field();if(!f||!R.classList.contains("kb"))return;let s=f.parentElement;while(s&&!(/auto|scroll/.test(getComputedStyle(s).overflowY)&&s.clientHeight>120))s=s.parentElement;
+    const r=s?s.getBoundingClientRect():{top:0,bottom:innerHeight},hd=s&&[...s.children].find(e=>getComputedStyle(e).position==="sticky"&&e.offsetHeight>30),top=Math.max(r.top,vv.offsetTop,hd?hd.getBoundingClientRect().bottom:0)+8,bot=Math.min(r.bottom,vv.offsetTop+vv.height)-10;
+    let b=f.closest("form,.ad")||f,q=b.getBoundingClientRect();if(q.height>bot-top){b=f;q=f.getBoundingClientRect()}
+    const d=q.bottom>bot?Math.min(q.bottom-bot,Math.max(0,q.top-top)):q.top<top?q.top-top:0;if(Math.abs(d)>1)(s||window).scrollBy({top:d,behavior:"instant"});
+    if(performance.now()<until)raf=requestAnimationFrame(show)};
+  const keep=ms=>{until=performance.now()+ms;if(!raf)raf=requestAnimationFrame(show)};
+  const fit=()=>{if(vv.scale>1.02)return;if(W!==innerWidth){W=innerWidth;H=0}H=Math.max(H,vv.height);const on=H-vv.height>120&&(R.classList.contains("kb")||!!field());R.classList.toggle("kb",on);
+    R.style.setProperty("--vv",Math.round(vv.height)+"px");R.style.setProperty("--kb",(on?Math.max(0,Math.round(innerHeight-vv.height-vv.offsetTop)):0)+"px");R.style.setProperty("--vt",Math.round(vv.offsetTop)+"px");return on};
+  vv.addEventListener("resize",()=>{if(fit())keep(420)});vv.addEventListener("scroll",fit);
+  document.addEventListener("focusin",()=>{if(R.classList.contains("kb"))keep(420)});document.addEventListener("input",()=>{if(R.classList.contains("kb"))keep(60)});
+  document.addEventListener("pointerdown",()=>{until=0},{passive:true,capture:true});fit()})();
 {
 const ITEMS=[["อ่างล้างหน้า","Basin"],["โถสุขภัณฑ์","Toilet seat"],["ฝักบัว","Shower"],["สายฉีดชำระ","Bidet sprayer"],["เครื่องทำน้ำอุ่น","Water heater"],["กระจกเงา","Mirror"],["กระเบื้อง","Tiles"],["ฉาบปูน","Plaster"],["สกิม","Skim"],["ทาสี","Paint"],["ฝ้าเพดาน","Ceiling"],["ประตูหน้าห้อง","Doors external"],["ประตูภายใน","Doors internal"],["ประตูบานเลื่อน","Slide door"],["หน้าต่าง","Windows"],["ราวกระจกระเบียง","Glass balcony"],["ฉากกั้นอาบน้ำ","Glass shower"],["ประตูระเบียง","Balcony door"],["แอร์","AC"],["ปลั๊ก / สวิตช์","Socket / switch"],["ระบบไฟฟ้า","Electric"],["ตู้ครัว","Base cabinet"],["ตู้แขวน","Wall cabinet"],["เตา","Hob"],["เครื่องดูดควัน","Hood"],["ซิงค์ล้างจาน","Kitchen sink"],["ก๊อกครัว","Kitchen tap"],["ตู้เสื้อผ้า / ตู้","Wardrobe / cabinet"],["หินท็อปครัว","Kitchen marble"]];
 const GROUPS=[["ห้องน้ำ","Bathroom",[0,1,2,3,4,5,16]],["ผนังและฝ้า","Walls and ceiling",[6,7,8,9,10]],["ประตูและหน้าต่าง","Doors and windows",[11,12,13,14,15,17]],["ไฟฟ้าและแอร์","Electrical and AC",[18,19,20]],["ครัว","Kitchen",[21,22,23,24,25,26,28]],["บิลท์อิน","Built-in",[27]],["อื่นๆ","Other",[]]];
@@ -1201,8 +1228,11 @@ const xtrOf=k=>Object.entries(XTR).filter(([,v])=>v.k===k).sort((a,b)=>(a[1].at|
 const inboxOf=k=>{if(!IBX){IBX=new Map();for(const e of Object.entries(INBOX)){const a=IBX.get(e[1].k);a?a.push(e):IBX.set(e[1].k,[e])}for(const a of IBX.values())Object.freeze(a.sort((a,b)=>(a[1].at||0)-(b[1].at||0)))}return IBX.get(k)||NOISS};
 const inboxTotal=()=>Object.values(INBOX).filter(v=>v.k===PENDING_K||byKey[v.k]).length;
 const pendingGroups=()=>{const m=new Map();for(const[id,v]of inboxOf(PENDING_K)){const gid=v.pGrp||"misc";let g=m.get(gid);if(!g){g={gid,raw:v.pRaw||"",recK:v.pRec||"",msg:v.pMsg||"",f:+v.f||0,by:v.by||"",rows:[]};m.set(gid,g)}g.rows.push([id,v]);if(!g.raw&&v.pRaw)g.raw=v.pRaw;if(!g.recK&&v.pRec)g.recK=v.pRec;if(!g.msg&&v.pMsg)g.msg=v.pMsg;if(!g.f&&v.f)g.f=+v.f}return[...m.values()].sort((a,b)=>(a.rows[0]?.[1].at||0)-(b.rows[0]?.[1].at||0))};
-const openOf=k=>issOf(k).filter(([,v])=>v.st==="open").length;
-const fixedOf=k=>issOf(k).filter(([,v])=>v.st==="fixed").length;
+// Open and fixed counts of a unit, kept with its list of notes (issOf gives a new list when any note changes).
+const ISN=new WeakMap(),NOISN={open:0,fixed:0},issN=k=>{const a=issOf(k);if(!a.length)return NOISN;let n=ISN.get(a);if(!n){n={open:0,fixed:0};for(const[,v]of a)if(v.st in n)n[v.st]++;ISN.set(a,n)}return n};
+const openOf=k=>issN(k).open,fixedOf=k=>issN(k).fixed;
+// Every open or fixed note, in the order of ISS, made once until a note changes.
+let ISOP=null,ISOX=null;const issOpen=()=>{issOf("");if(ISOX!==ISX){ISOX=ISX;ISOP=Object.entries(ISS).filter(([,v])=>v.st==="open"||v.st==="fixed")}return ISOP};
 const nameOf=id=>!id?T("ไม่ทราบชื่อ","Unknown"):/^u_/.test(id)?"ae":id;
 // Labels in the page itself are written "ไทย / English"; one language shows at a time (owner 2026-12-23 "eng ต้อง eng ทั้งหมด").
 const BILBL=[...document.querySelectorAll("[title],[aria-label]")].flatMap(el=>["title","aria-label"].flatMap(a=>{const m=/^(.*[ก-๙].*?) \/ ([^ก-๙]+)$/.exec(el.getAttribute(a)||"");return m?[[el,a,m[1],m[2]]]:[]}));
@@ -1222,9 +1252,9 @@ function fBase(u,noQ){
   if(fl&&String(u.f)!==fl)return false;if(t&&(t==="__none"?!!u.team:u.team!==t))return false;{const ty=$("fType").value;if(ty&&u.type!==ty)return false}if(c&&u.cs!==c)return false;if(q&&!u.u.includes(q))return false;return true;
 }
 function fShows(u,o){
-  if(!o)return true;const s=st(u);
-  if(o==="inbox"&&!inboxOf(u.k).length)return false;if(o==="un"&&!unOf(u))return false;if(o==="open"&&pct(s)===1)return false;
-  if(o==="x"&&!openOf(u.k)&&!has(s,"x"))return false;if(o==="w"&&uStats(u).w<=crewN(u).gw)return false;if(o==="cp"&&!stuckN(u))return false;if(o==="go"&&!crewN(u).go)return false;if(o==="f"&&!fixedOf(u.k)&&!has(s,"f"))return false;if(o==="pr"&&!u.pr)return false;if(o==="sold"&&u.sale!=="SOLD")return false;if(o==="fu"&&!/BR$/.test(u.fu||""))return false;if(o==="cb"&&!u.grp&&!u.of)return false;return true;
+  if(!o)return true;
+  if(o==="inbox"&&!inboxOf(u.k).length)return false;if(o==="un"&&!unOf(u))return false;if(o==="open"&&uStats(u).p===1)return false;
+  if(o==="x"&&!openOf(u.k)&&!uStats(u).x)return false;if(o==="w"&&uStats(u).w<=crewN(u).gw)return false;if(o==="cp"&&!stuckN(u))return false;if(o==="go"&&!crewN(u).go)return false;if(o==="f"&&!fixedOf(u.k)&&!has(st(u),"f"))return false;if(o==="pr"&&!u.pr)return false;if(o==="sold"&&u.sale!=="SOLD")return false;if(o==="fu"&&!/BR$/.test(u.fu||""))return false;if(o==="cb"&&!u.grp&&!u.of)return false;return true;
 }
 const UCOLL=new Intl.Collator(undefined,{numeric:true}),STCACHE=new Map();
 // Plan walk order: S-A sits on the left of the elevator BEFORE its numbered room (e.g. 38S → 39S → 39, 42S → 43S → 43),
@@ -1232,7 +1262,9 @@ const UCOLL=new Intl.Collator(undefined,{numeric:true}),STCACHE=new Map();
 const uKey=u=>{const s=String(u.u||"").trim(),m=/^(\d+)(?:\s*-?\s*S)?$/i.exec(s);if(!m)return[parseInt(s,10)||0,0,s];const isS=/S$/i.test(s);return[+m[1],isS?(String(u.type||"").toUpperCase()==="S-A"?-1:1):0,s]};
 const uCmp=(a,b)=>{if(a.f!==b.f)return a.f-b.f;const[na,sa,xa]=uKey(a),[nb,sb,xb]=uKey(b);return na-nb||sa-sb||UCOLL.compare(xa,xb)};
 let byFl=new Map(),SVER=0;
-function uStats(u){const lv=live[u.k],c=STCACHE.get(u.k);if(c&&c.lv===lv&&c.v===SVER)return c;const s=st(u),p=pct(s),tc=touched(s);let w=0,x=0,d=0,n=0;for(const i of allItems(s.ty)){const c=sOf(s,i);n++;if(c==="w")w++;else if(c==="1")d++;else if(c!=="-")x++}const r={lv,v:SVER,s,p,tc,w,x,d,n};STCACHE.set(u.k,r);return r}
+function uStats(u){const lv=live[u.k],c=STCACHE.get(u.k);if(c&&c.lv===lv&&c.v===SVER)return c;const s=st(u),p=pct(s),tc=touched(s);let w=0,d=0,n=0;const xs=[];for(const i of allItems(s.ty)){const c=sOf(s,i);n++;if(c==="w")w++;else if(c==="1")d++;else if(c!=="-")xs.push(i)}const r={lv,v:SVER,s,p,tc,w,x:xs.length,xs,d,n};STCACHE.set(u.k,r);return r}
+// A count made from a unit's statuses and its notes, kept until one of them changes: the map asks for it for every unit at each redraw.
+function uKept(u,k,f){const r=uStats(u),a=issOf(u.k),c=r[k];if(c&&c.a===a)return c.v;const v=f();r[k]={a,v};return v}
 function renderTotals(){
   const op=jobs(false,true).length,{dR,wR}=todoRooms(),n=x=>x.toLocaleString();
   $("fixN").innerHTML=(op?`<b class="kr">${n(op)}</b>`:"")+(wR?`<b class="kr ka">${n(wR)}</b>`:"");
@@ -1257,13 +1289,13 @@ function mPatch(box,key,html){const o=box._h,a=document.activeElement,fk=box.con
   if(fk&&!box.contains(document.activeElement))box.querySelector(fk)?.focus({preventScroll:true})}
 // Items nobody has checked or started: what the clipboard on a card counts.
 // Items with an open defect whose status is not installed (w) or not checked (n): the unit counts them as to fix, so the card does too.
-const dupN=u=>mc("dup"+u.k,()=>{const o={w:0,n:0};if(!openOf(u.k)&&!fixedOf(u.k))return o;const s=st(u),its=new Set(allItems(s.ty).map(String));for(const i of new Set(issOf(u.k).filter(([,v])=>(v.st==="open"||v.st==="fixed")&&its.has(String(v.i))).map(([,v])=>String(v.i)))){const c=sOf(s,pI(i)),g=ctOf(u.k,pI(i),c)==="go";if(g)continue;if(c==="w")o.w++;else if(c==="-")o.n++}return o});
+const dupN=u=>uKept(u,"dn",()=>{const o={w:0,n:0};if(!openOf(u.k)&&!fixedOf(u.k))return o;const s=uStats(u).s,its=new Set(allItems(s.ty).map(String));for(const i of new Set(issOf(u.k).filter(([,v])=>(v.st==="open"||v.st==="fixed")&&its.has(String(v.i))).map(([,v])=>String(v.i)))){const c=sOf(s,pI(i)),g=ctOf(u.k,pI(i),c)==="go";if(g)continue;if(c==="w")o.w++;else if(c==="-")o.n++}return o});
 const unOf=u=>{const r=uStats(u),{go,gw,gx}=crewN(u);return r.n-r.d-r.x-r.w-(go-gw-gx)-dupN(u).n};
 function cardHTML(u,p,v,pb,tc,stKey){const r=uStats(u),{go,gw,gx}=crewN(u),dp=dupN(u),w=r.w-gw-dp.w,un=unOf(u),L=[],open=pb||v?.d||r.w||un||go;
   if(MODE==="stage")L.push(stKey?stPill(stKey):`<small class="n">${T("ยังไม่เริ่ม","Not started")}</small>`);
   if(open)L.push(`<span class="cis">${[["p","stuck",pb],["x","tofix",Math.max(0,(v?.d||0)-gx)],["g","drill",go],["w","box",w],["n","unck",un]].map(([c,k,n])=>n?`<small class="${c}">${icon(k)}${n}</small>`:"").join("")}</span>`);
   if(!open)L.push(`<small class="d">✓ ${T("ครบแล้ว","Done")}</small>`);
-  const x=openOf(u.k)||has(r.s,"x"),fx=!x&&(fixedOf(u.k)||has(r.s,"f"));
+  const x=openOf(u.k)||r.x>0,fx=!x&&(fixedOf(u.k)||has(r.s,"f"));
   return `<button style="--tc:${tc}" class="c${open?"":" ok"}${u.of&&!u.of.some(k=>/-S$/.test(k))?" wide":""}${u.pr?" prio":""}${x?" x":fx?" f":""}${v?.w?" wi":""}${pb?" cpb":""}${sel===u.k?" sel":!sel&&LASTU===u.k?" last":""}" data-k="${u.k}" title="${esc(u.u)}${u.team?` · ${esc(u.team)}`:""} · ${T("เสร็จ","done")} ${pcs(p)}%${w?` · ${T("ยังไม่ติดตั้ง","not installed")} ${w}`:""}${v?.d?` · ${T("ต้องแก้","defects")} ${v.d}`:""}${pb?` · ${T("ช่างติดปัญหา","crew problems")} ${pb}`:""}${go?` · ${T("กำลังติดตั้ง","installing")} ${go}`:""}${un?` · ${T("ยังไม่ตรวจ","not checked")} ${un}`:""}"><b>${esc(u.u)}${u.type?`<em>${esc(u.type)}</em>`:""}</b>${mBar(r.d,r.x-gx+dp.w+dp.n,w,r.n,go)}${L.join("")}</button>`}
 function renderMap(){
   if(view!=="map")return;if(MODE==="stage"||MODE==="todo")legend();
@@ -1324,8 +1356,8 @@ const crewTags=k=>{const a=issOf(k);let g=CTC.get(a);if(!g){g=new Map();for(cons
 const ctOf=(k,i,c)=>{const e=crewTags(k).get(String(i)),op=c==="-"||c==="w";return e?.h==="go"&&(op||c==="x"&&!e.cs)?"go":e?.h==="pb"&&(op||!e.cs&&(c==="x"||e.done))?"pb":""};
 // Points of a unit the crew is stuck on (same rule as the item's tag): the "!" on the floor map, its filter and tooltip.
 // go: points the crew is installing, of which gw are not installed and gx to fix for CS (the drill on the map and its filter).
-const CN0={pb:0,go:0,gw:0,gx:0},crewN=u=>{const m=mc("crewN",()=>new Map());let r=m.get(u.k);if(r)return r;r=CN0;
-  if([...crewTags(u.k).values()].some(e=>e.h==="pb"||e.h==="go")){r={...CN0};const s=st(u);for(const i of allItems(s.ty)){const c=sOf(s,i),g=ctOf(u.k,i,c);if(!g)continue;r[g]++;if(g==="go"&&c==="w")r.gw++;if(g==="go"&&c==="x")r.gx++}}m.set(u.k,r);return r};
+const CN0={pb:0,go:0,gw:0,gx:0},crewN=u=>uKept(u,"cn",()=>{let r=CN0;
+  if([...crewTags(u.k).values()].some(e=>e.h==="pb"||e.h==="go")){r={...CN0};const s=uStats(u).s;for(const i of allItems(s.ty)){const c=sOf(s,i),g=ctOf(u.k,i,c);if(!g)continue;r[g]++;if(g==="go"&&c==="w")r.gw++;if(g==="go"&&c==="x")r.gx++}}return r});
 const stuckN=u=>crewN(u).pb;
 const ctName=g=>g==="pb"?T("ช่างติดปัญหา","Crew problem"):T("ช่างกำลังติดตั้ง","Crew installing");
 const ctHTML=g=>g?`<span class="goT${g==="pb"?" pbT":""}">${ctName(g)}</span>`:"";
@@ -1392,11 +1424,11 @@ function renderNotInst(){const L=wiUnits(),box=$("fixList");$("fixCount").textCo
 function wiText(){const tr=$("fTr").value;return [`${T("รายการที่ยังไม่ติดตั้ง","Items not installed yet")}${tr?` · ${trName(tr)}`:""} (${new Date().toLocaleDateString(loc())})`,...wiItems().map(e=>`\n▪ ${iName(e.b)} (${wiGrp(e.b)}) · ${e.n} ${T("ห้อง","units")}\n`+[...e.fl.entries()].map(([f,us])=>`${T("ชั้น","Fl")} ${f}: ${us.map(u=>u.u).join(", ")}`).join("\n"))].join("\n")}
 const typing=()=>document.activeElement?.tagName==="TEXTAREA"||!!document.activeElement?.closest?.(".pf,.ad")||!!$("pfP")?.files?.length||Object.values(STASH).some(a=>a.length);
 const unitTyping=()=>!!document.activeElement?.closest?.("#unit textarea,#unit .pf,#unit .ad")||!!$("pfP")?.files?.length||!!(STASH.pfP?.length);
-// With an item open, what the person looks at is that item: the counts, the map and the lists behind it follow after its frame,
-// and not while something is being pressed.
+// With an item open, or a room over the whole phone, what the person looks at is that page: the counts, the map and the lists behind it
+// follow after its frame, and not while something is being pressed or a page slides (the whole map used to be drawn as a swipe landed).
 let RBACK=0;
 function render(){if(EMITTING){RPEND=true;return}clearTimeout(RLATER);RLATER=0;clearTimeout(RBACK);RBACK=0;MC.clear();placeUnit();const dk=!$("sheet").hidden&&$("sheet").classList.contains("dock");if((($("sheet").hidden&&!typing())||(dk&&!unitTyping()))&&(!phone()||document.body.classList.contains("uopen"))){renderUnit();if(dk)posDock(true)}else if(!$("sheet").hidden){ibvSet();ibvSync()}
-  if($("sheet").hidden||!$("ntF"))return renderBack();const t=Date.now(),go=()=>{RBACK=gsBusy(t)?setTimeout(go,80):(renderBack(),0)};RBACK=setTimeout(go,120)}
+  if($("sheet").hidden?!(phone()&&document.body.classList.contains("uopen")):!$("ntF"))return renderBack();const t=Date.now(),go=()=>{RBACK=gsBusy(t)||GH||SLX?setTimeout(go,80):(renderBack(),0)};RBACK=setTimeout(go,120)}
 function renderBack(){MC.clear();renderTotals();renderMap();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView();if(view==="plan")renderPlans();csPopSync()}
 function warn(m){$("warn").textContent=m;$("warn").hidden=!m}
 // fn(state) returns the patch. If someone else saved this unit since we last saw it, set() gets the newer copy and runs this again, so the patch is rebuilt from it.
@@ -1483,8 +1515,10 @@ const FAULTS=[
 setTimeout(()=>{for(const[t,e]of[...FAULTS.flatMap(f=>f[1]),...WAITS])if(!TRC.has("en\n"+t))TRC.set("en\n"+t,e)},0);
 const TIPH=/^(?:(?:สถานะ|Status): ([^\n]*)|แจ้งปัญหา)(?:\n|$)/,tipSt=(v,m)=>v.st!=="note"?"x":v.ev&&!v.crew?v.ev:!m?"":!m[1]?"x":/^เสร็จ/.test(m[1])?"1":/^ยังไม่ติดตั้ง/.test(m[1])?"w":/ต้องแก้ไข/.test(m[1])?"x":"";
 // data-g: 0 this status's own words, 1 the usual ones, 2 words of other statuses, which show only once what is typed is near them.
+// Notes by item, made once until a note changes (ISX is the notes' own index): a swipe asks for them on every page.
+let TIPB=null,TIPX=null;const tipIss=b=>{issOf("");if(TIPX!==ISX){TIPX=ISX;TIPB=new Map();for(const v of Object.values(ISS)){if(v.i===-1)continue;const k=String(baseOf(v.i)),a=TIPB.get(k);a?a.push(v):TIPB.set(k,[v])}}return TIPB.get(b)||[]};
 function tipRow(i,c){const m=new Map(),b=String(baseOf(i)),put=(t,g,n)=>{const k=t.toLowerCase(),e=m.get(k);if(!e)m.set(k,{t,g,n});else{e.g=Math.min(e.g,g);e.n+=n}};
-  for(const v of Object.values(ISS)){if(v.i===-1||String(baseOf(v.i))!==b)continue;const h=TIPH.exec(v.t||""),s=tipSt(v,h),g=c==="-"||s===c||c==="x"&&!s?0:2;
+  for(const v of tipIss(b)){const h=TIPH.exec(v.t||""),s=tipSt(v,h),g=c==="-"||s===c||c==="x"&&!s?0:2;
     for(const raw of String(v.t||"").slice(h?h[0].length:0).split(/[,\n]/)){const t=raw.trim();if(t&&t.length<=40&&!QTX.test(t))put(t,g,1)}}
   const fl=(FAULTS.find(f=>f[0].test(nm(baseOf(i))[0]))||[0,[]])[1];for(const[t]of fl)put(t,c==="x"||c==="-"?1:2,0);for(const[t]of WAITS)put(t,c==="w"?1:2,0);
   const L=[...m.values()].sort((a,b)=>a.g-b.g||b.n-a.n),n0=L.filter(x=>!x.g).length;
@@ -1542,6 +1576,8 @@ const trS=t=>{const[h,b]=trHd(t||""),to=b&&trTo(b),out=to&&TRC.get(to+"\n"+b)||b
 const THD={"เสร็จ":"Status: done","กำลังติดตั้ง":"Status: installing","ยังไม่ติดตั้ง":"Status: not installed","ติดตั้งแล้ว ต้องแก้ไข":"Status: installed, to fix","ยังไม่ตรวจ":"Status: not checked"};
 const trHd=t=>{const m=LANG==="en"&&/^(?:สถานะ: ([^\n]+)|แจ้งปัญหา)(?:\n|$)/.exec(t),h=m&&(m[1]?THD[m[1]]:"Problem");return h?[h,t.slice(m[0].length)]:["",t]};
 const TRI=`<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true" style="pointer-events:none"><path d="M12.87 15.07l-2.54-2.51.03-.03A17.52 17.52 0 0 0 14.07 6H17V4h-7V2H8v2H1v2h11.17C11.5 7.92 10.44 9.75 9 11.35 8.07 10.32 7.3 9.19 6.69 8h-2c.73 1.63 1.73 3.17 2.98 4.56l-5.09 5.02L4 19l5-5 3.11 3.11.76-2.04zM18.5 10h-2L12 22h2l1.12-3h4.75L21 22h2l-4.5-12zm-2.62 7l1.62-4.33L19.12 17h-3.24z"/></svg>`;
+// All notes are looked through only when a note or the language has changed; this runs after every change of the page.
+let TRSCN=null,TRSCL=null;
 function trPass(){for(const el of document.querySelectorAll(".trx")){const t=el.dataset.tx,[h,b]=trHd(t),to=b&&trTo(b),kb=to&&to+"\n"+b,k=h?"en\n"+t:kb,out=h?trS(t):k&&TRC.get(k);
     const st=!k||!out||out.trim()===t.trim()?"o":TRSHOW.has(k)?"s":"t";if(to&&!TRC.has(kb))TRQ.set(kb,[to,b]);if(el.dataset.st===st&&el._o===out)continue;el.dataset.st=st;el._o=out;
     el.innerHTML=st==="o"?esc(t):`${esc(st==="t"?out:t)}<button type="button" class="trb${st==="s"?" on":""}" data-trk="${esc(k)}" title="${st==="t"?T("แปลอัตโนมัติ · แตะดูข้อความเดิม","Auto-translated · tap for the original"):T("ข้อความเดิม · แตะดูคำแปล","Original · tap for the translation")}" aria-label="${st==="t"?T("ดูข้อความเดิม","Show original"):T("ดูคำแปล","Show translation")}">${TRI}<small>${st==="t"?T("แปลแล้ว","Translated"):T("ต้นฉบับ","Original")}</small></button>`}
@@ -1553,8 +1589,9 @@ function trPass(){for(const el of document.querySelectorAll(".trx")){const t=el.
     const ex=box.parentNode.classList.contains("all");for(const c of cs){const h=!(show.has(c)||ex&&more.has(c));if(c.hidden!==h)c.hidden=h;if(c.classList.contains("qmore")!==more.has(c))c.classList.toggle("qmore",more.has(c))}
     const mb=box.parentNode.querySelector(".qtm");if(mb){if(mb.hidden!==!more.size)mb.hidden=!more.size;const b=mb.querySelector("b");if(b&&b.textContent!==String(more.size))b.textContent=more.size}
     if(uq.some((c,j)=>cs[j]!==c))for(const c of [...uq,...cs.filter(x=>!show.has(x)&&!more.has(x))])box.append(c)}
-  for(const v of Object.values(ISS))for(const x of [v.t,v.fn]){const t=trHd(x||"")[1];if(!t||t.length>1000||QTX.test(t))continue;const to=trTo(t),k=to&&to+"\n"+t;if(to&&!TRC.has(k))TRQ.set(k,[to,t])}
-  if(TRQ.size&&!TRBUSY){clearTimeout(TRT);TRT=setTimeout(trFetch,150)}}
+  issOf("");if(TRSCN===ISX&&TRSCL===LANG)return trGo();TRSCN=ISX;TRSCL=LANG;for(const v of Object.values(ISS))for(const x of [v.t,v.fn]){const t=trHd(x||"")[1];if(!t||t.length>1000||QTX.test(t))continue;const to=trTo(t),k=to&&to+"\n"+t;if(to&&!TRC.has(k))TRQ.set(k,[to,t])}
+  trGo()}
+const trGo=()=>{if(TRQ.size&&!TRBUSY){clearTimeout(TRT);TRT=setTimeout(trFetch,150)}};
 async function trFetch(){if(TRBUSY||!TRQ.size)return;TRBUSY=true;const jobs=[...TRQ];TRQ.clear();
   try{for(const to of["en","th"]){const ks=jobs.filter(([,v])=>v[0]===to);for(let i=0;i<ks.length;i+=40){const part=ks.slice(i,i+40);
       const r=await fetch("/api/tr",{method:"POST",body:JSON.stringify({to,texts:part.map(([,v])=>v[1])})});if(!r.ok)throw 0;const{out}=await r.json();
@@ -1633,7 +1670,7 @@ function byeEnd(){clearTimeout(BYE);for(const e of[$("sheet"),$("scrim")]){e.cla
 function openSheet(html,opt){byeEnd();const sh=$("sheet"),wasOpen=!sh.hidden,h0=wasOpen?sh.offsetHeight:0,was=SHCUR,was0=sh.classList.contains("itS"),wasDock=sh.classList.contains("dock"),dock=!!(opt?.dock&&!phone());delete sh.dataset.iss;delete sh.dataset.shid;delete sh.dataset.cspop;dropPhotos();sh.classList.toggle("dock",dock);sh.classList.toggle("wideS",!!opt?.wide);sh.classList.remove("srT");if(!wasOpen){sh.classList.remove("seen");SHA?.cancel()}sh.classList.toggle("itS",!!opt?.it);if(!opt?.it||!wasOpen)sh.classList.remove("up");if(!dock)sh.classList.remove("dock-r");sh.classList.toggle("swap",wasOpen&&dock&&wasDock);sh.innerHTML=html;sh.classList.toggle("hdS",!opt?.it&&!!sh.firstElementChild?.classList.contains("uh"));for(const g of sh.querySelectorAll("[data-phg]"))phCount(g.dataset.phg);sh.hidden=false;$("scrim").hidden=dock;sh.querySelector("button,textarea,input")?.focus({preventScroll:true,focusVisible:false});sh.scrollTop=0;shTrack(opt?.fresh?false:wasOpen);const nw=!wasOpen||was?.f!==SHCUR?.f;if(nw)sh.style.minHeight=wasOpen&&!opt?.it&&!was0&&innerWidth<700?`min(${h0}px,94dvh)`:""}
 // A drawer on a phone keeps its height when its page changes (as in the contractors' web), and when a page fills in after loading its top edge moves there instead of jumping.
 let SHH=0,SHW=0,SHA=null;
-new ResizeObserver(()=>{const sh=$("sheet"),h=sh.hidden?0:sh.offsetHeight,h0=SHH,same=SHW===innerWidth+"x"+innerHeight;if(SHA&&h)return;SHH=h;SHW=innerWidth+"x"+innerHeight;
+new ResizeObserver(()=>{const sh=$("sheet"),h=sh.hidden?0:sh.offsetHeight,h0=SHH,sz=innerWidth+"x"+(window.visualViewport?.height??innerHeight),same=SHW===sz;if(SHA&&h)return;SHH=h;SHW=sz;
   if(h&&h0&&same&&Math.abs(h-h0)>24&&!sh.matches(".itS,.drag,.snap,.bye")&&!sh.contains(document.activeElement?.closest?.("textarea"))&&matchMedia("(max-width:699px) and (prefers-reduced-motion:no-preference)").matches){SHA=sh.animate([{height:h0+"px"},{height:h+"px"}],{duration:240,easing:"cubic-bezier(.2,.8,.2,1)"});const end=()=>{SHA=null;SHH=sh.hidden?0:sh.offsetHeight};SHA.finished.then(end,end)}}).observe($("sheet"));
 // sheet history: when a sheet opens from another sheet, show a back button
 let SHST=[],SHCUR=null,SHPEND=null,SHBACK=false,SHFORCE=false;
@@ -1930,15 +1967,15 @@ function slideGo(box,dir,go){SLX?.();if(!dir||box.hidden||matchMedia("(prefers-r
 /* A finger dragged sideways brings the item before or after in beside this one and lets go of it or lands on it (owner 2026-12-24 "เวลาปัดซ้ายปัดขวาจะเห็น
    อันก่อนและปัดอีกทางจะเห็นอันถัดไปด้วย"). GH: the neighbour drawn beside the open item, only while a drag or its landing runs. */
 let GH=null;
-function ghMake(dir,sh){if(GH?.dir===dir)return;GH?.el?.remove();const un=sh.id==="unit",s=un?unitStep(dir):stepTo(dir);GH={dir,s,sh,el:null};if(!s||s.i===-1)return;
+function ghMake(dir,sh){if(GH?.dir===dir)return;GH?.el?.remove();const un=sh.id==="unit",s=un?unitStep(dir):stepTo(dir);GH={dir,s,sh,el:null,w:sh.clientWidth};if(!s||s.i===-1)return;
   const k=sel;let h;sel=s.k;try{h=un?unitHTML(byKey[s.k]):itemHTML(s.i,s.n,s.of)}finally{sel=k}
   const el=document.createElement("div"),pv=sh.querySelector(":scope>.ibvSh"),top=pv?Math.max(sh.scrollTop,sh.querySelector(":scope>.uh").offsetTop):sh.scrollTop;el.className="shGh";el.inert=true;el.setAttribute("aria-hidden","true");
-  el.innerHTML=h.replace(/ id="/g,' data-id="').replace(/ data-phg="[^"]*"/g,"");el.style.top=top+"px";el.style.height=sh.scrollTop+sh.clientHeight-top+"px";sh.append(el);GH.el=el;tipSort(el);trPass();
+  el.innerHTML=h.replace(/ id="/g,' data-id="').replace(/ data-phg="[^"]*"/g,"");el.style.top=top+"px";el.style.height=sh.scrollTop+sh.clientHeight-top+"px";if(un)crewItems(el,s.k);sh.append(el);GH.el=el;tipSort(el);trPass();
   const pk=el.querySelector(".ibvPk"),c=pk?.querySelector(".cu")||pk?.querySelector(".lk");if(c)pk.scrollLeft=c.offsetLeft-pk.offsetLeft-(pk.clientWidth-c.offsetWidth)/2}
-function ghAt(m){const sh=GH.sh,w=sh.clientWidth;for(const e of sh.children)if(!e.matches(".ibvSh"))e.style.translate=(e===GH.el?GH.dir*w+m:m)+"px 0"}
+function ghAt(m){const{sh,w}=GH;for(const e of sh.children)if(!e.matches(".ibvSh"))e.style.translate=(e===GH.el?GH.dir*w+m:m)+"px 0"}
 function ghMove(dx,sh){ghMake(dx<0?1:-1,sh);sh.classList.add("swp");ghAt(GH.s?dx:dx*.2)}
 const unitStep=dir=>{const n=unitTo(sel,dir);return n&&{k:n.k,go:()=>ckLeave(()=>pick(n.k))}};
-function ghEnd(go){const g=GH;if(!g)return;const sh=g.sh,un=sh.id==="unit",s=go&&g.s,ask=s&&(un?ckMine()>=CKMIN&&!!ckUn().length:sheetDirty());sh.classList.replace("swp","swe");ghAt(s&&!ask?-g.dir*sh.clientWidth:0);
+function ghEnd(go){const g=GH;if(!g)return;const sh=g.sh,un=sh.id==="unit",s=go&&g.s,ask=s&&(un?ckMine()>=CKMIN&&!!ckUn().length:sheetDirty());sh.classList.replace("swp","swe");ghAt(s&&!ask?-g.dir*g.w:0);
   g.fin=()=>{clearTimeout(g.t);if(GH!==g)return;GH=null;sh.classList.remove("swe");for(const e of sh.children)e.style.translate="";g.el?.remove();if(ask)un?s.go():mayClose(s.go);else if(s&&!sh.hidden)stripKeep(s.go,g.el)};
   g.t=setTimeout(g.fin,matchMedia("(prefers-reduced-motion:reduce)").matches?0:220)}
 function posDock(arrowOnly){const sh=$("sheet");if(sh.hidden||!sh.classList.contains("dock")||phone())return;
@@ -2235,7 +2272,9 @@ async function pull(){
 // Pull when the server says someone saved (live socket), and also every 15 s (60 s while the socket is up) as the fallback.
 // Stop while hidden and catch up as soon as the page is shown again. A "sync" that lands mid-pull runs one more pull after it.
 let LT=null,LBUSY=false,LAGAIN=false,LV=null,LVT=0,LVN=0,LVD=0;
-function loop(){clearTimeout(LT);LT=null;if(document.hidden)return;if(LBUSY){LAGAIN=true;return}LBUSY=true;flush().then(pull).catch(()=>{if(!SYNCED)for(const s of SUBS)s.err?.()}).finally(()=>{LBUSY=false;if(document.hidden)return;const again=LAGAIN;LAGAIN=false;LT=setTimeout(loop,again?0:LV?.readyState===1?60000:15000)})}
+// SLOWN: the last run of the outbox ended for want of network. The pull after it may well go through on a weak signal, and what was left then waited a whole minute.
+let SLOWN=false;
+function loop(){clearTimeout(LT);LT=null;if(document.hidden)return;if(LBUSY){LAGAIN=true;return}LBUSY=true;flush().then(pull).catch(()=>{if(!SYNCED)for(const s of SUBS)s.err?.()}).finally(()=>{LBUSY=false;if(document.hidden)return;const again=LAGAIN;LAGAIN=false;LT=setTimeout(loop,again?0:SLOWN?5000:LV?.readyState===1?60000:15000)})}
 function liveSock(){if(LV||document.hidden||!navigator.onLine||typeof WebSocket==="undefined")return;let w;try{w=new WebSocket((location.protocol==="https:"?"wss://":"ws://")+location.host+"/api/live")}catch{return}LV=w;
   const ka=setInterval(()=>{if(w.readyState===1)w.send("ping")},30000);
   w.onopen=()=>{LVN=0};
@@ -2561,7 +2600,7 @@ let FLW=false;
 function flush(){if(FL){FLW=true;UPBG.poke?.();return FL}FLW=false;return FL=flush1().catch(()=>{}).then(ok=>{FL=null;UPBG.run=false;if(ok&&FLW){flush();return}if(UPBG.done&&UPBG.done>=UPBG.total&&!OFF){const n=UPBG.done;UPBG={run:false,done:0,total:0};toastSaved("✓ "+T(`อัปโหลดรูปเบื้องหลังครบ ${n} รูปแล้ว`,`Uploaded ${n} background photo(s)`))}offUI()})}
 // Photos go first, looked up again before each entry: one kept while this runs must be up before the entry that names it is sent.
 async function flush1(){
-  UPBG.run=true;
+  SLOWN=false;  UPBG.run=true;
   for(;;){
   const phKeys=await IDB.keys("ph").catch(()=>[]);
   if(phKeys.length){UPBG.total=Math.max(UPBG.total,UPBG.done+phKeys.length);offUI()}
@@ -2578,9 +2617,9 @@ async function flush1(){
       if(!act){fin=true;UPBG.poke=null;done()}};
     const re=async()=>{keys=await IDB.keys("ph").catch(()=>[]);UPBG.total=Math.max(UPBG.total,UPBG.done+keys.length);offUI();go()};
     UPBG.poke=re;go()});
-  if(bad){OFF=isNet(bad);UPBG.run=false;if(!OFF)warn(T("รูปบางรูปยังอัปโหลดไม่สำเร็จ แตะ รอส่ง เพื่อลองใหม่","Some photos have not uploaded yet. Tap the to-send badge to retry")+" ("+bad.message+")");offUI();return}
+  if(bad){SLOWN=OFF=isNet(bad);UPBG.run=false;if(!OFF)warn(T("รูปบางรูปยังอัปโหลดไม่สำเร็จ แตะ รอส่ง เพื่อลองใหม่","Some photos have not uploaded yet. Tap the to-send badge to retry")+" ("+bad.message+")");offUI();return}
   if(!Q.length){if((await IDB.keys("ph").catch(()=>[])).length||Q.length)continue;break}{const e=Q[0];e.busy=true;offUI();
-    try{await sendQ(e)}catch(err){e.busy=false;if(isNet(err)){OFF=true;UPBG.run=false;offUI();return}
+    try{await sendQ(e)}catch(err){e.busy=false;if(isNet(err)){SLOWN=OFF=true;UPBG.run=false;offUI();return}
       // Busy or a passing fault (429, 5xx, a record changed again and again): the save stays and is sent again. After five tries the records behind it go first.
       if([408,409,429].includes(err.status)||err.status>=500){e.n=(e.n||0)+1;if(e.n%5===0){const own=x=>x.c===e.c&&x.id===e.id;Q=[...Q.filter(x=>!own(x)),...Q.filter(own)]}
         UPBG.run=false;clearTimeout(QRT);QRT=setTimeout(flush,Math.min(30000,1500*2**Math.min(e.n-1,5)));offUI();await qSave();return}
@@ -2612,9 +2651,9 @@ const teamLink=t=>location.origin+location.pathname+"?team="+encodeURIComponent(
 // Every job a contractor must do: open defects, plus items marked "needs fix" with no defect written yet.
 function jobs(withFixed,unsorted){
   const out=[],has=new Set();
-  for(const [id,v] of Object.entries(ISS)){const u=byKey[v.k];if(!u)continue;
-    if(v.st==="open"||(withFixed&&v.st==="fixed")){out.push({id,u,i:v.i,t:v.t||"",due:v.due||"",ph:v.ph?.length||0,st:v.st,team:u.team,tr:v.tr||trOf(v.i),sent:v.sent||""});has.add(u.k+"|"+v.i)}}
-  for(const u of U){const s=st(u);for(const i of allItems(s.ty))if(sOf(s,i)==="x"&&!has.has(u.k+"|"+i))out.push({id:null,u,i,t:"",due:"",ph:0,st:"open",team:u.team,tr:trOf(i),sent:""})}
+  for(const [id,v] of issOpen()){const u=byKey[v.k];if(!u)continue;
+    if(v.st==="open"||withFixed){out.push({id,u,i:v.i,t:v.t||"",due:v.due||"",ph:v.ph?.length||0,st:v.st,team:u.team,tr:v.tr||trOf(v.i),sent:v.sent||""});has.add(u.k+"|"+v.i)}}
+  for(const u of U)for(const i of uStats(u).xs)if(!has.has(u.k+"|"+i))out.push({id:null,u,i,t:"",due:"",ph:0,st:"open",team:u.team,tr:trOf(i),sent:""});
   return unsorted?out:out.sort((a,b)=>a.u.f-b.u.f||(a.u._ord??0)-(b.u._ord??0));
 }
 function jobsFor(o){return jobs(o.fx).filter(j=>(!o.tr||j.tr===o.tr)&&(!o.fl||String(j.u.f)===o.fl)&&(!o.team||j.team===o.team))}
@@ -3300,8 +3339,9 @@ function crewMark(){const m=$("map");if(!m)return;const nw=crewNew(),ks=new Set(
 // Opening an item clears its NEW for the rest of this visit (owner 2026-12-19: "เข้าดูแล้ว ต้องเอา noti ออก").
 function crewSeeItem(i){const s=crewSeen(),q=sel+"|"+i;if(issOf(sel).some(([,v])=>v.crew&&String(v.i)===String(i)&&v.at>Math.max(s[sel]||0,s[q]||0))){s[q]=Date.now();LS.set("gsCrewSeen",JSON.stringify(s));setTimeout(crewMark,0)}
   if(CREWK?.k!==sel)return;(CREWK.seen??=new Set).add(String(i));document.querySelector(`#unit .it.inw[data-i="${CSS.escape(String(i))}"]`)?.classList.remove("inw")}
-function crewItems(){if(!CREWK||CREWK.k!==sel)return;const s=crewSeen();
-  for(const v of Object.values(ISS))if(v&&v.crew&&v.k===sel&&v.at>Math.max(CREWK.since,s[sel+"|"+v.i]||0)&&!CREWK.seen?.has(String(v.i)))document.querySelector(`#unit .it[data-i="${CSS.escape(String(v.i))}"]`)?.classList.add("inw")}
+// root, k: the copy of a unit beside this one wears the frames too, or they would come up only once it has slid in.
+function crewItems(root=$("unit"),k=sel){const s=crewSeen(),W=CREWK?.k===k?CREWK:root===$("unit")?null:{since:s[k]||0};if(!W)return;
+  for(const[,v]of issOf(k))if(v.crew&&v.at>Math.max(W.since,s[k+"|"+v.i]||0)&&!W.seen?.has(String(v.i)))root.querySelector(`.it[data-i="${CSS.escape(String(v.i))}"]`)?.classList.add("inw")}
 const crwPill=v=>{const h=String(v.t||""),[k,c,l]=h.startsWith("สถานะ: กำลังติดตั้ง")?["drill","gdc",T("กำลังติดตั้ง","Installing")]:h.startsWith("สถานะ: ยังไม่ติดตั้ง")?["box","wic",T("ยังไม่ติดตั้ง","Not installed")]:h.startsWith("แจ้งปัญหา")&&crewStuck(h)?["stuck","cpc",T("ติดปัญหา","Problem")]:[];return v.ev?sPill(v.ev):k?`<span class="crwS" style="color:var(--${c})">${icon(k)}${l}</span>`:""};
 // A note in a list opens its room at that very item, with the note itself in view and lit; ‹ goes back to the list.
 function noteGo(id,one){const v=ISS[id];if(!v||!byKey[v.k])return;const keep=SHCUR;closeSheet();pick(v.k,one);SHCUR=keep;SHFORCE=true;
@@ -3584,7 +3624,9 @@ function ibvRefresh(mid){const was=ibvWas();stripKeep(()=>ibvKeep(()=>{const u=$
 // the one before it shrinks, and the strip glides: to the middle for an arrow, only as far as needed for a tap, so the next tap lands.
 const STR=[[".ibvS",".on"],["#sheet .ibvPk",".cu"]],strp=q=>[...document.querySelectorAll(q)].find(e=>e.offsetParent),kids=s=>[...s.querySelectorAll("[data-ibvj],[data-ibpk]")];
 function ibvWas(){return STR.map(([q,c])=>{const s=strp(q);return s&&{i:kids(s).findIndex(b=>b.matches(c)),x:s.scrollLeft}})}
-function stripKeep(fn,gh){const q=".ibvS img,.ibvPk img",old=[...document.querySelectorAll(q),...gh?.querySelectorAll(q)||[]];fn();for(const im of document.querySelectorAll(q)){const j=old.findIndex(o=>!o.isConnected&&o.getAttribute("src")===im.getAttribute("src"));if(j>=0)im.replaceWith(old.splice(j,1)[0])}}
+function stripKeep(fn,gh){const q=".ibvS img,.ibvPk img",old=[...document.querySelectorAll(q),...gh?.querySelectorAll(q)||[]];fn();for(const im of document.querySelectorAll(q)){const j=old.findIndex(o=>!o.isConnected&&o.getAttribute("src")===im.getAttribute("src"));if(j>=0)im.replaceWith(old.splice(j,1)[0])}
+  // The page a swipe lands on takes over the pictures its copy has already loaded, so none of them blinks.
+  if(gh){const l=[...gh.querySelectorAll("img.ok")];for(const im of document.querySelectorAll("#sheet img:not(.ok),#unit img:not(.ok)")){const j=l.findIndex(o=>!o.isConnected&&o.getAttribute("src")===im.getAttribute("src"));if(j>=0)im.replaceWith(l.splice(j,1)[0])}}}
 function ibvGrow(was,mid){const slow=matchMedia("(prefers-reduced-motion:reduce)").matches;STR.forEach(([q,c],k)=>{const s=strp(q),w=was[k];if(!s||!w)return;const b=kids(s),n=b.findIndex(e=>e.matches(c));s.scrollLeft=w.x;if(n<0||n===w.i)return;
   const on=b[n],off=b[w.i],r=on.getBoundingClientRect(),v=s.getBoundingClientRect(),l=r.left-v.left,e=r.right-v.right,to=w.x+(mid?(l+e)/2:l<16?l-16:e>-16?e+16:0);
   if(slow||!off){s.scrollLeft=to;return}const S=r.width+"px",o=off.offsetWidth+"px",t={duration:300,easing:"cubic-bezier(.2,.8,.2,1)"};

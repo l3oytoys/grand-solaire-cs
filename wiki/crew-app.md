@@ -354,3 +354,9 @@ how to go and a `peek`; `pkMove`/`pkEnd` move it (`PEEK`, `.shGh`). The head tak
 
 ## Room drawer and slides (owner 2026-12-24)
 Full height on phones. Head: number, type in its colour, team pill, ring, ‹ ›, ✕ (which takes the focus on opening). Then the CS tiles, the joined 3×2 counts and the items. ‹ › slide both pages (`glide`), also between jobs. The photo viewer shows the photo beside while dragging and a small photo until the large one is there.
+
+## Opening time (owner 2026-12-24 "ดูเรื่องโหลดหน้าแรกแอพช่าง ช้าเกิน")
+- The web asks `data?v=2`. The first answer is short rows (a room's statuses are one text); after that `&since=&key=` brings only what changed. LINE and pages still open on the old version keep the old form.
+- The last answer stays on the phone (IndexedDB `gsCrewD`, mark `gsCrewKeep`, 3 days at most, a whole load once a day). The app opens from it, then checks the session and takes in what changed. Logout, 401 or 403 wipes it (`forget()`). Not used in in-app browsers.
+- `key` names everything that shapes the answer besides statuses and notes: settings, added items and rooms, the person, their team and rights, staff names. A new such thing goes into `key`; **raise `FMT` in `functions/api/crew.js` when the answer's form changes.** The unit list in memory goes by the same signature (`sig`).
+- Measured with synthetic data of the live size at 4x slower CPU, ทุกทีม: 2.4 to 2.6 s before, 1.6 s the first time, 1.0 s after that. One team: 1.3 s before, 1.1 s and 0.7 s.
