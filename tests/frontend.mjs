@@ -43,13 +43,14 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // Android's back gesture is a close request while a drawer is open: the drawer goes down where it stands and history is not touched.
     const p2 = await a.ctx.newPage(); await p2.addInitScript(() => { const C = window.CloseWatcher; window.__cw = []; window.CloseWatcher = class extends C { constructor() { super(); __cw.push(this); } destroy() { __cw.splice(__cw.indexOf(this), 1); super.destroy(); } }; });
     await p2.goto(base); await p2.waitForSelector("#map .fl"); const back = () => p2.evaluate(() => __cw.pop().requestClose()), live = () => p2.evaluate(() => __cw.length);
-    await openUnit(p2, "512"); assert.equal(await live(), 0, "an open unit is a page: back stays with history"); await openItem(p2, 0); await p2.waitForTimeout(350); assert.equal(await live(), 1);
+    await openUnit(p2, "512"); assert.equal(await live(), 1, "an open unit is a drawer"); await openItem(p2, 0); await p2.waitForTimeout(350); assert.equal(await live(), 2);
     await p2.evaluate(() => { window.__pop = 0; addEventListener("popstate", () => __pop++); window.__y = []; const sh = document.getElementById("sheet"), f = () => { if (sh.hidden && getComputedStyle(sh).display !== "none") __y.push(Math.round(sh.getBoundingClientRect().top)); if (__y.length < 99) requestAnimationFrame(f); }; f(); });
     await back(); await p2.waitForSelector("#sheet", { state: "hidden" });
     const y = await p2.evaluate(() => __y); assert.ok(y.length > 2 && y.at(-1) > y[0] && y.every((v, i) => !i || v >= y[i - 1]), "the drawer slides down: " + y);
-    assert.deepEqual(await p2.evaluate(() => [__pop, document.body.classList.contains("uopen"), document.getElementById("sheet").inert]), [0, true, false]); assert.equal(await live(), 0);
+    assert.deepEqual(await p2.evaluate(() => [__pop, document.body.classList.contains("uopen"), document.getElementById("sheet").inert]), [0, true, false]); assert.equal(await live(), 1);
     // A drawer opened while the last one is still going down stays open.
-    await openItem(p2, 0); await p2.evaluate(() => { closeSheet(); menuSheet(); }); await p2.waitForTimeout(400); assert.ok(await p2.isVisible("#sheet #m-lang")); assert.equal(await live(), 1); await back(); await p2.waitForSelector("#sheet", { state: "hidden" }); await p2.close();
+    await openItem(p2, 0); await p2.evaluate(() => { closeSheet(); menuSheet(); }); await p2.waitForTimeout(400); assert.ok(await p2.isVisible("#sheet #m-lang")); assert.equal(await live(), 2); await back(); await p2.waitForSelector("#sheet", { state: "hidden" });
+    await back(); await p2.waitForFunction(() => !document.body.classList.contains("uopen")); await p2.waitForTimeout(300); assert.equal(await live(), 0); assert.ok(await p2.isVisible("#map .fl")); await p2.close();
   });
 
   await check("the new-version bar leaves after 5 s, and its tap reopens the same unit and item after the reload", async () => {
@@ -447,9 +448,9 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
 
   await check("tap targets on the unit screen and fix list are at least 44 px, the defect form says ช่าง, and a floor almost done shows 99.x%, not 100%", async () => {
     const { page } = a;
-    const small = () => page.evaluate(() => [...document.querySelectorAll("button, select, input:not([type=hidden]):not([type=file])")].filter((e) => { if (e.closest("#map")) return false; const r = e.getBoundingClientRect(); return r.width && r.height && (r.height < 44 || r.width < 44); }).map((e) => (e.id || e.className) + " " + Math.round(e.getBoundingClientRect().width) + "x" + Math.round(e.getBoundingClientRect().height)));
+    const small = () => page.evaluate(() => [...document.querySelectorAll("button, select, input:not([type=hidden]):not([type=file])")].filter((e) => { if (e.closest("#vMap") && !e.closest("#unit")) return false; /* the map behind the drawer */ const r = e.getBoundingClientRect(); return r.width && r.height && (r.height < 43.9 || r.width < 43.9); }).map((e) => (e.id || e.className) + " " + Math.round(e.getBoundingClientRect().width) + "x" + Math.round(e.getBoundingClientRect().height)));
     await fresh(page); await openUnit(page, "531");
-    assert.deepEqual(await small(), []);
+    const sm = await small(); assert.deepEqual(sm, [], JSON.stringify(sm));
     await openItem(page, 3); await page.click('#sheet button[data-st="x"]'); await page.waitForSelector("#cmTr");
     assert.match(await page.textContent("#ntF .fx2 label"), /^ช่าง/); assert.doesNotMatch(await page.textContent("#ntF"), /ผรม\.|ผู้รับเหมา/);
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
@@ -1316,7 +1317,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
       assert.equal(await p.$eval("#scrim", (e) => e.hidden), true, "no blocking scrim when anchored beside #unit");
       const [sb, ub] = await Promise.all([p.locator("#sheet").boundingBox(), p.locator("#unit").boundingBox()]);
       assert.ok(sb.x + sb.width <= ub.x + 2, `anchored popup (${sb.x}+${sb.width}) sits to the left of #unit (${ub.x})`);
-      assert.ok(sb.height < 640, `anchored popup is compact auto-height, not full screen height: ${sb.height}`);
+      assert.ok(sb.y > 60 && sb.y + sb.height <= p.viewportSize().height, `the popup keeps one height, so ‹ › never make it jump: ${sb.y} ${sb.height}`);
       assert.match(await p.$eval("#sheet", (e) => e.style.getPropertyValue("--at")), /^\d+px$/, "pointer arrow top is positioned");
       assert.equal(await p.$eval(`#unit button.it[data-i="${ids[0]}"]`, (e) => e.classList.contains("last")), true, "open item highlighted in #unit");
       await p.click(`#unit button.it[data-i="${ids[1]}"]`);
@@ -1512,7 +1513,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
   // Owner 2026-12-22: "บางทีก็แสดงรูปคัด บางทีก็ไม่แสดง". The strip shows for a unit with photos waiting, whoever looks and however the item was opened.
   await check("photo strip: shown in every item popup of a unit with photos waiting, for admins, users and 'view as user', without opening the photos first", async () => {
     await A("PUT", "/api/doc/inbox/ibst1", { k: "u519", u: "519", f: 5, ph: "x1", at: 1, by: "alice" }); await A("PUT", "/api/doc/inbox/ibst2", { k: "u519", u: "519", f: 5, ph: "x2", at: 2, by: "alice" });
-    const n = (page) => page.locator("#sheet .ibvPk [data-ibpk]").count(), out = [];
+    const n = (page) => page.locator("#sheet>:not(.shGh) .ibvPk [data-ibpk], #sheet>.ibvPk [data-ibpk]").count(), out = [];
     await Promise.all([[ALICE, true], [BOB, true], [ALICE, false], [BOB, false]].map(async ([who, phone]) => {
       const d = await login(who, { phone }), { page } = d, seen = async (w) => { await page.waitForSelector("#sheet .stbtns"); out.push([who.id || who.user || who, phone, w, await n(page)]); };
       await openUnit(page, "519"); const it = page.locator("#unit .it[data-i]"); await it.nth(0).click(); await seen("first item");
@@ -2028,6 +2029,46 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.locator('[data-mshow="go"]').click(); await page.waitForSelector("#map .c:not(:has(.cis .g))");
     for (const i of [3, 6]) assert.equal((await A("PUT", "/api/doc/issues/ipbd" + i, { k: "u515", u: "515", i, st: "note", t: "สถานะ: เสร็จ", ev: "1", ph: [], by: "Alice", at: Date.now() + 5000, crew: { id: "demo", n: "test" } })).status, 200);
     await page.waitForSelector('#map .c.cpb[data-k="u515"]', { state: "detached", timeout: 20000 });
+  });
+
+  await check("a unit is a full drawer; ‹ › and a sideways finger show the page before leaving while the next comes in", async () => {
+    // What a press shows, frame by frame: the box stays where it is, the new page and a copy of the old one move side by side.
+    const film = (page, sel) => page.evaluate((sel) => { window.__f = []; const s = document.querySelector(sel), t0 = performance.now(); (function f() { const g = s.querySelector(":scope>.shGh"), n = s.querySelector(":scope>:not(.shGh):not(.ibvSh)"), r = s.getBoundingClientRect(), x = (e) => new DOMMatrix(getComputedStyle(e).translate === "none" ? "none" : `translate(${getComputedStyle(e).translate.split(" ")[0]})`).e; __f.push([Math.round(r.top), Math.round(r.height), Math.round(x(n)), g ? Math.round(x(g)) : null, s.clientWidth]); if (performance.now() - t0 < 600) requestAnimationFrame(f); })(); }, sel);
+    const cut = async (page, dir) => { await page.waitForTimeout(700); const f = await page.evaluate(() => __f), m = f.filter((x) => x[3] != null); assert.equal(new Set(f.map((x) => x[0] + "/" + x[1])).size, 1, "the box keeps its place and height"); assert.ok(m.length > 3, "both pages are on screen: " + m.length); for (const [, , n, g, w] of m) assert.ok(Math.abs(n - g - dir * w) < 3, `side by side: ${n} ${g} ${w}`); assert.equal(f.at(-1)[2], 0); assert.equal(f.at(-1)[3], null); };
+    const no = (page) => page.textContent("#unit>.pu-top .un b");
+    for (const phone of [true, false]) {
+      const { page, errors, ctx } = await login(ALICE, { phone }); await page.emulateMedia({ reducedMotion: "no-preference" }); await fresh(page); await toFloor(page, 5);
+      await page.click('#map .c[data-k="u505"]'); await page.waitForTimeout(500);
+      const box = await page.evaluate(() => { const r = document.getElementById("unit").getBoundingClientRect(); return [r.top, innerHeight - r.bottom, document.documentElement.clientWidth - r.right].map(Math.round); });
+      assert.deepEqual(box.slice(0, 2), phone ? [8, 0] : [0, 0], "full height: " + box); assert.ok(box[2] >= 0 && box[2] < 18, "at the right edge, beside the page's scrollbar: " + box); assert.equal(await page.isVisible('#map .c[data-k="u505"]'), true, "the map stays behind it");
+      const nx = "#unit>.pu-top [data-dir='1']", pv = "#unit>.pu-top [data-dir='-1']";
+      await film(page, "#unit"); await page.click(nx); assert.equal(await no(page), "506", "the next unit is there at once"); await cut(page, 1);
+      await film(page, "#unit"); await page.click(pv); await cut(page, -1); assert.equal(await no(page), "505");
+      for (let k = 0; k < 3; k++) await page.click(nx); assert.equal(await no(page), "508", "quick presses all count"); await page.waitForTimeout(400); assert.equal(await page.locator(".shGh").count(), 0);
+      await openItem(page, 3); await page.waitForTimeout(500); await film(page, "#sheet"); await page.click("#shNext"); await cut(page, 1); await film(page, "#sheet"); await page.click("#shPrev"); await cut(page, -1);
+      await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); await page.waitForTimeout(300);
+      if (phone) {
+        const cdp = await ctx.newCDPSession(page), t = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] });
+        const drag = async (x, y, dx, dy, hold, mid) => { await t("touchStart", x, y); for (let k = 1; k < 9; k++) { await t("touchMove", x + dx * k / 8, y + dy * k / 8); await page.waitForTimeout(12); } if (hold) await page.waitForTimeout(250); const m = mid && await mid(); await t("touchEnd"); await page.waitForTimeout(450); return m; };
+        const W = page.viewportSize().width, tops = (sel) => page.evaluate((sel) => [...document.querySelectorAll(sel + ">.cnt," + sel + ">.grp")].map((e) => Math.round(e.getBoundingClientRect().top)), sel);
+        const peek = await drag(W - 60, 500, -W * 0.6, 4, false, () => tops("#unit>.shGh")); assert.equal(await no(page), "509"); assert.ok(peek.length > 3); (await tops("#unit")).forEach((y, k) => assert.ok(Math.abs(y - peek[k]) < 3, "the page beside is laid out as the page itself"));
+        await drag(W - 60, 500, -40, 2, true); assert.equal(await no(page), "509", "a short pull changes nothing");
+        await page.evaluate(() => document.getElementById("unit").scrollTo(0, 260)); await drag(W / 2, 300, 0, 160, true); assert.ok(await page.evaluate(() => document.body.classList.contains("uopen")), "scrolling back up is not a close");
+        await page.evaluate(() => document.getElementById("unit").scrollTo(0, 0)); await drag(W / 2, 60, 0, 50, true); assert.equal(await page.evaluate(() => Math.round(document.getElementById("unit").getBoundingClientRect().top)), 8, "let go early, it goes back");
+        await drag(W / 2, 60, 0, 320); assert.equal(await page.evaluate(() => document.body.classList.contains("uopen") || document.body.classList.contains("ubye")), false, "pulled down, it closes");
+      }
+      assert.deepEqual(errors, []); await ctx.close();
+    }
+  });
+
+  await check("the photo viewer shows the photo beside while a finger drags", async () => {
+    const { page, errors, ctx } = await login(ALICE, { phone: true }); await page.emulateMedia({ reducedMotion: "no-preference" }); await fresh(page);
+    await page.evaluate(() => { const c = document.createElement("canvas"); c.width = 60; c.height = 80; const l = ["red", "green", "blue"].map((k) => { const g = c.getContext("2d"); g.fillStyle = k; g.fillRect(0, 0, 60, 80); return c.toDataURL(); }); lbOpen(l, 0); }); await page.waitForTimeout(300);
+    const W = page.viewportSize().width, x = W / 2, n = () => page.textContent("#lbN"), at = () => page.evaluate(() => [...document.querySelectorAll("#lb .lbz")].map((e) => Math.round(e.getBoundingClientRect().left)));
+    await page.mouse.move(x, 300); await page.mouse.down(); await page.mouse.move(x - 40, 300, { steps: 3 }); await page.mouse.move(x - 120, 302, { steps: 3 });
+    const [a1, b1] = await at(); assert.ok(b1 > a1 + W - 20 && b1 < W, `the next one follows: ${a1} ${b1}`); await page.mouse.up(); await page.waitForTimeout(450); assert.equal(await n(), "2 / 3"); assert.equal((await at()).length, 1);
+    await page.mouse.move(x, 300); await page.mouse.down(); await page.mouse.move(x + 30, 300, { steps: 3 }); await page.mouse.up(); await page.waitForTimeout(300); assert.equal(await n(), "2 / 3"); assert.equal((await at()).length, 1);
+    assert.deepEqual(errors, []); await ctx.close();
   });
 
   await check("every other drawer has the same head: it stays while the rest scrolls, a pull of it closes, and unsaved words ask first", async () => {

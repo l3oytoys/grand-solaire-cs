@@ -57,7 +57,7 @@ tablet, then desktop), clean, complete, not wordy, with motion where it helps. N
 ## Back and drawers (owner 2026-12-22 "กด back … ดัน back slide ออก")
 - Back through history lets Chrome on Android slide the whole page sideways. While a drawer, long-press menu or photo is open on a touch screen, a `CloseWatcher` takes the back gesture instead (`bwSync`/`bwBack` in both apps), so history does not move and the drawer goes down. The crew web has one watcher per step (job → room → floor). iPhone has no CloseWatcher and keeps the history path.
 - CS: `closeSheet()` hides `#sheet` at once for the code; the class `bye` keeps it on screen for 220 ms while it slides down. `openSheet()` ends that early (`byeEnd`).
-- An open unit is a page, not a drawer: back there still uses history.
+- An open unit is a drawer too (2026-12-24): one watcher of its own under the item popup's. iPhone and history `back` close it the same way.
 - Not checked on a real phone yet: headless Chromium cannot show the Android gesture. Tests call `requestClose()`.
 
 ## CS on a PC: layout B (owner 2026-12-22 "เอาแบบ B")
@@ -109,8 +109,16 @@ and a key press still works. A new arrow of this kind goes in the `NAVB` list.
 `itemHTML(i)` draws it, `itemSheet(i)` opens it (class `itS`). Everything the old popup did is still there except the next-unchecked button, which the owner dropped.
 - **Head** ("ขาดหัวแบบ drawer ด้วย"): on a phone a low drawer with a handle; the head stays while the page scrolls. Pull the head up for more room, down to go back low, down again to close. Typing opens it taller.
 - **Swipe** ("เวลาปัดซ้ายปัดขวาจะเห็นอันก่อนและ…อันถัดไปด้วย"): a sideways drag shows the neighbour beside it (`ghMake`/`ghMove`/`ghEnd`, `.shGh`, a copy without ids). A short drag springs back; unsaved words ask first.
-  Drags that start on text boxes, suggestions, the photo strip, the viewer or the left 20 px are left alone. ‹ › and the arrow keys change at once.
+  Drags that start on text boxes, suggestions, the photo strip, the viewer or the left 20 px are left alone. ‹ › and the arrow keys slide both pages (`slideGo`, below).
 - **Status** saves on a tap; "✓ บันทึกแล้ว … เลิกทำ" (`lsMark`, `lsUndo`) puts back the statuses, linked items, reopened fixes and photos of that tap. Offered only while the item still reads as the tap left it.
 - **Note box** always open. Save is off until there are words or photos. No keyboard by itself on a phone. Camera and gallery are separate inputs; the camera one is hidden on a computer.
 - **Suggestions** (`tipRow`, `tipSort`, `tipTap`): the team's own words, then `FAULTS`/`WAITS` for that item and status; typing brings the near ones first, a tap finishes the word, a second tap takes it out. Hold still edits. Other forms keep `qtChips` (top 5 and ดูเพิ่ม).
 - **Words** (owner 2026-12-24): "ผู้รับเหมา" became "ช่าง" on every CS screen, print and Excel file; English stays "Contractor" ("trade" is not used by the team; Technician and งาน / Jobs were considered and dropped).
+
+## CS drawers and the two-page slide (owner 2026-12-24 "drawer ยังไม่ครบนะของ cs", "ยังไม่เห็นหน้าถัดไป หน้าก่อน", "ปรับสีให้เห็นเป็นหัวด้วย")
+- **Head of every drawer**: class `hdS` on `#sheet` (handle, title, ✕). The head is `--card`, the page `--bg`; children get `--bg:var(--card)` so boxes stay visible.
+- **Room** (`#unit`): phone = drawer from 8 px under the top to the bottom, over the map, with scrim `#uscr`; 901 px and up = full height at the right, 360-440 px, the map beside stays in use. Closes by pull down, ✕, scrim, Escape, back. `uopen` open, `ubye` going down, `#unit.uin` opening. Head: number and step, team, ring, ‹ › (`.unNv`), ✕. No next button at the bottom.
+- **‹ ›** (`slideGo` in CS, `pageCopy`/`glide` in the crew web): a copy of the old page (`.shGh`, no ids, inert) leaves while the new one comes in, 260 ms. The box keeps its height, so the item popup beside the room is always 76 px to the bottom. Reduced motion changes at once. A second press finishes the first.
+- **Photos of the room** is an icon with a count in the note box's button row, not a box between the statuses and the note.
+- **Photo viewers** (both apps): the photo beside follows the finger (`.lbx`, `.pvx`).
+- Computer: the page's own scrollbar (10 px) stays at the right of the room drawer.

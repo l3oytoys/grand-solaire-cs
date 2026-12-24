@@ -351,3 +351,6 @@ Built from the redesign mockups (`crew-redesign.md` §14). Same page `public/cre
 ## Sideways drag shows the page beside (owner 2026-12-24 "ช่างด้วยนะ")
 In `public/crew.html` a job or room drawer dragged sideways brings the one before or after in beside it, as in CS. `jobView`/`roomView` return what a page shows without opening it; `swipe(prev,next)` keeps
 how to go and a `peek`; `pkMove`/`pkEnd` move it (`PEEK`, `.shGh`). The head takes the drag too. Suggestions, text boxes and the left 20 px do not. A note not saved stays with its job and says so, as before.
+
+## Room drawer and slides (owner 2026-12-24)
+Full height on phones. Head: number, type in its colour, team pill, ring, ‹ ›, ✕ (which takes the focus on opening). Then the CS tiles, the joined 3×2 counts and the items. ‹ › slide both pages (`glide`), also between jobs. The photo viewer shows the photo beside while dragging and a small photo until the large one is there.

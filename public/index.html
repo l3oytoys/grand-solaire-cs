@@ -33,7 +33,7 @@ button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:24px;align-items:start;padding-top:14px}
 /* งานแก้ไข keeps its side column when no unit is open, so the list does not change width */
 .fxph{display:grid;place-items:center;min-height:240px;color:var(--mute);font-size:14px;text-align:center;border:1px dashed var(--line);box-shadow:none!important;background:transparent}#fxSide:has(#unit) .fxph{display:none}@media(max-width:900px){.fxph{display:none!important}}
-@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}body.uopen .side{order:-1}}
+@media(max-width:900px){.main{grid-template-columns:minmax(0,1fr)}}
 .key{display:flex;flex-wrap:wrap;gap:4px 14px;color:var(--mute);font-size:13px;margin:0 0 10px}
 .dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 .side{position:sticky;top:76px}@media(max-width:900px){.side{position:static}}
@@ -88,7 +88,6 @@ details summary{min-height:44px;display:flex;align-items:center;cursor:pointer}
   .filters{flex-wrap:wrap;gap:6px}
   .filters #fQ{flex:1 1 120px;width:auto}
   .filters .more.open{grid-template-columns:1fr 1fr}
-  body.uopen #vMap>section,body.uopen #vFix>section{display:none}
   body:not(.uopen) #unit{display:none}
   body:not(.uopen) #recent:not(:empty){margin-top:0}
   .bk.back{display:grid;margin:0 0 10px}
@@ -283,10 +282,6 @@ details.ps summary{list-style:none}details.ps summary::-webkit-details-marker{di
 .pnav{display:flex;justify-content:space-between;gap:10px;margin-top:18px}.pnav button{min-height:52px;flex:1;font-size:17px}
 @media(max-width:900px){
   .filters{position:static}
-  body.uopen>header,body.uopen>#nav,body.uopen>.filters,body.uopen>#sum{display:none!important}
-  body.uopen .main{padding-top:0}
-  body.uopen #recent,body.uopen .side>details{display:none}
-  body.uopen .side>.card{border-radius:0;margin:0 -12px;min-height:100vh}
   #fQ{font-size:18px;min-height:52px}
 }
 .lb{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mute)}
@@ -518,7 +513,7 @@ button.pri{background:var(--brand);border-color:var(--brand);color:light-dark(#f
 @media(hover:hover){.srr:hover{background:var(--s-)}}
 .srr>b{flex:none;min-width:48px;font-size:15px;font-variant-numeric:tabular-nums}.srr>span{flex:1;min-width:0}
 .srr>span>*{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:15px;font-weight:500}.srr>span>small{font-size:13px;font-weight:400;color:var(--mute)}
-.srr>em{flex:none;display:flex;align-items:center;gap:6px;font-style:normal;font-size:13px;font-weight:500}.srr>em i{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.srr>.tp{flex:none}.srB{flex:none;width:52px;height:5px;border-radius:3px;background:var(--line);overflow:hidden}.srB u{display:block;height:100%;background:var(--s1)}.srr>.srP{min-width:38px;justify-content:flex-end;font-variant-numeric:tabular-nums}.srr>em{flex:none;display:flex;align-items:center;gap:6px;font-style:normal;font-size:13px;font-weight:500}.srr>em i{width:8px;height:8px;border-radius:50%;background:var(--c)}
 #srR mark{background:color-mix(in srgb,#A8885B 32%,transparent);color:inherit;border-radius:3px}
 #srR .srm{display:block;width:100%;min-height:44px;margin-top:6px;border:0;background:none;color:var(--mute);font-size:14px;font-weight:600}
 /* brand: Grand Solaire black + gold (grandsolaire.com: #A8885B / #222222, Prompt) */
@@ -651,7 +646,7 @@ h3.ctxGhost{width:auto!important;background:var(--card);padding:4px 10px;border-
 .lbb:hover{background:#ffffff3d}.lbb .ic{width:18px;height:18px}#lbX{padding:0;width:40px;justify-content:center}.lbzc{display:inline-flex;gap:4px;align-items:center}.lbzc .lbb{padding:0 10px;min-width:36px;justify-content:center;font-size:15px;font-weight:700}#lbZr{font-size:12.5px;min-width:44px;font-variant-numeric:tabular-nums}#lb.zoomed .lbs{cursor:grab}#lb.zoomed .lbs:active{cursor:grabbing}
 .lbs{flex:1;min-height:0;position:relative;overflow:hidden}
 .lbz{position:absolute;inset:0 8px max(16px,env(safe-area-inset-bottom));display:grid;place-items:center;transform-origin:center}.lbz img.mir{transform:scaleX(-1)}.lbs img{max-width:100%;max-height:100%;min-width:0;min-height:0;object-fit:contain;border-radius:6px;user-select:none;-webkit-user-drag:none;animation:pop2 .22s var(--ease)}#lb.isplan.zoomed .lbz{inset:0}#lb.isplan.zoomed .lbz img{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);animation:none}#lb.isplan.zoomed .lbz img.mir{transform:translate(-50%,-50%) scaleX(-1)}
-.lbn{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;border-radius:50%;border:0;background:#ffffff26;color:#fff;display:grid;place-items:center}
+.lbz.sl img{animation:none}.lbn{position:absolute;top:50%;transform:translateY(-50%);width:44px;height:44px;padding:0;border-radius:50%;border:0;background:#ffffff26;color:#fff;display:grid;place-items:center}
 .lbn.p{left:12px}.lbn.n{right:12px}.lbn .ic{width:22px;height:22px}
 @media(pointer:coarse){#lb.ui .lbt,#lb.ui .lbn,#lb.ui .lbf,#lb.ui .gvd{opacity:0;pointer-events:none}}
 .lbf{display:flex;gap:6px;overflow-x:auto;padding:8px 12px max(12px,env(safe-area-inset-bottom));justify-content:safe center;transition:opacity .2s;scrollbar-width:none;touch-action:pan-x}.lbf::-webkit-scrollbar{display:none}.lbf button{flex:none;width:56px;height:56px;padding:0;border:2px solid transparent;border-radius:8px;overflow:hidden;background:#222;opacity:.55;cursor:pointer}.lbf button.on{border-color:#fff;opacity:1}.lbf img{width:100%;height:100%;object-fit:cover;display:block}.lbf img.mir{transform:scaleX(-1)}.lbf button{position:relative}#lb.pick .lbf button{opacity:.8}#lb.pick .lbf button::after{content:"";position:absolute;top:4px;right:4px;width:18px;height:18px;border-radius:50%;border:2px solid #fff;background:#0006;box-sizing:border-box}#lb.pick .lbf button.sel::after{content:"✓";background:var(--s1);display:grid;place-items:center;color:#fff;font-size:12px;font-weight:800;line-height:1}#lb.pick .lbf button.sel{opacity:1}#lb.pick .lbf{background:#0008}.lbm{position:absolute;z-index:3;top:calc(max(10px,env(safe-area-inset-top)) + 52px);right:12px;display:flex;flex-direction:column;min-width:200px;padding:6px;border-radius:14px;background:#2a2a2c;box-shadow:0 10px 30px #0008}.lbm button{min-height:44px;padding:0 14px;border:0;border-radius:10px;background:none;color:#fff;text-align:left;font-size:15px}.lbm button:hover{background:#ffffff1a}.lbm .dng{color:#ff8a6a;border-top:1px solid #ffffff1a;border-radius:0 0 10px 10px}
@@ -807,7 +802,7 @@ body.ro .stbtns button:not([aria-pressed=true]){opacity:.35}body.ro :is(#ntF,#un
 }
 .umeta .icb{justify-content:center;padding:0!important}.umeta .galB .bdg{background:var(--ink);color:var(--bg)}.umeta.mkc{display:grid;gap:3px;margin:0;justify-items:stretch;text-align:center}.mkc .tp{margin:0}.mkc .mch.tya{position:relative;height:22px;min-height:22px;padding:0 8px;border:0;border-radius:7px;font-size:12px;justify-content:center;white-space:nowrap;background:color-mix(in srgb,var(--yc) 20%,transparent)}.mkc .tylnk{display:grid;align-items:center;min-width:44px;height:44px;margin:-11px 0;padding:0;border:0;background:none;text-decoration:none}
 .pu-top .un{min-width:0;flex:0 1 auto}.pu-top .unSt{max-width:100%}.unSt span{overflow:hidden;text-overflow:ellipsis}.unSt .sdot,.mkc,.pu-top>:is(button,.ring){flex:none}.unB.umeta{gap:8px}.unB :is(.icb,#editMeta){flex:1 1 0;flex-direction:column;gap:3px;min-width:0;width:auto;height:auto;min-height:54px;margin:0;border:1px solid var(--line);border-radius:12px;color:var(--ink)}.unB :is(.icb,#editMeta) .ic{width:19px;height:19px}.unB em{font-style:normal;font-size:12px;font-weight:500;line-height:1.2;color:var(--mute);white-space:nowrap}
-.unB em.tyE{background:none;color:hsl(var(--yh) var(--ys) var(--yl,32%))}#unit>.inf{margin:2px 0 12px}.inf span{display:inline-block;max-width:100%}#unit>.unB{margin-bottom:12px}.who #unitLog{display:flex;align-items:center;gap:6px;min-height:44px}#addNote.galB .bdg{top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;font-size:11px;line-height:20px}
+.unB em.tyE{background:none;color:hsl(var(--yh) var(--ys) var(--yl,32%))}#unit>.inf,#unit>.shGh>.inf{margin:2px 0 12px}.inf span{display:inline-block;max-width:100%}#unit>.unB,#unit>.shGh>.unB{margin-bottom:12px}.who #unitLog{display:flex;align-items:center;gap:6px;min-height:44px}#addNote.galB .bdg{top:-6px;right:-6px;min-width:20px;height:20px;padding:0 5px;border-radius:10px;font-size:11px;line-height:20px}
 @media(hover:hover){
   :is(#fBtn:not([aria-expanded=true]),#fClr,#sendTeam,.pnext,.pnav button,.ch,.rq button:not(.on),.bis button:not([aria-pressed=true]),.wfl button:not(.on),.gfl button:not(.on),.qtc,.trb,.cpB,.wcp,.phb,.cam,.fxa:not(.ok),.fxj,.dctl button,.bifl button,.bstop button,.rmL button,.addIt,.offi,.tyq button,.stp button,.uschips button:not([aria-pressed=true]),.qtSave,.prh button,.pis button,.cmb button:not(.on):not(.lnk),.pin button:not([class*=st-]),.seg button:not([aria-pressed=true]),.cst button:not([aria-pressed=true]),.mlang button,.usAct button,.cinb button:not(.pri),.row button:not(.pri):not(.dngb):not(.okb),.form button:not(.pri):not(.dngb):not(.okb)):not(:disabled):hover{background:color-mix(in srgb,var(--ink) 6%,var(--card));border-color:color-mix(in srgb,var(--ink) 28%,var(--line))}
   :is(.lnk,.umeta .icb,.umeta #editMeta):not(:disabled):hover{background:var(--s-);border-color:color-mix(in srgb,var(--ink) 28%,var(--line));color:var(--ink)}
@@ -846,7 +841,7 @@ body.ro .stbtns button:not([aria-pressed=true]){opacity:.35}body.ro :is(#ntF,#un
   #nav .nbt{display:grid}#nav .tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#nav .tabs button,#nav #menu{flex-direction:column;gap:2px;min-height:50px;padding:0;font-size:12px;border-radius:12px;color:var(--mute);min-width:0}
   #nav [aria-selected=true]{background:var(--s-)!important;color:var(--ink)!important;font-weight:650!important}
   #nav #fixN,#hd .ibBdg{position:absolute;top:1px;left:calc(50% + 5px)}#nav .kr{font-size:11px;padding:0 5px;line-height:17px}#nav .kr.ka{display:none}
-  body:not(.uopen){padding-bottom:calc(var(--sab) + 72px)}body:not(.uopen) :is(.svT,.offb){bottom:calc(var(--sab) + 74px)}
+  body{padding-bottom:calc(var(--sab) + 72px)}:is(.svT,.offb){bottom:calc(var(--sab) + 80px)}
   #unit .cnt{gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:8px 0 2px}#unit .cnt>*{flex:1 1 0;flex-wrap:wrap;align-content:center;min-height:50px;margin:0;padding:3px 2px;gap:0 5px;border:0;border-left:1px solid var(--line);border-radius:0;background:var(--card)!important;font-size:15px}#unit .cnt>*:first-child{border-left:0}#unit .cnt>* small{flex:0 0 100%;text-align:center;line-height:1.3;font-size:12px}
   #unit .grp{margin-top:10px}#unit .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:5px}#unit .it{overflow-wrap:anywhere;min-height:44px;padding:3px 9px;font-size:14.5px;border-radius:10px}#unit .it small{font-size:12px}#unit .it.inw::before{top:-7px;z-index:1}#unit .addIt{flex:0 0 44px}
 }
@@ -907,7 +902,7 @@ body.ro .stbtns button:not([aria-pressed=true]){opacity:.35}body.ro :is(#ntF,#un
 .ibvPk.aim .lk:not(.cu) img,#ibv .ibvS.aim .lk:not(.on) img{opacity:1}
 @media(hover:hover){.ibvPk.aim [data-ibpk]:not(.lk):not(.cu):hover img,.ibvS.aim button:not(.lk):not(.on):hover img{opacity:.8}}
 /* One item's popup (.itS), as the contractors' page shows a job. --pd: its side padding; the blocks are 14px apart, the head is always there. */
-.itS{--pd:max(4vw,14px);padding-top:0;overflow-x:hidden}.itS>*,.shGh>*{margin-top:0}
+.itS{--pd:max(4vw,14px);padding-top:0;overflow-x:hidden}.itS>*,:where(#sheet)>.shGh>*{margin-top:0}
 #sheet.itS .uh{position:sticky;top:0;z-index:3;margin:0 calc(var(--pd)*-1) 14px;padding:22px var(--pd) 11px;background:var(--pg,var(--card));border-bottom:1px solid var(--line);align-items:center;touch-action:none}
 #sheet.itS .uh h2{font-size:18px;line-height:1.25}#sheet.itS::before{content:"";display:block;position:sticky;top:8px;z-index:4;width:42px;height:5px;margin:0 auto -5px;border-radius:9px;background:color-mix(in srgb,var(--ink) 22%,transparent);pointer-events:none}
 #sheet.itS:has(>.ibvSh){padding-top:16px}#sheet.itS:has(>.ibvSh)::before{position:static;margin:-6px auto 6px}#sheet.itS:has(>.ibvSh) .uh{position:relative;padding-top:12px}
@@ -916,8 +911,8 @@ body.ro .stbtns button:not([aria-pressed=true]){opacity:.35}body.ro :is(#ntF,#un
 .stbtns button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:64px;padding:5px 3px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);font-size:13.5px;font-weight:600;line-height:1.2;text-align:center;transition:background-color .2s,border-color .2s,color .2s}
 .stbtns .ic{width:21px;height:21px;color:var(--c);transition:color .2s}.stbtns [aria-pressed=true]{background:var(--f);border-color:var(--f);color:#fff}.stbtns [aria-pressed=true] .ic{color:#fff}
 .jok{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-bottom:2px;font-size:14px;color:var(--mute)}.jok b{color:color-mix(in srgb,var(--s1) 80%,var(--ink))}.jok button{flex:none;min-height:44px;padding:0 6px;margin-right:-6px;border:0;background:none;color:var(--ink);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px}.jok.new{animation:jup .25s var(--ease)}@keyframes jup{from{transform:translateY(8px);opacity:0}}
-.itS .wdepH,.itS .ibvAt,.itS .rgR,.itS .jc{margin:0 0 14px}body.ro .itS .stbtns{margin-bottom:14px}
-.itS .rgR .pht{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:46px;border:1px dashed color-mix(in srgb,var(--ink) 24%,transparent);border-radius:12px;color:var(--ink);font-size:14.5px;font-weight:600}.itS .rgR .rgNo{position:static}
+.itS .wdepH,.itS .ibvAt,.itS .jc{margin:0 0 14px}body.ro .itS .stbtns{margin-bottom:14px}
+.jf .rgR{display:contents}.jf .rgAdd{position:relative}.jf .rgAdd em{position:absolute;right:1px;top:3px;min-width:18px;height:18px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--s-);color:var(--ink);font:600 11px/18px "DM Sans",sans-serif;text-align:center}.jf .rgAdd em.on{background:var(--pr);color:#fff}
 .jc{display:block;padding:0;border:1.5px solid color-mix(in srgb,var(--c) 50%,var(--line));border-radius:16px;background:var(--card);overflow:hidden;transition:border-color .2s}.jc:focus-within{border-color:var(--c)}
 .jc .jct{display:block}.jct b{display:flex;align-items:center;gap:7px;padding:11px 13px 0;font-size:13.5px;font-weight:600;color:color-mix(in srgb,var(--c) 62%,var(--ink))}.jct i{width:9px;height:9px;border-radius:50%;background:var(--c)}
 .jc textarea{display:block;width:100%;min-height:46px;max-height:140px;margin:0;padding:8px 13px 10px;border:0;border-radius:0;background:none;color:var(--ink);font-size:16px;line-height:1.45;resize:none;box-shadow:none}.jc textarea:is(:focus,:focus-visible){outline:0}
@@ -932,8 +927,47 @@ body.ro .stbtns button:not([aria-pressed=true]){opacity:.35}body.ro :is(#ntF,#un
 /* a finger dragged sideways: the item beside comes in with it (.shGh) */
 .shGh{position:absolute;left:0;width:100%;box-sizing:border-box;padding:0 var(--pd);overflow:hidden;background:var(--pg,var(--card));box-shadow:-1px 0 var(--line),1px 0 var(--line);pointer-events:none}.swe>*{transition:translate .22s cubic-bezier(.2,.8,.2,1)}
 /* on a phone a low drawer, so the thumb reaches the statuses; .up: typing, or its head pulled up */
-@media(max-width:699px){.itS{height:min(88dvh,max(60dvh,490px));max-height:88dvh;transition:height .24s cubic-bezier(.2,.8,.2,1)}.itS.up{height:min(88dvh,780px)}.itS:has(>.ibvSh){height:auto}.itS.drag{transition:none}.itS.snap{transition:transform .25s var(--ease),height .24s cubic-bezier(.2,.8,.2,1)}}
+@media(max-width:699px){.itS{height:min(88dvh,max(60dvh,490px));max-height:88dvh;transition:height .24s cubic-bezier(.2,.8,.2,1)}.itS.up{height:min(88dvh,780px)}.itS.drag{transition:none}.itS.snap{transition:transform .25s var(--ease),height .24s cubic-bezier(.2,.8,.2,1)}}
 @media(min-width:700px){#sheet.itS{--pd:20px;padding-top:0}#sheet.itS .uh{padding-top:14px}#sheet.itS::before{display:none}#sheet.itS.dock{--pd:18px}}
+/* An open unit is a drawer, as in the contractors' web (owner 2026-12-24): from the bottom on a phone, down the right side on a computer.
+   #unit scrolls by itself, its head and the bar with the units beside it stay. .ubye: it is sliding away. */
+.uscr{display:none}
+body:is(.uopen,.ubye) .side>#unit{--pd:15px;position:fixed;right:0;bottom:0;z-index:9;display:flex;flex-direction:column;margin:0;padding:0 var(--pd);min-height:0;border:0;border-radius:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:thin}
+body:is(.uopen,.ubye) .side>#unit>*{flex:none}
+body:is(.uopen,.ubye) .side>#unit .pu-top{top:0;z-index:4;margin:0 calc(var(--pd)*-1) 10px;padding:10px var(--pd);border-radius:0;background:var(--card);-webkit-backdrop-filter:none;backdrop-filter:none}
+#unit .pu-top .ring{margin-left:auto}#unit .pu-top .bk{margin:0}#unit .pu-top .bk .ic{width:17px;height:17px}.unNv{display:flex;gap:6px;flex:none}.unNv .bk:disabled{opacity:.3;cursor:default}#unit>.shGh{z-index:3}
+#unit .who{margin-bottom:18px}#unit .unB :is(.icb,#editMeta){background:var(--card)}
+#unit .shGh{display:flex;flex-direction:column}#unit .shGh>*{flex:none}
+@media(max-width:900px){
+  html:has(body.uopen),body.uopen{overflow:hidden;overscroll-behavior:none}
+  body:is(.uopen,.ubye) .side>#unit{left:0;top:calc(env(safe-area-inset-top) + 8px);max-width:620px;margin-inline:auto;border-radius:22px 22px 0 0;box-shadow:0 -10px 40px #00000026,0 0 0 1px var(--line)}
+  body:is(.uopen,.ubye) .side>#unit .pu-top{padding:22px var(--pd) 11px;touch-action:none}
+  #unit .pu-top::before{content:"";position:absolute;top:8px;left:50%;width:42px;height:5px;margin-left:-21px;border-radius:9px;background:color-mix(in srgb,var(--ink) 22%,transparent)}
+  body:is(.uopen,.ubye) .uscr{display:block;position:fixed;inset:0;z-index:8;background:#17140f80;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  #unit.snap{transition:transform .25s var(--ease)}
+  .c{scroll-margin:130px 0 96px}
+  body:is(.uopen,.ubye) .side>#unit .pu-top{gap:8px}.unNv{gap:4px}
+}
+@media(max-width:900px) and (prefers-reduced-motion:no-preference){body.uopen .side>#unit.uin{animation:up .3s var(--ease)}body.uopen .uscr{animation:fade .22s}body.ubye .side>#unit{animation:dn .22s cubic-bezier(.4,0,1,1) forwards}body.ubye .uscr{pointer-events:none;opacity:0;animation:fade .22s reverse}}
+@media(min-width:901px){
+  body{--uw:0px}body.uopen{--uw:clamp(360px,34vw,440px);padding-right:var(--uw)}body.uopen .main{grid-template-columns:minmax(0,1fr)}body.uopen .side{display:contents}body.uopen .side>:not(#unit){display:none}
+  body.uopen .side>#unit{--pd:18px;top:0;width:var(--uw);z-index:7;border-left:1px solid var(--line);box-shadow:none}
+  #xpP,.filters{right:calc(24px + var(--uw))}
+  #unit .cnt{gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}#unit .cnt>*{flex:1 1 0;flex-wrap:wrap;align-content:center;gap:0 5px;min-height:50px;margin:0;padding:3px 2px;border:0;border-left:1px solid var(--line);border-radius:0;background:var(--card)!important;font-size:15px}#unit .cnt>*:first-child{border-left:0}#unit .cnt>* small{flex:0 0 100%;text-align:center;line-height:1.3}
+}
+@media(min-width:901px) and (prefers-reduced-motion:no-preference){body.uopen .side>#unit{animation:uin .22s var(--ease)}@keyframes uin{from{opacity:0;transform:translateX(28px)}}}
+@media print{.uscr{display:none!important}body.uopen{padding-right:0!important}}
+/* With a unit open the map is narrower: its counts keep the icon and the number, the word is in the title. */
+@media(min-width:901px) and (max-width:1799px){body.uopen .dtb #mcl>button{font-size:0;gap:5px;padding:0 8px}body.uopen .dtb #mcl>button b,body.uopen .dtb #mcl>button[data-mshow=""]{font-size:13px}}@media(min-width:1301px) and (max-width:1799px){body.uopen .dtb{gap:6px;padding-inline:18px}body.uopen .dtb #mcl{gap:3px}body.uopen .dtb #mcl>button{padding:0 6px}body.uopen .dtb .mode button{padding:0 5px;font-size:12px}body.uopen .dtb .stp2 #tbF{min-width:64px;padding:0 4px}body.uopen .dtb .stp2 button{min-width:30px}}
+/* A drawer's head stands out from its page, as in the contractors' web (owner 2026-12-24 "ปรับสีให้เห็นเป็นหัวด้วย"): head --card, page --bg; what was --bg inside turns --card. */
+#sheet.itS,#sheet.hdS,body:is(.uopen,.ubye) .side>#unit,#unit>.shGh,#sheet>.shGh{background:var(--bg)}
+#sheet:is(.itS,.hdS)>.uh,#sheet.itS>.shGh>.uh,body:is(.uopen,.ubye) .side>#unit .pu-top{background:var(--card)}
+#sheet:is(.itS,.hdS)>:not(.shGh),#sheet>.shGh>*,#unit>:not(.shGh),#unit>.shGh>*{--bg:var(--card)}
+@media(min-width:901px){#sheet:is(.itS,.hdS).dock::after{background:var(--bg)}}
+#map .c.ok{background:color-mix(in srgb,var(--s1) 12%,var(--card))}
+/* The item popup beside the unit keeps one place and height, so ‹ › only change what is in it. */
+@media(min-width:901px){#sheet.itS.dock{height:var(--dmh)}#sheet.itS.dock.ovU{border-radius:0;box-shadow:none;border-width:0 0 0 1px}}
+@media(max-width:699px){.itS:has(>.ibvSh){height:88dvh}}
 /* Every other drawer has the same head (.hdS, set in openSheet): grab mark, title, line under it; the head stays while the rest scrolls. */
 .hdS{--pd:max(4vw,14px);padding-top:0}
 #sheet.hdS>.uh:first-child{position:sticky;top:0;z-index:6;min-height:44px;margin:0 calc(var(--pd)*-1) 14px;padding:20px var(--pd) 10px;background:var(--pg,var(--card));border-bottom:1px solid var(--line);align-items:center;touch-action:none}
@@ -962,7 +996,7 @@ body.ro .stbtns button:not([aria-pressed=true]){opacity:.35}body.ro :is(#ntF,#un
 <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
 <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01"/></symbol>
 <symbol id="i-minus" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></symbol>
-<symbol id="i-stuck" viewBox="0 0 256 256"><g fill="currentColor" stroke="none"><path d="M215.46 216H40.54c-12.62 0-20.54-13.21-14.41-23.91l87.46-151.87c6.3-11 22.52-11 28.82 0l87.46 151.87c6.13 10.7-1.79 23.91-14.41 23.91" opacity=".2"/><path d="M236.8 188.09L149.35 36.22a24.76 24.76 0 0 0-42.7 0L19.2 188.09a23.51 23.51 0 0 0 0 23.72A24.35 24.35 0 0 0 40.55 224h174.9a24.35 24.35 0 0 0 21.33-12.19a23.51 23.51 0 0 0 .02-23.72m-13.87 15.71a8.5 8.5 0 0 1-7.48 4.2H40.55a8.5 8.5 0 0 1-7.48-4.2a7.59 7.59 0 0 1 0-7.72l87.45-151.87a8.75 8.75 0 0 1 15 0l87.45 151.87a7.59 7.59 0 0 1-.04 7.72M120 144v-40a8 8 0 0 1 16 0v40a8 8 0 0 1-16 0m20 36a12 12 0 1 1-12-12a12 12 0 0 1 12 12"/></g></symbol><symbol id="i-tofix" viewBox="0 0 256 256"><g fill="currentColor" stroke="none"><path d="M224 96a64 64 0 0 1-94.94 56L73 217a24 24 0 0 1-34-34l65-56.06a64 64 0 0 1 80-90.29L144 80l5.66 26.34L176 112l43.35-40A63.8 63.8 0 0 1 224 96" opacity=".2"/><path d="M226.76 69a8 8 0 0 0-12.84-2.88l-40.3 37.19l-17.23-3.7l-3.7-17.23l37.19-40.3A8 8 0 0 0 187 29.24A72 72 0 0 0 88 96a72.3 72.3 0 0 0 6 28.94L33.79 177c-.15.12-.29.26-.43.39a32 32 0 0 0 45.26 45.26c.13-.13.27-.28.39-.42L131.06 162A72 72 0 0 0 232 96a71.6 71.6 0 0 0-5.24-27M160 152a56.14 56.14 0 0 1-27.07-7a8 8 0 0 0-9.92 1.77l-55.9 64.74a16 16 0 0 1-22.62-22.62L109.18 133a8 8 0 0 0 1.77-9.93a56 56 0 0 1 58.36-82.31l-31.2 33.81a8 8 0 0 0-1.94 7.1l5.66 26.33a8 8 0 0 0 6.14 6.14l26.35 5.66a8 8 0 0 0 7.1-1.94l33.81-31.2A56.06 56.06 0 0 1 160 152"/></g></symbol><symbol id="i-drill" viewBox="0 0 24 24"><g stroke-width="1.7"><path fill="currentColor" fill-opacity=".22" d="M13 10H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1zM10 18a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H5a3 3 0 0 1-3-3 1 1 0 0 1 1-1z"/><path d="M14 4h3a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-3M18 6h4M5 10l-2 8M7 18l2-8"/></g></symbol><symbol id="i-box" viewBox="0 0 256 256"><path d="M28 79l92 51v98l-92-51z" fill="currentColor" stroke="none" opacity=".2"/><path d="M214 98V79L120 27 26 79v98l84 47M26 79l94 52 94-52M120 131v84" fill="none" stroke-width="17"/><path d="M168 134h76M168 244h76" stroke-width="17"/><path d="M174 134h64c0 33-20 41-20 55s20 22 20 55h-64c0-33 20-41 20-55s-20-22-20-55z" fill="currentColor" stroke="none"/></symbol><symbol id="i-unck" viewBox="0 0 256 256"><g fill="currentColor" stroke="none"><path d="M208 48v168a8 8 0 0 1-8 8H56a8 8 0 0 1-8-8V48a8 8 0 0 1 8-8h40a39.83 39.83 0 0 0-8 24v8h80v-8a39.83 39.83 0 0 0-8-24h40a8 8 0 0 1 8 8" opacity=".2"/><path d="M168 152a8 8 0 0 1-8 8H96a8 8 0 0 1 0-16h64a8 8 0 0 1 8 8m-8-40H96a8 8 0 0 0 0 16h64a8 8 0 0 0 0-16m56-64v168a16 16 0 0 1-16 16H56a16 16 0 0 1-16-16V48a16 16 0 0 1 16-16h36.26a47.92 47.92 0 0 1 71.48 0H200a16 16 0 0 1 16 16M96 64h64a32 32 0 0 0-64 0m104-16h-26.75A47.9 47.9 0 0 1 176 64v8a8 8 0 0 1-8 8H88a8 8 0 0 1-8-8v-8a47.9 47.9 0 0 1 2.75-16H56v168h144Z"/></g></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7.5 6.5H4a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8.5a2 2 0 0 0-2-2h-3.5z"/><circle cx="12" cy="13" r="3.5"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
+<symbol id="i-photos" viewBox="0 0 24 24"><path d="M8 3h10a3 3 0 0 1 3 3v10"/><rect x="3" y="7" width="14" height="14" rx="2.5"/><circle cx="7.4" cy="11.4" r="1.2"/><path d="m17 16.500-3.500-3.500L5.500 21"/></symbol><symbol id="i-stuck" viewBox="0 0 256 256"><g fill="currentColor" stroke="none"><path d="M215.46 216H40.54c-12.62 0-20.54-13.21-14.41-23.91l87.46-151.87c6.3-11 22.52-11 28.82 0l87.46 151.87c6.13 10.7-1.79 23.91-14.41 23.91" opacity=".2"/><path d="M236.8 188.09L149.35 36.22a24.76 24.76 0 0 0-42.7 0L19.2 188.09a23.51 23.51 0 0 0 0 23.72A24.35 24.35 0 0 0 40.55 224h174.9a24.35 24.35 0 0 0 21.33-12.19a23.51 23.51 0 0 0 .02-23.72m-13.87 15.71a8.5 8.5 0 0 1-7.48 4.2H40.55a8.5 8.5 0 0 1-7.48-4.2a7.59 7.59 0 0 1 0-7.72l87.45-151.87a8.75 8.75 0 0 1 15 0l87.45 151.87a7.59 7.59 0 0 1-.04 7.72M120 144v-40a8 8 0 0 1 16 0v40a8 8 0 0 1-16 0m20 36a12 12 0 1 1-12-12a12 12 0 0 1 12 12"/></g></symbol><symbol id="i-tofix" viewBox="0 0 256 256"><g fill="currentColor" stroke="none"><path d="M224 96a64 64 0 0 1-94.94 56L73 217a24 24 0 0 1-34-34l65-56.06a64 64 0 0 1 80-90.29L144 80l5.66 26.34L176 112l43.35-40A63.8 63.8 0 0 1 224 96" opacity=".2"/><path d="M226.76 69a8 8 0 0 0-12.84-2.88l-40.3 37.19l-17.23-3.7l-3.7-17.23l37.19-40.3A8 8 0 0 0 187 29.24A72 72 0 0 0 88 96a72.3 72.3 0 0 0 6 28.94L33.79 177c-.15.12-.29.26-.43.39a32 32 0 0 0 45.26 45.26c.13-.13.27-.28.39-.42L131.06 162A72 72 0 0 0 232 96a71.6 71.6 0 0 0-5.24-27M160 152a56.14 56.14 0 0 1-27.07-7a8 8 0 0 0-9.92 1.77l-55.9 64.74a16 16 0 0 1-22.62-22.62L109.18 133a8 8 0 0 0 1.77-9.93a56 56 0 0 1 58.36-82.31l-31.2 33.81a8 8 0 0 0-1.94 7.1l5.66 26.33a8 8 0 0 0 6.14 6.14l26.35 5.66a8 8 0 0 0 7.1-1.94l33.81-31.2A56.06 56.06 0 0 1 160 152"/></g></symbol><symbol id="i-drill" viewBox="0 0 24 24"><g stroke-width="1.7"><path fill="currentColor" fill-opacity=".22" d="M13 10H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1zM10 18a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H5a3 3 0 0 1-3-3 1 1 0 0 1 1-1z"/><path d="M14 4h3a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-3M18 6h4M5 10l-2 8M7 18l2-8"/></g></symbol><symbol id="i-box" viewBox="0 0 256 256"><path d="M28 79l92 51v98l-92-51z" fill="currentColor" stroke="none" opacity=".2"/><path d="M214 98V79L120 27 26 79v98l84 47M26 79l94 52 94-52M120 131v84" fill="none" stroke-width="17"/><path d="M168 134h76M168 244h76" stroke-width="17"/><path d="M174 134h64c0 33-20 41-20 55s20 22 20 55h-64c0-33 20-41 20-55s-20-22-20-55z" fill="currentColor" stroke="none"/></symbol><symbol id="i-unck" viewBox="0 0 256 256"><g fill="currentColor" stroke="none"><path d="M208 48v168a8 8 0 0 1-8 8H56a8 8 0 0 1-8-8V48a8 8 0 0 1 8-8h40a39.83 39.83 0 0 0-8 24v8h80v-8a39.83 39.83 0 0 0-8-24h40a8 8 0 0 1 8 8" opacity=".2"/><path d="M168 152a8 8 0 0 1-8 8H96a8 8 0 0 1 0-16h64a8 8 0 0 1 8 8m-8-40H96a8 8 0 0 0 0 16h64a8 8 0 0 0 0-16m56-64v168a16 16 0 0 1-16 16H56a16 16 0 0 1-16-16V48a16 16 0 0 1 16-16h36.26a47.92 47.92 0 0 1 71.48 0H200a16 16 0 0 1 16 16M96 64h64a32 32 0 0 0-64 0m104-16h-26.75A47.9 47.9 0 0 1 176 64v8a8 8 0 0 1-8 8H88a8 8 0 0 1-8-8v-8a47.9 47.9 0 0 1 2.75-16H56v168h144Z"/></g></symbol><symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7.5 6.5H4a2 2 0 0 0-2 2V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8.5a2 2 0 0 0-2-2h-3.5z"/><circle cx="12" cy="13" r="3.5"/></symbol><symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/></symbol>
 <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M21 13h-5l-2 3h-4l-2-3H3M5.6 5.2 3 13v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5l-2.6-7.8A2 2 0 0 0 16.500 4h-9a2 2 0 0 0-1.900 1.200z"/></symbol><symbol id="i-note" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5"/></symbol>
 <symbol id="i-pen" viewBox="0 0 24 24"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></symbol>
 <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></symbol>
@@ -1025,6 +1059,7 @@ body.ro .stbtns button:not([aria-pressed=true]){opacity:.35}body.ro :is(#ntF,#un
 </section><aside class="side" id="fxSide"><div class="card fxph" data-en="Tap a unit to open its checklist here">แตะห้องเพื่อเปิดใบตรวจตรงนี้</div></aside>
 </main>
 <div id="print" aria-hidden="true"></div>
+<div class="uscr" id="uscr"></div>
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="shT"></div>
 <script>
@@ -1229,14 +1264,14 @@ function cardHTML(u,p,v,pb,tc,stKey){const r=uStats(u),{go,gw,gx}=crewN(u),dp=du
   if(open)L.push(`<span class="cis">${[["p","stuck",pb],["x","tofix",Math.max(0,(v?.d||0)-gx)],["g","drill",go],["w","box",w],["n","unck",un]].map(([c,k,n])=>n?`<small class="${c}">${icon(k)}${n}</small>`:"").join("")}</span>`);
   if(!open)L.push(`<small class="d">✓ ${T("ครบแล้ว","Done")}</small>`);
   const x=openOf(u.k)||has(r.s,"x"),fx=!x&&(fixedOf(u.k)||has(r.s,"f"));
-  return `<button style="--tc:${tc}" class="c${u.of&&!u.of.some(k=>/-S$/.test(k))?" wide":""}${u.pr?" prio":""}${x?" x":fx?" f":""}${v?.w?" wi":""}${pb?" cpb":""}${sel===u.k?" sel":!sel&&LASTU===u.k?" last":""}" data-k="${u.k}" title="${esc(u.u)}${u.team?` · ${esc(u.team)}`:""} · ${T("เสร็จ","done")} ${pcs(p)}%${w?` · ${T("ยังไม่ติดตั้ง","not installed")} ${w}`:""}${v?.d?` · ${T("ต้องแก้","defects")} ${v.d}`:""}${pb?` · ${T("ช่างติดปัญหา","crew problems")} ${pb}`:""}${go?` · ${T("กำลังติดตั้ง","installing")} ${go}`:""}${un?` · ${T("ยังไม่ตรวจ","not checked")} ${un}`:""}"><b>${esc(u.u)}${u.type?`<em>${esc(u.type)}</em>`:""}</b>${mBar(r.d,r.x-gx+dp.w+dp.n,w,r.n,go)}${L.join("")}</button>`}
+  return `<button style="--tc:${tc}" class="c${open?"":" ok"}${u.of&&!u.of.some(k=>/-S$/.test(k))?" wide":""}${u.pr?" prio":""}${x?" x":fx?" f":""}${v?.w?" wi":""}${pb?" cpb":""}${sel===u.k?" sel":!sel&&LASTU===u.k?" last":""}" data-k="${u.k}" title="${esc(u.u)}${u.team?` · ${esc(u.team)}`:""} · ${T("เสร็จ","done")} ${pcs(p)}%${w?` · ${T("ยังไม่ติดตั้ง","not installed")} ${w}`:""}${v?.d?` · ${T("ต้องแก้","defects")} ${v.d}`:""}${pb?` · ${T("ช่างติดปัญหา","crew problems")} ${pb}`:""}${go?` · ${T("กำลังติดตั้ง","installing")} ${go}`:""}${un?` · ${T("ยังไม่ตรวจ","not checked")} ${un}`:""}"><b>${esc(u.u)}${u.type?`<em>${esc(u.type)}</em>`:""}</b>${mBar(r.d,r.x-gx+dp.w+dp.n,w,r.n,go)}${L.join("")}</button>`}
 function renderMap(){
   if(view!=="map")return;if(MODE==="stage"||MODE==="todo")legend();
   if(phone()&&document.body.classList.contains("uopen"))return; // hidden behind the open unit; unpick() renders again
   const m=$("map"),flv=$("fFloor").value,ph=phone(),tm=TODO(),o=$("fShow").value,hasF=!!(flv||$("fTeam").value||$("fType").value||$("fCs").value||fQv()||o);
   const fs=[...byFl.keys()].sort((a,b)=>ph?a-b:b-a),hit=new Map(),n={"":0,cp:0,x:0,go:0,w:0,un:0};
   for(const f of fs)hit.set(f,byFl.get(f).filter(u=>{if(hasF&&!fBase(u))return false;for(const k in n)if(fShows(u,k))n[k]++;return fShows(u,o)}));
-  $("mcl").innerHTML=[["",T("ทุกห้อง","All units")],["cp",T("ติดปัญหา","Problem"),"var(--cpc)","stuck"],["x",T("ต้องแก้","To fix"),"var(--sx)","tofix"],["go",T("กำลังติดตั้ง","Installing"),"var(--gdc)","drill"],["w",T("ยังไม่ติดตั้ง","Not installed"),"var(--wic)","box"],["un",T("ยังไม่ตรวจ","Not checked"),"var(--mute)","unck"]].map(([k,l,c,g])=>`<button type="button" data-mshow="${k}" aria-pressed="${o===k}"${c?` style="--c:${c}"`:""}>${c?icon(g):""}${l} <b>${n[k].toLocaleString()}</b></button>`).join("");
+  $("mcl").innerHTML=[["",T("ทุกห้อง","All units")],["cp",T("ติดปัญหา","Problem"),"var(--cpc)","stuck"],["x",T("ต้องแก้","To fix"),"var(--sx)","tofix"],["go",T("กำลังติดตั้ง","Installing"),"var(--gdc)","drill"],["w",T("ยังไม่ติดตั้ง","Not installed"),"var(--wic)","box"],["un",T("ยังไม่ตรวจ","Not checked"),"var(--mute)","unck"]].map(([k,l,c,g])=>`<button type="button" data-mshow="${k}" title="${l}" aria-pressed="${o===k}"${c?` style="--c:${c}"`:""}>${c?icon(g):""}${l} <b>${n[k].toLocaleString()}</b></button>`).join("");
   const L=hasF?fs.filter(f=>hit.get(f).length):fs;
   if(!MF&&SYNCED){let b=null;for(const u of U){const at=live[u.k]?.at||0;if(at>(b?.at||0))b={at,f:u.f}}if(b)MF=String(b.f)}
   // The chosen floor, or the nearest one that has a match; for a typed number, floors where a unit starts with it come first.
@@ -1637,11 +1672,11 @@ function itemHTML(i,at,n){const u=byKey[sel],s=st(u),c=sOf(s,i),fx=STI[c]?c:"-",
   <div class="stbtns">${ORD.map(k=>`<button type="button" data-fx="${k}" data-st="${k}" aria-pressed="${fx===k}" title="${P(STB[k])} (${STK[k]})">${icon(STI[k])}<span>${stbN(k)}</span></button>`).join("")}</div>
   ${RO()?"":`<div class="jok${ls?.nw?" new":""}" role="status">${ls?`<span><b>✓ ${T("บันทึกแล้ว","Saved")}</b> ${stbN(c)} · ${ls.tm}</span>${ls.un?`<button type="button" data-lsun>${T("เลิกทำ","Undo")}</button>`:""}`:`<span>${T("แตะสถานะ แล้วบันทึกทันที","Tap a status to save it")}</span>`}</div>`}
   ${wd.length?`<p class="wdepH">🔗 ${T(`ถ้ากด "ยังไม่ติดตั้ง" จะพ่วงอีก ${wd.length} รายการ:`, `Marking "Not installed" also marks ${wd.length}:`)} ${esc(wd.map(x=>P(nm(baseOf(x)))).join(", "))}</p>`:""}
-  ${ibvAtHTML(i)}${IBV?.a.length&&IBV.k===sel?"":rgRow(i)}
+  ${ibvAtHTML(i)}
   <form class="form cm jc" id="ntF" data-i="${esc(String(i))}" data-fx="${fx}"><label class="jct"><b><i></i>${c==="-"?T("บันทึก / รูป","Note / photos"):T(`บันทึกของ “${stbN(c)}”`,`Note for “${stbN(c)}”`)}</b><textarea id="cmT" rows="1" maxlength="1000" placeholder="${T("พิมพ์ หรือแตะคำแนะนำ","Type, or tap a suggestion")}"></textarea></label>
   ${tipRow(i,c)}
   ${c==="x"?`<div class="fx2"><label>${T("ช่าง","Contractor")}<select id="cmTr">${trOpts(op?.[1].tr||trOf(i))}</select></label><label>${T("กำหนดเสร็จ","Due date")}<input type="date" id="cmDue" value="${esc(op?.[1].due||"")}"></label>${trCtBox("cmTr",op?.[1].tr||trOf(i))}${custOn(u)?`<label class="cu"><input type="checkbox" id="cmC"${op?.[1].src==="cu"?" checked":""}> 👤 ${T("ลูกค้าแจ้ง","Reported by customer")}</label>`:""}</div>`:""}
-  <p class="note" id="cmMsg"></p><div class="jf">${phIn("cmP")}<button class="pri" type="submit" disabled>${T("บันทึก","Save")}</button></div></form>
+  <p class="note" id="cmMsg"></p><div class="jf">${phIn("cmP")}${IBV?.a.length&&IBV.k===sel?"":rgIcon(i)}<button class="pri" type="submit" disabled>${T("บันทึก","Save")}</button></div></form>
   <h3 class="ish">${T("ประวัติ","History")} <small class="note">(${iss.length})</small></h3>
   <div class="cmL">${iss.length?iss.map(([id,v])=>cmBubble(id,v)).join(""):`<p class="note">${T("ยังไม่มีประวัติ","No history yet")}</p>`}</div>`}
 function itemSheet(i){crewSeeItem(i);const sh=$("sheet"),wasDock=!sh.hidden&&sh.classList.contains("dock"),uOpen=document.body.classList.contains("uopen"),biOpen=view==="item"&&!uOpen&&!!BI.hk,fxOpen=view==="fix"&&!uOpen&&!!FXB,dock=!phone()&&(uOpen||biOpen||fxOpen);
@@ -1785,25 +1820,33 @@ async function itemAfter(v){const u=byKey[v.k];if(!u||v.i===-1)return;const rest
 const phone=()=>matchMedia("(max-width:900px)").matches;
 // In the fix list a unit opens beside the list (over it on a phone), as on the map; Back returns to the same place in the list.
 let FXY=0;
-function pick(k,one){if(sel!==k)OPEN=null;if(byKey[k]){setMF(byKey[k].f);LASTU=k;LS.set("gsLastU",k)}crewOpen(k,one);sel=k;BI.back=view==="item";if(view==="fix"&&!document.body.classList.contains("uopen"))FXY=scrollY;if(view!=="map"&&view!=="fix")setView("map");const was=document.body.classList.contains("uopen");document.body.classList.add("uopen");render();
-  if(phone()){if(!was)history.pushState({u:1},"");scrollTo({top:0})}else if(!was)document.querySelector("#map .c.sel")?.scrollIntoView({block:"nearest"})}
-function unpick(){if(!fQv())$("fQ").value="";if(!$("sheet").hidden&&$("sheet").classList.contains("dock"))closeSheet();document.body.classList.remove("uopen");if(BI.back){BI.back=false;setView("item")}const k=sel;if(!phone())sel=null;render();if(view==="fix"){scrollTo({top:FXY});return}if(view==="map")document.querySelector(`#map .c[data-k="${CSS.escape(String(k))}"]`)?.scrollIntoView({block:"center"})}
+function pick(k,one){ubEnd();const nw=sel!==k,f0=MF;if(nw)OPEN=null;if(byKey[k]){setMF(byKey[k].f);LASTU=k;LS.set("gsLastU",k)}crewOpen(k,one);sel=k;BI.back=view==="item";if(view==="fix"&&!document.body.classList.contains("uopen"))FXY=scrollY;if(view!=="map"&&view!=="fix")setView("map");const was=document.body.classList.contains("uopen");if(phone()&&!was&&view==="map"&&f0!==MF)renderMap();document.body.classList.add("uopen");render();if(nw||!was)$("unit").scrollTop=0;if(!was)$("unit").classList.add("uin");
+  if(phone()){if(!was)history.pushState({u:1},"");BWS()}else if(!was)document.querySelector("#map .c.sel")?.scrollIntoView({block:"nearest"})}
+function unpick(){if(!fQv())$("fQ").value="";if(!$("sheet").hidden&&$("sheet").classList.contains("dock"))closeSheet();const bye=phone()&&document.body.classList.contains("uopen")&&!matchMedia("(prefers-reduced-motion:reduce)").matches;SLX?.();document.body.classList.remove("uopen");if(bye){document.body.classList.add("ubye");$("unit").inert=true;clearTimeout(UBT);UBT=setTimeout(ubEnd,220)}else ubEnd();BWS();if(BI.back){BI.back=false;setView("item")}const k=sel;if(!phone())sel=null;render();if(view==="fix"){scrollTo({top:FXY});return}if(view==="map")document.querySelector(`#map .c[data-k="${CSS.escape(String(k))}"]`)?.scrollIntoView({block:phone()?"nearest":"center"})}
+// The phone drawer slides down after the code already counts the unit as closed.
+let UBT=0;
+function ubEnd(){clearTimeout(UBT);UBT=0;const e=$("unit");e.classList.remove("drag","snap","uin");e.style.transform="";e.style.removeProperty("--y");e.inert=false;if(document.body.classList.contains("ubye")){document.body.classList.remove("ubye");placeUnit()}}
+const leaveUnit=()=>{if(history.state?.u)history.back();else unpick()};
+$("uscr").onclick=()=>ckLeave(leaveUnit);
+// The opening runs once: a class that comes off, so a pull let go does not play it again.
+$("unit").addEventListener("animationend",e=>{if(e.target.id==="unit")e.target.classList.remove("uin")});
 // Back never leaves the app (owner 2026-12-19 "กดกลับได้ back ได้โดยไม่ออกแอพ cs"): a guard entry sits on top of the page's own,
 // set again after every back and on the first tap (Chrome skips entries pushed before the user touched the page).
 // Back closes the photo viewer, then a sheet, then the open unit, then goes to the map; on the map it stays.
 // Two guards: two quick backs on a slow phone used to outrun the one and leave (2026-12-23).
 const gBack=()=>{if(!history.state)history.pushState({g:1},"");if(history.state.g===1)history.pushState({g:2},"")};addEventListener("pointerdown",gBack,{capture:true,passive:true});
-addEventListener("popstate",e=>{if($("lb"))return;if($("ctx")){ctxClose();if(document.body.classList.contains("uopen"))history.pushState({u:1},"");gBack();return}if($("rgW")){rgClose();gBack();return}if(dpOn()==="meP"){dpSet("");if(document.body.classList.contains("uopen"))history.pushState({u:1},"");gBack();return}if(!$("sheet").hidden){mayClose(()=>{closeSheet();if(e.hasUAVisualTransition)byeEnd()});if(document.body.classList.contains("uopen"))history.pushState({u:1},"");gBack();return}if(document.body.classList.contains("uopen")){if(!ckLeave(unpick))history.pushState({u:1},"")}else if(view!=="map")setView(VBACK||"map");gBack()});
+addEventListener("popstate",e=>{if($("lb"))return;if($("ctx")){ctxClose();if(document.body.classList.contains("uopen"))history.pushState({u:1},"");gBack();return}if($("rgW")){rgClose();gBack();return}if(dpOn()==="meP"){dpSet("");if(document.body.classList.contains("uopen"))history.pushState({u:1},"");gBack();return}if(!$("sheet").hidden){mayClose(()=>{closeSheet();if(e.hasUAVisualTransition)byeEnd()});if(document.body.classList.contains("uopen"))history.pushState({u:1},"");gBack();return}if(document.body.classList.contains("uopen")){if(!ckLeave(()=>{unpick();if(e.hasUAVisualTransition)ubEnd()}))history.pushState({u:1},"")}else if(view!=="map")setView(VBACK||"map");gBack()});
 // On a touch screen back goes to a CloseWatcher while a drawer, menu or photo is open. Through history, Chrome slides the
 // whole page sideways instead of the drawer down (owner 2026-12-22). Without CloseWatcher (iPhone) history still does it.
 const BW=[];let BWT=0;
-const bwN=()=>[!$("sheet").hidden&&!$("scrim").hidden,$("rgW"),document.querySelector("#lb:not(.out)"),document.querySelector("#ctx:not(.out)")].filter(Boolean).length;
+const bwN=()=>[phone()&&document.body.classList.contains("uopen"),!$("sheet").hidden&&!$("scrim").hidden,$("rgW"),document.querySelector("#lb:not(.out)"),document.querySelector("#ctx:not(.out)")].filter(Boolean).length;
 function bwSync(){const n=bwN();
   while(BW.length>n)BW.pop().destroy();
   while(BW.length<n){const w=new CloseWatcher();BW.push(w);w.onclose=()=>{const i=BW.indexOf(w);if(i<0)return;BW.splice(i,1);if(!BWT)BWT=setTimeout(bwBack)}}}
-function bwBack(){BWT=0;if(bwN()<=BW.length)return;if(gsAsking())return bwSync();if(document.querySelector("#ctx:not(.out)"))ctxClose();else if(document.querySelector("#lb:not(.out)")||$("rgW"))history.back();else if(!$("sheet").hidden){if(!mayClose(closeSheet))bwSync()}}
-if("CloseWatcher"in window&&matchMedia("(pointer:coarse)").matches){const o=new MutationObserver(bwSync);o.observe(document.body,{childList:true});o.observe($("sheet"),{attributeFilter:["hidden"]})}
-function placeUnit(){const open=!!byKey[sel]&&document.body.classList.contains("uopen"),on=view==="item"&&!phone()&&open,fx=view==="fix"&&open,to=on?$("biSide"):fx?$("fxSide"):document.querySelector("#vMap .side");$("vItem").classList.toggle("main",on);$("vFix").classList.toggle("main",fx||view==="fix"&&!phone());if($("unit").parentNode!==to)to.prepend($("unit"))}
+function bwBack(){BWT=0;if(bwN()<=BW.length)return;if(gsAsking())return bwSync();if(document.querySelector("#ctx:not(.out)"))ctxClose();else if(document.querySelector("#lb:not(.out)")||$("rgW"))history.back();else if(!$("sheet").hidden){if(!mayClose(closeSheet))bwSync()}else if(!ckLeave(leaveUnit))bwSync()}
+let BWS=()=>{};
+if("CloseWatcher"in window&&matchMedia("(pointer:coarse)").matches){BWS=bwSync;const o=new MutationObserver(bwSync);o.observe(document.body,{childList:true});o.observe($("sheet"),{attributeFilter:["hidden"]})}
+function placeUnit(){const open=!!byKey[sel]&&document.body.classList.contains("uopen"),on=view==="item"&&!phone()&&open,fx=view==="fix"&&open,to=on?$("biSide"):fx?$("fxSide"):document.querySelector("#vMap .side");$("vItem").classList.toggle("main",on);$("vFix").classList.toggle("main",fx||view==="fix"&&!phone());if($("unit").parentNode!==to&&!document.body.classList.contains("ubye"))to.prepend($("unit"))}
 const VT={dash:["สรุป","Summary"],map:["ผังห้อง","Unit map"],item:["รายการ","By item"],fix:["งานค้าง","To do"],plan:["แปลน","Plans"]};
 // One set of controls: on a phone they sit in the top bar, on a PC in the side menu, the top bar and the row under it (owner 2026-12-22).
 function placeNav(){const p=phone(),hd=$("hd"),md=$("mP").parentNode;dpSet("");navFold();
@@ -1852,7 +1895,7 @@ function fieldEd(e){return e._v0!=null?e.value!==e._v0:e.type==="checkbox"?e.che
 for(const ev of["input","change"])document.addEventListener(ev,e=>{const t=e.target;if(t.matches?.("#sheet form:not(#prF,#exF,#pwF) :is(input:not([type=file],[type=search]),select),#sheet [data-un]"))t._ed=1},true);
 document.addEventListener("submit",e=>{for(const t of e.target.elements||[])t._ed=0},true);
 const bsSig=b=>JSON.stringify([[...b.breaks].sort((x,y)=>x-y),b.overrides,b.photos.map(p=>p.id)]);
-const sheetDirty=()=>[...$("sheet").querySelectorAll("textarea:not([readonly])")].some(t=>t.value.trim()!==t.defaultValue.trim())||[...$("sheet").querySelectorAll("input,select")].some(t=>t._ed&&!t.closest("form[hidden]")&&fieldEd(t))||!!($("bsCommit")&&BSORT&&!BSORT.saving&&BSORT.sig!==bsSig(BSORT))||!!RG?.pick.length||Object.entries(STASH).some(([k,a])=>k!=="pfP"&&a.length);
+const sheetDirty=()=>{const q=s=>[...$("sheet").querySelectorAll(s)].filter(e=>!e.closest(".shGh"));return q("textarea:not([readonly])").some(t=>t.value.trim()!==t.defaultValue.trim())||q("input,select").some(t=>t._ed&&!t.closest("form[hidden]")&&fieldEd(t))||!!($("bsCommit")&&BSORT&&!BSORT.saving&&BSORT.sig!==bsSig(BSORT))||!!RG?.pick.length||Object.entries(STASH).some(([k,a])=>k!=="pfP"&&a.length)};
 // Runs go() at once when nothing is lost by leaving the open sheet, else after a yes. True when it ran at once.
 const mayClose=go=>{if(PWMUST)return false;if(!sheetDirty()){go();return true}
   gsAsk(T("ยังไม่ได้บันทึก ปิดเลยไหม?","Not saved yet. Close anyway?"),{m:T("ถ้าปิด สิ่งที่พิมพ์ เลือก หรือแนบไว้จะหาย","Closing loses what you typed, chose or attached."),yes:T("ปิดเลย","Close"),no:T("ทำต่อ","Keep editing"),red:1}).then(y=>{if(y&&!$("sheet").hidden)go()});return false};
@@ -1866,19 +1909,30 @@ function stepTo(dir){const nl=navList();if(!nl)return null;
   if(nl.k==="u"){const n=nl.a.indexOf(String($("sheet").dataset.i))+dir,x=nl.a[n];return x==null?null:{k:sel,i:pI(x),n,of:nl.a.length,go(){SHST=[];SHCUR=null;itemSheet(pI(x))}}}
   if(nl.k==="bi"){const n=nl.a.findIndex(([k,b])=>k===BI.hk&&String(b)===String(BI.hb))+dir,x=nl.a[n],c=x&&biCur(x[0],x[1]);return c?{k:x[0],i:c.cur,n,of:nl.a.length,go(){SHST=[];SHCUR=null;biCell(x[0],x[1])}}:null}
   const n=nl.a.indexOf(FXB.id)+dir,id=nl.a[n],v=id&&ISS[id];return v&&byKey[v.k]?{k:v.k,i:v.i,n,of:nl.a.length,go(){SHST=[];SHCUR=null;FXB={sel:FXB.sel,id};sel=v.k;if(v.i===-1)unitSheet("note");else itemSheet(v.i)}}:null}
-function stepItem(dir){const s=stepTo(dir);if(s)mayClose(s.go)}
+function stepItem(dir){const s=stepTo(dir);if(s)mayClose(()=>slideGo($("sheet"),dir,s.go))}
+// A press on ‹ › or a unit beside: the new page is there at once; a copy of the old one leaves on one side while the new one comes in from the
+// other (owner 2026-12-24 "ไม่สมูทตั้งแต่ต้นจนจบ", "ยังไม่เห็นหน้าถัดไป หน้าก่อน"). SLX ends a running slide at once.
+let SLX=null;
+function slideGo(box,dir,go){SLX?.();if(!dir||box.hidden||matchMedia("(prefers-reduced-motion:reduce)").matches)return go();
+  const w=box.clientWidth,h=box.clientHeight,sc=box.scrollTop,pv=box.querySelector(":scope>.ibvSh"),H=pv?box.querySelector(":scope>.uh").offsetTop:0,g=document.createElement("div"),q=".ibvPk,.jt2",x=[...box.querySelectorAll(q)].map(e=>e.scrollLeft);
+  g.className="shGh";g.inert=true;g.setAttribute("aria-hidden","true");for(const e of box.children)if(e!==pv&&!e.classList.contains("shGh"))g.append(e.cloneNode(true));for(const e of g.querySelectorAll("[id]"))e.removeAttribute("id");
+  go();if(box.hidden)return;box.scrollTop=0;const at=box.querySelector(":scope>.ibvSh")?box.querySelector(":scope>.uh").offsetTop:0,o={duration:260,easing:"cubic-bezier(.2,.8,.2,1)"},a=[];g.style.top=at+"px";g.style.height=h-at+"px";
+  for(const e of box.children)if(!e.classList.contains("ibvSh"))a.push(e.animate([{translate:dir*w+"px 0"},{translate:"0 0"}],o));
+  box.append(g);g.scrollTop=Math.max(0,sc-H);[...g.querySelectorAll(q)].forEach((e,n)=>{if(x[n])e.scrollLeft=x[n]});a.push(g.animate([{translate:"0 0"},{translate:-dir*w+"px 0"}],{...o,fill:"forwards"}));
+  const end=()=>{if(SLX!==end)return;SLX=null;g.remove();for(const z of a)z.cancel()};SLX=end;a[a.length-1].finished.then(end,()=>{})}
 /* A finger dragged sideways brings the item before or after in beside this one and lets go of it or lands on it (owner 2026-12-24 "เวลาปัดซ้ายปัดขวาจะเห็น
    อันก่อนและปัดอีกทางจะเห็นอันถัดไปด้วย"). GH: the neighbour drawn beside the open item, only while a drag or its landing runs. */
 let GH=null;
-function ghMake(dir){if(GH?.dir===dir)return;GH?.el?.remove();const s=stepTo(dir),sh=$("sheet");GH={dir,s,el:null};if(!s||s.i===-1)return;
-  const k=sel;let h;sel=s.k;try{h=itemHTML(s.i,s.n,s.of)}finally{sel=k}
+function ghMake(dir,sh){if(GH?.dir===dir)return;GH?.el?.remove();const un=sh.id==="unit",s=un?unitStep(dir):stepTo(dir);GH={dir,s,sh,el:null};if(!s||s.i===-1)return;
+  const k=sel;let h;sel=s.k;try{h=un?unitHTML(byKey[s.k]):itemHTML(s.i,s.n,s.of)}finally{sel=k}
   const el=document.createElement("div"),pv=sh.querySelector(":scope>.ibvSh"),top=pv?Math.max(sh.scrollTop,sh.querySelector(":scope>.uh").offsetTop):sh.scrollTop;el.className="shGh";el.inert=true;el.setAttribute("aria-hidden","true");
   el.innerHTML=h.replace(/ id="[^"]*"/g,"").replace(/ data-phg="[^"]*"/g,"");el.style.top=top+"px";el.style.height=sh.scrollTop+sh.clientHeight-top+"px";sh.append(el);GH.el=el;tipSort(el);trPass();
   const pk=el.querySelector(".ibvPk"),c=pk?.querySelector(".cu")||pk?.querySelector(".lk");if(c)pk.scrollLeft=c.offsetLeft-pk.offsetLeft-(pk.clientWidth-c.offsetWidth)/2}
-function ghAt(m){const sh=$("sheet"),w=sh.clientWidth;for(const e of sh.children)if(!e.matches(".ibvSh"))e.style.translate=(e===GH.el?GH.dir*w+m:m)+"px 0"}
-function ghMove(dx){ghMake(dx<0?1:-1);$("sheet").classList.add("swp");ghAt(GH.s?dx:dx*.2)}
-function ghEnd(go){const g=GH,sh=$("sheet");if(!g)return;const s=go&&g.s,ask=s&&sheetDirty();sh.classList.replace("swp","swe");ghAt(s&&!ask?-g.dir*sh.clientWidth:0);
-  g.fin=()=>{clearTimeout(g.t);if(GH!==g)return;GH=null;sh.classList.remove("swe");for(const e of sh.children)e.style.translate="";g.el?.remove();if(ask)mayClose(s.go);else if(s&&!sh.hidden)stripKeep(s.go,g.el)};
+function ghAt(m){const sh=GH.sh,w=sh.clientWidth;for(const e of sh.children)if(!e.matches(".ibvSh"))e.style.translate=(e===GH.el?GH.dir*w+m:m)+"px 0"}
+function ghMove(dx,sh){ghMake(dx<0?1:-1,sh);sh.classList.add("swp");ghAt(GH.s?dx:dx*.2)}
+const unitStep=dir=>{const n=unitTo(sel,dir);return n&&{k:n.k,go:()=>ckLeave(()=>pick(n.k))}};
+function ghEnd(go){const g=GH;if(!g)return;const sh=g.sh,un=sh.id==="unit",s=go&&g.s,ask=s&&(un?ckMine()>=CKMIN&&!!ckUn().length:sheetDirty());sh.classList.replace("swp","swe");ghAt(s&&!ask?-g.dir*sh.clientWidth:0);
+  g.fin=()=>{clearTimeout(g.t);if(GH!==g)return;GH=null;sh.classList.remove("swe");for(const e of sh.children)e.style.translate="";g.el?.remove();if(ask)un?s.go():mayClose(s.go);else if(s&&!sh.hidden)stripKeep(s.go,g.el)};
   g.t=setTimeout(g.fin,matchMedia("(prefers-reduced-motion:reduce)").matches?0:220)}
 function posDock(arrowOnly){const sh=$("sheet");if(sh.hidden||!sh.classList.contains("dock")||phone())return;
   const uOpen=document.body.classList.contains("uopen");
@@ -1892,26 +1946,26 @@ function posDock(arrowOnly){const sh=$("sheet");if(sh.hidden||!sh.classList.cont
   if(!arrowOnly){
     let rightSide=false;
     // Admins with the walk photos open on a computer: the popup covers the unit panel, never the photo (owner 2026-12-19).
-    if(uOpen&&box&&ibvOn()&&document.body.classList.contains("ibvOn")){sh.classList.remove("dock-r");sh.classList.add("ovU");sh.style.setProperty("--dr",Math.max(0,Math.round(innerWidth-box.right))+"px");sh.style.setProperty("--dw",Math.round(box.width)+"px")}
+    if(uOpen&&box&&ibvOn()&&document.body.classList.contains("ibvOn")){sh.classList.remove("dock-r");sh.classList.add("ovU");sh.style.setProperty("--dr",Math.max(0,Math.round(document.documentElement.clientWidth-box.right))+"px");sh.style.setProperty("--dw",Math.round(box.width)+"px")}
     else if(uOpen&&box){sh.classList.remove("dock-r","ovU");sh.style.setProperty("--dr",Math.max(16,Math.round(innerWidth-box.left+14))+"px")}
     else if(cb){rightSide=preferRight&&(innerWidth-cb.right>=460);sh.classList.toggle("dock-r",rightSide);
       if(rightSide)sh.style.setProperty("--dl",Math.round(cb.right+14)+"px");
       else sh.style.setProperty("--dr",Math.max(16,Math.round(innerWidth-cb.left+14))+"px")}
-    const minTop=76,avail=Math.max(260,innerHeight-minTop-16),h=Math.min(sh.scrollHeight||340,avail);
-    const ideal=Math.round(cy-Math.min(110,h*0.35)),top=Math.max(minTop,Math.min(ideal,Math.max(minTop,innerHeight-h-16)));
-    const maxH=Math.max(260,innerHeight-top-16);
+    const minTop=76,it=sh.classList.contains("itS"),ov=it&&sh.classList.contains("ovU"),avail=Math.max(260,innerHeight-minTop-16),h=it?avail:Math.min(sh.scrollHeight||340,avail);
+    const ideal=Math.round(cy-Math.min(110,h*0.35)),top=ov?0:it?minTop:Math.max(minTop,Math.min(ideal,Math.max(minTop,innerHeight-h-16)));
+    const maxH=ov?innerHeight:Math.max(260,innerHeight-top-16);
     sh.style.setProperty("--dt",top+"px");sh.style.setProperty("--dmh",maxH+"px");
   }
   const sr=sh.getBoundingClientRect(),inBox=!box||(cb&&cb.bottom>box.top&&cb.top<box.bottom),vis=!!cb&&inBox&&cy>=sr.top+18&&cy<=sr.bottom-18;
   sh.style.setProperty("--at",Math.round(cy-7)+"px");sh.style.setProperty("--ao",vis?"1":"0")}
 addEventListener("resize",()=>{if(!$("sheet").hidden&&$("sheet").classList.contains("dock")){$("scrim").hidden=!phone();posDock()}});
-document.addEventListener("scroll",e=>{if(!$("sheet").hidden&&$("sheet").classList.contains("dock")){if(e.target.classList?.contains("side")||e.target.classList?.contains("bimx"))posDock(true);else if(e.target===document)posDock(true)}},{capture:true,passive:true});
+document.addEventListener("scroll",e=>{if(!$("sheet").hidden&&$("sheet").classList.contains("dock")){if(e.target.id==="unit"||e.target.classList?.contains("bimx"))posDock(true);else if(e.target===document)posDock(true)}},{capture:true,passive:true});
 /* A modal sheet (scrim shown) owns every touch: the page behind never scrolls or drags. iOS ignores overflow:hidden for
    touch scrolling and passes a scroll the sheet cannot use (too short, or already at its end) on to the page, so a touch
    move is stopped unless something under the finger inside the sheet can still scroll that way. */
 let SHT0=null;document.addEventListener("touchstart",e=>{SHT0=e.touches[0]},{passive:true});
-document.addEventListener("touchmove",e=>{if($("scrim").hidden||DRAG||!e.cancelable||e.touches.length!==1||e.target.closest?.("#lb,#ctx,.qtpop,#rgW,input[type=range]"))return;
-  const sh=$("sheet"),t=e.touches[0],dy=SHT0?t.clientY-SHT0.clientY:0,dx=SHT0?t.clientX-SHT0.clientX:0;
+document.addEventListener("touchmove",e=>{const sh=!$("scrim").hidden?$("sheet"):phone()&&document.body.classList.contains("uopen")?$("unit"):null;if(!sh||DRAG||!e.cancelable||e.touches.length!==1||e.target.closest?.("#lb,#ctx,.qtpop,#rgW,input[type=range]"))return;
+  const t=e.touches[0],dy=SHT0?t.clientY-SHT0.clientY:0,dx=SHT0?t.clientX-SHT0.clientX:0;
   if(sh.contains(e.target))for(let el=e.target;el;el=el.parentElement){const cs=getComputedStyle(el);
     if(Math.abs(dx)>Math.abs(dy)){if(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+1)return}
     else if(/(auto|scroll)/.test(cs.overflowY)&&el.scrollHeight>el.clientHeight+1&&(dy>0?el.scrollTop>0:el.scrollTop+el.clientHeight<el.scrollHeight-1))return;
@@ -1919,21 +1973,23 @@ document.addEventListener("touchmove",e=>{if($("scrim").hidden||DRAG||!e.cancela
   if(sh.classList.contains("drag"))return;e.preventDefault()},{passive:false});
 /* drawer: drag down from the top of the sheet (content scrolled to the top) to close, as on every phone; a short drag springs back */
 // A drag of the head works from anywhere in the page. The item popup also opens taller when its head is pulled up, and turns to the next item sideways.
-{const sh=$("sheet");let d=null;const low=matchMedia("(max-width:699px)");
-  sh.addEventListener("touchstart",e=>{GH?.fin?.();if(e.touches.length!==1){if(d?.ax)end({type:"touchcancel"});d=null;return}const t=e.touches[0],q=x=>!!e.target.closest(x),it=sh.classList.contains("itS"),hd=q("#sheet>.uh"),fld=q("textarea,input,select,.qtx,.lbf");
-    const v=low.matches&&!fld&&!q(".phw,[data-trk]")&&(hd||sh.scrollTop<=0),h=it&&!fld&&t.clientX>20&&!q(".ibvSh,.ibvPk,.ibvS");
+// The unit drawer (#unit) takes the same drags: its head anywhere, the page at its top, and sideways to the unit beside it.
+const lowSh=matchMedia("(max-width:699px)");
+for(const sh of[$("sheet"),$("unit")]){let d=null;const un=sh.id==="unit",low=()=>un?phone()&&document.body.classList.contains("uopen")&&!DRAG:lowSh.matches;
+  sh.addEventListener("touchstart",e=>{GH?.fin?.();if(e.touches.length!==1){if(d?.ax)end({type:"touchcancel"});d=null;return}const t=e.touches[0],q=x=>!!e.target.closest(x),it=un?low()&&!ibvOn():sh.classList.contains("itS"),hd=q(un?"#unit>.pu-top":"#sheet>.uh"),fld=q("textarea,input,select,.qtx,.lbf");
+    const v=low()&&!fld&&!q(".phw,[data-trk]")&&(hd||sh.scrollTop<=0),h=it&&!fld&&t.clientX>20&&!q(".ibvSh,.ibvPk,.ibvS,.ibvImg");
     d=v||h?{y:t.clientY,x:t.clientX,t:Date.now(),v,h,hd,it,h0:sh.offsetHeight,ax:""}:null},{passive:true});
-  sh.addEventListener("touchmove",e=>{if(!d)return;const t=e.touches[0],dy=t.clientY-d.y,dx=t.clientX-d.x;
-    if(!d.ax){if(Math.abs(dy)<8&&Math.abs(dx)<8)return;const x=Math.abs(dx)>Math.abs(dy),up=dy<0&&d.it&&d.hd&&!sh.classList.contains("up")&&!sh.querySelector(":scope>.ibvSh");
-      if(x?!d.h||!e.cancelable:!d.v||!(up||dy>0&&(d.hd||sh.scrollTop<=0))){d=null;return}d.ax=x?"x":up?"u":"y";sh.classList.add("drag")}
-    if(e.cancelable)e.preventDefault();if(d.ax==="x")ghMove(dx);else if(d.ax==="u")sh.style.height=Math.min(innerHeight*.88,d.h0+Math.max(0,-dy))+"px";else sh.style.transform=`translateY(${Math.max(0,dy)}px)`},{passive:false});
+  sh.addEventListener("touchmove",e=>{if(!d)return;if(DRAG||$("ctx")){if(d.ax)end({type:"touchcancel"});d=null;return}const t=e.touches[0],dy=t.clientY-d.y,dx=t.clientX-d.x;
+    if(!d.ax){if(Math.abs(dy)<8&&Math.abs(dx)<8)return;const x=Math.abs(dx)>Math.abs(dy),up=!un&&dy<0&&d.it&&d.hd&&!sh.classList.contains("up")&&!sh.querySelector(":scope>.ibvSh");
+      if(x?!d.h||!e.cancelable:!d.v||!(up||dy>0&&(d.hd||sh.scrollTop<=0))){d=null;return}d.ax=x?"x":up?"u":"y";sh.classList.remove("uin");sh.classList.add("drag")}
+    if(e.cancelable)e.preventDefault();if(d.ax==="x")ghMove(dx,sh);else if(d.ax==="u")sh.style.height=Math.min(innerHeight*.88,d.h0+Math.max(0,-dy))+"px";else sh.style.transform=`translateY(${Math.max(0,dy)}px)`},{passive:false});
   const end=e=>{if(!d)return;const{ax,x,y:y0,t:t0,h0}=d,p=e.changedTouches?.[0],dy=(p?.clientY??y0)-y0,dx=(p?.clientX??x)-x,ms=Date.now()-t0,ok=e.type==="touchend",fast=dy>60&&ms<250;d=null;if(!ax)return;sh.classList.remove("drag");
     if(ax==="x"){ghEnd(ok&&(Math.abs(dx)>Math.min(90,innerWidth*.25)||Math.abs(dx)>30&&ms<250));return}
     if(ax==="u"){if(ok&&dy<-40)sh.classList.add("up");void sh.offsetHeight;sh.style.height="";return}
     const back=()=>{sh.classList.add("snap");sh.style.transform="";setTimeout(()=>sh.classList.remove("snap"),250)};
     // Opened taller: the first pull brings it back to the low drawer, a long or quick one closes it.
     if(ok&&sh.classList.contains("itS")&&sh.classList.contains("up")&&dy>40&&dy<h0*.4&&!fast){sh.classList.remove("up");back();return}
-    let y=Math.max(0,dy);if(ok&&(dy>Math.min(140,h0/3)||fast)&&mayClose(()=>{sh.style.transform="";sh.style.setProperty("--y",y+"px");closeSheet()}))return;y=0;back()};
+    let y=Math.max(0,dy);if(ok&&(dy>Math.min(140,h0/3)||fast)&&(un?ckLeave(()=>{sh.style.setProperty("--y",y+"px");leaveUnit()}):mayClose(()=>{sh.style.transform="";sh.style.setProperty("--y",y+"px");closeSheet()})))return;y=0;back()};
   sh.addEventListener("touchend",end,{passive:true});sh.addEventListener("touchcancel",end,{passive:true})}
 document.addEventListener("keydown",e=>{if($("sheet").hidden||$("ctx")||$("lb")||document.querySelector(".qtpop"))return;if($("rgW")){if(e.key==="Escape"){e.preventDefault();history.back()}return}
   if(e.key==="Escape"){e.preventDefault();mayClose(closeSheet);return}
@@ -1952,7 +2008,7 @@ document.addEventListener("click",async e=>{
   const t=e.target.closest("button");if(!t)return;
   if(t.dataset.cmx){const el=t.closest("[data-iss]");if(el)ctxOpen(el);return}
   if(t.dataset.bk){const go=()=>biCell(t.dataset.bk,t.dataset.bi);if($("sheet").hidden)go();else mayClose(BI.hk===t.dataset.bk&&BI.hb===t.dataset.bi&&$("ntF")?closeSheet:()=>{SHST=[];go()});return}
-  if(t.dataset.k){const go=()=>{if($("sheet").hidden)pick(t.dataset.k);else mayClose(()=>{closeSheet();pick(t.dataset.k)})};if(t.dataset.k===sel)go();else ckLeave(go);return}
+  if(t.dataset.k){const to=()=>slideGo($("unit"),+t.dataset.dir||0,()=>pick(t.dataset.k)),go=()=>{if($("sheet").hidden)to();else mayClose(()=>{closeSheet();to()})};if(t.dataset.k===sel)go();else ckLeave(go);return}
   if(t.classList.contains("it")&&sel){const i=pI(t.dataset.i);if($("sheet").hidden)itemSheet(i);else mayClose(String($("sheet").dataset.i)===String(i)&&$("ntF")?closeSheet:()=>{SHST=[];itemSheet(i)});return}
   if(t.classList.contains("addIt")){addItemSheet(+t.dataset.g);return}
   if(t.id==="pwL"){$("lang").click();return}
@@ -2012,7 +2068,7 @@ document.addEventListener("click",async e=>{
   if(t.id==="fClr"){for(const id of["fFloor","fTeam","fShow","fType"])$(id).value="";$("fQ").value="";fCount();renderMap();renderFix();renderRecent();return}
   if(t.dataset.ok!=null&&sel){await passItem(pI(t.dataset.ok));return}
   if(t.dataset.no!=null&&sel){const i=pI(t.dataset.no);for(const[id,v]of issOf(sel))if(v.i===i&&v.st==="fixed")await upd(id,{st:"open",cat:0,fat:0});await setItem(byKey[sel],i,"x");itemSheet(i);showForm("note",i);return}
-  if(t.id==="back"){ckLeave(()=>{if(history.state?.u)history.back();else unpick()});return}
+  if(t.id==="back"){ckLeave(leaveUnit);return}
   if(t.id==="fBtn"&&!phone()){dpSet(dpOn()==="dfil"?"":"dfil");return}
   if(t.id==="fBtn"){const o=t.getAttribute("aria-expanded")!=="true";t.setAttribute("aria-expanded",o);$("fMore").classList.toggle("open",o);return}
   if(t.dataset.ibgo!=null&&sel){const i=pI($("sheet").dataset.i),k0=sel,bk=k0+"|"+i,t0=Date.now();if(RGBUSY.has(bk))return;rgBusy(bk,1);try{await ibAttach(i)}finally{rgBusy(bk,0)}await gsIdle(t0);if(sel===k0&&String(ibvCur())===String(i))itemKeep(i);render();return}
@@ -2384,11 +2440,12 @@ function lbOpen(list,i,mir,plan,caps){lbClose(true);const w=document.createEleme
     if(pin&&P.size===2){const[a,b]=[...P.values()],d=Math.hypot(a.x-b.x,a.y-b.y),nz=Math.max(1,Math.min(maxZ,pin.z*d/pin.d));LB.x=pin.x;LB.y=pin.y;LB.z=pin.z;zoomAt(nz,pin.cx,pin.cy);const cx=(a.x+b.x)/2,cy=(a.y+b.y)/2;LB.x+=cx-pin.cx;LB.y+=cy-pin.cy;clamp();apply();return}
     if(!on)return;dx=e.clientX-sx;dy=e.clientY-sy;
     if(LB.z>1.01){LB.x=LB.px+dx;LB.y=LB.py+dy;clamp();apply();return}
-    const im=zw();if(!im)return;if(Math.abs(dy)>Math.abs(dx)&&dy>0){im.style.transform=`translateY(${dy}px) scale(${1-Math.min(dy,300)/1500})`;w.style.background=`rgba(0,0,0,${.92-Math.min(dy,300)/500})`}else im.style.transform=`translateX(${dx}px)`});
+    const im=zw();if(!im)return;if(Math.abs(dy)>Math.abs(dx)&&dy>0){im.style.transform=`translateY(${dy}px) scale(${1-Math.min(dy,300)/1500})`;w.style.background=`rgba(0,0,0,${.92-Math.min(dy,300)/500})`}else{im.style.transform=`translateX(${dx}px)`;if(dx&&LB.list.length>1)lbSide(dx)}});
   const up=e=>{P.delete(e.pointerId);if(pin){if(P.size<2)pin=null;on=false;if(LB.z<=1.01){LB.z=1;LB.x=LB.y=0;apply(true)}return}
     if(!on)return;on=false;const im=zw();
     if(LB.z>1.01){if(Math.abs(dx)<6&&Math.abs(dy)<6){const t=Date.now();if(t-lastTap<300){LB.z=1;LB.x=LB.y=0;apply(true);lastTap=0}else lastTap=t}return}
-    if(dy>110&&Math.abs(dy)>Math.abs(dx))return lbClose();if(Math.abs(dx)>60&&LB.list.length>1)return lbGo(dx<0?1:-1);
+    if(dy>110&&Math.abs(dy)>Math.abs(dx))return lbClose();if(Math.abs(dx)>60&&LB.list.length>1)return lbGo(dx<0?1:-1,dx);
+    if(LB.g){const g=LB.g;LB.g=null;g.el.style.transition="translate .2s";g.el.style.translate=g.d*(st.clientWidth+16)+"px 0";setTimeout(()=>g.el.remove(),200)}
     if(im){im.style.transition="transform .2s";im.style.transform="";w.style.background=""}
     if(Math.abs(dx)<6&&Math.abs(dy)<6&&!LB.plan){const r=zim()?.getBoundingClientRect();if(r&&r.width&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))return lbClose()}
     if(Math.abs(dx)<6&&Math.abs(dy)<6){const t=Date.now();if(t-lastTap<300){zoomAt(dTapZ,e.clientX,e.clientY);apply(true);lastTap=0;w.classList.remove("ui")}else{lastTap=t;setTimeout(()=>{if(lastTap===t&&LB&&LB.z<=1.01)w.classList.toggle("ui")},300)}}};
@@ -2402,7 +2459,11 @@ function lbShow(){$("lbM")?.remove();const{list,i}=LB;if(LB.rg)queueMicrotask(rg
   const fs=$("lbFs");if(fs){fs.querySelectorAll("[data-lbj]").forEach(b=>b.classList.toggle("on",+b.dataset.lbj===i));const on=fs.querySelector(".on");if(on)fs.scrollTo({left:on.offsetLeft-fs.clientWidth/2+on.offsetWidth/2,behavior:"smooth"})}
   for(const d of[1,-1,2,3]){const j=(i+d+list.length)%list.length;if(j!==i)new Image().src=list[j]}}
 function w_zoom(on){LB?.w?.classList.toggle("zoomed",!!on)}
-function lbGo(d){if(!LB)return;LB.i=(LB.i+d+LB.list.length)%LB.list.length;lbShow()}
+// The photo comes in from one side while the one before leaves on the other, from where the finger let go (dx).
+function lbGo(d,dx=0){if(!LB)return;const st=$("lbS2"),old=st.querySelector(".lbz:not(.lbx)"),W=st.clientWidth+16,o={duration:280,easing:"cubic-bezier(.2,.8,.2,1)"};LB.g=null;LB.i=(LB.i+d+LB.list.length)%LB.list.length;lbShow();
+  if(!old||LB.list.length<2||matchMedia("(prefers-reduced-motion:reduce)").matches)return;const nw=st.querySelector(".lbz");nw.classList.add("sl");old.classList.add("lbx");old.style.transition=old.style.transform="";st.append(old);
+  nw.animate([{translate:d*W+dx+"px 0"},{translate:"0 0"}],o);old.animate([{translate:dx+"px 0"},{translate:-d*W+"px 0"}],{...o,fill:"forwards"}).finished.then(()=>old.remove(),()=>old.remove())}
+function lbSide(dx){const st=$("lbS2"),d=dx<0?1:-1,n=LB.list.length;if(LB.g?.d!==d){LB.g?.el.remove();const j=(LB.i+d+n)%n,el=document.createElement("div");el.className="lbz lbx sl";el.innerHTML=`<img src="${LB.list[j]}" alt="" draggable="false"${LB.mir[j]?' class="mir"':""}>`;st.append(el);LB.g={d,el}}LB.g.el.style.translate=d*(st.clientWidth+16)+dx+"px 0"}
 function lbClose(quiet){const w=$("lb");if(!w)return;LB=null;w.classList.add("out");document.body.style.overflow="";setTimeout(()=>w.remove(),180);if(!quiet&&history.state?.lb)history.back()}
 addEventListener("popstate",()=>{if($("lb")){LB=null;const w=$("lb");w.classList.add("out");document.body.style.overflow="";setTimeout(()=>w.remove(),180);gBack()}});
 document.addEventListener("keydown",e=>{if(!LB)return;if(e.key==="Escape"){e.preventDefault();return lbClose()}if(e.key==="ArrowRight")return lbGo(1);if(e.key==="ArrowLeft")return lbGo(-1);if(LB?.plan&&LB.stepZ){if(e.key==="+"||e.key==="=")LB.stepZ(1.5);if(e.key==="-")LB.stepZ(1/1.5);if(e.key==="0")LB.stepZ(0)}});
@@ -3056,19 +3117,22 @@ function galDet(){let d=$("lbD");if(!d){d=document.createElement("div");d.id="lb
 function phRefs(list){return list.flatMap(([id,v])=>["ph","ph2"].flatMap(k=>(v[k]||[]).map(f=>[f,`${id}|${k}|${f}`])))}
 const id0=v=>Object.keys(ISS).find(k=>ISS[k]===v);
 let UF=null;
-function renderUnitPhone(u){
+function renderUnitPhone(u){const e=$("unit"),y=e.scrollTop;e.innerHTML=unitHTML(u);if(y)e.scrollTop=y}
+// The units before and after this one, in the order of the map's filter.
+function unitTo(k,dir){const l=U.filter(x=>x.k===k||filtered(x,true));return l[l.findIndex(x=>x.k===k)+dir]}
+function unitHTML(u){
   const s=st(u),p=pcs(pct(s)),iss=issOf(u.k),all=allItems(s.ty);
   const isBad=i=>["x","f"].includes(sOf(s,i))||iss.some(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed"));
   const bad=all.filter(isBad),wip=all.filter(i=>!isBad(i)&&sOf(s,i)==="w"),un=all.filter(i=>!isBad(i)&&sOf(s,i)==="-"),done=all.filter(i=>!isBad(i)&&sOf(s,i)==="1");
   const whole=iss.filter(([,v])=>v.i===-1&&(v.st==="open"||v.st==="fixed")),opn=iss.filter(([,v])=>v.st==="open"||v.st==="fixed"),old=iss.filter(([,v])=>!v.ev).filter(([,v])=>v.st!=="open"&&v.st!=="fixed");
-  const list=U.filter(x=>x.k===u.k||filtered(x,true)),ix=list.findIndex(x=>x.k===u.k),prev=list[ix-1],next=list[ix+1];
+  const prev=unitTo(u.k,-1),next=unitTo(u.k,1),nav=(n,d)=>{const t=n?`${d<0?T("ห้องก่อนหน้า","Previous unit"):T("ห้องถัดไป","Next unit")} ${n.u}`:d<0?T("ห้องก่อนหน้า","Previous unit"):T("ห้องถัดไป","Next unit");return `<button type="button" class="bk" data-dir="${d}"${n?` data-k="${esc(n.k)}"`:" disabled"} aria-label="${esc(t)}" title="${esc(t)}">${icon(d<0?"left":"right")}</button>`};
   const grp=arr=>sections(s.ty).map(x=>{const its=x.its.filter(i=>arr.includes(i));return its.length?`<h4>${esc(x.label)}</h4>${its.map(i=>pRow(s,i,iss)).join("")}`:""}).join("");
   const sec=(icon,lab,arr,cls,open=true)=>arr.length?`<details class="ps ${cls}"${open?" open":""}><summary><h3>${icon} ${lab} <b>${arr.length}</b></h3></summary>${grp(arr)}</details>`:"";
   const nc=iss.filter(([,v])=>v.i===-1).length,ib=inboxOf(u.k),ibN=ib.length;
   // Admins tap a count to see only the items in that state; a second tap shows all again (owner 2026-12-19).
   const cat=i=>isBad(i)?"x":sOf(s,i)==="-"?"0":sOf(s,i),uf=ADM()&&UF?.k===u.k?UF.c:null;
   const pill=(c,n,th,en)=>{const in_=`${icon({0:"unck",w:"box",x:"tofix",1:"check"}[c])}${n}<small>${T(th,en)}</small>`;return ADM()?`<button type="button" class="c-${c}${uf===c?" on":""}" data-cf="${c}" aria-pressed="${uf===c}" title="${T("แตะเพื่อกรอง","Tap to filter")}">${in_}</button>`:`<span class="c-${c}" title="${T(th,en)}">${in_}</span>`};
-  $("unit").innerHTML=`<div class="pu-top">${bkBtn('id="back"')}<span class="un"><b>${esc(u.u)}</b>${ADM()?csHead(u):""}</span><span class="umeta mkc">${teamPill(u.team)}${u.type&&!planOf(u.type)?ADM()?`<button class="lnk tylnk" style="${tyVars(u.type)}" data-tyed2="${esc(u.type)}"><span class="mch tya">${esc(u.type)}</span></button>`:`<span class="mch tya" style="${tyVars(u.type)}">${esc(u.type)}</span>`:""}</span><span class="ring" style="--p:${p/100}" title="${p}%"><span>${p}%</span></span>${next?`<button class="pnext" data-k="${next.k}">${esc(next.u)}${icon("right")}</button>`:""}</div>${infoLine(u)}
+  return `<div class="pu-top"><span class="un"><b>${esc(u.u)}</b>${ADM()?csHead(u):""}</span><span class="umeta mkc">${teamPill(u.team)}${u.type&&!planOf(u.type)?ADM()?`<button class="lnk tylnk" style="${tyVars(u.type)}" data-tyed2="${esc(u.type)}"><span class="mch tya">${esc(u.type)}</span></button>`:`<span class="mch tya" style="${tyVars(u.type)}">${esc(u.type)}</span>`:""}</span><span class="ring" style="--p:${p/100}" title="${p}%"><span>${p}%</span></span><span class="unNv">${nav(prev,-1)}${nav(next,1)}</span><button type="button" class="bk" id="back" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>${infoLine(u)}
   <div class="meta umeta unB">${planOf(u.type)?` <button class="lnk icb" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}" aria-label="${T("แปลนห้อง ","Unit plan ")}${esc(u.type)}">${icon("plan")}<em class="tyE" style="${tyVars(u.type)}">${esc(u.type)}</em></button>`:""}${hasFP(u.f)&&!planOf(u.type)?` <button class="lnk icb" data-fplan="${u.f}" data-fu="${esc(u.k)}" aria-label="${T("แปลนชั้น","Floor plan")}">${icon("map")}<em>${T("แปลนชั้น","Floor plan")}</em></button>`:""}${galBtn(u)} <button type="button" class="lnk icb galB" data-rinbox="${esc(u.k)}" aria-label="${T("กล่องรูปรอคัดของห้องนี้","Unit photo inbox")}${ibN?` (${ibN})`:""}" title="${T("กล่องรูปรอคัด / โยนรูปเข้าห้องนี้","Photo inbox / drop photos")}">${icon("inbox")}<em>${T("รอคัด","To sort")}</em>${ibN?`<span class="bdg" style="background:var(--sw);color:#111">${ibN>99?"99+":ibN}</span>`:""}</button> <button id="addNote" class="lnk icb galB" aria-label="${T("จดเรื่องอื่นของห้องนี้","Note for the whole unit")}${nc?` (${nc})`:""}" title="${T("จดเรื่องอื่นของห้องนี้","Note for the whole unit")}">${icon("note")}<em>${T("จดโน้ต","Note")}</em>${nc?`<span class="bdg" aria-label="${nc} ${T("บันทึก","notes")}">${nc>99?"99+":nc}</span>`:""}</button> <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}" title="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${icon("pen")}<em>${T("แก้ไข","Edit")}</em></button></div>
   ${ibvOn()?phone()?`${$("sheet").querySelector("#ibvU")?"":`<div class="ibv cmp" id="ibvU">${ibvBody()}</div>`}<div class="ibvF" id="ibvF">${ibvFoot()}</div>`:`<div class="ibvBar" id="ibvU">${ibvFoot()}</div>`:ibN&&!un.length&&!RO()?`<div class="ibBar xBar"><span><b>${T(`ตรวจครบแล้ว เหลือ ${ibN} รูป`,`All checked, ${ibN} photo(s) left`)}</b><small>${T("เก็บไว้ในรูปห้อง หมวดรูปเพิ่มเติม","They go to Photos, under Extra photos")}</small></span><span class="xBt"><button type="button" data-ibv="${esc(u.k)}">${T("ดูรูป","View")}</button><button type="button" class="pri" data-xkeep="${esc(u.k)}"${XBUSY?" disabled":""}>${XBUSY.startsWith(u.k+"|")?`<span class="spn"></span>${XBUSY.split("|")[1]}`:T("เก็บทั้งหมด","Keep all")}</button></span></div>`:ibN?`<button type="button" class="ibBar" data-ibv="${esc(u.k)}"><span><b>📥 ${T(`มีรูปรอคัด ${ibN} รูป`,`${ibN} unsorted photo(s)`)}</b><small>${T("แตะดูรูปใหญ่ หรือแตะหัวข้อแล้วเลือกรูปได้เลย","Tap to view large, or open an item and pick its photos")}</small></span><span class="ibGo">${T("ดูรูป →","View →")}</span></button>`:""}
   ${combBar(u)}${ADM()?"":csBlock(u)}
@@ -3076,8 +3140,7 @@ function renderUnitPhone(u){
   ${sections(s.ty).map(x=>{const its=x.its.filter(i=>!uf||cat(i)===uf);return its.length||!uf&&ADM()?`<div class="grp"><div class="ghr"><h3 class="gh" data-gk="${x.g[3]}" data-sk="${esc(x.sk)}">${esc(x.label)}</h3>${x.its.length?`<small>${T("เสร็จ","Done")} ${x.its.filter(i=>cat(i)==="1").length}/${x.its.length}</small>`:""}</div><div class="items">${its.map(i=>chip(s,i)).join("")}</div></div>`:""}).join("")}
 
   ${unitHist(u,iss)}
-  <div class="who">${s.at?`${T("อัปเดตล่าสุด","Last update")}: ${esc(nameOf(s.by))} ${fmt(s.at)}`:s.seed?T(`ผลตั้งต้นจากไฟล์ Excel${u.dt?" (CS ตรวจ "+fmtD(u.dt)+")":""}`,`Starting status from the Excel file${u.dt?" (CS checked "+fmtD(u.dt)+")":""}`):""} <button id="unitLog" type="button" class="lnk">${icon("clock")}${T("ดูว่าใครแก้อะไรบ้าง","See who changed what")}</button></div>
-  <div class="pnav">${prev?`<button data-k="${prev.k}">${icon("left")}${esc(prev.u)}</button>`:"<span></span>"}${next?`<button data-k="${next.k}" class="pri">${esc(next.u)}${icon("right")}</button>`:""}</div>`;
+  <div class="who">${s.at?`${T("อัปเดตล่าสุด","Last update")}: ${esc(nameOf(s.by))} ${fmt(s.at)}`:s.seed?T(`ผลตั้งต้นจากไฟล์ Excel${u.dt?" (CS ตรวจ "+fmtD(u.dt)+")":""}`,`Starting status from the Excel file${u.dt?" (CS checked "+fmtD(u.dt)+")":""}`):""} <button id="unitLog" type="button" class="lnk">${icon("clock")}${T("ดูว่าใครแก้อะไรบ้าง","See who changed what")}</button></div>`;
 }
 // "Pass the rest": every unchecked item of one section (its index in sections()), or of the whole unit ("all"), becomes Done in one save after one confirm.
 // The items are picked again from the newest copy if a teammate saved the unit meanwhile, so an item they marked is left as they marked it.
@@ -3266,7 +3329,7 @@ function srHTML(){const ks=FS.q.toLowerCase().replace(/^(ห้อง|room|unit)
   const stOf=v=>{if(v.st!=="note")return v.st==="closed"?dot("var(--s1)",P(ST["1"])):dot("var(--sx)",P(ST.x));const h=v.crew?String(v.t||""):"";
     return h.startsWith("สถานะ: เสร็จ")?dot("var(--s1)",T("ช่างทำเสร็จ","Crew done")):h.startsWith("สถานะ: กำลังติดตั้ง")?dot("#7c4dde",ctName("go")):h.startsWith("แจ้งปัญหา")&&crewStuck(h)?dot("#b45309",ctName("pb")):""};
   if(F.j.length)FS.ix.cnt??=srCnt();
-  const S=[["r",T("ห้อง","Units"),8,u=>`<button type="button" class="srr" data-k="${esc(u.k)}"><b>${hl(u.u)}</b><span><small>${T("ชั้น","Floor")} ${u.f}${u.type?` · ${hl(u.type)}`:""}${u.team?` · ${hl(u.team)}`:""}${u.hn?` · ${T("บ้านเลขที่","House no.")} ${hl(u.hn)}`:""}</small></span><em>${T("เสร็จ","Done")} ${pcs(uStats(u).p)}%</em></button>`],
+  const S=[["r",T("ห้อง","Units"),8,u=>`<button type="button" class="srr" data-k="${esc(u.k)}"><b>${hl(u.u)}</b><span><small>${T("ชั้น","Floor")} ${u.f}${u.type?` · ${hl(u.type)}`:""}${u.hn?` · ${T("บ้านเลขที่","House no.")} ${hl(u.hn)}`:""}</small></span>${teamPill(u.team)}<i class="srB" aria-hidden="true"><u style="width:${pcs(uStats(u).p)}%"></u></i><em class="srP" title="${T("เสร็จ","Done")} ${pcs(uStats(u).p)}%">${pcs(uStats(u).p)}%</em></button>`],
     ["j",T("งาน / โซน","Items / areas"),6,({i})=>{const c=FS.ix.cnt[i];return `<button type="button" class="srr" data-srj="${esc(i)}"><span><strong>${hl(iName(i))}</strong><small>${hl(iGrp(i))}</small></span>${c?.x?dot("var(--sx)",`${P(ST.x)} ${c.x} ${T("ห้อง","units")}`):c?.w?dot("var(--sw)",`${P(ST.w)} ${c.w} ${T("ห้อง","units")}`):""}</button>`}],
     ["n",T("บันทึก","Notes"),6,({id,v,u,who,body})=>{const w=v.i==null||v.i===-1?iName(-1):iWhere(v.i,u);return `<button type="button" class="srr" data-srn="${esc(id)}"><b>${hl(u.u)}</b><span><strong>${hl(body?cut(body):w)}</strong><small>${body?`${hl(w)} · `:""}${hl(who)} · ${fmt(v.at)}</small></span>${stOf(v)}</button>`}],
     ["p",T("คน","People"),4,p=>`<button type="button" class="srr" data-srp="${esc(p.who)}">${faceC(p.o,p.who,"fc fcL")}<span><strong>${hl(p.who)}</strong><small>${hl(p.tn)} · ${T("ล่าสุดห้อง","last in unit")} ${esc(byKey[p.k].u)} · ${fmt(p.at)}</small></span><em>${p.n} ${T("บันทึก","notes")}</em></button>`]].filter(([k])=>F[k].length);
@@ -3481,7 +3544,7 @@ function ibvSet(){if(!sel||!byKey[sel])return IBV=null;if(IBV?.k!==sel){if(IBV){
   IBV.a=L.filter(r=>INBOX[r[0]]||r[2]||on.has(r[1]));const j=IBV.a.findIndex(r=>r[0]===cur);IBV.i=j>=0?j:Math.max(0,Math.min(IBV.i,IBV.a.length-1));return IBV}
 const ibvCur=()=>{const s=$("sheet");return!s.hidden&&s.querySelector(":scope>.stbtns")?pI(s.dataset.i):null};
 function ibvGoRoom(k){closeSheet();pick(k);ibvOpen(k)}
-function ibvOpen(k){sel=k;ibvSet();IBV.v=true;IBV.end=false;render();if(phone())scrollTo(0,0)}
+function ibvOpen(k){sel=k;ibvSet();IBV.v=true;IBV.end=false;render();if(phone())$("unit").scrollTop=0}
 // Room check D (owner 2026-12-16 "เอาแบบ ข"): the photo tools are one "⋯ จัดการรูป" menu on the photo, each entry labelled.
 const ibvMenuOn=()=>ibvOn()&&!RO();
 function ibvMenu(){const cur=IBV.a[IBV.i]&&INBOX[IBV.a[IBV.i][0]],it=(ic,t,sub,attr,cls="")=>`<button type="button" class="${cls}" ${attr}><i>${ic}</i><span>${t}${sub?`<small>${sub}</small>`:""}</span></button>`;
@@ -3565,9 +3628,9 @@ document.addEventListener("keydown",e=>{if(!ibvOn()||!$("sheet").hidden||$("lb")
 // Arrows answer the finger, not the browser's click (owner 2026-12-23 "ต้องกดซ้ำๆ"): a finger that drifts over 15 px gets no click, a swipe needs 50,
 // and a sync can replace the button while it is held. Lifting within 60 px moves once; the click that may follow is dropped. Keys still click.
 // "แนบรูปนี้" is on the photo between the arrows and answers the same way; a second tap within 400 ms does not take the photo off again.
-const NAVB=[".ibvTk",".ibvN.l",".ibvN.r","#lbP","#lbF","#shPrev","#shNext"];let NVD=null,NVT=0,NVK="";
+const NAVB=[".ibvTk",".ibvN.l",".ibvN.r","#lbP","#lbF","#shPrev","#shNext"];let NVD=null,NVT=0,NVK="";NAVB.push("#unit>.pu-top [data-dir='-1']","#unit>.pu-top [data-dir='1']");
 const navEl=(q,o)=>(o?.isConnected?o:null)||[...document.querySelectorAll(q)].find(b=>b.getClientRects().length);
-document.addEventListener("pointerdown",e=>{NVD=null;if(e.button||!e.isPrimary)return;const b=e.target.closest?.(NAVB.join()),q=b&&NAVB.find(q=>b.matches(q));if(q)NVD={q,b,x:e.clientX,y:e.clientY,k:q===".ibvTk"?ibvKey(IBV.a[IBV.i]):""}},true);
+document.addEventListener("pointerdown",e=>{NVD=null;if(e.button||!e.isPrimary)return;let at=e.target;if(SLX){SLX();at=document.elementFromPoint(e.clientX,e.clientY)||at}const b=at.closest?.(NAVB.join()),q=b&&NAVB.find(q=>b.matches(q));if(q)NVD={q,b,x:e.clientX,y:e.clientY,k:q===".ibvTk"?ibvKey(IBV.a[IBV.i]):""}},true);
 document.addEventListener("pointercancel",()=>{NVD=null},true);
 document.addEventListener("pointerup",e=>{const d=NVD;NVD=null;if(!d||Math.hypot(e.clientX-d.x,e.clientY-d.y)>(d.k?30:60))return;const b=navEl(d.q,d.b);if(!b||b.disabled)return;
   if(d.k&&(ibvKey(IBV.a[IBV.i])!==d.k||d.k===NVK&&Date.now()-NVT<400))return;b.click();NVT=Date.now();NVK=d.k},true);
@@ -3589,6 +3652,9 @@ const rgName=i=>i===-1?T("ทั้งห้อง","Whole unit"):P(nm(baseOf(i)
 // The form shows one tile; its badge is how many photos are picked (owner 2026-12-19: no thumbnails, the number on the tile).
 function rgRow(i,ed=""){if(!rgOn())return"";const L=rgList(sel),n=rgPicks(i,ed).length;
   return `<div class="rgR" id="rgR"><button type="button" class="pht add rgAdd" data-rgo="${esc(ed)}">${n?`<b class="rgNo">${n}</b>`:""}🖼️<span>${T(`รูปของห้อง (${L.length})`,`Unit photos (${L.length})`)}</span></button></div>`}
+// In the item popup it is an icon beside the camera and the gallery: on it how many are picked, else how many the unit has.
+function rgIcon(i){if(!rgOn())return"";const L=rgList(sel).length,n=rgPicks(i).length,t=n?T(`รูปของห้อง เลือก ${n} รูป`,`Unit photos, ${n} picked`):T(`รูปของห้อง (${L})`,`Unit photos (${L})`);return `<div class="rgR" id="rgR"><button type="button" class="pht add rgAdd" data-rgo="" title="${t}" aria-label="${t}">${icon("photos")}<em${n?` class="on"`:""}>${n||L}</em></button></div>`}
+const rgBox=()=>{const e=$("rgR");if(e&&RG)e.outerHTML=e.closest(".jf")?rgIcon(RG.i):rgRow(RG.i,RG.ed)};
 function rgHTML(){const u=byKey[sel],i=RG.i,L=rgList(sel),del=RG.pick.filter(k=>k.startsWith("b:")).length,n=RG.pick.length,grp=iGrp(i,u);
   const cell=(x,j)=>{const no=RG.pick.indexOf(x.key)+1,me=x.on.some(y=>String(y)===String(i)),tg=[x.door?`<span class="dr">🚪 ${T("หน้าห้อง","Door")}</span>`:"",...x.on.map(y=>String(y)===String(i)?`<span class="me">✓ ${T("ข้อนี้","This item")}</span>`:`<span>${esc(rgName(y))}</span>`)].join("");
     return `<div class="rgC${no?" on":""}${me?" dn":""}" data-rgv="${j}"><img src="/api/thumb/${encodeURIComponent(x.ph)}" alt="" loading="lazy">${me?"":`<button type="button" class="rgNo" data-rgk="${esc(x.key)}" aria-pressed="${!!no}" aria-label="${T("เลือกรูปนี้","Pick this photo")}">${no||""}</button>`}${x.id?`<button type="button" class="rgD" data-rgd="${esc(x.key)}" aria-label="${T("ลบรูปนี้","Delete this photo")}">🗑</button>`:""}<div class="rgTg">${tg}</div></div>`};
@@ -3598,8 +3664,8 @@ function rgHTML(){const u=byKey[sel],i=RG.i,L=rgList(sel),del=RG.pick.filter(k=>
   <div class="rgF"><span>${T(`เลือก ${n} รูป`,`${n} picked`)}</span>${del?`<button type="button" class="rgDl" data-rgdel>🗑 ${T(`ลบ ${del} รูป`,`Delete ${del}`)}</button>`:""}<button type="button" class="pri" data-rgok>${n?T(`แนบ ${n} รูป`,`Attach ${n}`):T("เสร็จ","Done")}</button></div></div>`}
 const rgFor=(i,ed="")=>{if(!RG||String(RG.i)!==String(i)||(RG.ed||"")!==ed)RG={i,ed,pick:[]}};
 function rgOpen(i,ed=""){rgFor(i,ed);let w=$("rgW");if(!w){w=document.createElement("div");w.id="rgW";w.className="rgW";document.body.append(w);history.pushState({rg:1},"")}w.innerHTML=rgHTML()}
-function rgPaint(){const w=$("rgW");if(w){const g=w.querySelector(".rgG"),y=g?.scrollTop;w.innerHTML=rgHTML();if(y)w.querySelector(".rgG").scrollTop=y}const r=$("rgR");if(r&&RG)r.outerHTML=rgRow(RG.i,RG.ed);ibvSync()}
-function rgClose(drop){$("rgW")?.remove();if(drop)RG=null;else{const r=$("rgR");if(r&&RG)r.outerHTML=rgRow(RG.i,RG.ed)}}
+function rgPaint(){const w=$("rgW");if(w){const g=w.querySelector(".rgG"),y=g?.scrollTop;w.innerHTML=rgHTML();if(y)w.querySelector(".rgG").scrollTop=y}rgBox();ibvSync()}
+function rgClose(drop){$("rgW")?.remove();if(drop)RG=null;else rgBox()}
 async function rgDel(keys){const ids=keys.filter(k=>k.startsWith("b:")).map(k=>k.slice(2)).filter(id=>INBOX[id]);if(!ids.length||!await gsAsk(T(`ลบรูป ${ids.length} รูปนี้ทิ้ง?`,`Delete ${ids.length} photo(s)?`),{yes:T("ลบรูป","Delete"),red:1}))return;
   for(const id of ids){try{await ibDiscard(id)}catch(e){warn(e.message);break}if(IBV){const j=IBV.a.findIndex(r=>r[0]===id);if(j>=0){IBV.a.splice(j,1);IBV.i=Math.max(0,Math.min(IBV.i,IBV.a.length-1))}}if(RG)RG.pick=RG.pick.filter(k=>k!=="b:"+id)}
   ibvRefresh();rgPaint();toastSaved("✓ "+T(`ลบ ${ids.length} รูปแล้ว`,`${ids.length} photo(s) deleted`))}

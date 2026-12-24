@@ -74,3 +74,6 @@
 - The ready-made fault words `FAULTS` stand in both `public/index.html` and `public/crew.html` (separate pages): change both.
 - `#sheet.dock>.uh` and friends outrank a plain `.itS .uh`: item popup rules start with `#sheet.itS`.
 - Crew tests: a drawer still sliding, or a second click at the same place within 0.4 s of opening it, loses the click (`OPENAT` guard). `settle()` in `tests/backend.mjs` waits for both; two runs in eight failed without it.
+- **A copy of a page is still in the page.** `.shGh` (the sliding or dragged neighbour) lives inside `#sheet`/`#unit` for up to 0.3 s, and `cloneNode` keeps typed text in a textarea: `sheetDirty` once asked "ยังไม่ได้บันทึก" for the copy. Skip `.shGh` when reading a drawer; in tests use `#unit>.pu-top …`.
+- **Crew drawer reopened while closing**: `show()` during `CLOSING` keeps the drawer open and puts the history entry back. Before, the end of the closing animation shut the new page as well.
+- A small pull let go must not replay the opening: the opening animation hangs on `#unit.uin`, removed when it ends or a drag starts.

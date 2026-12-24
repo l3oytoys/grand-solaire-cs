@@ -92,8 +92,8 @@ Owner 2026-12-24 "ทำทุกข้อ". Built (words and keys):
 - ส่งงาน in the crew web says ช่าง.
 - Crew web on a computer: 1-4 set the status in the order shown, ← → go to the job or room beside it (panel, and the board's panel); not while typing.
 
-Looks, mockups shown first, waiting for the owner's pick (A or B each):
-- 4 finished room tile: A tinted in both, B plain in both.
-- 5 next room on a phone: A bar at the bottom in both, B ‹ › in the head in both.
-- 7 crew history filters on a phone: A one row that scrolls sideways, B one "กรอง" button with the active filters as chips.
-- 8 rooms in search: A tiles in both, B rows with a bar in both.
+Looks, picked by the owner 2026-12-24 ("4a 5B 7a 8b ใส่สี ทีมด้วย และใส่ทีมแบบเดียวให้ช่าง") and built in both apps:
+- 4A finished room tile is tinted green.
+- 5B ‹ › in the head, no bar at the bottom. The room opens full height in both, the crew head shows the number without "ห้อง", and the crew room follows the CS order (tiles, counts, items).
+- 7A crew history filters are one row that scrolls sideways on a phone.
+- 8B rooms in search are rows with bar, percent and the coloured team pill; the crew web has the same pill.
