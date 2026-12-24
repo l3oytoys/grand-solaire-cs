@@ -82,7 +82,7 @@ dialog.ask{--card:var(--bg);--askc:var(--k);--askb:var(--k);--askt:#fff}
 #pv .pt{display:flex;gap:6px;padding:10px;background:#000}#pv .pt button{border:0;border-radius:10px;padding:8px 12px;font-weight:600;background:#333;color:#fff}#pv .pt button.on{background:#fff;color:#000}#pv .pt .x{margin-left:auto}
 #pv .sc{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center}#pv .sc img{width:100%;height:auto;display:block}#pv .sc.z{display:block}#pv .sc.z img{width:300%}
 #pv small{color:#aaa;text-align:center;padding:8px;font-size:12px}
-.big{font-size:44px;text-align:center;margin:40px 0 8px}
+.mv{text-align:center;max-width:380px;margin:14vh auto 0}.mv img{width:84px;height:84px;border-radius:20px}.mv h2{margin:18px 0 6px}.mvb,.mvc{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:14px;font-weight:700;font-size:16px}.mvb{background:#a8885b;color:#17140f;text-decoration:none;margin:22px 0 10px}.mvc{border:1px solid var(--line);background:none;margin-bottom:16px}.big{font-size:44px;text-align:center;margin:40px 0 8px}
 /* touch feedback */
 button,.cell,.h[data-nid]{transition:transform .12s,background-color .2s,box-shadow .2s}
 button:active:not(:disabled),.cell:active{transform:scale(.96)}
@@ -216,7 +216,25 @@ async function qFlush(){if(qFlush.on||!mineQ().length||!TOKEN)return;qFlush.on=t
 function redraw(){if($("ed")||$("lv")||$("pv")||document.activeElement?.id==="t")return;if(FORM&&$("t"))FORM.t=$("t").value;show()}
 addEventListener("online",()=>qFlush());setInterval(()=>{if(!document.hidden)qFlush()},30000);
 // line-only start
+// The LINE app sends everyone to the contractors' web app (owner 2026-12-24 "แก้ให้พาไปยังแอพใหม่"). Only work saved on this phone
+// and not sent yet keeps this page open: it is sent first, then the page moves on.
+const NEWAPP=location.origin.replace("//cs.aehome.","//gs-crew.aehome.")+"/crew";
+async function moved(){
+  if(!/\bLine\//.test(navigator.userAgent)){location.replace(NEWAPP);return}
+  $("hd").hidden=true;const url=NEWAPP+"?openExternalBrowser=1";
+  $("app").innerHTML=`<div class="mv"><img src="/crew-192.png" alt=""><h2>${T("ย้ายไปเว็บช่างใหม่แล้ว","We moved to the new contractor app")}</h2><p class="m">${T("ห้อง งาน รูป และบันทึกเดิมอยู่ครบ เข้าด้วย ID และรหัสผ่านที่ได้รับ","Your rooms, jobs, photos and notes are all there. Sign in with the ID and password you were given")}</p>
+    <a class="mvb" id="mvGo" href="${url}">${T("เปิดเว็บช่างใหม่","Open the new app")}</a><button class="mvc" id="mvCp">${T("คัดลอกลิงก์","Copy the link")}</button>
+    <p class="m">${T("ยังไม่มี ID หรือลืมรหัส แจ้งแอดมิน","No ID, or forgot the password? Ask an admin")}</p></div>`;
+  let ok=false;const open=()=>liff.openWindow({url:NEWAPP,external:true});
+  $("mvGo").onclick=e=>{if(!ok)return;e.preventDefault();try{open()}catch{location.href=url}};
+  $("mvCp").onclick=async()=>{try{await navigator.clipboard.writeText(NEWAPP);toast(T("คัดลอกแล้ว","Copied"))}catch{toast(NEWAPP,9000)}};
+  // It opens by itself once per visit; with no SDK the button is a plain link.
+  try{if(!window.liff)await loadSdk();await liff.init({liffId:CFG.liff});ok=liff.isInClient();if(ok&&!sessionStorage.getItem("gsMoved")){sessionStorage.setItem("gsMoved","1");open()}}catch{}
+}
 async function boot(){
+  const t0=CFG.test&&new URLSearchParams(location.search).get("t");
+  if(!t0){await Promise.race([qLoad(),new Promise(r=>setTimeout(r,4000))]);if(!Q.length)return moved()}
+  const sent=async()=>{await qFlush();if(!t0&&!Q.length&&!FORM&&!$("ed"))location.reload()};
   let C0=null;try{C0=JSON.parse(localStorage.getItem("gsCrewD")||"null")}catch{}
   qLoad().then(async()=>{if(C0?.me?.id&&lostQ().length)await qAdopt(C0.me.id);if(D?.by){qApply();redraw()}qBar();if(boot.ok)qFlush()});
   const q=new URLSearchParams(location.search);history.replaceState({V,d:0},"");
@@ -231,11 +249,11 @@ async function boot(){
     if(me&&D&&D.me?.id!==me){D=null;ME=null;LASTJ="";localStorage.removeItem("gsCrewD");$("app").innerHTML="";$("hd").hidden=true;qBar()}
     TOKOK();
     // An approved member gets everything in one call; anyone else is told what to do next.
-    try{await load();show();live();boot.ok=true;qBar();qFlush();return}catch(e){if(e.status!==403){if(D)return toast(T("เน็ตไม่ดี แสดงข้อมูลล่าสุด","Weak signal: showing the last data"));throw e}}
+    try{await load();show();live();boot.ok=true;qBar();sent();return}catch(e){if(e.status!==403){if(D)return toast(T("เน็ตไม่ดี แสดงข้อมูลล่าสุด","Weak signal: showing the last data"));throw e}}
     D=null;localStorage.removeItem("gsCrewD");
     const r=await api("GET","me");ME=r.me;head();
     if(!r.member)return joinView();if(!r.member.ok)return pending();
-    await load();show();live();boot.ok=true;qBar();qFlush();
+    await load();show();live();boot.ok=true;qBar();sent();
   }catch(e){D=null;msg(T("เปิดแอปไม่สำเร็จ","Could not open the app"),e.status===401?T("เข้าสู่ระบบ LINE ไม่สำเร็จ ลองปิดแล้วเปิดใหม่","LINE sign-in failed. Close and open again"):T("ลองใหม่อีกครั้ง","Please try again"))}
 }
 // line-only end

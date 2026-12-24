@@ -214,7 +214,7 @@ textarea.snm{display:block;margin-top:12px;min-height:200px;resize:none;overflow
 /* ---- status colours as CS (--s1 done, --sx to fix, --sw not installed, --s0 not checked) */
 :root{--s1:#11917f;--sx:#e5541b;--sw:#d9ad45;--s0:#9a948a;--sg:#7c4dde}
 @media screen{:root[data-theme=dark]{--s1:#35c8b0;--sx:#ff8a5c;--sw:#e2bd5e;--s0:#8d877d;--sg:#a98bf5}}
-.cnt4>.sg{grid-column:1/-1}.sg{--c:var(--sg)}.s1{--c:var(--s1)}.sx{--c:var(--sx)}.sw{--c:var(--sw)}.s0{--c:var(--s0)}
+.sg{--c:var(--sg)}.s1{--c:var(--s1)}.sx{--c:var(--sx)}.sw{--c:var(--sw)}.s0{--c:var(--s0)}
 .v2 main{padding-top:12px;padding-bottom:calc(110px + var(--sab));max-width:900px}
 .v2 .bar{min-height:66px;gap:8px}.v2 .identity strong{font-size:19px;white-space:nowrap}
 @media(max-width:520px){.v2 .identity strong{display:none}.v2 .who{font-weight:600;font-size:15px;color:var(--ink);max-width:34vw}}
@@ -227,13 +227,13 @@ textarea.snm{display:block;margin-top:12px;min-height:200px;resize:none;overflow
 .strip button b{position:absolute;top:-3px;right:-2px;width:9px;height:9px;border-radius:50%;background:var(--sx)}
 .v2 #dock button{white-space:nowrap}.v2 .tile2 .sp{--ci:color-mix(in srgb,var(--sp) 80%,var(--ink))}.v2 .tile2 em{display:inline-flex;align-items:center;gap:3px;font-style:normal;font-weight:600;color:var(--ci,var(--c));font-variant-numeric:tabular-nums}.v2 .tile2 .si{width:14px;height:14px}.v2 .tile2 small.two{display:flex;flex-wrap:wrap;gap:2px 8px}.v2 .kpi2{grid-template-columns:repeat(4,1fr)!important}@media(max-width:680px){.v2 .kpi2{grid-template-columns:1fr 1fr!important}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
-.fhd{display:flex;align-items:center;gap:10px}.fhd .pill{margin:0}.fcard h1{font-size:28px;line-height:1.2}
+.fhd{display:flex;align-items:center;gap:10px}.fhd .pill{margin:0}.fpl{margin-left:auto;min-height:44px;padding:0 12px;gap:6px;font-size:14px;font-weight:600;white-space:nowrap}.fpl .ic{width:18px;height:18px}.fcard h1{font-size:28px;line-height:1.2;white-space:nowrap}@media(max-width:374px){.fcard .between{gap:6px}.fpl .ic{display:none}.fpl{padding:0 9px;font-size:13px}.fcard .fhd{gap:6px}.fcard h1{font-size:21px}}
 .pill{display:inline-flex;font-size:13px;font-weight:600;padding:2px 10px;border-radius:20px;margin-top:6px;background:var(--soft);color:var(--accent)}
 .pill.side{--c:var(--dim);background:color-mix(in srgb,var(--c) 14%,var(--card));color:var(--c);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 40%,transparent)}
 /* Side colours as CS (--tPOY, --tMOTI in index.html) */.pill.POY{--c:#1d5fd6}.pill.MOTI{--c:#d4202f}[data-side=POY]{--sc:#1d5fd6;--si:#5b93f5}[data-side=MOTI]{--sc:#d4202f;--si:#ff5c66}.strip [data-side],.pcf [data-side] b{color:color-mix(in srgb,var(--sc) 62%,var(--ink))}.strip .on[data-side],.pcf .on[data-side] b{color:var(--si)}
 @media screen{:root[data-theme=dark] .pill.POY{--c:#5b93f5}:root[data-theme=dark] .pill.MOTI{--c:#ff5c66}:root[data-theme=dark] [data-side=POY]{--sc:#5b93f5;--si:#1d5fd6}:root[data-theme=dark] [data-side=MOTI]{--sc:#ff5c66;--si:#d4202f}}
 .b4{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--track);margin-top:10px}.b4 i{display:block;background:var(--c)}
-.lg4{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--dim);margin-top:7px}.si{width:16px;height:16px;color:var(--ci,var(--c));vertical-align:-3px}.sw{--ci:color-mix(in srgb,var(--sw) 52%,var(--ink))}.lg4 span{display:inline-flex;align-items:center;gap:5px}.sumall .un{--c:var(--s0)}
+.lg4{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--dim);margin-top:7px}.si{width:16px;height:16px;color:var(--ci,var(--c));vertical-align:-3px}.sw{--ci:color-mix(in srgb,var(--sw) 52%,var(--ink))}.lg4 span{display:inline-flex;align-items:center;gap:5px}.lg4.lgb{gap:6px;margin-top:9px}.lgb button{position:relative;min-height:30px;padding:0 10px;gap:5px;border:1px solid var(--line);border-radius:99px;background:none;box-shadow:none;color:var(--dim);font-size:13px;font-weight:500;white-space:nowrap}.lgb button:after{content:'';position:absolute;inset:-4px -2px}.lgb .on{background:color-mix(in srgb,var(--c) 18%,var(--card));border-color:var(--c);color:var(--ink);font-weight:600}.flN{margin:12px 0 8px;font-size:14px}.flN b{color:var(--ink)}.sumall .un{--c:var(--s0)}
 .ring{--p:0;width:52px;height:52px;flex:none;border-radius:50%;background:conic-gradient(var(--s1) calc(var(--p)*1%),var(--track) 0);display:grid;place-items:center}.ring span{width:41px;height:41px;border-radius:50%;background:var(--card);display:grid;place-items:center;font-size:13px;font-weight:700}
 .here{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:13.5px;color:var(--dim)}.here span{margin-left:4px}
 .seg2{display:flex;background:var(--track);border-radius:13px;padding:4px;gap:4px;margin:14px 0 10px}.seg2 button{flex:1;border:0;background:none;color:var(--dim);min-height:42px;border-radius:10px}.seg2 .on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
@@ -248,12 +248,12 @@ textarea.snm{display:block;margin-top:12px;min-height:200px;resize:none;overflow
 .mark.s0{background:var(--card);color:var(--ink);border-color:var(--line)}.mark small{font-size:11.5px;font-weight:600}.mark.sel{box-shadow:0 0 0 3px var(--ink)}
 .qdot{position:absolute;top:5px;right:5px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
 .picks{display:grid;gap:6px;margin-top:6px}.picks button{justify-content:flex-start;text-align:left}.picks button.on{border-color:var(--brand);background:var(--soft)}.jic{flex:none;display:grid;color:var(--accent)}.jic .ic{width:25px;height:25px;stroke-width:1.7}
-.rhead{gap:12px;margin-bottom:6px}.rhead .flex{gap:4px;justify-content:flex-end}.rhead button{min-height:40px;font-size:14px;padding:6px 10px}
-.cnt4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px}
-.cnt4>*{display:block;text-align:center;padding:7px 2px;font-size:12px;color:var(--dim);font-weight:500;border:1px solid var(--line);border-radius:12px;background:var(--card);min-height:0;line-height:1.3}
-.cnt4 b{display:flex;align-items:center;justify-content:center;gap:5px;font-size:20px;color:var(--c)}.cnt4 .on{box-shadow:0 0 0 2px var(--c)}
+.rhead{gap:12px}.handle .rty{font-size:17px;font-weight:700;letter-spacing:.02em;color:var(--accent)}#sheet .rhead .flex{gap:6px;flex-wrap:nowrap}#sheet .rhead button{flex:1;min-width:0;min-height:44px;font-size:14px;padding:6px 4px;gap:6px}@media(max-width:360px){#sheet .rhead button{font-size:12.5px}#sheet .rhead .ic{width:16px}}
+.cnt4{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}
+.cnt4>*{display:block;text-align:center;padding:4px 2px;font-size:12px;color:var(--dim);font-weight:500;border:1px solid var(--line);border-radius:12px;background:var(--card);min-height:0;line-height:1.3}
+.cnt4 b{display:flex;align-items:center;justify-content:center;gap:5px;font-size:18px;line-height:1.25;color:var(--c)}.cnt4 .on{box-shadow:0 0 0 2px var(--c)}
 .zone{margin-top:14px}.zone h3{font-size:14px;color:var(--dim)}.zone .between button{min-height:34px;font-size:13px;padding:4px 8px}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px}.chips .it2{overflow-wrap:anywhere;justify-content:center}.zone .between small{font-size:13px;color:var(--dim)}.handle .rtt{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}#sheet[data-k=room] .handle{padding:16px 15px 8px}@media(min-width:651px){#sheet[data-k=room] .handle{padding:12px 18px}}#sheet[data-k=room] .handle small:empty{display:none}#sheet[data-k=room] .inside{padding-top:6px}.handle .rtt .pill{margin:0}.handle>.ring{width:40px;height:40px}.handle>.ring span{width:32px;height:32px;font-size:11px}
 .it2{flex-direction:column;align-items:flex-start;gap:0;min-height:0;padding:6px 11px;border-radius:12px;text-align:left;line-height:1.25;font-size:14.5px;position:relative;background:color-mix(in srgb,var(--c) 11%,var(--card));border-color:color-mix(in srgb,var(--c) 40%,transparent);color:color-mix(in srgb,var(--c) 78%,var(--ink))}
 .it2.sw{color:color-mix(in srgb,var(--c) 52%,var(--ink))}.it2.s0{background:var(--card);color:var(--ink);border-color:var(--line)}.it2 small{font-size:11.5px;font-weight:500;opacity:.85}
 .tag2{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:9px;background:color-mix(in srgb,var(--c) 16%,var(--card));color:color-mix(in srgb,var(--c) 80%,var(--ink))}
@@ -912,7 +912,7 @@ async function setTeam(k){
  close(sheet);app.querySelector('main').innerHTML='<p class="boot">'+T('กำลังเปิดทีม…','Opening team…')+'</p>';
  // The team on screen stays until the other one has arrived: with no signal the page used to be left empty.
  busy=true;try{await load(true,k)}catch{render();return say(T('เปิดทีมไม่ได้ ตรวจสัญญาณแล้วลองอีกครั้ง','Could not open the team. Check your signal and try again'))}finally{busy=false}
- JOB='';RF2='';ROPEN='';MS2=null;LASTR='';roomF='';ROOMY=null;logF2=logR2=logC2=logW2=logS2=logQ2='';logN2=20;LOGX.clear();render()
+ JOB='';RF2=flF='';ROPEN='';MS2=null;LASTR='';roomF='';ROOMY=null;logF2=logR2=logC2=logW2=logS2=logQ2='';logN2=20;LOGX.clear();render()
 }
 
 // ---- new screens: back goes one step (job → room → search), the drawer follows the finger down and slides away
@@ -1032,9 +1032,12 @@ const sideAt=(f,l)=>{const s=sideOf(f);return /^(POY|MOTI)$/.test(s)?`data-side=
 const strip2=(act,on)=>`<div class="stripw">${icon('stripgo:-1','right',T('เลื่อนชั้นไปทางซ้าย','Scroll floors left'))}<div class="strip">${FLOORS.map(f=>btn(act+':'+f,String(f),f===on?'on':'',sideAt(f))).join('')}</div>${icon('stripgo:1','right',T('เลื่อนชั้นไปทางขวา','Scroll floors right'))}${btn('floorpick',T('เลือกชั้น','Pick a floor')+' ▾','fpick')}</div>`;
 const allFloors=()=>`<div class="allg">${FLOORS.map(f=>{const c=tally4(crewSts(floorUnits(f)));return btn('f2go:'+f,`<span><b>${f}</b><small>${pctOf(c)}%</small></span>${bar4(c)}`,'allf'+(f===F2?' on':''))}).join('')}</div>`;
 const leftOf=f=>floorUnits(f).reduce((a,u)=>a+Object.values(u.st).filter(s=>s==='w'||s==='-').length,0),hasLeft=f=>leftOf(f)>0;
+// The floor's counts are small bubbles (owner 2026-12-24 "ทำเป็นปุ่ม bubble เพื่อ filter status"): one leaves the rooms that have that status, on every floor until it is tapped again.
+let flF='';const flHas=(u,k)=>u.ids.some(i=>(k==='p'?viewSt:sOf)(u,i)===k);
+const flChips=(us,c)=>{const n={...c,p:us.reduce((a,u)=>a+u.ids.filter(i=>viewSt(u,i)==='p').length,0)};return `<div class="lg4 lgb" role="group" aria-label="${T('กรองสถานะ','Filter by status')}">${['1','x','p','w','-','g'].filter(k=>n[k]||flF===k||k!=='p'&&k!=='g').map(k=>btn('flf:'+k,stIc(k)+stWord(k)+' '+num(n[k]),stCls(k)+(flF===k?' on':''),`aria-pressed="${flF===k}"`)).join('')}</div>`};
 function floor2(){
  const us=floorUnits(F2),c=tally4(crewSts(us)),side=sideOf(F2);
- const head=`<section class="card fcard"><div class="between"><div class="fhd"><h1>${T('ชั้น','Floor')} ${F2}</h1>${side?`<span class="pill side ${/^(POY|MOTI)$/.test(side)?side:''}">${esc(side)}</span>`:''}</div>${ring(pctOf(c))}</div>${bar4(c)}${legend4(c)}
+ const head=`<section class="card fcard"><div class="between"><div class="fhd"><h1>${T('ชั้น','Floor')} ${F2}</h1>${side?`<span class="pill side ${/^(POY|MOTI)$/.test(side)?side:''}">${esc(side)}</span>`:''}</div>${planOpts(F2).length?btn('planfloor',ic('grid')+`<span>${T('แปลนชั้น','Floor plan')}</span>`,'fpl'):''}${ring(pctOf(c))}</div>${bar4(c)}${JOB?legend4(c):flChips(us,c)}
  </section>`;
  const seg=`<div class="seg2">${btn('job2:',T('ทั้งห้อง','Whole room'),JOB?'':'on')}${btn('jobpick',(JOB?esc(jobName(JOB)):T('งานเดียว','One job'))+' ▾',JOB?'on':'')}</div>`;
  const search=btn('find',ic('search')+`<span>${T('ค้นหา ห้อง งาน โซน บันทึก คน','Search rooms, jobs, areas, notes, people')}</span>`,'search find2');
@@ -1080,7 +1083,7 @@ function tile(u){
  const v=c;v.p=u.ids.filter(i=>viewSt(u,i)==='p').length;const left=['p','x','g','w','-'].filter(k=>v[k]);// a stuck job is still not installed, so it is in both, as on the CS map
  return btn('room2:'+u.k,`<b>${esc(u.u)}</b>${bar4(v)}<small class="two">${left.map(k=>`<em class="${stCls(k)}" title="${stWord(k)}">${stIc(k)}${v[k]}</em>`).join('')||p+'%'}</small>${who?`<span class="lv" title="${esc(ws.map(x=>x.n+' · '+ago(x.at)).join(', '))}">${av(who)}${ws.length>1?`<span class="av more">+${ws.length-1}</span>`:''}</span>`:''}`,`tile2${p===100?' done':''}${POP.has('m:'+u.k)?' pop':''}${u.k===LASTR?' last':''}`,`aria-label="${esc(u.u)} · ${left.map(k=>stWord(k)+' '+v[k]).join(' · ')||p+'%'}"`)
 }
-const roomGrid=us=>`<div class="tiles">${us.map(tile).join('')}</div>`;
+const roomGrid=us=>{const l=flF?us.filter(u=>flHas(u,flF)):us;return (flF?`<p class="muted flN">${stWord(flF)} <b>${l.length}</b>/${us.length} ${T('ห้อง','rooms')} · ${btn('flf:',T('ดูทุกห้อง','Show all rooms'),'linkish')}</p>`:'')+`<div class="tiles">${l.map(tile).join('')}</div>`};
 // One job across the floor (CS "รายการเดียวทั้งชั้น"): each room shows that job's status; a room with the job twice
 // (two bedrooms) shows how many are done.
 const jobIds=(u,b)=>u.ids.filter(i=>bOf(i)===b);
@@ -1177,21 +1180,22 @@ function room2(k,keep=false){
  const back=(sheetKind==='job'||sheetKind==='form')&&ROOMY?.k===k,from=sheetKind==='room'&&focus&&focus!==k?D.units.indexOf(BY.get(focus)):-1;
  if(back){roomF=ROOMY.f;keep=ROOMY.y;upTo('room',k)}
  if(LASTR!==k){const was=LASTR;LASTR=k;saveLast();for(const t of $$(`main [data-act$=":${was}"],main [data-act$=":${k}"]`))t.classList.toggle('last',t.dataset.act.endsWith(':'+k))}else if(!keep&&!back)roomF='';focus=k;
- const ids=u.ids;if(roomF&&!ids.some(i=>sOf(u,i)===roomF))roomF='';const c=unitC(u),order=D.units,at=order.indexOf(u),prev=order[at-1],next=order[at+1];
+ const ids=u.ids;const inF=i=>(roomF==='p'?viewSt:sOf)(u,i)===roomF;if(roomF&&!ids.some(inF))roomF='';const c=unitC(u),order=D.units,at=order.indexOf(u),prev=order[at-1],next=order[at+1];
  const areas=new Map();for(const i of ids){const g=catOf(i,u)||T('อื่นๆ','Other');if(!areas.has(g))areas.set(g,[]);areas.get(g).push(i)}
- const counts=`<div class="cnt4">${['-','w','x','1',...(c.g?['g']:[])].map(s=>btn('rf:'+s,`<b>${stIc(s)}${c[s]}</b>${stWord(s)}`,`${stCls(s)}${roomF===s?' on':''}`)).join('')}</div>`;
+ c.p=ids.filter(i=>viewSt(u,i)==='p').length;// a stuck job is in ต้องแก้ไข too, as on the floor cards and the CS map
+ const counts=`<div class="cnt4">${['-','w','g','p','x','1'].map(s=>btn('rf:'+s,`<b>${stIc(s)}${c[s]}</b>${stWord(s)}`,`${stCls(s)}${roomF===s?' on':''}`)).join('')}</div>`;
  const plans=planOpts(u.f,u.ty).map(o=>btn('planroom:'+o[0],ic('grid')+(o[0]==='u'?T('แปลนห้อง','Room plan'):T('แปลนชั้น','Floor plan')),'quiet')).join('');
- let n=0;const zones=[...areas].map(([g,a],z)=>{const shown=roomF?a.filter(i=>sOf(u,i)===roomF):a;if(!shown.length)return '';
-  return `<div class="zone"><div class="between"><h3>${esc(g)}</h3></div><div class="chips">${shown.map(i=>{n++;const s=viewSt(u,i);
+ let n=0;const zones=[...areas].map(([g,a],z)=>{const shown=roomF?a.filter(inF):a;if(!shown.length)return '';
+  return `<div class="zone"><div class="between"><h3>${esc(g)}</h3><small>${stWord('1')} ${a.filter(i=>sOf(u,i)==='1').length}/${a.length}</small></div><div class="chips">${shown.map(i=>{n++;const s=viewSt(u,i);
    return btn('job:'+i,`${esc(jobName(i))}<small>${stWord(s)}${goX(u,i)}${drafted(jKey(u.k,i))?' · '+T('ยังไม่บันทึก','Not saved'):''}</small>${qHas(u.k,i)?'<i class="qdot"></i>':''}`,'it2 '+stCls(s)+(POP.has(u.k+'|'+i)?' pop':''))}).join('')}</div></div>`}).join('');
  // The room's notes, newest first, as the old room page listed them: what CS and the crew wrote, with แก้ไข on your own.
  const rn=D.iss.filter(v=>v.k===u.k&&v.i in u.st).sort((a,b)=>b.at-a.at),rshow=HALL===u.k?rn:rn.slice(0,5);
  const hopen=HOPEN===u.k,rhist=rn.length?btn('hist:'+u.k,`<b>${T('ประวัติห้องนี้','This room\'s history')}</b> <small class="muted">${rn.length}</small><span class="grow"></span><small class="muted">${hopen?T('ย่อ','Hide'):T('ดู','Show')}</small>${ic('right')}`,'hhead gap'+(hopen?' on':''))+(!hopen?'':`<div class="hist2">${rshow.map(v=>{const c=!crewNote(v)?'sx':stCls(codeOf(v)||'-');
   return `<div class="h2 ${c}"><i></i><div class="grow">${btn('job:'+v.i,`<b>${esc(jobName(v.i))}</b>`,'linkish')} · ${whatOf(v)} · ${byOf(v)}<small> · ${date(v.at)}${v.ed?' · '+T('แก้ไขแล้ว','edited'):''}</small>${textOf(v)?`<p>${tx(textOf(v))}</p>`:''}${notePics(v)}</div>${v.can&&CW()?btn('edit:'+v.id,ic('edit')+T('แก้ไข','Edit'),'quiet ed2'):''}</div>`}).join('')}</div>${rn.length>rshow.length?btn('hall:'+u.k,T('ดูทั้งหมด','Show all')+` (${rn.length})`,'quiet gap'):''}`):'';
- show('room',`${T('ห้อง','Room')} ${esc(u.u)}`,`${T('ชั้น','Floor')} ${esc(u.f)} · ${esc(u.ty)}${u.s?' · '+esc(u.s):''}`,
-  `<div class="between rhead">${ring(pctOf(c))}<div class="flex wrap grow">${plans}${btn('printroom',ic('print')+T('พิมพ์','Print'),'quiet')}</div></div>
+ show('room',`<span class="rtt">${T('ห้อง','Room')} ${esc(u.u)} <span class="rty">${esc(u.ty)}</span>${u.s?` <span class="pill side ${/^(POY|MOTI)$/.test(u.s)?u.s:''}">${esc(u.s)}</span>`:''}</span>`,'',
+  `<div class="between rhead"><div class="flex wrap grow">${plans}${btn('printroom',ic('print')+T('พิมพ์','Print'),'quiet')}</div></div>
   ${counts}${zones||`<p class="muted gap">${T('ไม่มีงานสถานะนี้','No job with this status')}</p>`}${rhist}`,
-  (prev?btn('room2:'+prev.k,ic('back')+prev.u):'')+(next?btn('room2:'+next.k,T('ห้องถัดไป','Next room')+' '+esc(next.u)+ic('right'),'primary'):''),keep);
+  (prev?btn('room2:'+prev.k,ic('back')+prev.u):'')+(next?btn('room2:'+next.k,T('ห้องถัดไป','Next room')+' '+esc(next.u)+ic('right'),'primary'):''),keep,ring(pctOf(c)));
  slide(back?-1:from<0?0:at>from?1:-1);swipe(prev&&(()=>room2(prev.k)),next&&(()=>room2(next.k)));
  for(const x of POP)if(x[0]!=='m')POP.delete(x)
 }
@@ -1637,9 +1641,10 @@ async function act2(a,k,b){
  case 'jset':case 'jtip':case 'jrm':case 'jsave':case 'jundo':{const [,rk,i,x]=b.dataset.act.split(':');if(a==='jset')return jSet(rk,i,x,b);if(a==='jsave')return jSave(rk,i,b);if(a==='jundo')return jUndo(rk,i);if(a==='jtip')return jTip(rk,i,b.dataset.tip);const d=draft(jKey(rk,i));URL.revokeObjectURL(d.ph.splice(+x,1)[0]?.url);return jobSync(rk,i)}
  case 'jstep':return jobStep(+k);
  case 'rowstep':{const l=pcPoints(),n=l[l.indexOf(ROPEN)+ +k];if(n){ROPEN=n;CUR=null;LASTR=n.split(':')[0];render();$(`[data-act="rowstep:${k}"]`)?.focus({preventScroll:true})}return}
+ case 'flf':flF=flF===k?'':k;render();$(`[data-act="flf:${k}"]`)?.focus({preventScroll:true});return;
  case 'rf2':RF2=RF2===k?'':k;ROPEN='';return render();
  case 'jobpick':return jobPick();
- case 'job2':JOB=k||'';MS2=null;ROPEN='';RF2='';if(sheet.open)close(sheet);return render();
+ case 'job2':JOB=k||'';MS2=null;ROPEN='';RF2=flF='';if(sheet.open)close(sheet);return render();
  case 'jroom':{if(MS2){const u=BY.get(k);if(jobOf(u,JOB)?.s==='x')return say(T('ห้องนี้ต้องแก้ไข เปิดดูทีละห้อง','This room has a fix; open it on its own'));if(!msIds(k).length)return say(T('ห้องนี้เสร็จแล้ว','This room is done'));MS2.has(k)?MS2.delete(k):MS2.add(k);return msSync()}
   const ids=jobIds(BY.get(k),JOB);if(ids.length===1)return jobHere(k,ids[0]);return room2(k)}
  case 'ms2':ROPEN='';MS2=MS2?null:new Set();return render();
@@ -1710,6 +1715,7 @@ async function act(b){
  case 'send':return send();
  case 'qflush':return qFlush();
  case 'plan':return viewPlan(k);
+ case 'planfloor':return openPlan(F2);
  case 'planroom':{const u=BY.get(focus);return openPlan(u.f,u.ty,k)}
  case 'delnote':return delNote();
  case 'print':if(view2==='sum')PK='rep';return printPick();

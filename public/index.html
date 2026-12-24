@@ -2861,7 +2861,7 @@ async function unitSubmit(f){const u=byKey[sel],msg=$("cmMsg"),t=$("cmT").value.
     if(here){unitSheet(UK);sh.scrollTop=sc;const m=$("cmMsg");if(m){m.innerHTML=`<span class="svd">✓ ${T("บันทึกแล้ว","Saved")}</span>`;setTimeout(()=>{if(m.isConnected)m.textContent=""},2500)}}else toastSaved()}
   catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");idle()}}
 let UHO=false,CSO=false;document.addEventListener("toggle",e=>{if(e.target.classList?.contains("uhd"))UHO=e.target.open;if(e.target.classList?.contains("csh"))CSO=e.target.open},true);
-function unitHist(u,iss){const h=iss.slice().sort((a,b)=>(b[1].at||0)-(a[1].at||0));if(!h.length)return"";
+function unitHist(u,iss){const h=iss.slice().sort((a,b)=>(b[1].at||0)-(a[1].at||0));if(!h.length)return`<div class="grp"><h3>${T("ประวัติ","History")} <small class="note">(0)</small></h3><p class="note">${T("ยังไม่มีบันทึกหรือรูปในห้องนี้","No notes or photos in this unit yet")}</p></div>`;
   return `<details class="grp uhd"${UHO?" open":""}><summary><h3>${T("ประวัติ","History")} <small class="note">(${h.length})</small></h3></summary><div class="cmL">${h.map(([id,v])=>{const lab=v.i===-1?T("ทั้งห้อง","Whole unit"):iName(v.i);
     return `<div class="uhi"${v.i!==-1?` role="button" tabindex="0" data-uk="${u.k}" data-ui="${esc(String(v.i))}"`:""}>${cmBubble(id,v,lab)}</div>`}).join("")}</div></details>`}
 /* ===== room gallery: every photo of one unit, with its defect's details ===== */

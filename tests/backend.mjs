@@ -141,7 +141,16 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       note=async(t,k,i,root="#sheet ")=>{await p.fill(root+".jc textarea",t);await p.click(root+J("jsave",k,i));await p.waitForFunction(()=>!DR.size&&!busy)},toRoom=async()=>{await p.click('#sheet .handle [data-act="close"]');await p.waitForSelector("#sheet .rhead")},
       hist=async key=>{const h=`#sheet [data-act="hist:${key}"]`;assert.equal(await p.getAttribute(h,"aria-expanded"),"true",key+": a job's history shows at once");await p.waitForSelector('#sheet [data-p="hist"] .hist2')};
     const note812=async()=>{await p.click('#sheet [data-act="job:0"]');await hist("u812|0");await p.locator('#sheet [data-act^="edit:"]').first().click()};
-    await p.click('[data-act="job2:"]');await p.click('[data-act="room2:u812"]');await p.click('#sheet [data-act="job:0"]');
+    await p.click('[data-act="job2:"]');
+    // The floor's counts filter its rooms, and แปลนชั้น opens the floor's plan (owner 2026-12-24).
+    {const want=await p.evaluate(()=>[floorUnits(F2).filter(u=>u.ids.some(i=>sOf(u,i)==="x")).length,floorUnits(F2).length]),n=()=>p.locator(".tiles>.tile2").count();assert.ok(want[0]&&want[0]<want[1]);assert.equal(await n(),want[1]);
+      await p.click('[data-act="flf:x"]');await p.waitForSelector(".flN");assert.equal(await n(),want[0]);assert.equal(await p.getAttribute('.lgb [data-act="flf:x"]',"aria-pressed"),"true");await p.click('[data-act="flf:x"]');await p.waitForSelector(".flN",{state:"detached"});assert.equal(await n(),want[1]);
+      await p.click('[data-act="planfloor"]');await p.waitForSelector("dialog[open] >> text=แปลนชั้น 8");await p.keyboard.press("Escape");await p.waitForFunction(()=>!document.querySelector("dialog[open]"))}
+    await p.click('[data-act="room2:u812"]');await p.waitForSelector("#sheet .rhead");
+    // The room as in CS (owner 2026-12-24): three equal chips a row, done/all per area, the ring in the bar and the team in its colour.
+    {const o=await p.evaluate(()=>{const c=[...document.querySelectorAll("#sheet .chips")],u=BY.get("u812"),n=s=>[...document.querySelectorAll("#sheet .zone .between small")].reduce((a,e)=>a+ +e.textContent.match(/(\d+)\/(\d+)/)[s],0);return{cols:c.every(e=>getComputedStyle(e).gridTemplateColumns.split(" ").length===3),done:n(1),all:n(2),ids:u.ids.length,d1:u.ids.filter(i=>sOf(u,i)==="1").length,ring:!!document.querySelector("#sheet .handle>.ring"),cnt:[...document.querySelectorAll("#sheet .cnt4 button")].map(e=>e.dataset.act.slice(3)+parseInt(e.querySelector("b").textContent)).join(),want:["-","w","g","p","x","1"].map(s=>s+u.ids.filter(i=>(s==="p"?viewSt:sOf)(u,i)===s).length).join(),ty:document.querySelector("#sheet .rty")?.textContent===u.ty,side:document.querySelector("#sheet h2 .pill.side")?.textContent||"",s:u.s||""}});
+      assert.ok(o.cols&&o.ring&&o.ty,JSON.stringify(o));assert.equal(o.cnt,o.want);assert.deepEqual([o.done,o.all,o.side],[o.d1,o.ids,o.s])}
+    await p.click('#sheet [data-act="job:0"]');
     await hist("u812|0");for(const on of["false","true"]){await p.click('#sheet [data-act="hist:u812|0"]');assert.equal(await p.getAttribute('#sheet [data-act="hist:u812|0"]',"aria-expanded"),on);await p.waitForSelector('#sheet [data-p="hist"] .hist2',{state:on==="true"?"visible":"hidden"})}
     assert.equal(await p.locator('#sheet [data-p="hist"] .hc.sx').count(),1,"the open fix is a card in the history");assert.match(await p.locator("#sheet .hc.sx").textContent(),/CS.*ต้องแก้ไข/);assert.equal(await p.locator("#sheet .st4 button").count(),3,"a point to fix has no ยังไม่ติดตั้ง");
     await set("u812","0","1");await note("เปลี่ยนแล้ว","u812","0");assert.equal(await p.evaluate(()=>NOTES.get("u812|0").filter(v=>v.me).length),1,"the note joins the status it was written under");
@@ -412,6 +421,22 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await W("login",{login:"link.cs",pw:"next-pass-789"})).status,200);
     await A("DELETE","/api/doc/crew/Ulinktest");await A("DELETE","/api/doc/crew/Uline1");
     await A("DELETE","/api/doc/settings/crews");await A("DELETE","/api/doc/r2/u812");await A("DELETE","/api/doc/issues/ifix812");
+  });
+
+  await check("the LINE page leads to the contractors' web app: it opens outside LINE once, keeps a button, and work not sent yet keeps the old page", async () => {
+    const stub='window.liff={init:async()=>{},isInClient:()=>true,isLoggedIn:()=>true,getAccessToken:()=>"test:Umv1:Mover",getContext:()=>({userId:"Umv1"}),openWindow:o=>{const l=JSON.parse(sessionStorage.opened||"[]");l.push(o);sessionStorage.opened=JSON.stringify(l)}};';
+    const phone=async(ua,sdk)=>{const c=await browser.newContext({viewport:{width:390,height:844},userAgent:ua,isMobile:true,hasTouch:true,serviceWorkers:"block"}),p=await c.newPage();p.setDefaultTimeout(8000);await p.route("https://static.line-scdn.net/**",r=>sdk?r.fulfill({contentType:"text/javascript",body:stub}):r.abort());return p};
+    const LINE="Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/126.0 Mobile Safari/537.36 Line/14.9.0 LIFF",opened=p=>p.evaluate(()=>JSON.parse(sessionStorage.opened||"[]"));
+    const p=await phone(LINE,true);await p.goto(base+"/liff");await p.waitForSelector("#mvGo");await p.waitForFunction(()=>sessionStorage.opened);
+    assert.deepEqual(await opened(p),[{url:base+"/crew",external:true}],"opens outside LINE by itself");assert.equal(await p.locator("#hd").isVisible(),false);
+    await p.click("#mvGo");assert.equal((await opened(p)).length,2,"the button opens it again");assert.equal(new URL(p.url()).pathname,"/liff");
+    await p.reload();await p.waitForSelector("#mvGo");await p.waitForTimeout(400);assert.equal((await opened(p)).length,2,"a reload does not open it once more");
+    const n=await phone(LINE,false);await n.goto(base+"/liff");await n.waitForSelector("#mvGo");await n.click("#mvGo");await n.waitForURL(/\/crew\?openExternalBrowser=1$/);
+    const o=await phone(LINE.replace(/ Line.*/,""),false);await o.goto(base+"/liff");await o.waitForURL(/\/crew$/);
+    // A photo or note still on this phone: the old page stays until it is sent.
+    const q=await phone(LINE,false);await q.goto(base+"/liff");await q.waitForSelector("#mvGo");
+    await q.evaluate(()=>qTx("readwrite",s=>s.put({id:"q1",own:"Umv1",at:Date.now()})));await q.reload();await q.waitForTimeout(1200);assert.equal(await q.locator("#mvGo").count(),0,"unsent work keeps the page");
+    for(const x of [p,n,o,q])await x.context().close();
   });
 
   await check("contractor app (LINE): join, admin approves, sees only its team's items and no customer data, 'installed' sets done with a crew note", async () => {

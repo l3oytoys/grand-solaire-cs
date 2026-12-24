@@ -326,3 +326,11 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-24: CS สรุป: contractors and bottlenecks drawn in the same row as ความคืบหน้า (name, counts, %, stacked green/purple/orange/gold bar, chevron); counts come from `progOf().tr`. Team table bar too. Owner "ทำให้เป็นรูปแบบเดียวกัน แบบใหม่".
 - 2026-12-24: ใหม่จากช่าง opens the exact item and note. Owner "เวลากดเข้าไปดูจะต้องเด้งไปจุดๆนั้นเลย". Crew web: a job's history is open at once, its heading still folds it. Owner "ประวัติของช่างให้แสดงเลยไม่ต้องย่อ", "มีปุ่มไว้".
 - 2026-12-24: crew web: orange box of open CS fixes removed from the job drawer; the history is drawn as CS cards. English glossary for crew spellings (`CREW_EN`). Owner "เอาด้านบนออกแล้วให้มันแสดงประวัติเอา แบบเดียวกับ cs", "แปลพวกไทย เป็น eng".
+- 2026-12-24: crew web room sheet: three equal chips a row, done/all per area, team pill in its colour and the ring in the bar. Owner "จัดเรียงหน้า 3แถวแบบ cs ขาด team สี และ percentage บนบาร์".
+- 2026-12-24: crew web room sheet: ติดปัญหา count/filter, six boxes 3×2; floor out of the bar, type in gold. Owner "ติดปัญหายังไม่มีตัวสรุปฟิลเตอร์ / เอาชั้นออก ใส่ type เด่นหน่อย สีตัวหนังสือ", "พื้นที่เหลือ … จากที่โยก % ไป".
+- 2026-12-24: crew web room sheet: frameless plan/print buttons, one-line bar, thinner count boxes. Owner "3แถวไม่เอากรอบปุ่ม แล้วแถบมันใหญ่ไปป่าว".
+- 2026-12-24: crew web floor card: แปลนชั้น button, counts as bubbles that filter the rooms. CS unit page: ประวัติ (0) shows with "ยังไม่มีบันทึก" when a unit has none (owner thought room 1238's history was gone; it never had a note).
+- 2026-12-24: one backend run failed once at "opens a room and saves" (chip still not เสร็จ after 6.5 s) while four browser jobs ran together; 6 repeats under double load passed.
+- 2026-12-24: /liff leads to the contractors' web app (owner "แก้ไข lineliff แก้ ให้พาไปยังแอพใหม่"): opens gs-crew /crew outside LINE by itself, with a button and copy link; unsent work is sent first. All 9 LINE members have a web ID.
+- 2026-12-24: owner "แก้ desktop ช่าง ยังไม่ชอบ เอาคล้ายๆ cs ได้": mockups next.
+- 2026-12-24: room 720: the crew report "กระจกแตก" (LINE) moved from ฟลอร์เดรน to ราว/กระจกระเบียง at the owner's ask, drain back to ยังไม่ตรวจ; audit 34469-34470, migrations/2026-12-24-room720-railing.sql (run once, do not replay).
