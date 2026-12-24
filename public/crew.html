@@ -513,7 +513,7 @@ function close(d,back=true){
  if(d===sheet&&CLOSING){CLOSING=false;for(const x of sheet.getAnimations({subtree:true}))x.cancel()}
  hide();OWN.add(d);d.close();if(d===photo)PV=null;
  if(d===sheet){if(sheetKind==='job')leftOver();sheetKind='';formLeft();focus=null;FLOG=false;NAVL=null;if(stale){stale=false;render()}if(!d.classList.contains('dock'))window.scrollTo(0,lastY)}
- if(d===sheet){const n=1+STACK.length-LATER.length;STACK=[];LATER.length=0;if(back&&history.state?.popup)history.go(-n)}else if(back&&history.state?.popup)history.back()
+ if(d===sheet){const n=1+STACK.length-LATER.length;STACK=[];LATER.length=0;roomUnder();if(back&&history.state?.popup)history.go(-n)}else if(back&&history.state?.popup)history.back()
 }
 let sheetKind='';
 // On a computer the room, its jobs and a note's form stand in a panel at the right and the map stays in use (owner picked B, 2026-12-24
@@ -531,11 +531,13 @@ function show(kind,title,subtitle,content,actions,keep=false,nav=''){
  if(CLOSING){CLOSING=false;sheet.style.pointerEvents=sheet.style.transform=sheet.style.transition='';for(const x of sheet.getAnimations({subtree:true}))x.cancel();if(!history.state?.popup)history.pushState({popup:true},'')}
  // An open sheet keeps its height when its page changes (owner 2026-12-21: tapping a job in the room shrank the sheet).
  const tall=sheet.open&&!docked()&&!dockOn(kind)&&sheetKind!=='menu'&&kind!=='menu'&&kind!=='floors'&&sheetKind!=='floors'&&kind!=='job'&&!(kind==='room'&&sheetKind==='job')?sheet.offsetHeight:0;sheet.dataset.k=kind;
- hide();sheetKind=kind;sheet.style.minHeight=tall?tall+'px':'';
+ if(OUT)sheet.style.transform=sheet.style.transition='';
+ hide();const nk=sheet.open&&sheetKind!==kind;sheetKind=kind;sheet.style.minHeight=tall?tall+'px':'';
  sheet.innerHTML=pageHtml(title,subtitle,content,actions,nav);
  sheet.setAttribute('aria-label',title.replace(/<[^>]*>/g,''));
  if(sheet.open)reseat();else{lastY=scrollY;openSheet();OPENAT=performance.now();history.pushState({popup:true},'')}
- $('.inside').scrollTop=y;lazy(sheet);
+ if(nk){sheet.style.transition='none';void sheet.offsetHeight;sheet.style.transition=''}// a new kind of page takes its own height at once
+ $('.inside').scrollTop=y;lazy(sheet);roomUnder();
  if(kind==='menu'){$('.handle').prepend($('.tools [data-act=menu] .av').cloneNode(true));menuPlace();return}
  if(kind==='floors')menuPlace();if(docked())return;
  const head=$('.handle');let start=0;
@@ -1106,7 +1108,9 @@ const LATER=[],hUp=n=>{const q=Math.min(n,LATER.length);LATER.length-=q;if(n-=q)
 function upTo(kind,k){if(NAV)return;const j=STACK.findLastIndex(x=>x.kind===kind&&x.k===k);if(j<0)return;const n=STACK.length-j;STACK.length=j;hUp(n)}
 function deeperHere(){const k=sheetKind,i=JI,r=focus;if(k==='job')deeper('job',i,()=>job2(i));else if(k==='room')deeper('room',r,()=>room2(r))}
 function closeAnim(from=0,back=true){
- if(!sheet.open||held()||CLOSING)return;const me=CLOSING={};const phone=matchMedia('(max-width:650px)').matches,quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(!sheet.open||held()||CLOSING)return;
+ if(back&&RU?.h.isConnected&&!FLOG){if((sheetKind==='job'||sheetKind==='form')&&BY.get(focus)){OUT=from;formLeft();return room2(focus)}sheet.style.transform=sheet.style.transition='';return history.back()}
+ const me=CLOSING={};const phone=matchMedia('(max-width:650px)').matches,quiet=matchMedia('(prefers-reduced-motion: reduce)').matches;
  sheet.style.pointerEvents='none';
  const done=()=>{if(CLOSING&&CLOSING!==me)return;sheet.style.pointerEvents=sheet.style.transform=sheet.style.transition='';if(!CLOSING)return;CLOSING=false;close(sheet,back)};if(quiet)return done();
  const a=sheet.animate(docked()?[{transform:'none',opacity:1},{transform:'translateX(40px)',opacity:0}]:sheetKind==='menu'?[{opacity:1},{opacity:0,transform:'translateY(-6px)'}]:phone?[{transform:`translateY(${from}px)`},{transform:'translateY(100%)'}]:[{transform:`translateY(${from}px)`,opacity:1},{transform:`translateY(${from+40}px)`,opacity:0}],{duration:sheetKind==='menu'?140:phone?240:180,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});
@@ -1372,9 +1376,9 @@ function room2(k,keep=false){
  const back=(sheetKind==='job'||sheetKind==='form')&&ROOMY?.k===k,from=sheetKind==='room'&&focus&&focus!==k?D.units.indexOf(BY.get(focus)):-1;
  if(back){roomF=ROOMY.f;keep=ROOMY.y;upTo('room',k)}
  if(LASTR!==k){const was=LASTR;LASTR=k;saveLast();for(const t of $$(`main [data-act$=":${was}"],main [data-act$=":${k}"]`))t.classList.toggle('last',t.dataset.act.endsWith(':'+k))}else if(!keep&&!back)roomF='';focus=k;
- const old=sheetKind==='room'&&from>=0?pageCopy():null,low=sheet.offsetHeight,v=roomView(u,roomF),at=D.units.indexOf(u),go=n=>n&&Object.assign(()=>room2(n.k),{peek:()=>roomView(n,'')});roomF=v.rf;
+ const old=back&&LOWP()||sheetKind==='room'&&from>=0?pageCopy():null,low=sheet.offsetHeight,v=roomView(u,roomF),at=D.units.indexOf(u),go=n=>n&&Object.assign(()=>room2(n.k),{peek:()=>roomView(n,'')});roomF=v.rf;
  show('room',...v.page.slice(0,4),keep,v.page[4]);
- if(!back||!rise(Math.max(0,sheet.offsetHeight-low)+'px'))glide(old,back?-1:from<0?0:at>from?1:-1);swipe(go(v.prev),go(v.next));
+ if(!back||!goDown(old,low))glide(old,back?-1:from<0?0:at>from?1:-1);swipe(go(v.prev),go(v.next));
  for(const x of POP)if(x[0]!=='m')POP.delete(x);
  if(docked()&&!keep)$('main .tile2.last')?.scrollIntoView({block:'nearest'})
 }
@@ -1400,9 +1404,33 @@ function roomView(u,rf){
 // Next room / next job slides in from the right, previous from the left; a finger drags the page and a swipe turns it.
 // On a phone a job rises from the bottom over its room, and the room rises back from the job's height (owner 2026-12-24
 // "ต้องเปิดเป็น drawer ไม่ใช่มาจากด้านข้าง"). Elsewhere it returns false and the page slides inside its panel.
-function rise(from){
- if(docked()||!matchMedia('(max-width:650px)').matches)return false;
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches)sheet.animate([{transform:`translateY(${from})`},{transform:'none'}],{duration:300,easing:'cubic-bezier(.2,.8,.2,1)'});return true
+const LOWP=()=>!docked()&&matchMedia('(max-width:650px)').matches;
+function rise(){
+ if(!LOWP())return false;
+ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){const o={duration:300,easing:'cubic-bezier(.2,.8,.2,1)'};sheet.animate([{transform:'translateY(100%)'},{transform:'none'}],o);if(RU?.h.isConnected)try{sheet.animate([{opacity:0},{opacity:1}],{...o,pseudoElement:'::backdrop'})}catch{}}return true
+}
+// The room stays in sight behind its job, as in CS (owner 2026-12-24 "เวลาเปิดแล้วหน้า checklist มันหาย"). All pages share the one #sheet, so on a phone the room is
+// drawn again under it, from the same roomView. shade: a page as #sheet would show it, in a closed shadow root, so nothing is found or read twice. Not a <dialog>: Chrome gives an open one its own close request, and it swallowed a quick second back.
+let RU=null,OUT=0;
+function shade(kind){
+ const h=document.createElement('div'),d=document.createElement('gs-page'),dim=document.createElement('i'),root=h.attachShadow({mode:'closed'});h.inert=true;h.setAttribute('aria-hidden','true');
+ h.style.cssText='position:absolute;inset:0;overflow:hidden;pointer-events:none;background:none;box-shadow:none';dim.style.cssText='position:absolute;inset:0;background:#17140f80';
+ d.id='sheet';d.dataset.k=kind;d.setAttribute('open','');d.style.cssText='position:absolute;inset:auto 0 0 0;width:100%;max-width:none;margin:0;min-height:0;overflow:hidden;animation:none;transition:none';
+ for(const e of document.head.querySelectorAll('style')){const c=document.createElement('style');c.textContent=e.textContent.replaceAll(':root[data-theme=dark]',':host([data-theme=dark])').replace(/\bdialog\b/g,'gs-page');root.append(c)}h.dataset.theme=document.documentElement.dataset.theme||'';const y=$('body>svg').cloneNode(true);root.append(y,dim,d);return{h,d,dim}
+}
+function roomUnder(){
+ const x=sheet.open&&sheetKind!=='room'&&LOWP()&&STACK.findLast(x=>x.kind==='room'),u=x&&BY.get(x.k);if(!u){RU?.h.remove();RU=null;return}
+ if(!RU){RU=shade('room');RU.h.style.position='fixed';RU.h.style.zIndex=60;document.body.append(RU.h)}
+ const m=ROOMY?.k===u.k?ROOMY:{f:'',y:0},v=roomView(u,m.f),p=pageHtml(...v.page).replace(' autofocus','');
+ if(RU.p!==p){RU.p=p;RU.d.innerHTML=p;lazy(RU.d)}RU.d.querySelector('.inside').scrollTop=m.y
+}
+matchMedia('(max-width:650px)').addEventListener('change',()=>{if(D)roomUnder()});
+// Back to the room: it is there at once, and a copy of the page that was over it goes down from where the finger left it.
+function goDown(g,h){
+ if(!LOWP())return false;const from=OUT;OUT=0;if(!g)return true;
+ const c=shade('job'),o={duration:240,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'};c.h.className='shGh';c.h.style.zIndex=5;c.d.style.height=h+'px';c.d.style.maxHeight='none';c.d.append(...g.children);sheet.append(c.h);
+ [...c.d.querySelectorAll('.inside,.jt2')].forEach((e,n)=>{const p=g._x[n];if(p){e.scrollLeft=p[0];e.scrollTop=p[1]}});
+ c.dim.animate([{opacity:1},{opacity:0}],o);c.d.animate([{transform:`translateY(${from}px)`},{transform:'translateY(100%)'}],o).onfinish=()=>c.h.remove();return true
 }
 function slide(d){const el=$('.inside');if(el&&d&&!LAND)el.classList.add(d>0?'inR':'inL')}
 // A press on ‹ › or ห้องถัดไป: the new page is there at once; a copy of the old one leaves on one side while the new one comes in from the other
@@ -1544,6 +1572,7 @@ const jGrow=t=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,160
 // Redraws the parts of an open job in place. The text box itself stays, so typing and the keyboard are not cut off.
 function jobSync(k,i,flash=false){
  const u=BY.get(k);if(!u)return;
+ if(RU)roomUnder();
  for(const el of jBoxes(k,i)){
   const t=document.createElement('template');t.innerHTML=jobBody(u,i,!!el.closest('#sheet'));const nw=t.content.firstElementChild;
   for(const p of ['st','ok','hist']){const a=el.querySelector(`[data-p=${p}]`),b=nw.querySelector(`[data-p=${p}]`);if(a.outerHTML!==b.outerHTML){const f=a.contains(document.activeElement)&&document.activeElement.dataset.act;a.replaceWith(b);if(f)[...b.querySelectorAll('[data-act]')].find(x=>x.dataset.act===f)?.focus({preventScroll:true})}}
@@ -1642,7 +1671,7 @@ function job2(i,keep=false,dir=0){
  const v=jobView(u,i).page,go=d=>{const n=jobAt(d)?.split(':');return n&&BY.get(n[0])&&Object.assign(()=>jobStep(d),{peek:()=>jobView(BY.get(n[0]),n[1])})};
  const old=dir?pageCopy():null;show('job',...v.slice(0,4),keep,v[4]);
  for(const t of $$('#sheet .jb textarea'))if(t.value)jGrow(t);
- if(fromRoom)OPENAT=performance.now();if(!fromRoom||!rise('100%'))glide(old,fromRoom?1:dir);swipe(go(-1),go(1));
+ if(fromRoom)OPENAT=performance.now();if(!fromRoom||!rise())glide(old,fromRoom?1:dir);swipe(go(-1),go(1));
  for(const x of POP)if(x[0]!=='m')POP.delete(x)
 }
 // ติดปัญหา reasons (owner 2026-12-21): all the same look, the most used first; a reason typed in "อื่น ๆ" twice or
@@ -1948,7 +1977,7 @@ async function act2(a,k,b){
 async function act(b){
  const [a,k,v]=b.dataset.act.split(':');
  // Opened over the room panel: back, ✕ and Escape return to the room.
- if(docked()&&/^(find|menu|mg|print|printrep|printroom|floorpick|jobpick)$/.test(a))deeperHere();
+ if((docked()||sheet.open&&(sheetKind==='room'||sheetKind==='job'))&&/^(find|menu|mg|print|printrep|printroom|floorpick|jobpick)$/.test(a))deeperHere();
  if(/^mg/.test(a))return mgAct(a,k,v,b);
  if(/^sd/.test(a))return sendAct(a,k,b);
  switch(a){
@@ -2153,7 +2182,7 @@ function pull(now){clearTimeout(pull.t);pull.t=setTimeout(async()=>{
 // New data or translations on the page as it stands: the open sheet, or the page with its scroll and search box.
 function redraw(){
  if(!D||!ID)return;
- if(sheet.open){stale=true;if(sheetKind==='sendmsg'){const e=$('#sdt'),m=sdMsg();if(e&&m!==SDSHOWN){if(e.value===(SDT.get(SDSHOWN)??SDSHOWN)&&!SDT.has(SDSHOWN))sdPreview();else{SDT.set(m,e.value);SDSHOWN=m}}}else if(sheetKind==='print')printPick();else if(sheetKind==='mg')mgAgain();else if(sheetKind==='room')room2(focus,true);else if(sheetKind==='job')jobSync(focus,JI);else if(sheetKind==='send')sendSheet(true);if(docked()){stale=false;render()}return}
+ if(sheet.open){stale=true;roomUnder();if(sheetKind==='sendmsg'){const e=$('#sdt'),m=sdMsg();if(e&&m!==SDSHOWN){if(e.value===(SDT.get(SDSHOWN)??SDSHOWN)&&!SDT.has(SDSHOWN))sdPreview();else{SDT.set(m,e.value);SDSHOWN=m}}}else if(sheetKind==='print')printPick();else if(sheetKind==='mg')mgAgain();else if(sheetKind==='room')room2(focus,true);else if(sheetKind==='job')jobSync(focus,JI);else if(sheetKind==='send')sendSheet(true);if(docked()){stale=false;render()}return}
  const y=scrollY,a=document.activeElement,f=a?.id,s=a?.selectionStart,e=a?.selectionEnd,set=a?.dataset?.set2;render();
  const b=f==='q'||f==='logSearch'?$('#'+f):set?$(`main [data-set2="${set}"]`):null;if(b){b.focus({preventScroll:true});if(!set)b.setSelectionRange(s,e)}scrollTo(0,y)
 }

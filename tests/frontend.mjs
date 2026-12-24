@@ -2061,6 +2061,22 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     }
   });
 
+  // Owner's video 2026-12-24: on letting go, the item popup fell to the bottom and came up again, and the page beside had other colours.
+  await check("letting go of a drag never replays the opening, and the page beside looks like the page it becomes", async () => {
+    const { page, errors, ctx } = await login(ALICE, { phone: true }); await page.emulateMedia({ reducedMotion: "no-preference", colorScheme: "dark" }); await fresh(page); await page.evaluate(() => pick("u503")); await page.waitForTimeout(500);
+    const cdp = await ctx.newCDPSession(page), t = (type, x, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y }] }), W = page.viewportSize().width;
+    const look = (q) => page.evaluate((q) => { const r = document.querySelector(q), R = r.getBoundingClientRect(), ghost = r.classList.contains("shGh"); return [getComputedStyle(r).backgroundColor, ...[...r.querySelectorAll("*")].filter((e) => (ghost || !e.closest(".shGh")) && !e.closest("svg") && e.getBoundingClientRect().width).map((e) => { const c = getComputedStyle(e), b = e.getBoundingClientRect(); return [e.tagName, c.backgroundColor, c.color, c.borderTopWidth, c.borderTopLeftRadius, c.fontSize, Math.round(b.left - R.left), Math.round(b.width), Math.round(b.height)].join(" "); })]; }, q);
+    const drag = async (sel, x, y, dx, dy, beside) => { await t("touchStart", x, y); for (let k = 1; k < 9; k++) { await t("touchMove", x + dx * k / 8, y + dy * k / 8); await page.waitForTimeout(12); } await page.waitForTimeout(220); const g = beside && await look(sel + ">.shGh");
+      await page.evaluate((sel) => { window.__t = []; const e = document.querySelector(sel), t0 = performance.now(); (function f() { __t.push(Math.round(e.getBoundingClientRect().top)); if (performance.now() - t0 < 550) requestAnimationFrame(f); })(); }, sel); await t("touchEnd"); await page.waitForTimeout(650);
+      if (g) assert.deepEqual(g, await look(sel), "the page beside is the page it becomes"); return page.evaluate(() => [Math.min(...__t), Math.max(...__t), __t.at(-1)]); };
+    assert.deepEqual(await drag("#unit", W - 60, 500, -W * 0.6, 3, true), [8, 8, 8]);
+    await openItem(page, 3); await page.waitForTimeout(500); const y = await page.evaluate(() => Math.round(document.getElementById("sheet").getBoundingClientRect().top)), still = [y, y, y];
+    assert.deepEqual(await drag("#sheet", W - 60, y + 130, -W * 0.6, 3, true), still, "next"); assert.deepEqual(await drag("#sheet", 60, y + 130, W * 0.6, 3, true), still, "previous"); assert.deepEqual(await drag("#sheet", W - 60, y + 130, -40, 2), still, "a short drag");
+    const p = await drag("#sheet", W / 2, y + 14, 0, 40); assert.ok(p[1] <= y + 41 && p[2] === y, "a small pull goes back up: " + p);
+    await page.evaluate(() => { closeSheet(); menuSheet(); }); await page.waitForTimeout(600); const m = await page.evaluate(() => Math.round(document.getElementById("sheet").getBoundingClientRect().top)), q = await drag("#sheet", W / 2, m + 14, 0, 40); assert.ok(q[1] <= m + 41 && q[2] === m, "any other drawer too: " + q);
+    assert.deepEqual(errors, []); await ctx.close();
+  });
+
   await check("the photo viewer shows the photo beside while a finger drags", async () => {
     const { page, errors, ctx } = await login(ALICE, { phone: true }); await page.emulateMedia({ reducedMotion: "no-preference" }); await fresh(page);
     await page.evaluate(() => { const c = document.createElement("canvas"); c.width = 60; c.height = 80; const l = ["red", "green", "blue"].map((k) => { const g = c.getContext("2d"); g.fillStyle = k; g.fillRect(0, 0, 60, 80); return c.toDataURL(); }); lbOpen(l, 0); }); await page.waitForTimeout(300);
