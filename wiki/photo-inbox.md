@@ -195,19 +195,15 @@ Replaces the v5 popup flow for admins (`ibvV5()`); everyone else keeps the chips
   last 3 rooms of the floor" gave 0 wrong of 286. One person, one floor. Asked the owner.
 - Photos used on a record leave the strip after a reload, though half of the attachments use a photo again: keep the walk order when building.
 
-## Room check trial, `/try` (owner 2026-12-24)
+## Checking a room by its list (owner 2026-12-24 "เอาขึ้นหน้าตรวจจริง")
 
-Owner: "หน้าตรวจยังไม่เคลียร์เท่าไหร่ ขอเสมือนจริงหน่อย ลองดึงมาสักห้อง 2 ห้อง เอาแค่ข้อมูลมาแต่ไม่เอาที่ลงบันทึกไว้".
+Tried first on /try (two real rooms shown blank, nothing saved; that page and `src/try.js` are gone). In `public/index.html`, above `start()`:
 
-- https://cs.aehome.workers.dev/try, admins only. The live app page with two parts added by `src/try.js`: `PATCHES` are exact pieces of
-  `public/index.html` and what they become. `public/index.html` itself is not changed. If an edit there touches one of those pieces, `/try`
-  answers 500 and the frontend test "room check trial" fails: update the patch in the same change.
-- `public/try-shim.txt` runs first. Reads go to the server. Every other request is answered in the browser, there is no live socket, and
-  localStorage, sessionStorage and IndexedDB are separate, so the real outbox and settings stay as they were.
-- Rooms: 120 and 115 while they still have 8 photos waiting, else the rooms with the most. Their results, records, stage and sales data are
-  dropped before the app sees them. Common notes come from the other rooms.
-- `public/try-app.txt` is design 1: opening an item brings a likely photo on screen and dims all but the 5 likeliest (nothing is picked);
-  "ข้อต่อไปที่ยังไม่ตรวจ" goes to the next unchecked item; leaving a started room lists what is still unchecked.
-- The likely photos come from the place in the walk (`TRW`, 10 checked rooms of floor 1). Leaving each room out in turn: a photo that was
-  really attached is among the 5 for 90% of 198 items, among the first 3 for 77%, the very first for 46%. Not measured on other floors or walks.
-- Not in the real room page yet. If the owner says yes, move the pieces into `public/index.html` and delete `/try`.
+- **Likely photos** (`lkTop`, `lkLk`, `lkAim`, `lkShow`): opening an item brings a likely photo on screen and dims all but the 5 likeliest. Nothing is picked.
+  They come from the place in the walk (`LKW`, 10 checked rooms of floor 1). Leaving each room out in turn: a photo that was really attached is among
+  the 5 for 90% of 198 items, the very first for 46%. Not measured on other floors. No marks when 5 or fewer photos are left.
+- `lkWalk` keeps the walk's order on the device (`gsWalk`, last 12 units), since used photos leave the inbox and a reload forgets them.
+- **Next unchecked item** (`nxHTML`, `.nxI`) stands under the statuses in the unit page's popup, not in ตามรายการ or งานค้าง, and not for read only accounts.
+  "ตรวจครบทุกข้อแล้ว" shows only to the person who checked something on this visit.
+- **Leaving** (`ckLeave`): back, phone back and another room ask first, naming what is unchecked, only when this person set 3 or more unchecked items on this
+  visit (`CKV`, filled in `applyStatus`). Changing one thing or only looking never asks. The menu (หน้าหลัก, สรุป…) does not ask.

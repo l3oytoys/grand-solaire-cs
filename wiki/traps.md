@@ -66,3 +66,5 @@
 - **Leaving a form by any way out** (2026-12-23): the crew web closes a sheet from six places (✕, กลับ, outside, Escape, phone back, drag). Put what must happen on leaving in `formLeft()` / `leftOver()`, not at one button.
 - **`D` must not be emptied before its replacement has arrived** (2026-12-23): `setTeam` did, and no signal left an empty page.
 - `teamWanted()` answers from `D` once it is loaded, so it cannot tell whether the saved team is out of date; `load()` always writes it.
+- **Outbox, save at the end of a run (2026-12-24):** `flush()` returns the running `FL`; a save queued while that run was closing was not sent until the next sync (15 s, or 60 s with a live socket) although the screen said "บันทึกแล้ว". `FLW` notes such a call and `flush1` answers true only when the outbox was emptied, then it goes again. Never restart after a failed run there: the retry timer (`QRT`) or `loop` does that. Test "two saves in a row both go out at once".
+- **A flaky photo test was this bug.** Slow the page to find such races: CDP `Emulation.setCPUThrottlingRate` 4–6 in a copy of the test.
