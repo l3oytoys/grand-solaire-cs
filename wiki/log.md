@@ -335,3 +335,4 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-24: owner "แก้ desktop ช่าง ยังไม่ชอบ เอาคล้ายๆ cs ได้": mockups next.
 - 2026-12-24: room 720: the crew report "กระจกแตก" (LINE) moved from ฟลอร์เดรน to ราว/กระจกระเบียง at the owner's ask, drain back to ยังไม่ตรวจ; audit 34469-34470, migrations/2026-12-24-room720-railing.sql (run once, do not replay).
 - 2026-12-24: live 92d50c45. Owner picked B for the crew web on a computer: side menu and toolbar as CS, a room opens in a panel on the right with the map still in view.
+- 2026-12-24: live a6e7109e. Crew web on a computer rebuilt as design B (left menu, toolbar with floor stepper, room and job in a non-modal panel beside the map), see crew-app.md. Full suite 4 PASS, crew-fixes PASS; checked at 1024/1280/1440 on test data, not on a contractor's own computer.
