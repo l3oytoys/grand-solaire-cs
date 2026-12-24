@@ -367,6 +367,9 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await setTo("1","s1");await setTo("w","sw");await setTo("g","sg");assert.equal(await b816(1),"w");
     // From the ประวัติ tab a job opens on its own: ✕ and a save both return to the list, not to a room.
     await p.click('[data-act="v2:log"]');
+    // The dot of each note has the colour of its own status, a closed fix included.
+    {const c=await p.$$eval("main .lgr .h2",r=>r.map(e=>[e.classList[1],e.querySelector(".grow").firstChild.textContent+e.querySelector(".grow").childNodes[1].textContent]));assert.ok(c.length>3);
+      const of=[["งานแก้ปิดแล้ว","s1"],["CS เปิดงานแก้","sx"],["ติดปัญหา","sp"],["เสร็จ","s1"],["ยังไม่ติดตั้ง","sw"],["กำลังติดตั้ง","sg"]];let seen=new Set();for(const[k,t]of c)for(const[w,q]of of)if(t.endsWith("· "+w)||t.endsWith("· "+w+" ")){assert.equal(k,q,t);seen.add(w)}assert.ok(seen.has("ติดปัญหา")&&seen.size>1,[...seen]+" of "+c.map(x=>x[1]))}
     await p.fill("#logSearch","รอของ");await p.selectOption('[data-set2="logS2"]',"open");
     await p.waitForSelector('main [data-act="hit:u812:1"]');
     assert.equal(await p.locator('main [data-act="hit:u816:1"]').count(),0);

@@ -82,3 +82,16 @@ Every screen of CS and the crew web, on phone and computer. Fixed:
 - **Crew**: a point with an open ticket is ต้องแก้ไข on the floor, in สรุป, in ส่งงาน and on paper (`sOf`), whatever its status says. An edit left unsaved is kept (`EDR`). Changing team without signal keeps the team on screen. Two admins cannot overwrite each other (`rev`/`at`, 409). Search takes several words ("1402 โถ") and counts everything. The room report shows the newest entry, ติดปัญหา and กำลังติดตั้ง.
 
 Not covered: real phones, Safari on a real iPhone, printers. The CS toolbar still wraps to two rows near 1240 px.
+
+## CS and the crew web side by side (2026-12-24)
+
+Fixed: a second finger during a pull left the CS item popup half moved with its motion off; crew history dots follow the status of each note (`noteCls`: a closed fix green, ติดปัญหา dark orange, plain CS words grey), before that every CS note was red; the crew's search drawer showed every count in red because its tile rules only applied inside `.v2`.
+
+Open, for the owner to choose (looks or use, not built):
+- Words: CS says ผ่าน on the map, summary and search but เสร็จ in the room; the crew web says เสร็จ everywhere. English: Stuck / Problem, Needs fix / To fix, Unchecked / Not checked, unit / room.
+- Finished room tile: tinted in the crew web, plain with "ครบแล้ว" in CS.
+- Next room: a filled bar at the bottom in the crew web, a small button at the top in CS; no previous room in CS's head.
+- Search: rows in CS, tiles in the crew web.
+- Crew history has five native selects over three rows on a phone.
+- Crew desktop: no arrow keys or digits 1-4 in the job panel, CS has both.
+- ส่งงาน in the crew web still says ผู้รับเหมา once.

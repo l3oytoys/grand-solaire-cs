@@ -1907,7 +1907,7 @@ document.addEventListener("touchmove",e=>{if($("scrim").hidden||DRAG||!e.cancela
 /* drawer: drag down from the top of the sheet (content scrolled to the top) to close, as on every phone; a short drag springs back */
 // The item popup also takes a drag of its head from anywhere in the page, opens taller when its head is pulled up, and turns to the next item sideways.
 {const sh=$("sheet");let d=null;const low=matchMedia("(max-width:699px)");
-  sh.addEventListener("touchstart",e=>{GH?.fin?.();if(e.touches.length!==1){if(d?.ax==="x")ghEnd(false);d=null;return}const t=e.touches[0],q=x=>!!e.target.closest(x),it=sh.classList.contains("itS"),hd=it&&q("#sheet>.uh"),fld=q("textarea,input,select,.qtx,.lbf");
+  sh.addEventListener("touchstart",e=>{GH?.fin?.();if(e.touches.length!==1){if(d?.ax)end({type:"touchcancel"});d=null;return}const t=e.touches[0],q=x=>!!e.target.closest(x),it=sh.classList.contains("itS"),hd=it&&q("#sheet>.uh"),fld=q("textarea,input,select,.qtx,.lbf");
     const v=low.matches&&!fld&&!q(".phw,[data-trk]")&&(hd||sh.scrollTop<=0),h=it&&!fld&&t.clientX>20&&!q(".ibvSh,.ibvPk,.ibvS");
     d=v||h?{y:t.clientY,x:t.clientX,t:Date.now(),v,h,hd,h0:sh.offsetHeight,ax:""}:null},{passive:true});
   sh.addEventListener("touchmove",e=>{if(!d)return;const t=e.touches[0],dy=t.clientY-d.y,dx=t.clientX-d.x;
