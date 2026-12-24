@@ -176,14 +176,7 @@ body.vdash .filters,body.vplan .filters,body.vdash #sum{display:none}
 .ds-r{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:13.5px;flex-wrap:wrap}.ds-dt{min-width:60px;font-size:12.5px;font-weight:600;color:var(--mute);font-variant-numeric:tabular-nums}.ds-dt.due{color:var(--sx)}.ds-nm{flex:1;min-width:140px;font-weight:600}.ds-nm small{font-weight:400;color:var(--mute);margin-left:4px}
 .ds-ft{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);font-size:12px;color:var(--mute);flex-wrap:wrap}
 .dgrid{display:grid;grid-template-columns:1.15fr 1fr;gap:14px}@media(max-width:860px){.dgrid{grid-template-columns:1fr}}
-.dtr{display:grid;gap:5px;padding:10px 6px;margin:0 -6px;border-bottom:1px solid var(--line);border-radius:10px;cursor:pointer}.dtr:last-of-type{border-bottom:0}.dtr-t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.dtr-t b{font-size:13.5px;font-weight:600}.dtr-t em{font-style:normal;font-size:13.5px;font-weight:700;font-variant-numeric:tabular-nums}
-.dtr-b{height:6px;background:var(--s-);border-radius:999px;overflow:hidden}.dtr-b i{display:block;height:100%;background:var(--s1);border-radius:999px;transition:width .5s var(--ease)}
-.dtr-m{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:11.5px;color:var(--mute)}
-@media(hover:hover){.dtr:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}}
-.rk{display:grid;grid-template-columns:22px 1fr minmax(60px,96px) 44px;align-items:center;gap:8px;padding:7px 4px;margin:0 -4px;border-bottom:1px solid var(--line);font-size:13px;border-radius:8px;cursor:pointer;width:calc(100% + 8px);border-left:0;border-right:0;border-top:0;background:transparent;text-align:left;min-height:36px}
-.rk:last-child{border-bottom:0}.rk-n{font-size:11.5px;font-weight:700;color:var(--mute);text-align:center}.rk-t{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rk-b{height:7px;background:var(--s-);border-radius:999px;overflow:hidden}.rk-b i{display:block;height:100%;border-radius:999px;background:var(--c,var(--sx))}.rk-v{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
-@media(hover:hover){.rk:hover{background:color-mix(in srgb,var(--ink) 4%,transparent)}}
-.rk-sub{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line)}.rk-sub h4{margin:0 0 6px;font-size:12.5px;color:var(--mute);display:flex;justify-content:space-between;font-weight:600}
+.dgrid .pgl{margin:0}.dgrid .pgk{flex-wrap:wrap}.dgrid .pgk+.pgl~.pgk{margin-top:18px;font-size:15px}.pgk .tseg{margin-left:auto}.pgk .tseg button{min-height:44px}.pgr>button.nos{min-height:54px}.pgr .pgv small{display:inline;font-size:13px;font-weight:500;margin-left:4px}.pgl .note{padding:14px;margin:0}
 .hb{display:grid;grid-template-columns:minmax(90px,48%) 1fr 3.2em;align-items:center;gap:10px;font-size:13px;padding:5px 0}
 .hl{display:flex;align-items:center;gap:6px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.hl .sdot{flex:none}
 .hb .tr{height:7px;background:var(--s-);border-radius:999px;overflow:hidden}.hb .tr i{display:block;height:100%;border-radius:999px;background:var(--c,var(--s1));transition:width .5s var(--ease)}
@@ -192,7 +185,7 @@ body.vdash .filters,body.vplan .filters,body.vdash #sum{display:none}
 .dtbl{overflow-x:auto}.dtbl table{width:100%;border-collapse:collapse;font-size:13px}.dtbl th{text-align:left;color:var(--mute);font-weight:600;font-size:12px;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
 .dtbl td{padding:9px 8px;border-bottom:1px solid var(--line);white-space:nowrap}.dtbl .num{text-align:right;font-variant-numeric:tabular-nums}.dtbl tbody tr{cursor:pointer}.dtbl tbody tr:hover{background:var(--s-)}
 .dtbl .subn{display:block;font-size:11px;color:var(--mute);font-weight:400}
-.tbar{display:inline-block;width:84px;height:7px;background:var(--s-);border-radius:999px;overflow:hidden;vertical-align:middle;margin-right:8px}@media(max-width:600px){.tbar{width:46px}}.tbar i{display:block;height:100%;background:var(--s1);border-radius:999px}
+.pgb.tbar{display:inline-flex;width:84px;vertical-align:middle;margin-right:8px}@media(max-width:600px){.pgb.tbar{width:46px}}
 .dtbl em{font-style:normal;font-variant-numeric:tabular-nums;font-weight:600}
 .cs-strip{background:var(--s-);border-radius:12px;padding:0 14px;font-size:12.5px;color:var(--mute)}.cs-strip summary{min-height:44px;padding:8px 0;display:flex;justify-content:space-between;align-items:center;gap:6px 10px;flex-wrap:wrap;cursor:pointer;list-style:none}.cs-strip summary::-webkit-details-marker{display:none}.cs-strip summary b{color:var(--ink)}.cs-strip summary::after{content:"▾";margin-left:auto}.cs-strip[open] summary::after{content:"▴"}.cs-strip .cs-in{padding:6px 0 12px;border-top:1px solid var(--line)}
 .fl.flash{animation:flash 1.6s ease}@keyframes flash{0%,40%{background:color-mix(in srgb,var(--brand) 22%,transparent)}100%{background:transparent}}
@@ -803,7 +796,7 @@ body.ro .stbtns button:not([aria-pressed=true]){opacity:.35}body.ro :is(#ntOpen,
 .pair{grid-column:span 2;display:grid;grid-template-columns:1fr 1fr;gap:4px;border-radius:14px;box-shadow:0 0 0 2px var(--brand)}
 .map.team .c{background:color-mix(in srgb,var(--tc,var(--tX)) 14%,var(--card));border-left:4px solid var(--tc)}
 .mchips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}.mchips>button,#mcl>button{display:inline-flex;align-items:center;gap:7px;min-height:40px;padding:0 13px;border-radius:20px;border:1px solid var(--line);background:var(--card);font-size:14px;white-space:nowrap;flex:none}#mcl{display:contents}#mcl b{font-variant-numeric:tabular-nums}#mcl>button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.crw{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border-top:1px solid var(--line);border-radius:0}.crw img{flex:none;width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--line)}.crw>div{min-width:0}.crwS{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;white-space:nowrap;vertical-align:middle}.crwS .ic{width:16px;height:16px}.crwT{font-size:14px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.crw{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 0;border-top:1px solid var(--line);border-radius:0}.crw img{flex:none;width:36px;height:36px;border-radius:50%;object-fit:cover;background:var(--line)}.crw>div{min-width:0}.crwS{display:inline-flex;align-items:center;gap:4px;font-size:13px;font-weight:600;white-space:nowrap;vertical-align:middle}.crwS .ic{width:16px;height:16px}[data-iss].lit{animation:flash 2.4s ease}.crwT{font-size:14px;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 #mchips>.crewBar,.dac>.crewBar{background:#fff0f3;border-color:#fecdd3;color:#9f1239}
 @media(max-width:900px){
   #vMap>section{display:flex;flex-direction:column}#key{order:2;margin:14px 0 0}#key .mode{margin:0;width:100%}#key .mode button{flex:1;padding:0 4px}#vMap>section>.note{order:3}
@@ -1659,7 +1652,7 @@ async function itemAfter(v){const u=byKey[v.k];if(!u||v.i===-1)return;const rest
 const phone=()=>matchMedia("(max-width:900px)").matches;
 // In the fix list a unit opens beside the list (over it on a phone), as on the map; Back returns to the same place in the list.
 let FXY=0;
-function pick(k){if(sel!==k)OPEN=null;if(byKey[k]){setMF(byKey[k].f);LASTU=k;LS.set("gsLastU",k)}crewOpen(k);sel=k;BI.back=view==="item";if(view==="fix"&&!document.body.classList.contains("uopen"))FXY=scrollY;if(view!=="map"&&view!=="fix")setView("map");const was=document.body.classList.contains("uopen");document.body.classList.add("uopen");render();
+function pick(k,one){if(sel!==k)OPEN=null;if(byKey[k]){setMF(byKey[k].f);LASTU=k;LS.set("gsLastU",k)}crewOpen(k,one);sel=k;BI.back=view==="item";if(view==="fix"&&!document.body.classList.contains("uopen"))FXY=scrollY;if(view!=="map"&&view!=="fix")setView("map");const was=document.body.classList.contains("uopen");document.body.classList.add("uopen");render();
   if(phone()){if(!was)history.pushState({u:1},"");scrollTo({top:0})}else if(!was)document.querySelector("#map .c.sel")?.scrollIntoView({block:"nearest"})}
 function unpick(){if(!fQv())$("fQ").value="";if(!$("sheet").hidden&&$("sheet").classList.contains("dock"))closeSheet();document.body.classList.remove("uopen");if(BI.back){BI.back=false;setView("item")}const k=sel;if(!phone())sel=null;render();if(view==="fix"){scrollTo({top:FXY});return}if(view==="map")document.querySelector(`#map .c[data-k="${CSS.escape(String(k))}"]`)?.scrollIntoView({block:"center"})}
 // Back never leaves the app (owner 2026-12-19 "กดกลับได้ back ได้โดยไม่ออกแอพ cs"): a guard entry sits on top of the page's own,
@@ -2566,14 +2559,14 @@ let PGBY="job",PGLEFT=false,PGOP="",PGALL=false,PG=null;
 const pgWide=matchMedia("(min-width:1000px)"),pg0=()=>({n:0,d:0,g:0,b:0,w:0}),pgSum=l=>l.reduce((a,v)=>{if(v)for(const k in a)a[k]+=v[k];return a},pg0()),pgUn=v=>v.n-v.d-v.g-v.b-v.w;
 const pgRaw=(x,n)=>n?x*100/n:0,pgTxt=(x,n)=>{const p=pgRaw(x,n);return p===0?"0%":p<.05?"&lt;0.1%":p<10?p.toFixed(1)+"%":x===n?"100%":Math.min(99,Math.round(p))+"%"},pgV=v=>pgTxt(v.d,v.n);
 function progOf(team){
-  const FL=[...new Set((team?U.filter(u=>u.team===team):U).map(u=>u.f))].sort((a,b)=>a-b),at=new Map(FL.map((f,i)=>[f,i])),by=new Map(),jobs=new Map(),tm={};
-  const jobFor=b=>{let j=by.get(b);if(!j){const n=iName(b);j=jobs.get(n);if(!j)jobs.set(n,j={name:n,ids:[],f:FL.map(()=>null)});j.ids.push(b);by.set(b,j)}return j};
+  const FL=[...new Set((team?U.filter(u=>u.team===team):U).map(u=>u.f))].sort((a,b)=>a-b),at=new Map(FL.map((f,i)=>[f,i])),by=new Map(),jobs=new Map(),tm={},tr={};
+  const kind=["d","","w","g","b"],jobFor=b=>{let j=by.get(b);if(!j){const n=iName(b);j=jobs.get(n);if(!j)jobs.set(n,j={name:n,ids:[],f:FL.map(()=>null)});j.ids.push(b);by.set(b,j)}return j};
   for(const i of ordItems())jobFor(baseOf(i));
-  for(const u of U){const s=st(u),tags=crewTags(u.k),m=new Map(),mine=!team||u.team===team,t=tm[u.team||""]??={n:0,d:0};
-    for(const i of allItems(s.ty)){const c=sOf(s,i),ct=tags.size&&c!=="x"?ctOf(u.k,i,c):"",r=c==="x"||ct==="pb"?4:ct==="go"?3:c==="w"?2:c==="-"?1:0,j=jobFor(baseOf(i));if(!(m.get(j)>=r))m.set(j,r)}
-    for(const[j,r]of m){t.n++;if(!r)t.d++;if(mine){const v=j.f[at.get(u.f)]??=pg0();v.n++;if(r!==1)v[["d","","w","g","b"][r]]++}}}
+  for(const u of U){const s=st(u),tags=crewTags(u.k),m=new Map(),mine=!team||u.team===team,t=tm[u.team||""]??=pg0();
+    for(const i of allItems(s.ty)){const c=sOf(s,i),ct=tags.size&&c!=="x"?ctOf(u.k,i,c):"",r=c==="x"||ct==="pb"?4:ct==="go"?3:c==="w"?2:c==="-"?1:0,j=jobFor(baseOf(i));if(!(m.get(j)>=r))m.set(j,r);if(mine){const v=tr[trOf(i)]??=pg0();v.n++;if(r!==1)v[kind[r]]++}}
+    for(const[j,r]of m){t.n++;if(r!==1)t[kind[r]]++;if(mine){const v=j.f[at.get(u.f)]??=pg0();v.n++;if(r!==1)v[kind[r]]++}}}
   const J=[...jobs.values()].filter(j=>j.f.some(Boolean));for(const j of J)j.all=pgSum(j.f);
-  return{FL,J,fl:FL.map((f,i)=>({f,all:pgSum(J.map(j=>j.f[i]))})),all:pgSum(J.map(j=>j.all)),tm,bld:Object.values(tm).reduce((a,t)=>({n:a.n+t.n,d:a.d+t.d}),{n:0,d:0})}}
+  return{FL,J,fl:FL.map((f,i)=>({f,all:pgSum(J.map(j=>j.f[i]))})),all:pgSum(J.map(j=>j.all)),tm,tr,bld:pgSum(Object.values(tm))}}
 const pgBar=v=>`<span class="pgb">${[["pgd",v.d],["pgi",v.g],["pgx",v.b],["pgw",v.w]].map(([c,x])=>`<i class="${c}" style="width:${pgRaw(x,v.n)}%"></i>`).join("")}</span>`;
 // A dash is a job nobody has checked on that floor yet, so it does not read as 0% done.
 // name is HTML already: the caller escapes it.
@@ -2593,7 +2586,7 @@ function pgList(){
   <div class="pg2"><div class="pgl">${rows.map(([id,v,n,sub])=>`<div class="pgr${PGOP===id?" on":""}" data-pgid="${id}"><button type="button" data-pgr="${id}" aria-expanded="${PGOP===id}"><span><b>${n}</b><small>${sub}</small></span><span class="pgv">${pgV(v)}</span>${pgBar(v)}${icon("right")}</button><div class="pgf"><div>${PGOP===id&&!W?pgOpen(id):""}</div></div></div>`).join("")}${all>N?`<button type="button" class="pga" data-pgall>${PGALL?T("แสดงน้อยลง","Show fewer"):`${T("ดูทั้งหมด","Show all")} ${all} ${PGBY==="job"?T("งาน","jobs"):T("ชั้น","floors")}`}</button>`:""}</div>${W&&PGOP?`<aside class="dcard pgp">${pgPane()}</aside>`:""}</div>`}
 // Opens in place so the page keeps its scroll; on a computer the parts show beside the list.
 function pgToggle(id){const W=pgWide.matches,was=PGOP;if(W&&was===id)return;PGOP=was===id?"":id;
-  for(const e of document.querySelectorAll("#dash .pgr")){const on=e.dataset.pgid===PGOP,q=e.querySelector(".pgf>div");if(on&&!W){q.innerHTML=pgOpen(id);void e.offsetHeight}e.classList.toggle("on",on);e.firstChild.setAttribute("aria-expanded",on)}
+  for(const e of document.querySelectorAll("#dash .pgr[data-pgid]")){const on=e.dataset.pgid===PGOP,q=e.querySelector(".pgf>div");if(on&&!W){q.innerHTML=pgOpen(id);void e.offsetHeight}e.classList.toggle("on",on);e.firstChild.setAttribute("aria-expanded",on)}
   if(W)document.querySelector("#dash .pgp").innerHTML=pgPane()}
 // A job kept under several places opens at the first place with work left on that floor.
 function pgGo(x,i){const f=PG.FL[i],us=(byFl.get(f)||[]).filter(u=>!DTEAM||u.team===DTEAM),ids=PG.J[x].ids,has=(b,left)=>us.some(u=>{const c=itemSt(u,b);return c&&(!left||c!=="1")});
@@ -2601,19 +2594,18 @@ function pgGo(x,i){const f=PG.FL[i],us=(byFl.get(f)||[]).filter(u=>!DTEAM||u.tea
 pgWide.addEventListener("change",()=>{if(view==="dash")renderDash()});
 function renderDash(){const box=$("dash");if(!box)return;const csCur=box.querySelector(".cs-strip");if(csCur)DCS=csCur.open;const td=today(),teams=teamsAll(),wkAgo=Date.now()-7*864e5;if(DTEAM&&!teams.includes(DTEAM))DTEAM="";
   const UU=DTEAM?U.filter(u=>u.team===DTEAM):U,keys=new Set(UU.map(u=>u.k)),iv=Object.values(ISS).filter(v=>keys.has(v.k)&&v.st!=="note");
-  let chk=0,chk7=0,ready=0;const fl={},stc={},tp={};
-  for(const u of UU){const s=st(u),p=pct(s),t=touched(s);if(t)chk++;if(live[u.k]?.at>=wkAgo)chk7++;if(p===1)ready++;const r=(fl[u.f]??={n:0,c:0,r:0});r.n++;if(t)r.c++;if(p===1)r.r++;const c=curStage(u).s||"";stc[c]=(stc[c]||0)+1;
-    for(const i of allItems(s.ty)){const v=sOf(s,i),tr=(tp[trOf(i)]??=[0,0]);tr[1]++;if(v==="1")tr[0]++}}
+  let chk=0,chk7=0,ready=0;const fl={},stc={};
+  for(const u of UU){const s=st(u),p=pct(s),t=touched(s);if(t)chk++;if(live[u.k]?.at>=wkAgo)chk7++;if(p===1)ready++;const r=(fl[u.f]??={n:0,c:0,r:0});r.n++;if(t)r.c++;if(p===1)r.r++;const c=curStage(u).s||"";stc[c]=(stc[c]||0)+1}
   PG=progOf(DTEAM);PG.info=fl;
   const open=iv.filter(v=>v.st==="open"||v.st==="fixed"),late=open.filter(v=>v.due&&v.due<td),closed=iv.filter(v=>v.st==="closed"),cl7=closed.filter(v=>(v.cat||v.at)>=wkAgo),wj=wJobs().filter(j=>keys.has(j.u.k)),wR=new Set(wj.map(j=>j.u.k)).size;
   const n=x=>x.toLocaleString(),pc=x=>pcs(x)+"%",A=PG.all;
   const sold=UU.filter(u=>u.sale==="SOLD"||SIDX(curStage(u).s)>=SIDX("sold")&&curStage(u).s!=="note").length,hand=stc.hand||0;
   const stg=[["",T("ยังไม่เริ่ม","Not started"),"#cbd5e1"],...STG.filter(x=>x[0]!=="note").map(x=>[x[0],LANG==="en"?x[3]:x[2],x[4]])];
-  const trs=TRADES.map(t=>{const o=open.filter(v=>(v.tr||trOf(v.i))===t[0]),[ok,all]=tp[t[0]]||[0,0];return[t[0],o.length,o.filter(v=>v.due&&v.due<td).length,ok,all,wj.filter(j=>j.tr===t[0]).length]}).filter(r=>r[4]||r[1]).sort((a,b)=>(a[4]?a[3]/a[4]:1)-(b[4]?b[3]/b[4]:1));
+  const trs=TRADES.map(t=>{const o=open.filter(v=>(v.tr||trOf(v.i))===t[0]),v=PG.tr[t[0]]||pg0();return[t[0],o.length,o.filter(v=>v.due&&v.due<td).length,v,wj.filter(j=>j.tr===t[0]).length]}).filter(r=>r[3].n||r[1]).sort((a,b)=>(a[3].n?a[3].d/a[3].n:1)-(b[3].n?b[3].d/b[3].n:1));
   const ic={};for(const v of open)if(v.i!==-1){const b=baseOf(v.i);ic[b]=(ic[b]||0)+1}const topD=Object.entries(ic).sort((a,b)=>b[1]-a[1]).slice(0,6),dmax=Math.max(1,...topD.map(x=>x[1]));
   const wc={},wcs=new Set();for(const j of wj){const b=baseOf(j.i),k=j.u.k+"|"+b;if(wcs.has(k))continue;wcs.add(k);wc[b]=(wc[b]||0)+1}const topW=Object.entries(wc).sort((a,b)=>b[1]-a[1]).slice(0,6),wmax=Math.max(1,...topW.map(x=>x[1]));
-  const rkRow=(list,mx,col,unit)=>`${list.map(([b,v],idx)=>`<button type="button" class="rk" data-dbi="${esc(b)}" data-tip="${esc(`${iName(pI(b))}: ${n(v)} ${unit}`)}"><span class="rk-n">${idx+1}</span><span class="rk-t">${esc(iName(pI(b)))}</span><span class="rk-b"><i style="width:${Math.max(4,v/mx*100)}%;--c:${col}"></i></span><span class="rk-v">${n(v)}</span></button>`).join("")}`;
-  const tStat=(t,us)=>{let c=0,r=0;for(const u of us){const s=st(u);if(touched(s))c++;if(pct(s)===1)r++}const ks=new Set(us.map(u=>u.k)),iv2=Object.values(ISS).filter(v=>ks.has(v.k)&&v.st!=="note"),o=iv2.filter(v=>v.st==="open"||v.st==="fixed");return{t,n:us.length,c,r,v:t?PG.tm[t]||{n:0,d:0}:PG.bld,o:o.length,w:us.filter(u=>TODO().get(u.k)?.w).length,l:o.filter(v=>v.due&&v.due<td).length}};
+  const rkRow=(list,mx,col,unit)=>`<div class="pgl">${list.map(([b,v])=>`<div class="pgr"><button type="button" class="nos" data-dbi="${esc(b)}"><b>${esc(iName(pI(b)))}</b><span class="pgv">${n(v)}<small>${unit}</small></span><span class="pgb"><i style="width:${Math.max(4,v/mx*100)}%;--c:${col}"></i></span>${icon("right")}</button></div>`).join("")}</div>`;
+  const tStat=(t,us)=>{let c=0,r=0;for(const u of us){const s=st(u);if(touched(s))c++;if(pct(s)===1)r++}const ks=new Set(us.map(u=>u.k)),iv2=Object.values(ISS).filter(v=>ks.has(v.k)&&v.st!=="note"),o=iv2.filter(v=>v.st==="open"||v.st==="fixed");return{t,n:us.length,c,r,v:t?PG.tm[t]||pg0():PG.bld,o:o.length,w:us.filter(u=>TODO().get(u.k)?.w).length,l:o.filter(v=>v.due&&v.due<td).length}};
   const tm=(DTEAM?[DTEAM]:teams).map(t=>tStat(t,U.filter(u=>u.team===t))).filter(x=>x.n),tAll=tStat("",U),NB=Math.max(1,U.length);
   const tCtl=teams.length<=5?`<div class="tseg" role="group" aria-label="${T("ทีม","Team")}">${[["",T("ทุกทีม","All")],...teams.map(t=>[t,t])].map(([v,l])=>`<button type="button" data-dteam-sel="${esc(v)}" aria-pressed="${DTEAM===v}">${esc(l)}</button>`).join("")}</div>`:`<select id="dTeam" aria-label="${T("ทีม","Team")}"><option value="">${T("ทุกทีม","All teams")}</option>${teams.map(t=>`<option${t===DTEAM?" selected":""}>${esc(t)}</option>`).join("")}</select>`;
   const isD=DTOP==="d",priL=isD?topD:topW,priM=isD?dmax:wmax,priC=isD?"var(--sx)":"var(--sw)",priU=isD?T("จุด","open"):T("ห้อง","units");
@@ -2631,17 +2623,16 @@ function renderDash(){const box=$("dash");if(!box)return;const csCur=box.querySe
   <div class="dcard" id="recentTeam"${currentPeople().length?"":" hidden"}>${peopleCard()}</div>
   ${shipDash()}
   <div class="dgrid">
-    <div class="dcard"><h3>${T("ความคืบหน้าแยกช่าง","Progress by contractor")}<span class="note">${T("เรียงจากช้าสุด · แตะเพื่อดูงานค้าง","Slowest first · tap to view work")}</span></h3>${trs.length?trs.map(([k,o,l,ok,all,w])=>{const p=all?ok/all:0;return `<div class="dtr" data-dtr="${esc(k)}" role="button" tabindex="0" data-tip="${esc(`${trName(k)}: ${T("ผ่าน","passed")} ${n(ok)}/${n(all)} (${pc(p)})`)}"><div class="dtr-t"><b>${esc(trName(k))}</b><em>${pc(p)}</em></div><div class="dtr-b"><i style="width:${Math.max(ok?2:0,p*100)}%"></i></div><div class="dtr-m"><span>${T("ผ่าน","Passed")} ${n(ok)} / ${n(all)}</span>${o?`<span class="dbdg x">${T("ค้างแก้","Open")} ${n(o)}</span>`:""}${w?`<span class="dbdg w">${T("ยังไม่ติด","Pending")} ${n(w)}</span>`:""}${l?`<span class="dbdg x">${T("เลยกำหนด","Overdue")} ${n(l)}</span>`:""}</div></div>`}).join(""):`<p class="note">${T("ยังไม่มีข้อมูล","No data yet")}</p>`}</div>
-    <div class="dcard"><h3><span>${T("งานค้างที่เจอบ่อย","Top bottlenecks")}</span><span class="tseg"><button type="button" data-dtop="d" aria-pressed="${isD}">${T("ต้องแก้","Defects")} (${n(open.length)})</button><button type="button" data-dtop="w" aria-pressed="${!isD}">${T("ยังไม่ติดตั้ง","Not installed")}</button></span></h3>
-      ${priL.length?rkRow(priL,priM,priC,priU):`<p class="note">${isD?T("ไม่มีงานแก้ค้าง","No open defects"):T("ติดตั้งครบแล้ว","Everything installed")}</p>`}
-      ${secL.length?`<div class="rk-sub"><h4><span>${isD?T("ยังไม่ติดตั้งมากสุด (Top 3)","Most not installed (Top 3)"):T("ต้องแก้บ่อยสุด (Top 3)","Most common defects (Top 3)")}</span><span>${secU}</span></h4>${rkRow(secL,secM,secC,secU)}</div>`:""}
-    </div>
+    <section><h3 class="pgk">${T("ความคืบหน้าแยกช่าง","Progress by contractor")}<small>${T("นับเป็นจุด · เรียงจากช้าสุด","counted in points · slowest first")}</small></h3><div class="pgl">${trs.length?trs.map(([k,o,l,v,w])=>`<div class="pgr"><button type="button" data-dtr="${esc(k)}"><span><b>${esc(trName(k))}</b><small>${[`${n(v.d)}/${n(v.n)} ${T("จุด","points")}`,o&&`${T("ค้างแก้","To fix")} ${n(o)}`,w&&`${T("ยังไม่ติด","Pending")} ${n(w)}`,l&&`${T("เลยกำหนด","Overdue")} ${n(l)}`].filter(Boolean).map(x=>x.replace(/ /g,"\u00a0")).join(" · ")}</small></span><span class="pgv">${pgV(v)}</span>${pgBar(v)}${icon("right")}</button></div>`).join(""):`<p class="note">${T("ยังไม่มีข้อมูล","No data yet")}</p>`}</div></section>
+    <section><h3 class="pgk">${T("งานค้างที่เจอบ่อย","Top bottlenecks")}<span class="tseg"><button type="button" data-dtop="d" aria-pressed="${isD}">${T("ต้องแก้","Defects")} (${n(open.length)})</button><button type="button" data-dtop="w" aria-pressed="${!isD}">${T("ยังไม่ติดตั้ง","Not installed")}</button></span></h3>
+      ${priL.length?rkRow(priL,priM,priC,priU):`<div class="pgl"><p class="note">${isD?T("ไม่มีงานแก้ค้าง","No open defects"):T("ติดตั้งครบแล้ว","Everything installed")}</p></div>`}
+      ${secL.length?`<h3 class="pgk">${isD?T("ยังไม่ติดตั้งมากสุด 3 อันดับ","Most not installed, top 3"):T("ต้องแก้บ่อยสุด 3 อันดับ","Most common defects, top 3")}</h3>${rkRow(secL,secM,secC,secU)}`:""}
+    </section>
   </div>
-  <div class="dcard"><h3>${T("เปรียบเทียบแยกทีม","By team")}<span class="note">${T("แตะแถวเพื่อกรองแผนผังตามทีม","Tap a row to filter map by team")}</span></h3><div class="dtbl"><table><thead><tr><th>${T("ทีม","Team")}</th><th class="num">${T("ห้อง","Units")}</th><th class="num">${T("ตรวจแล้ว","Checked")}</th><th class="num">Ready</th><th>${T("ความคืบหน้า","Progress")}</th><th class="num">${T("ค้างแก้","Open")}</th><th class="num">${T("ยังไม่ติดครบ","Not installed")}</th></tr></thead><tbody>${[...tm,{...tAll,all:1}].map(x=>`<tr${x.all?' class="tall"':` data-dteam="${esc(x.t)}"`}><td>${x.all?`<b>${T("ทั้งตึก","Whole building")}</b>`:teamPill(x.t)}</td><td class="num">${n(x.n)}${x.all?"":`<span class="subn">${pc(x.n/NB)}</span>`}</td><td class="num">${n(x.c)}</td><td class="num">${n(x.r)}</td><td><span class="tbar"><i style="width:${pgRaw(x.v.d,x.v.n)}%"></i></span><em>${pgV(x.v)}</em></td><td class="num${x.l?" over":""}">${x.o?n(x.o):"–"}</td><td class="num">${x.w?n(x.w):"–"}</td></tr>`).join("")}</tbody></table></div></div>
+  <div class="dcard"><h3>${T("เปรียบเทียบแยกทีม","By team")}<span class="note">${T("แตะแถวเพื่อกรองแผนผังตามทีม","Tap a row to filter map by team")}</span></h3><div class="dtbl"><table><thead><tr><th>${T("ทีม","Team")}</th><th class="num">${T("ห้อง","Units")}</th><th class="num">${T("ตรวจแล้ว","Checked")}</th><th class="num">Ready</th><th>${T("ความคืบหน้า","Progress")}</th><th class="num">${T("ค้างแก้","Open")}</th><th class="num">${T("ยังไม่ติดครบ","Not installed")}</th></tr></thead><tbody>${[...tm,{...tAll,all:1}].map(x=>`<tr${x.all?' class="tall"':` data-dteam="${esc(x.t)}"`}><td>${x.all?`<b>${T("ทั้งตึก","Whole building")}</b>`:teamPill(x.t)}</td><td class="num">${n(x.n)}${x.all?"":`<span class="subn">${pc(x.n/NB)}</span>`}</td><td class="num">${n(x.c)}</td><td class="num">${n(x.r)}</td><td>${pgBar(x.v).replace("pgb","pgb tbar")}<em>${pgV(x.v)}</em></td><td class="num${x.l?" over":""}">${x.o?n(x.o):"–"}</td><td class="num">${x.w?n(x.w):"–"}</td></tr>`).join("")}</tbody></table></div></div>
   <details class="cs-strip"${DCS?" open":""}><summary><span>${T("สถานะขาย/ส่งมอบ","Sales & handover")}: ${T("ขายแล้ว","Sold")} <b>${n(sold)}</b> (${pc(UU.length?sold/UU.length:0)}) · ${T("ส่งมอบแล้ว","Handed over")} <b>${n(hand)}</b> (${pc(UU.length?hand/UU.length:0)})</span><span>${T("ดูรายละเอียดขั้นตอน CS","CS stages")}</span></summary><div class="cs-in">${stg.map(([k,l,c])=>{const v=stc[k]||0,f=UU.length?v/UU.length:0;return `<div class="hb sb" data-tip="${esc(`${l}: ${n(v)} ${T("ห้อง","units")} · ${pc(f)}`)}"><span class="hl"><i class="sdot" style="--sc:${c}"></i>${esc(l)}</span><span class="tr" style="--c:${c}"><i style="width:${v?Math.max(1,f*100):0}%"></i></span><em>${pc(f)}<small>${n(v)}</small></em></div>`}).join("")}</div></details>`;
 }
 $("vDash").addEventListener("toggle",e=>{if(e.target.classList?.contains("cs-strip"))DCS=e.target.open},true);
-$("vDash").addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches?.("[role=button]")){e.preventDefault();e.target.click()}});
 $("vDash").addEventListener("change",e=>{if(e.target.id==="dTeam"){DTEAM=e.target.value;LS.set("gsDTeam",DTEAM);renderDash()}});
 $("vDash").addEventListener("click",e=>{const fc=e.target.closest("[data-dfl]"),tr=e.target.closest("[data-dtr]"),tm=e.target.closest("[data-dteam]"),ts=e.target.closest("[data-dteam-sel]"),dt=e.target.closest("[data-dtop]"),kp=e.target.closest("[data-dkpi]"),bi=e.target.closest("[data-dbi]");
   if(e.target.closest("#dPrint")){const L0=LANG;doPrint(printSum(DTEAM));LANG=L0;return}
@@ -3063,9 +3054,10 @@ function menuSheet(){
 // (owner 2026-12-22 "แยกกันโดยสิ้นเชิง แต่ ข้อมูลใช้ร่วมกัน"); CS reads their notes from the same data.
 // A contractor's note carries `crew`; everyone sees it as NEW on the map, the item and a bar until they open that unit.
 function crewSeen(){try{return JSON.parse(LS.get("gsCrewSeen")||"{}")||{}}catch{return{}}}
-function crewNew(){const s=crewSeen();return Object.entries(ISS).filter(([,v])=>v&&v.crew&&byKey[v.k]&&v.at>(s[v.k]||0)).sort((a,b)=>b[1].at-a[1].at)}
+function crewNew(){const s=crewSeen();return Object.entries(ISS).filter(([,v])=>v&&v.crew&&byKey[v.k]&&v.at>Math.max(s[v.k]||0,s[v.k+"|"+v.i]||0)).sort((a,b)=>b[1].at-a[1].at)}
 let CREWK=null;
-function crewOpen(k){const s=crewSeen();if(CREWK?.k!==k)CREWK={k,since:s[k]||0};s[k]=Date.now();LS.set("gsCrewSeen",JSON.stringify(s))}
+// one: opened for a single note, so the room's other new notes stay new.
+function crewOpen(k,one){const s=crewSeen();if(CREWK?.k!==k)CREWK={k,since:s[k]||0};if(one)return;s[k]=Date.now();LS.set("gsCrewSeen",JSON.stringify(s))}
 // The save's author reads "name (Web team)" or "name (LINE team)".
 function crewTag(v){return `<span class="crb">${esc(v.crew.tn||v.crew.tm||"")} · ${/\(Web [^()]*\)$/.test(v.by||"")?T("เว็บช่าง","Crew web"):"LINE"}</span>`}
 function crewMark(){const m=$("map");if(!m)return;const nw=crewNew(),ks=new Set(nw.map(([,v])=>v.k));
@@ -3076,16 +3068,23 @@ function crewMark(){const m=$("map");if(!m)return;const nw=crewNew(),ks=new Set(
   if(!b){b=document.createElement("button");b.id="crewBar";b.className="crewBar";b.onclick=crewSheet;at.before(b)}
   const h=`🛠️ ${T("ใหม่จากช่าง","New from contractors")} <b>${nw.length}</b>`;if(b.innerHTML!==h)b.innerHTML=h}
 // Opening an item clears its NEW for the rest of this visit (owner 2026-12-19: "เข้าดูแล้ว ต้องเอา noti ออก").
-function crewSeeItem(i){if(CREWK?.k!==sel)return;(CREWK.seen??=new Set).add(String(i));document.querySelector(`#unit .it.inw[data-i="${CSS.escape(String(i))}"]`)?.classList.remove("inw")}
-function crewItems(){if(!CREWK||CREWK.k!==sel)return;
-  for(const v of Object.values(ISS))if(v&&v.crew&&v.k===sel&&v.at>CREWK.since&&!CREWK.seen?.has(String(v.i)))document.querySelector(`#unit .it[data-i="${CSS.escape(String(v.i))}"]`)?.classList.add("inw")}
+function crewSeeItem(i){const s=crewSeen(),q=sel+"|"+i;if(issOf(sel).some(([,v])=>v.crew&&String(v.i)===String(i)&&v.at>Math.max(s[sel]||0,s[q]||0))){s[q]=Date.now();LS.set("gsCrewSeen",JSON.stringify(s));setTimeout(crewMark,0)}
+  if(CREWK?.k!==sel)return;(CREWK.seen??=new Set).add(String(i));document.querySelector(`#unit .it.inw[data-i="${CSS.escape(String(i))}"]`)?.classList.remove("inw")}
+function crewItems(){if(!CREWK||CREWK.k!==sel)return;const s=crewSeen();
+  for(const v of Object.values(ISS))if(v&&v.crew&&v.k===sel&&v.at>Math.max(CREWK.since,s[sel+"|"+v.i]||0)&&!CREWK.seen?.has(String(v.i)))document.querySelector(`#unit .it[data-i="${CSS.escape(String(v.i))}"]`)?.classList.add("inw")}
 const crwPill=v=>{const h=String(v.t||""),[k,c,l]=h.startsWith("สถานะ: กำลังติดตั้ง")?["drill","gdc",T("กำลังติดตั้ง","Installing")]:h.startsWith("สถานะ: ยังไม่ติดตั้ง")?["box","wic",T("ยังไม่ติดตั้ง","Not installed")]:h.startsWith("แจ้งปัญหา")&&crewStuck(h)?["stuck","cpc",T("ติดปัญหา","Stuck")]:[];return v.ev?sPill(v.ev):k?`<span class="crwS" style="color:var(--${c})">${icon(k)}${l}</span>`:""};
-function crewSheet(){const nw=crewNew();
+// A note in a list opens its room at that very item, with the note itself in view and lit; ‹ goes back to the list.
+function noteGo(id,one){const v=ISS[id];if(!v||!byKey[v.k])return;const keep=SHCUR;closeSheet();pick(v.k,one);SHCUR=keep;SHFORCE=true;
+  if(v.i==null||v.i===-1)shWrap(unitSheet)("note");else itemSheet(pI(v.i));
+  const e=$("sheet").querySelector(`[data-iss="${CSS.escape(id)}"]`);if(e){e.scrollIntoView({block:"nearest"});e.classList.add("lit")}}
+let CRWY=0;
+function crewSheet(){const nw=crewNew(),back=SHBACK;
   openSheet(`<div class="uh"><h2 id="shT">${T("ใหม่จากช่าง","New from contractors")} (${nw.length})</h2>${xBtn}</div>
-  <p class="note">${T("งานที่ช่างลงผ่าน LINE หรือเว็บช่าง บันทึกเข้าระบบแล้ว ป้าย NEW หายเองเมื่อเปิดห้อง","Work contractors entered in LINE or on the crew web is already saved; NEW goes away once you open the unit.")}</p>
-  ${nw.map(([id,v])=>`<button class="crw" data-crk="${esc(v.k)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit;color:inherit;cursor:pointer">${faceC(faceOf(v),v.crew.n,"fc fcL")}<div><b>${esc(byKey[v.k]?.u||v.u)}</b> ${esc(iName(v.i))} ${crwPill(v)}${srBody(v.t)?`<div class="crwT">${esc(srBody(v.t))}</div>`:""}<div class="note" style="margin:0">${esc(v.crew.n)} · ${esc(v.crew.tn||"")} · ${fmt(v.at)}${(v.ph||[]).length?` · 📷 ${(v.ph||[]).length}`:""}</div></div></button>`).join("")}
+  <p class="note">${T("งานที่ช่างลงผ่าน LINE หรือเว็บช่าง บันทึกเข้าระบบแล้ว กดรายการเพื่อเปิดจุดนั้น ดูแล้วป้าย NEW หายเอง","Work contractors entered in LINE or on the crew web is already saved. Tap an entry to open that item; NEW goes away once you have seen it.")}</p>
+  ${nw.map(([id,v])=>`<button class="crw" data-crk="${esc(v.k)}" data-crn="${esc(id)}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;font:inherit;color:inherit;cursor:pointer">${faceC(faceOf(v),v.crew.n,"fc fcL")}<div><b>${esc(byKey[v.k]?.u||v.u)}</b> ${esc(iName(v.i))} ${crwPill(v)}${srBody(v.t)?`<div class="crwT">${esc(srBody(v.t))}</div>`:""}<div class="note" style="margin:0">${esc(v.crew.n)} · ${esc(v.crew.tn||"")} · ${fmt(v.at)}${(v.ph||[]).length?` · 📷 ${(v.ph||[]).length}`:""}</div></div></button>`).join("")}
   ${nw.length?`<button class="btn" id="crewAll" style="margin-top:10px">${T("อ่านแล้วทั้งหมด","Mark all as seen")}</button>`:""}`);
-  $("sheet").querySelectorAll("[data-crk]").forEach(b=>b.onclick=()=>{closeSheet();pick(b.dataset.crk)});
+  $("sheet").querySelectorAll("[data-crk]").forEach(b=>b.onclick=()=>{CRWY=$("sheet").scrollTop;noteGo(b.dataset.crn,true)});
+  if(back)$("sheet").scrollTop=CRWY;
   const a=$("crewAll");if(a)a.onclick=()=>{const s=crewSeen(),t=Date.now();for(const[,v]of nw)s[v.k]=t;LS.set("gsCrewSeen",JSON.stringify(s));closeSheet();render()}}
 // ===== search everything (owner 2026-12-22, version B): rooms, jobs/areas, notes and people, from any tab. #fQ keeps filtering the map.
 // Every word typed must be found. FS.ix is read once per opening; a result opened from here has ‹ back to the results.
@@ -3128,7 +3127,7 @@ function searchSheet(){const back=SHBACK,y=FS.y;FS.ix=srIndex();
     if(d.srs!=null||d.srm){FS.s=d.srs??d.srm;FS.n=d.srm&&!R.querySelector('[data-srs=""][aria-pressed=true]')?FS.n+60:60;draw();if(d.srs!=null)R.querySelector(`[data-srs="${d.srs}"]`)?.focus({preventScroll:true});return}
     if(d.srj!=null){byItemSheet(pI(d.srj));return}
     if(d.srp!=null){const p=FS.ix.ppl.find(x=>x.who===d.srp);if(!p.n){closeSheet();pick(p.k);return}FS.q=q.value=d.srp;FS.s="n";FS.n=60;draw();sh.scrollTop=0;return}
-    if(d.srn){const v=ISS[d.srn];if(!v||!byKey[v.k])return;FS.y=sh.scrollTop;const keep=SHCUR;closeSheet();pick(v.k);SHCUR=keep;SHFORCE=true;if(v.i==null||v.i===-1)shWrap(unitSheet)("note");else itemSheet(v.i)}}}
+    if(d.srn){FS.y=sh.scrollTop;noteGo(d.srn)}}}
 // ===== admin: linked items (settings/deps) — when parent is marked "not installed", children cascade automatically
 function depsSheet(){
   const dm=curDeps(),its=ordItems().filter(i=>itemGrp(i)!==FG),gOf=id=>{const g=GRP().find(x=>x[3]===itemGrp(pI(id)));return g?P(g):""};
@@ -4222,7 +4221,7 @@ async function auditExport(){let after=0,rows=[];for(let i=0;i<40;i++){const r=a
     [a.n,new Date(a.at).toLocaleString(loc()),COLN[a.col]||a.col,OPN[a.op]||a.op,un,a.who||nameOf(d.cb||d.fb||d.by||""),a.data.slice(0,3000)].forEach((x,c)=>g.set(r,c,x));r++}
   const blob=await xlsx([{name:T("ประวัติทั้งหมด","History"),cells:g.m,freeze:1,widths:[[1,18],[2,14],[3,12],[6,80]]}]);
   const el=document.createElement("a");el.href=URL.createObjectURL(blob);el.download=`GS_history_${today()}.xlsx`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},2000);$("exMsg").textContent=T(`ดาวน์โหลดแล้ว ${rows.length} รายการ`,`Downloaded ${rows.length} rows`)}
-addItemSheet=shWrap(addItemSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);grpSheet=shWrap(grpSheet);searchSheet=shWrap(searchSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);pwSheet=shWrap(pwSheet);usersSheet=shWrap(usersSheet);shipSheet=shWrap(shipSheet);cfgSheet=shWrap(cfgSheet);depsSheet=shWrap(depsSheet);depEditSheet=shWrap(depEditSheet);inboxHubSheet=shWrap(inboxHubSheet);openCloudSort=shWrap(openCloudSort);shipItemSheet=shWrap(shipItemSheet);
+addItemSheet=shWrap(addItemSheet);crewSheet=shWrap(crewSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);grpSheet=shWrap(grpSheet);searchSheet=shWrap(searchSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);pwSheet=shWrap(pwSheet);usersSheet=shWrap(usersSheet);shipSheet=shWrap(shipSheet);cfgSheet=shWrap(cfgSheet);depsSheet=shWrap(depsSheet);depEditSheet=shWrap(depEditSheet);inboxHubSheet=shWrap(inboxHubSheet);openCloudSort=shWrap(openCloudSort);shipItemSheet=shWrap(shipItemSheet);
 // The server stamps this page with its build tag. An old page (left open, or served from the offline cache) shows a bar once a newer build is live;
 // the owner chose a tap over a reload on its own, so nobody loses what they are doing. The outbox and photos live in IndexedDB either way.
 const GSV="__GSV__";

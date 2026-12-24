@@ -488,8 +488,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (w < 999) { await b.click(); await page.waitForSelector(".pgr.on", { state: "detached" }); await b.click(); }
       await cell.click(); await page.waitForSelector("#biMain"); assert.equal(await page.getAttribute("#tItem", "aria-selected"), "true"); assert.match(await page.textContent(".bisel summary"), new RegExp(name.replace(/[^ก-๙a-zA-Z ]/g, "."))); if (w > 999) assert.equal(await page.textContent("#tbL"), "58");
-      await page.click("#tDash"); const n = await page.locator(".pgr").count(); await page.click("[data-pgall]"); assert.ok(await page.locator(".pgr").count() > n);
-      await page.click("[data-pgleft]"); const ps = await page.$$eval(".pgr .pgv", (x) => x.map((e) => parseFloat(e.textContent.replace("<", "")))); assert.ok(ps.every((x, i) => !i || x >= ps[i - 1]), "most left first"); await page.click("[data-pgleft]");
+      await page.click("#tDash"); const n = await page.locator(".pgr[data-pgid]").count(); await page.click("[data-pgall]"); assert.ok(await page.locator(".pgr[data-pgid]").count() > n); /* contractors in the same row as the jobs (owner 2026-12-24): bar parts add up, a tap opens that contractor's open work */
+      { const t = await page.evaluate(() => { const v = progOf("").tr, b = [...document.querySelectorAll("#dash [data-dtr]")]; return { ok: b.filter((e) => v[e.dataset.dtr]).length > 1 && b.every((e) => { const x = v[e.dataset.dtr] || { n: 1, d: 0, g: 0, b: 0, w: 0 }, w = [...e.querySelectorAll(".pgb i")].reduce((q, i) => q + parseFloat(i.style.width), 0); return Math.abs(w - (x.d + x.g + x.b + x.w) * 100 / x.n) < .1 && e.querySelector(".pgv").textContent.endsWith("%"); }), k: b.find((e) => v[e.dataset.dtr]).dataset.dtr }; });
+        assert.ok(t.ok); await page.click(`#dash [data-dtr="${t.k}"]`); await page.waitForSelector("#vFix:not([hidden])"); assert.equal(await page.$eval("#fTr", (e) => e.value), t.k); await page.click("#tDash"); await page.waitForSelector("#dash [data-dtr]"); }
+      await page.click("[data-pgleft]"); const ps = await page.$$eval(".pgr[data-pgid] .pgv", (x) => x.map((e) => parseFloat(e.textContent.replace("<", "")))); assert.ok(ps.every((x, i) => !i || x >= ps[i - 1]), "most left first"); await page.click("[data-pgleft]");
       await page.click('[data-pgby="fl"]'); await page.click("[data-pgall]"); const row = page.locator(".pgr", { hasText: /^ชั้น 58/ }), pc = await row.locator(".pgv").textContent(); await row.locator("button").first().click();
       assert.match(await page.evaluate(() => printSum()), new RegExp(`<td>58</td>(<td class="num">\\d+</td>){3}<td class="num">${pc}</td>`), "the print says the same");
       await page.click('#dash [data-dfl="58"]'); await page.waitForSelector('#map .fl[data-f="58"]');
@@ -1863,12 +1865,15 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.evaluate(() => localStorage.removeItem("gsCrewSeen"));
     await fresh(page);
     await page.waitForSelector("#crewBar");
-    await page.evaluate(() => crewSheet());
+    await page.click("#crewBar");
     // The rows lost their style on 2026-12-22: each LINE profile photo filled the sheet.
     await page.waitForFunction(() => { const x = [...document.querySelectorAll('#sheet [data-crk="u512"]')]; return x.length > 3 && x.every((b) => { const i = b.querySelector("img"); return i?.naturalWidth && i.offsetWidth === 36 && i.offsetHeight === 36 && b.offsetHeight < 140; }); });
     const texts = await page.locator('#sheet [data-crk="u512"]').allTextContents();
     assert.equal(texts.filter(t => /อ่างล้างหน้า|Basin/.test(t)).length, 3);
     assert.equal(texts.filter(t => /รายการที่ลบแล้ว|removed item/.test(t)).length, 1);
+    // A tap opens that very item with the note in view (owner 2026-12-24); the room's other notes stay new and ‹ returns to the list.
+    await page.click('#sheet [data-crn="ilegacy0"]'); await page.waitForSelector('#sheet[data-i="0"] [data-iss="ilegacy0"].lit'); assert.match(await page.textContent("#unit .pu-top"), /512/);
+    await page.click("#shB"); await page.waitForSelector('#sheet [data-crn="ilegacy3"]'); assert.equal(await page.locator('#sheet [data-crn="ilegacy0"]').count(), 0, "a seen note leaves the list");
     await A("DELETE", "/api/doc/crew/demo");
   });
 

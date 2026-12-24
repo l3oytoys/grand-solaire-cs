@@ -10,11 +10,13 @@ const GLOSSARY = "grout=ยาแนว; tile grout=ยาแนวกระเ�
   "chipped=บิ่น; scratch=รอยขีดข่วน; stain=คราบ; tile=กระเบื้อง; mortar / cement fill=เติมปูน; plaster=ฉาบ; mirror door (wardrobe)=บานกระจกเงา; door leaf / cabinet front=หน้าบาน; door frame=วงกบ; " +
   "hinge=บานพับ; lock=กุญแจล็อก; handle=มือจับ; socket=เต้ารับ; switch=สวิตช์; blank plate=หน้ากากเปล่า; sticker=สติกเกอร์; test (system not yet tested)=ทดสอบ; not installed=ยังไม่ติดตั้ง; " +
   "finish / touch-up work=เก็บงาน; leak=รั่วซึม; waterproofing=กันซึม; drain=ท่อระบายน้ำ; floor drain=ตะแกรงระบายน้ำ; gypsum board=ยิปซัม; hole=รู; seal hole=ปิดรู; railing=ราวระเบียง.";
+// What the crews write, for reading in English (their spellings vary); without it a floor drain came back as "gutter" or "socket".
+const CREW_EN = " floor drain=ฟอเดน or ฟอร์เดน or เฟอร์เดน or ฟอร์เรน or ฟอเดช or โฟเดน; toilet=ชักโครก; slope=สโลป; no slope to the drain=ไม่สโลป; vanity cabinet=ตู้อ่าง; cabinet assembled=ประกอบตู้เรียบร้อย; mortar around=เก๊า or เกา or เก๊าท์; cement debris=ขี้ปูน; loose tile=กระเบื้องร่อน; done=เรียบร้อย.";
 const prompt = (to) => "You translate short defect notes written by inspectors in a Thai condominium construction handover app, for the site team to read. " +
   `Translate each note to ${to === "en" ? "English" : "Thai"}, the way a Thai site engineer or foreman would write it: short, natural, site wording, not a literal word-by-word translation. ` +
   "If a note mixes Thai and English, translate only the foreign parts into the target language and keep the parts already in the target language natural and intact. " +
   "Notes are often terse or broken English: 'Need grout' means the grout still has to be done (ต้องยาแนว), 'Need mirror doors' means the mirror doors still have to be fitted (ต้องติดบานกระจกเงา), 'No have lock' means the lock is missing. " +
-  (to === "en" ? "Site vocabulary (use the English side; no Thai letter may be left in the reply): " : "Thai site vocabulary (always use the Thai word, never leave the English word in a Thai sentence): ") + GLOSSARY + " Keep numbers, unit numbers and brand names. Reply with only a JSON array of strings, same order and length as the input.";
+  (to === "en" ? "Site vocabulary (use the English side; no Thai letter may be left in the reply): " : "Thai site vocabulary (always use the Thai word, never leave the English word in a Thai sentence): ") + GLOSSARY + (to === "en" ? CREW_EN : "") + " Keep numbers, unit numbers and brand names. Reply with only a JSON array of strings, same order and length as the input.";
 async function ask(env, to, texts) {
   const r = await env.AI.run(MODEL, { messages: [{ role: "system", content: prompt(to) }, { role: "user", content: JSON.stringify(texts) }], max_tokens: 2000, temperature: 0 });
   let out = r?.response;

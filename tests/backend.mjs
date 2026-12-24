@@ -139,10 +139,11 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     // The job's drawer (owner picked A 2026-12-22): a status saves on tap, then its note joins it; an edit comes back to the drawer.
     const J=(a,k,i,x="")=>`[data-act="${a}:${k}:${i}${x&&":"+x}"]`,set=async(k,i,v,root="#sheet ")=>{await p.click(root+J("jset",k,i,v));await p.waitForSelector(`${root}${J("jset",k,i,v)}.on:not(.wait)`)},
       note=async(t,k,i,root="#sheet ")=>{await p.fill(root+".jc textarea",t);await p.click(root+J("jsave",k,i));await p.waitForFunction(()=>!DR.size&&!busy)},toRoom=async()=>{await p.click('#sheet .handle [data-act="close"]');await p.waitForSelector("#sheet .rhead")},
-      hist=async key=>{const h=`#sheet [data-act="hist:${key}"]`;if(await p.getAttribute(h,"aria-expanded")==="false")await p.click(h)};
+      hist=async key=>{const h=`#sheet [data-act="hist:${key}"]`;assert.equal(await p.getAttribute(h,"aria-expanded"),"true",key+": a job's history shows at once");await p.waitForSelector('#sheet [data-p="hist"] .hist2')};
     const note812=async()=>{await p.click('#sheet [data-act="job:0"]');await hist("u812|0");await p.locator('#sheet [data-act^="edit:"]').first().click()};
     await p.click('[data-act="job2:"]');await p.click('[data-act="room2:u812"]');await p.click('#sheet [data-act="job:0"]');
-    assert.equal(await p.locator("#sheet .csnote").count(),1);assert.equal(await p.locator("#sheet .st4 button").count(),3,"a point to fix has no ยังไม่ติดตั้ง");
+    await hist("u812|0");for(const on of["false","true"]){await p.click('#sheet [data-act="hist:u812|0"]');assert.equal(await p.getAttribute('#sheet [data-act="hist:u812|0"]',"aria-expanded"),on);await p.waitForSelector('#sheet [data-p="hist"] .hist2',{state:on==="true"?"visible":"hidden"})}
+    assert.equal(await p.locator('#sheet [data-p="hist"] .hc.sx').count(),1,"the open fix is a card in the history");assert.match(await p.locator("#sheet .hc.sx").textContent(),/CS.*ต้องแก้ไข/);assert.equal(await p.locator("#sheet .st4 button").count(),3,"a point to fix has no ยังไม่ติดตั้ง");
     await set("u812","0","1");await note("เปลี่ยนแล้ว","u812","0");assert.equal(await p.evaluate(()=>NOTES.get("u812|0").filter(v=>v.me).length),1,"the note joins the status it was written under");
     assert.equal(await p.evaluate(()=>NOTES.get("u812|0").find(v=>v.me).ed),false,"finishing a save is not an edit");
     await toRoom();await p.waitForSelector('#sheet .it2.s1[data-act="job:0"]');
@@ -313,9 +314,16 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.fill("#logSearch","รอของ");await p.selectOption('[data-set2="logS2"]',"open");
     await p.waitForSelector('main [data-act="hit:u812:1"]');
     assert.equal(await p.locator('main [data-act="hit:u816:1"]').count(),0);
-    await p.click('[data-act="resetLog"]');await p.click('main [data-act="hit:u816:1"]');await p.waitForSelector('#sheet [data-act^="hist:"]');await p.click('#sheet .handle [data-act="close"]');
+    await p.click('[data-act="resetLog"]');await p.click('main [data-act="hit:u816:1"]');await p.waitForSelector('#sheet .jb [data-p="hist"]');await p.click('#sheet .handle [data-act="close"]');
     await p.waitForSelector("#sheet",{state:"hidden"});assert.equal(await p.textContent("main h1"),"ประวัติ");
     await p.locator('main [data-act^="edit:"]').first().click();await p.fill("#t","แก้จากประวัติ");await p.click('#sheet [data-act="send"]');await p.waitForSelector("#sheet",{state:"hidden"});await p.waitForSelector("main >> text=แก้จากประวัติ");
+    // One card per room, newest first, and a room filter that follows the floor (owner 2026-12-24 "ประวัติยังไม่มีหมวดห้อง").
+    {const heads=()=>p.$$eval("main .lgrh b",a=>a.map(e=>e.textContent)),all=await heads();assert.ok(all.length>1);assert.equal(new Set(all).size,all.length,"each room once");
+      assert.equal(await p.evaluate(()=>[...document.querySelectorAll('main [data-act^="hit:"]')].every(e=>e.closest(".lgr").querySelector(".lgrh").dataset.act.split(":")[1]===e.dataset.act.split(":")[1])),true,"notes stand in their own room");
+      await p.selectOption('[data-set2="logR2"]',"u816");assert.deepEqual(await heads(),["ห้อง 816"]);
+      const other=await p.$$eval('[data-set2="logF2"] option',a=>a.map(o=>o.value).find(v=>v&&v!=="8"));await p.selectOption('[data-set2="logF2"]',other);assert.equal(await p.inputValue('[data-set2="logR2"]'),"","another floor lets the room go");
+      await p.click('[data-act="resetLog"]');assert.deepEqual(await heads(),all);
+      await p.click('main [data-act="room2:u816"]');await p.waitForSelector("#sheet[open]");await p.keyboard.press("Escape");await p.waitForFunction(()=>!sheet.open);assert.equal(await p.textContent("main h1"),"ประวัติ")}
     // เลือกชั้น (shown with a mouse) lists every floor.
     await p.click('[data-act="v2:floor"]');await p.$eval('[data-act="floorpick"]',x=>x.click());await p.click('#sheet [data-act="f2go:8"]');await p.waitForSelector("#sheet",{state:"hidden"});
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:0"]');

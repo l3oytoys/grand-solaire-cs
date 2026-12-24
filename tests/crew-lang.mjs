@@ -36,15 +36,15 @@ export async function crewLang({ session, browser, base }) {
   await p.fill("#newpass", "new-lang-test"); await p.fill("#repeat", "new-lang-test"); await p.click("#entry button[type=submit]"); await p.waitForSelector(".v2 main h1");
   await tr("Language team"); await thai("summary");
   await p.click(act("v2:floor")); await p.evaluate(() => { setF2(8); render() }); await thai("floor"); await p.evaluate(() => room2("u812")); await p.waitForSelector("#sheet .rhead"); await thai("room");
-  await p.evaluate(() => job2("20")); await tr("Seal the hole, touch up paint", "#sheet"); await p.click(act("hist:u812|20")); await thai("job");
+  await p.evaluate(() => job2("20")); await tr("Seal the hole, touch up paint", "#sheet"); await thai("job");
   // The original is one tap away.
-  await p.locator("#sheet .csnote .trb").click(); assert.match(await p.textContent("#sheet .csnote"), /ปิดรู, เก็บสี/); await p.locator("#sheet .csnote .trb").click(); await thai("job again");
+  await p.locator("#sheet .hc.sx .trb").click(); assert.match(await p.textContent("#sheet .hc.sx"), /ปิดรู, เก็บสี/); await p.locator("#sheet .hc.sx .trb").click(); await thai("job again");
   // Suggestions read in English; the note is stored in the words everyone else's is.
   await p.evaluate(() => { focus = "u816"; job2("20") }); await p.waitForSelector(".jt2 button"); await tr("Seal the hole", "#sheet .jt2"); await p.click('.jt2 [data-tip="ปิดรู"]');
   assert.equal(await p.inputValue("#sheet .jc textarea"), "Seal the hole"); assert.equal(await p.getAttribute('.jt2 [data-tip="ปิดรู"]', "aria-pressed"), "true"); await thai("a picked suggestion");
   await p.locator("#sheet .jc textarea").pressSequentially(", by Friday"); await p.click('#sheet [data-act^="jsave:"]'); await p.waitForFunction(() => !DR.size && !busy);
   const saved = (await A("GET", "/api/sync?since=0")).body.docs.filter((d) => d.col === "issues" && d.data?.k === "u816" && /by Friday/.test(d.data.t)); assert.equal(saved.length, 1); assert.match(saved[0].data.t, /ปิดรู, by Friday$/);
-  await p.evaluate(() => { focus = "u817"; job2("0") }); await p.click(act("hist:u817|0")); await tr("Waiting for the ceiling", "#sheet .jb"); await thai("a problem");
+  await p.evaluate(() => { focus = "u817"; job2("0") }); await tr("Waiting for the ceiling", "#sheet .jb"); await thai("a problem");
   await p.reload(); await p.waitForSelector("#dock");
   await p.click(act("v2:log")); await tr("Pipe leaks"); await thai("history");
   await p.click(act("v2:send")); await p.waitForSelector(".snr"); await thai("send"); await p.click('.snr[data-act$="|pl"]'); await tr("Pipe leaks", "#sheet"); await thai("rooms to send");
@@ -56,7 +56,7 @@ export async function crewLang({ session, browser, base }) {
   await p.evaluate(() => { close(sheet); installView() }); await p.waitForSelector(".inst"); await thai("install"); await p.evaluate(() => close(sheet));
   assert.deepEqual(left, [], "Thai left in English");
   // Back in Thai: an English note reads in Thai, and nothing else changed.
-  await p.evaluate(() => { localStorage.setItem("gsCrewLang", "th") }); await p.reload(); await p.waitForSelector(".v2 main h1"); await p.evaluate(() => { focus = "u816"; F2 = 8; job2("0") }); await p.waitForSelector("#sheet .jb"); await p.click(act("hist:u816|0")); await tr("ต้องยาแนว", "#sheet"); assert.match(await p.textContent(".who"), /ทีมทดสอบภาษา/);
+  await p.evaluate(() => { localStorage.setItem("gsCrewLang", "th") }); await p.reload(); await p.waitForSelector(".v2 main h1"); await p.evaluate(() => { focus = "u816"; F2 = 8; job2("0") }); await p.waitForSelector("#sheet .jb"); await tr("ต้องยาแนว", "#sheet"); assert.match(await p.textContent(".who"), /ทีมทดสอบภาษา/);
   assert.deepEqual(errors, []); await p.close();
 
   // The LINE app: the same translations. Correcting one is for CS.
