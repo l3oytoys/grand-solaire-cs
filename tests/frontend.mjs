@@ -2030,6 +2030,23 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector('#map .c.cpb[data-k="u515"]', { state: "detached", timeout: 20000 });
   });
 
+  await check("every other drawer has the same head: it stays while the rest scrolls, a pull of it closes, and unsaved words ask first", async () => {
+    const { page, errors, ctx } = await login(ALICE, { phone: true }), cdp = await page.context().newCDPSession(page), t = (type, y) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: 120, y, id: 1 }] });
+    const still = () => page.evaluate(() => Promise.all(document.querySelector("#sheet").getAnimations().map((a) => a.finished.catch(() => {})))), top = () => page.$eval("#sheet>.uh", (e) => Math.round(e.getBoundingClientRect().top - e.parentNode.getBoundingClientRect().top));
+    const pull = async (d) => { const r = await page.locator("#sheet>.uh").boundingBox(), y = r.y + 40; await t("touchStart", y); for (let n = 1; n <= 5; n++) { await t("touchMove", y + d * n / 5); await page.waitForTimeout(50); } const v = await page.$eval("#sheet", (e) => [e.style.transform, e.style.height]); await t("touchEnd"); return v; };
+    await openUnit(page, "524");
+    for (const f of ["menuSheet", "printSheet", "crewSheet", "typesSheet", "metaSheet", "grpSheet", "exportSheet", "shipSheet", "searchSheet"]) {
+      await page.evaluate((f) => window[f](), f); await page.waitForSelector("#sheet.hdS>.uh:first-child #shX"); await still();
+      const g = await page.$eval("#sheet", (e) => { const s = getComputedStyle(e, "::before"), h = e.querySelector(".uh"); return [s.width, s.display, getComputedStyle(h).borderBottomWidth, h.offsetWidth === e.clientWidth, e.scrollWidth <= e.clientWidth]; }); assert.deepEqual(g, ["42px", "block", "1px", true, true], f);
+      const a = await top(); await page.$eval("#sheet", (e) => { e.scrollTop = 200; }); assert.equal(await top(), a, f + " head stays");
+      // A short pull springs back, a pull up does nothing, a long one closes even though the page is scrolled.
+      if (f === "menuSheet") { assert.ok(await page.$eval("#sheet", (e) => e.scrollTop) > 100); assert.match((await pull(50))[0], /translateY/); await page.waitForFunction(() => { const e = document.querySelector("#sheet"); return !e.hidden && !e.style.transform && !e.classList.contains("snap"); }); assert.deepEqual(await pull(-80), ["", ""]); assert.ok(await page.isVisible("#sheet")); }
+      await pull(260); await page.waitForSelector("#sheet", { state: "hidden" }); await page.waitForTimeout(260); assert.equal(await page.$eval("#sheet", (e) => e.style.transform), ""); assert.ok(await page.isVisible("#unit .pu-top"), f + ": the unit stays");
+    }
+    await page.evaluate(() => unitSheet("note")); await still(); await page.fill("#cmT", "ยังไม่ได้บันทึก"); await pull(260); await page.click("dialog.ask[open] .n"); assert.equal(await page.inputValue("#cmT"), "ยังไม่ได้บันทึก"); await page.waitForFunction(() => !document.querySelector("#sheet").style.transform); await pull(260); await page.click("dialog.ask[open] .y"); await page.waitForSelector("#sheet", { state: "hidden" });
+    assert.deepEqual(errors, []); await ctx.close();
+  });
+
   await check("item popup: a low drawer with its head, undo of a status, words near what is typed, and the item beside comes in with a sideways drag", async () => {
     const u = "524", put = async (k, v) => assert.equal((await A("PUT", "/api/doc/" + k, v)).status, 200); await put("r2/u524", { b: "-".repeat(29), e: {}, c: false, d: "", by: "x", at: Date.now() });
     const { page, errors, ctx } = await login(ALICE, { phone: true }), cdp = await page.context().newCDPSession(page), H = () => page.$eval("#sheet", (e) => Math.round(e.offsetHeight)), I = () => page.getAttribute("#sheet", "data-i"), vh = await page.evaluate(() => innerHeight);
