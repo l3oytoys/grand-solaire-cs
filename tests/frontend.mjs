@@ -1989,5 +1989,35 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector('#map .c.cpb[data-k="u515"]', { state: "detached", timeout: 20000 });
   });
 
+  await check("room check trial (/try): real rooms start blank, likely photos stand out, nothing is picked or skipped quietly, and nothing leaves the page", async () => {
+    const rooms = ["520", "521"], put = async (k, v) => assert.equal((await A("PUT", "/api/doc/" + k, v)).status, 200);
+    for (const u of rooms) for (let n = 0; n < 12; n++) await put(`inbox/try${u}${n}`, { k: "u" + u, u, f: 5, ph: (await A("POST", "/api/upload?stage=1", new Uint8Array(PNG.buffer), { "content-type": "image/png" })).body.id, at: 1e12 + n * 5000, by: "alice" });
+    await put("r2/u520", { b: "1".repeat(29), e: {}, c: false, d: "", by: "x", at: 1 });
+    await put("issues/itry", { k: "u520", u: "520", i: 21, st: "open", t: "ผลจริงของห้องนี้", ph: [], ph2: [], by: "x", at: 1 }); await put("issues/itry2", { k: "u501", u: "501", i: 21, st: "note", t: "คำที่ใช้บ่อยลองตรวจ", ph: [], ph2: [], by: "x", at: 1 });
+    const state = async () => (await A("GET", "/api/sync?since=0")).body.docs.map((d) => d.col + "/" + d.id + "@" + d.at + d.del).sort().join(), before = await state();
+    await b.page.goto(base + "/try"); assert.equal(new URL(b.page.url()).pathname, "/", "admins only"); await b.page.waitForFunction(() => document.querySelector("#map .fl"));
+    for (const phone of [true, false]) {
+      const { page, errors, ctx } = await login(ALICE, { phone }), sent = [], on = () => new URL(page.url()).pathname === "/try"; page.on("request", (r) => { if (r.method() !== "GET" && on()) sent.push(r.method() + " " + r.url()); }); page.on("websocket", (w) => { if (on()) sent.push("ws " + w.url()); });
+      const off = () => page.evaluate(() => new Promise((r) => { const o = window.indexedDB.open("gs-off", 1); o.onsuccess = () => { const g = o.result.transaction("kv").objectStore("kv").get("q"); g.onsuccess = () => r(JSON.stringify(g.result || [])); }; })), was = await off();
+      await page.goto(base + "/try"); await page.waitForSelector('#tryB [data-tryk][aria-pressed="true"]', { timeout: 30000 });
+      assert.deepEqual((await page.$$eval("#tryB [data-tryk]", (l) => l.map((e) => e.dataset.tryk))).sort(), ["u520", "u521"]);
+      if (await page.getAttribute('[data-tryk="u520"]', "aria-pressed") !== "true") await page.click('[data-tryk="u520"]'); await page.waitForFunction(() => document.querySelector("#unit .un b").textContent === "520");
+      const st = () => page.$$eval("#unit button.it[data-i]", (l) => l.filter((e) => /ยังไม่ตรวจ/.test(e.textContent)).length), all = await st(); assert.equal(all, await page.locator("#unit button.it[data-i]").count(), "blank results"); assert.ok(all > 20);
+      await openItem(page, 21); const lk = await page.$$eval("#sheet .ibvPk [data-ibpk]", (l) => l.map((e) => +e.classList.contains("lk") + (e.classList.contains("on") ? 9 : 0)));
+      assert.equal(lk.reduce((x, y) => x + y), 5, "five likely photos and none picked"); assert.equal(await page.locator("#sheet .ibvPk .cu.lk").count(), 1, "a likely photo is on screen");
+      assert.doesNotMatch(await page.textContent("#sheet"), /ผลจริงของห้องนี้/);
+      await page.click("#sheet .ibvPk .lk:not(.cu)"); await page.click('#sheet [data-st="x"]'); await page.waitForSelector("#ntF:not([hidden])"); await page.waitForSelector("#sheet .ibvPk .dn");
+      await page.click('#ntF .qtc[data-qt="คำที่ใช้บ่อยลองตรวจ"]'); await page.click('#ntF button[type="submit"]'); await page.waitForFunction(() => /คำที่ใช้บ่อยลองตรวจ/.test(document.querySelector("#sheet .cmL").textContent)); assert.equal(await page.locator("#sheet .cmL > *").count(), 1, "one record with the photo and the words");
+      const nx = await page.getAttribute(".tryNx", "data-trynx"); await page.click(".tryNx"); await page.waitForFunction((i) => document.querySelector("#sheet").dataset.i === i, nx);
+      await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); await page.waitForTimeout(300);
+      if (phone) await page.goBack(); else await page.click("#back");
+      await page.waitForSelector("dialog.ask"); assert.match(await page.textContent("dialog.ask h2"), new RegExp(`${all - 1}`)); await page.click("dialog.ask .n"); await page.waitForSelector("#sheet #shT"); assert.ok(await page.isVisible("#unit .pu-top"), "stays in the unit");
+      await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); await page.waitForTimeout(300); await page.evaluate(() => scrollTo(0, 0)); await page.click("#back"); await page.click("dialog.ask .y"); await page.waitForFunction(() => !document.body.classList.contains("uopen"));
+      assert.equal(sent.join(" "), "", "no write and no socket: " + sent.join(" ")); await page.goto(base + "/"); await page.waitForFunction(() => document.querySelector("#map .fl"), null, { timeout: 30000 }); assert.equal(await off(), was, "the real outbox is untouched"); assert.equal(await page.evaluate(() => localStorage.getItem("gsLastU")), null, "the app's own settings are untouched"); assert.deepEqual(errors, []); await ctx?.close?.();
+    }
+    assert.equal(await state(), before, "the server's data did not change");
+    for (const u of rooms) for (let n = 0; n < 12; n++) await A("DELETE", `/api/doc/inbox/try${u}${n}`); for (const i of ["issues/itry", "issues/itry2", "r2/u520"]) await A("DELETE", "/api/doc/" + i);
+  });
+
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
 });

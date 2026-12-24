@@ -48,6 +48,7 @@ import profile from "../public/profile.txt";
 import oldcss from "../public/oldcss.txt";
 const inHead = (page, add) => page.replace("</head>", () => add + "</head>"), withProfile = page => inHead(page, oldcss + profile);
 const html = withProfile(rawhtml), liffHtml = withProfile(rawliffHtml), crewHtml = withProfile(rawcrewHtml), loginHtml = inHead(rawloginHtml, oldcss);
+import { tryHtml } from "./try.js";
 import { faces } from "../functions/api/faces.js";
 import { crew, csPeople, saveAvatar } from "../functions/api/crew.js";
 import { authenticate, login, logout, me, changeName, changePassword } from "../functions/api/auth.js";
@@ -70,6 +71,7 @@ const page = (request, body, type, extra) => {
 };
 // The app page carries its own build tag (__GSV__); /api/ver tells an open or cached page that a newer build is live so it reloads itself.
 let APP;
+let TRY;
 const app = () => APP ??= (() => { const v = tagOf(html).slice(1, -1); return { v, html: html.replace("__GSV__", v) }; })();
 
 // Tests only (CREW_TEST): live D1 refuses a query with more than 100 bound values, the local one does not. The test
@@ -110,6 +112,8 @@ export default {
       if (p === "/api/tghook" && request.method === "POST") return await tgHook(request, env, () => ctx.waitUntil(hub(env).fetch("https://hub/poke", { method: "POST" }).catch(() => {})));
       const user = await authenticate(request, env);
       if (p === "/" || p === "/index.html") return page(request, user ? app().html : loginHtml, "text/html; charset=utf-8", user ? { "x-gs-page": "app" } : {});
+      // The room check trial: admins only, nothing it does is saved (src/try.js).
+      if (p === "/try") return !user ? page(request, loginHtml, "text/html; charset=utf-8") : user.admin && !user.must ? page(request, TRY ??= tryHtml(app().html), "text/html; charset=utf-8") : Response.redirect(url.origin + "/", 302);
       if (!user) return json({ error: "auth" }, 401);
       // Until a new password is chosen, only /api/me and /api/password answer (logout is handled above).
       if (user.must && p !== "/api/me" && p !== "/api/password") return json({ error: "pwchange" }, 403);
