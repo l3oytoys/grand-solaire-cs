@@ -146,7 +146,12 @@ Owner: the old /crew (LIFF controller + overview on top of the install page) did
 - English (owner 2026-12-21 "สลับภาษาอังกฤษ"): button in the account menu and on the sign-in page, kept per phone in localStorage `gsCrewLang`; switching reloads. Every UI string is `T('ไทย','English')`; item and category names use the server's `ne`/`ge`; dates `en-GB`. Note headers from the server (`สถานะ: เสร็จ`, `แจ้งปัญหา`) are data and stay Thai in the regexes. People's notes and team names are not translated. Thai output was checked identical to the version before (every view, sheet and print).
 
 ## Offline saves and plans in /crew (owner 2026-12-21)
-- No signal: a new done/problem (and multi-room done) waits in IndexedDB `gsCrewQ`/`jobs` on the phone, per member, with its photos already shrunk. A bar at the top shows "รอส่ง N"; the point shows "รอส่ง". It sends by itself on `online`, every 30 s, on websocket open and on return to the tab. Changing or deleting a note needs signal.
+- **Every save is local first** (owner 2026-12-24 "การบันทึกทุกอย่างขอให้เร็วที่สุด", "ต่ำกว่า .2"): status, note, photos, edit, take back, delete and several rooms at once go into the queue (`Q`, IndexedDB `gsCrewQ`/`jobs`), show on screen in the same frame, and `qFlush()` sends them behind. With or without a signal it is the same path.
+  - `D.srv` is what the server said. `D.iss` and `u.st` are `D.srv` with the waiting jobs laid over them by `overlay()` inside `index()`; `unlay()` takes the statuses off again. Change `D.srv` when an answer arrives, never `D.iss`.
+  - Job kinds: no `op` (a save), `op:'fix'` (a changed note), `op:'del'`. A change to a save that has not left the phone changes that job; taking it back removes it, so the server never hears of it. A photo not sent yet has an id starting with `L` and its file in `job.fs`.
+  - 409, 429, 5xx and no signal keep the job (retry after 3 s, doubling to 30 s). 412, 400, 403 and 404 drop it, put the screen back to the server's state and name the room.
+  - "รอส่ง" shows only for a job that has waited 4 s or was made without a signal.
+  - `jobSaved()` redraws the drawer first; `renderSoon()` draws the page behind it 120 ms later, or as the drawer closes.
 - Each job carries a `cid`; `set` with a cid it already stored (same member, same room) answers `dup:true` with that note, so a resend after a lost answer makes no second note. A job is dropped only on a lasting refusal (400/403/404: team or rights changed); 401, 409 and 5xx keep it.
 - Plans: room sheet buttons "แปลนห้อง <type>" and "แปลนชั้น <f>", and a floor button on the rooms page. Same R2 files as CS (`plans/u-<type>.webp`, `plans/f-<group>.webp`, FPLAN groups copied from liff), via `/api/crew-web/plan/*`; tap to zoom; a missing plan says so.
 

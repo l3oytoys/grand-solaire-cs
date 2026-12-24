@@ -67,6 +67,9 @@
 - **`D` must not be emptied before its replacement has arrived** (2026-12-23): `setTeam` did, and no signal left an empty page.
 - `teamWanted()` answers from `D` once it is loaded, so it cannot tell whether the saved team is out of date; `load()` always writes it.
 - **Outbox, save at the end of a run (2026-12-24):** `flush()` returns the running `FL`; a save queued while that run was closing was not sent until the next sync (15 s, or 60 s with a live socket) although the screen said "บันทึกแล้ว". `FLW` notes such a call and `flush1` answers true only when the outbox was emptied, then it goes again. Never restart after a failed run there: the retry timer (`QRT`) or `loop` does that. Test "two saves in a row both go out at once".
+- **A save must not wait for anything (2026-12-24, limit 0.2 s from tap to screen, both apps):** no server answer, no photo shrinking, no redraw of what lies behind the open item. CS: `render()` with an item open draws the item and leaves the counts, map and lists to `renderBack()` 120 ms later (`closeSheet` runs it at once); photos are made small when picked (`phSmall`), and one saved before that is kept with `raw:1` and made small as it goes up. After a save in a test, the counts and the map need a wait.
+- **`toLocaleDateString` with options makes a new formatter each call.** One call per note took 0.2 s with 4,800 notes (0.8 s on a slow phone). Use the shared `Intl.DateTimeFormat` (`DTF`) or `dayNo()`.
+- **Backend tests of the crew page** read the server through `docSent`, which waits until the page's queue is empty.
 - **A flaky photo test was this bug.** Slow the page to find such races: CDP `Emulation.setCPUThrottlingRate` 4–6 in a copy of the test.
 - The ready-made fault words `FAULTS` stand in both `public/index.html` and `public/crew.html` (separate pages): change both.
 - `#sheet.dock>.uh` and friends outrank a plain `.itS .uh`: item popup rules start with `#sheet.itS`.
