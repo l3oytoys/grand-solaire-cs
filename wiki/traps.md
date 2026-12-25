@@ -110,3 +110,8 @@
 - **A staged photo id (`p…`) stops working once the photo is filed** (it gets a `t_…` id) or thrown away. Never show or attach one from a remembered list without checking that it is still in `INBOX` or on a record (`aiPh`).
 - **Before deleting a click branch, search for its `id="…"` and `data-…` in the page, not only for callers** (2026-12-25): `#addNote` looked dead with the old unit page but the live unit page draws it too; the full suite caught it.
 - **A bigger touch area made with `::after` can cover the row above** (2026-12-25): on สรุป it swallowed taps on an open row's chips. Give the opened part `position:relative;z-index:1`.
+
+- Every `button` has a colour transition. A table of 1,500 buttons then starts 1,500 animations on one filter tap (780 ms at 4x CPU); give such cells `transition:scale` only.
+- `animation:fade reverse` on an element that already ran `fade` does not start again: same name, already over. The closing needs its own keyframes (`fadeo`).
+- CSS for tablets placed above the desktop block loses to it (`#vItem .bmc` has the same weight). Put it after, and measure the cell.
+- A bar stuck to a popup's bottom (`.tysv`) must reach past the popup's own bottom padding, else the list shows below it. Its colour is `--shb`; `--bg` inside a popup is the card colour.

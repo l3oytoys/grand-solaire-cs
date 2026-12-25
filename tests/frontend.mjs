@@ -1311,6 +1311,30 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     await page.keyboard.press("Escape"); await page.waitForSelector("#vItem .bmc", { state: "visible" }); await page.evaluate(() => setView("map"));
   });
 
+  await check("on a tablet the by-item cells are big enough for a finger, and the print picker's button stays in reach", async () => {
+    const d = (await login(ALICE)).page;
+    for (const [width, height] of [[1024, 768], [820, 1180]]) {
+      await d.setViewportSize({ width, height }); const c = await d.context().newCDPSession(d); await c.send("Emulation.setTouchEmulationEnabled", { enabled: true });
+      await d.evaluate(() => setView("item")); const cell = await d.waitForSelector("#vItem .bmc"); const r = await cell.boundingBox();
+      assert.ok(r.width >= 30 && r.height >= 30, width + " cell " + JSON.stringify(r));
+      await d.evaluate(() => { document.querySelector("#menu").click(); }); await d.waitForSelector("#m-print", { state: "attached" }); await d.evaluate(() => document.querySelector("#m-print").click()); await d.waitForSelector("#prF"); await d.waitForTimeout(350);
+      const g = await d.evaluate(() => { const s = document.querySelector("#sheet").getBoundingClientRect(), b = document.querySelector("#prF .pri").getBoundingClientRect(); return { in: b.bottom < s.bottom - 8, hit: document.elementFromPoint(b.x + 20, b.y + 10)?.matches(".pri"), inner: document.querySelector("#pRooms").scrollHeight - document.querySelector("#pRooms").clientHeight }; });
+      assert.ok(g.in && g.hit && g.inner < 2, width + " print " + JSON.stringify(g)); await d.click("#shX"); await d.waitForSelector("#sheet", { state: "hidden" });
+    }
+    await d.close();
+  });
+
+  await check("a popup leaves the way it came: the veil fades with it on a phone, a docked one on a PC goes from its own place without a veil", async () => {
+    // The first frame after the press: still there, in place, nothing gone at once.
+    const leave = (page, q) => page.evaluate(async (q) => { const s = document.querySelector("#sheet"), v = document.querySelector(q || "#scrim"), x = s.getBoundingClientRect().left; document.querySelector(q ? "#uscr" : "#shX").click(); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))); const c = getComputedStyle(v); return { dx: Math.abs(s.getBoundingClientRect().left - x), o: +getComputedStyle(s).opacity, w: s.offsetWidth, v: c.display === "none" ? 0 : +c.opacity }; }, q);
+    const { page } = a; await fresh(page); await openUnit(page, "531"); await openItem(page, 5); await page.waitForTimeout(400);
+    let r = await leave(page); assert.ok(r.w > 0 && r.v > .4, "phone popup " + JSON.stringify(r)); await page.waitForSelector("#sheet", { state: "hidden" });
+    r = await leave(page, "#uscr"); assert.ok(r.v > .4, "unit drawer veil " + r.v); await page.waitForFunction(() => !document.body.matches(".uopen,.ubye"));
+    const d = (await login(ALICE)).page; await d.evaluate(() => pick("u531")); await d.click("#unit button.it"); await d.waitForTimeout(400);
+    r = await leave(d); assert.ok(r.w > 0 && r.o > .5 && r.dx < 4 && r.v === 0, "docked popup " + JSON.stringify(r)); await d.waitForSelector("#sheet", { state: "hidden" }); assert.equal(await d.$eval("#sheet", (e) => e.classList.contains("dock")), false);
+    await d.close();
+  });
+
   await check("the by-item view rings the unit cell last opened", async () => {
     const { page } = a; await fresh(page);
     await page.evaluate(() => setView("item")); await page.waitForSelector("#vItem .bmc");

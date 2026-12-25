@@ -45,8 +45,11 @@ suite("CS, LINE and crew web share people and open fixes", async ({session,login
     assert.ok(m.width<300&&m.top>=b.bottom&&m.top<b.bottom+12&&m.right<=w-8&&m.bottom<=h-8&&over<=0,"beside the picture, on the screen "+JSON.stringify([m,b]));
     await (by==="back"?p.goBack():by==="esc"?p.keyboard.press("Escape"):by==="out"?p.touchscreen.tap(20,700):p.click('#sheet .handle [data-act="close"]'));await shut(p);assert.equal(await at(),was,by+" only closes the menu")}
    await open(p);assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll("#sheet .me [data-act]")].map(b=>b.dataset.act)),["myname","avatar","clearAvatar","renameid","newpw","lang","night","logout"]);
+   // An answer asked for before the change and landing after it must not bring the old name back.
+   let free,asked;const held=new Promise(r=>free=r),went=new Promise(r=>asked=r);await p.route("**/api/crew-web/data?*",async r=>{const a=await r.fetch();asked();await held;await r.fulfill({response:a})},{times:1});
+   const late=p.evaluate(()=>load(true).then(()=>render()));await went;
    await p.click('[data-act="myname"]');await p.fill("dialog.ask input","ช่างชื่อใหม่");await p.click("dialog.ask .primary, dialog.ask [value=yes], dialog.ask button:last-child");
-   await p.waitForFunction(()=>document.querySelector("#sheet .handle h2")?.textContent==="ช่างชื่อใหม่");assert.match(await p.textContent(".identity .who"),/^ช่างชื่อใหม่ · /);
+   await p.waitForFunction(()=>document.querySelector("#sheet .handle h2")?.textContent==="ช่างชื่อใหม่");free();await late;assert.match(await p.textContent(".identity .who"),/^ช่างชื่อใหม่ · /);
    await p.click('[data-act="newpw"]');await p.waitForSelector("#opw");
    const put=async(a,b,c)=>{await p.fill("#opw",a);await p.fill("#npw1",b);await p.fill("#npw2",c);await p.click('[data-act="savepw"]')},err=t=>p.waitForFunction(t=>document.querySelector("#sheet .err")?.textContent.includes(t),t);
    await put("new-crew-test","short","short");await err("อย่างน้อย 8");await put("new-crew-test","new-crew-two","new-crew-tow");await err("ไม่ตรงกัน");await put("wrong-one-1","new-crew-two","new-crew-two");await err("ไม่ถูกต้อง");
