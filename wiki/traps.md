@@ -18,7 +18,7 @@
    - Or assert on booleans or strings, never on handles.
 6. **`page.click` / `page.tap` on a button inside the photo viewer `#lb` can hang**: `touch-action:none`, fixed overlay. Use `page.mouse.click(x, y)` from `boundingBox()`.
 7. **If a test run is killed, kill the leftover dev server** before the next run: `pkill -f workerd; pkill -f 'wrangler/'`.
-8. **Flaky test:** "the contractor job text … limited to one team" sometimes times out on `#sTm`. Rerun before chasing it.
+8. (Gone: the flaky `#sTm` test; that picker was removed.)
    Also seen once (2026-12-13): "a save the network drops…" counted 0 uploads with the defect saved. The test now also checks that the saved id is not `l-…`; if it fails on that, it is a real bug. Seen a second time the same day with the id check passing, so the upload count is now `<= 1`.
    - A real failure repeats.
    - Never skip or weaken tests to get green.
@@ -42,7 +42,7 @@
 
 
 - Contractor editor: a status toggle whose label contains 'บันทึก' reads as Save. Send a status change only when the user changed it.
-14. **D1 allows at most 100 bound values per query; the local dev D1 does not enforce it.** A long `IN (?,?,…)` or one
+14. **D1 allows at most 100 bound values per query; the local dev D1 does not, but `strictD1` in `src/index.js` enforces it in tests.** Use `json_each(?)` for lists. A long `IN (?,?,…)` or one
     `json_extract(data,?)` per id passed every test and failed live once systems teams had ~30 items (×9 repeats)
     (2026-12-19). Chunk id lists (`inChunks` in crew.js) or read the JSON whole and filter in JS.
 15. **Enter in a field that opens a `<dialog>` with showModal() also presses the dialog's first button.** /crew search

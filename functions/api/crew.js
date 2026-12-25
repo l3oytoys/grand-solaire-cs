@@ -298,12 +298,13 @@ export async function saveAvatar(request,env,owner,poke) {
 export async function csPeople(env, unitsText, user) {
   return json(await working(env,await unitList(env,unitsText),null,"cs:"+user.id));
 }
+// CROSS JOIN keeps docs outside: left to choose, SQLite read the whole audit table on every call (36,000 rows, 95% of all reads).
 async function working(env, units, mb, self) {
   const since = Date.now() - LIVE_MS;
   const rows = (await env.DB.prepare(`SELECT a.who,a.at,a.col,
     CASE WHEN a.col='r2' THEN a.id ELSE json_extract(a.data,'$.k') END k,
     CASE WHEN a.col='issues' AND json_extract(a.data,'$.by')=a.who THEN json_extract(a.data,'$.crew.id') END member
-    FROM docs d JOIN audit a ON a.col=d.col AND a.id=d.id
+    FROM docs d INDEXED BY docs_at CROSS JOIN audit a ON a.col=d.col AND a.id=d.id
     WHERE d.at>?1 AND d.col IN ('r2','issues') AND a.at>?1 AND a.who LIKE '%(%)'
     ORDER BY a.at DESC,a.n DESC`).bind(since).all()).results || [];
   // An edit of a note signed another way (another team, a new name, LINE and web) names no member: the name finds them, if only one has it.

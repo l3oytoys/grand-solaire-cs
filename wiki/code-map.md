@@ -2,17 +2,21 @@
 
 > Source of truth for agents. Verify against code before acting (grep the names). Update this page when it changes; add a line to [log](log.md).
 
-**`public/index.html`**: the whole app in one file (~475 KB: HTML, CSS, JS).
+**`public/`**: one file per app, plain HTML, CSS and JS, no build step.
+- `index.html`: CS (~850 KB). `crew.html`: contractor web app (~355 KB), served at the contractor address by `crew-site/`. `liff.html`: the older LINE version, still served.
+- `profile.txt`: avatars, own photo and shared page helpers, injected into the pages by `src/index.js`. `sw.txt`: service worker.
+
+**`public/index.html`** (CS)
 - It is imported by `src/index.js`. Search it with `grep -n`. Lines are long, so use `cut -c1-300`.
 - Rendering is plain template strings + `innerHTML`, with a custom `db` shim (Firestore-like `collection().doc().set/update/delete`, `onSnapshot`) over `/api/sync` and `/api/doc`.
 
 **Server**
-- `src/index.js`: Worker router. API handlers are in `functions/api/*`.
+- `src/index.js`: Worker router. API handlers are in `functions/api/*`. Contractors: `crew.js` (data, saves), `crew-web.js` (accounts, login), `crewtg.js` (Telegram). Photo answers: `airead.js`.
 - `/api/tr` → `functions/api/translate.js`. This is the translation feature (Workers AI, see below).
 
 **Tests**
 - `tests/frontend.mjs` + `tests/harness.mjs`: Playwright against `wrangler dev --local` with a fresh D1.
-- The suite has ~80 checks across frontend, backend and smoke. Add a `check("…", async () => {…})` for every feature or fix.
+- The suite has ~140 checks across frontend, backend and smoke. Add a `check("…", async () => {…})` for every feature or fix.
 
 **XSS lint**
 - `scripts/lint-xss.mjs` (runs first in `npm test`): every `${…}` inside HTML templates must be wrapped in `esc()`, `tx()` or another allowed wrapper.
@@ -32,6 +36,8 @@
 | `units_extra` | units added by hand, combined rooms (`of`: parts) | floors 1–4 live here |
 | `items_extra` | custom checklist items | e.g. `cmxk6c7yb82n` = "ประตูเมน" (main door), group living |
 | `settings` | `groups`, `trades`, `units`, `typeitems`, `mirror`, `hidden`, `plans` | |
+| `crew` | contractor people (`n` name, `tm` team); logins are in the table `crew_accounts`; teams are `settings/crews` | |
+| `airead` | answers read from photos, per unit, waiting for a person | |
 | `cs_log` | locked CS process steps | add-only. Server answers 409 on edits. Void via a new record |
 | `ship` | deliveries | |
 

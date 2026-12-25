@@ -5,8 +5,8 @@
 1. **Room renumbering to the new boxed numbers.**
    - Owner: "เดี๋ยวรอคนเช็คก่อน … ถ้าเค้าข้ามห้อง s แสดงว่าเลขห้องใหม่". Wait until the site checker has entered data, then look whether they skip the S rooms.
    - Undecided: floors 2–3 extra rooms (222–231, 350–353), and the 1051–1053 vs 1050 duplicates.
-2. **"ถ่ายรวม" + AI:** now the owner's chosen workflow (2026-12-15), see [photo-inbox](photo-inbox.md). The room-checking redesign waits for their pick of the mockups.
-3. ~~**Map performance step 2** ([verify-live](verify-live.md))~~ — **Done** (2026-12-13: `STCACHE`, `CELLC`, `byFl`, `u._ord`, `content-visibility: auto`, `snapDoc`).
+2. **"ถ่ายรวม" + AI:** now the owner's chosen workflow (2026-12-15), see [photo-inbox](photo-inbox.md). The room-checking redesign shipped 2026-12-24 (`8734dab9`).
+3. ~~**Map performance step 2** ([verify-live](verify-live.md))~~ — **Done** (2026-12-13: `STCACHE`, `byFl`, `u._ord`, `content-visibility: auto`, `snapDoc`).
 4. Printed documents are not translated. Offered, not requested.
 5. **Product decisions still open** (do not build):
    - who gets emails after inspection;
@@ -52,11 +52,9 @@ Owner: "ทำเวปช่างให้บังคับเปิดจา
 ## CS: search everything (B picked and built 2026-12-22, see features.md)
 Owner: "ใส่ functions search ทั้งหมด ให้ cs ด้วย". Same reach as `find2` in crew.html, over all teams: rooms, jobs/areas, notes, people. **A (recommended):** the box `#fQ` takes words too, results under it (phone: in place of the map); a typed number keeps working exactly as today. **B:** a magnifier in the header opens a sheet, usable from every tab; `#fQ` stays as it is. `#fQ` has `inputmode="numeric"` (A must change it) and is hidden in รายการ.
 
-## Crew web desktop, own profile photo and name, CS layout (asked 2026-12-22)
-- Crew one-job floor: phone list shipped (LIST 5, see crew-app.md). Owner on desktop: "มันยังเป็นเมือนแค่ mobile ยืดขึ้นมาเฉยๆ". Sent PC A (recommended) and PC B. Waiting for the pick.
-- Owner: "รูป avatar ระบบที่เพิ่มเข้ามา ให้เพิ่มรูปตัวเองได้", "แยกตรงรูป avatar เรากับตรงชื่อ ให้เป็นปุ่มแยก มีเปลี่ยนชื่อ อัพโหลดรูป หรือ ถ่ายรูป". For CS and the crew web; mockup first.
-- Owner: "จัดหน้า cs ใหม่ มันแยกกันเละเทะไปหมด จัดเรียงไม่สวยงาม ไม่เหมาะกับ mobile และ pc". Review every CS main page, then mockups for phone and desktop.
-- Plan floors 8-35 against 4-31 on the drawing: the same floors (data-facts.md), nothing to fix. A label "ในแบบ 4-31" was offered.
+## Crew web desktop, own profile photo and name, CS layout (asked 2026-12-22): done
+- Crew desktop design B, own photo and name (`/api/avatar`, `/api/name`) and CS layout B are all live (see [log](log.md)).
+- Still offered, not asked for: a label "ในแบบ 4-31" on plan floors 8-35 (the same floors, see data-facts.md).
 
 ## Pins on photos, then AI suggestions (asked 2026-12-23, waiting for the owner)
 - Owner: "อยากได้ระบบ จิ้มที่รูป ชีจุด บอกดีเฟค เหมือนที่ gpt ทำแต่ว่าจะต้องง่ายกว่านี้", then an AI that marks each job in a photo and people who only check, as cheap or free as possible.
@@ -65,4 +63,4 @@ Owner: "ใส่ functions search ทั้งหมด ให้ cs ด้ว�
 - Data on 2026-12-23: 4,545 different photos on records, about 3,600 attached to fixes, 353 used for more than one job. No record says where in the photo the defect is, so pins must come before any training.
 - Suggested: no training at first. Try a ready model on Workers AI (`@cf/google/gemma-4-26b-a4b-it`, or `@cf/moondream/moondream3.1-9B-A2B`, which has point/detect) on about 100 sorted photos and compare with what people recorded. Estimate about 32 neurons a photo, so about 300 photos a day inside the free 10,000. Accuracy is not measured. Gemini's free tier may use the photos to improve Google products, so do not send customers' rooms there.
 
-- **Quicker room check from walk photos** (owner 23 December 2026: "รูปเรียงตามเวลา พอเราตรวจตามลิสต์มันจะต้องเปิดรูปกลับไปกลับมา เสียเวลาไปเยอะ … ถ้าทำเป็นดูจากรูปแล้วเรากรอก คนก็จะผิดพลาดได้ ตรวจไม่ครบตามลิสต์"): measured on floor 1 (ui-audit.md is for screens; numbers in photo-inbox.md). Designs are being compared; mockups before building.
+- **Quicker room check from walk photos** (owner 2026-12-23): shipped 2026-12-24, see [photo-inbox](photo-inbox.md).

@@ -23,4 +23,4 @@ Performance check: iPhone 13 profile + `Emulation.setCPUThrottlingRate 4`.
   | back to map | ~870 ms |
 
 - On a real phone this is roughly ÷4.
-- "Back to map" is the slowest. It rebuilds all 2,541 cells plus a browser layout. The proposed next step is caching each cell's HTML until its data changes; this is not done.
+- "Back to map" is the slowest. It rebuilds all 2,541 cells plus a browser layout. Since then each cell's HTML is cached until its data changes (`STCACHE`).
