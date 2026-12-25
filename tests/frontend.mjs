@@ -298,7 +298,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     assert.match(await page.getAttribute('#map .c[data-k="u1108"]', "title"), /ยังไม่ติดตั้ง 1/);
     assert.deepEqual(await page.$$eval("#recent h3", (h) => h.map((x) => x.textContent.replace(/\s*\(.*$/, ""))), ["อัปเดตล่าสุด"], "side list shows recently updated only (work-to-do list removed)");
     assert.equal(await page.locator('#fShow option[value="w"]').count(), 1);
-    await page.click("#tDash"); await page.waitForSelector("#dash .kpi.kw");
+    await page.click("#tDash"); await page.waitForSelector('#dash [data-dkpi="w"]');
     assert.match(await page.evaluate(() => printSum()), /ห้องยังไม่ติดตั้งครบ/);
     await page.click("#tMap");
     await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#pK");
@@ -463,11 +463,11 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
       for (const i of ids) if (!/^\d+$/.test(i)) e[i] = "1";
       await A("PUT", `/api/doc/r2/u${u}`, { b: (n ? "1" : "x") + "1".repeat(28), e, c: false, d: "", by: "x", at: Date.now() });
     }
-    await fresh(page); await page.click("#tDash"); await page.click('[data-pgby="fl"]'); await page.click("[data-pgall]");
-    const row = page.locator(".pgr", { hasText: /^ชั้น 57/ }); assert.equal(await row.locator(".pgv").textContent(), "99%");
-    if (await row.locator("button").first().getAttribute("aria-expanded") === "false") await row.locator("button").first().click();
-    await page.waitForSelector('#dash [data-dfl="57"]');
-    await page.click('#dash [data-dfl="57"]'); await page.waitForSelector('#map .fl[data-f="57"]');
+    await fresh(page); await page.click("#tDash"); await page.click('[data-dby="fl"]');
+    const row = page.locator("#dash .tsR.tsFl", { hasText: /^ชั้น 57/ }); assert.equal(await row.locator("em").textContent(), "99%");
+    await row.locator(".tsNm").click();
+    await page.waitForSelector('#dash .pgm[data-dfl="57"]');
+    await page.click('#dash .pgm[data-dfl="57"]'); await page.waitForSelector('#map .fl[data-f="57"]');
   });
 
   // The crew web's progress format in CS (owner 2026-12-22): by job or floor, rooms counted once per job, and the print says the same.
@@ -475,29 +475,37 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const { page } = a, us = (await A("GET", "/units.json")).body.filter((r) => r[1] === 58).map((r) => r[0]);
     for (const [n, u] of us.entries()) await A("PUT", `/api/doc/r2/u${u}`, { b: (n === 0 ? "x" : n === 1 ? "w" : n === 2 ? "-" : "1") + "-".repeat(28), e: {}, c: false, d: "", by: "x", at: Date.now() });
     await A("PUT", "/api/doc/issues/ipg1", { k: "u" + us[1], u: us[1], i: 0, st: "note", t: "สถานะ: กำลังติดตั้ง", ph: [], by: "ช่างทดสอบ", at: Date.now() + 5, crew: { id: "d", n: "ช่างทดสอบ", tn: "ทีมทดสอบ" } });
+    await A("PUT", "/api/doc/issues/ipg2", { k: "u" + us[0], u: us[0], i: 0, st: "open", t: "น้ำซึม", ph: [], by: "x", at: Date.now() });
     // One place per item here: an earlier check gives 2B-A two basins, and a room is done only when both passed.
     await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: {}, by: "x", at: Date.now() });
     const was = page.viewportSize();
     for (const w of [390, 1366]) {
       await page.setViewportSize({ width: w, height: 844 }); await fresh(page); await page.click("#tDash");
-      await page.waitForFunction(() => { const g = progOf(""); return g.J[0].f[g.FL.indexOf(58)]?.g === 1; }); /* the seeded rooms have arrived */ await page.click('[data-pgby="job"]'); const first = page.locator(".pgr").first(), b = first.locator("button").first(), name = await first.locator("b").textContent();
-      if (await b.getAttribute("aria-expanded") === "false") await b.click();
+      await page.waitForFunction(() => { const g = progOf(""); return g.J[0].f[g.FL.indexOf(58)]?.g === 1; }); /* the seeded rooms have arrived */ await page.click('[data-dby="job"]'); await page.click('[data-dso="ord"]');
+      const first = page.locator("#dash .tsR.jb").first(), b = first.locator(".tsNm"), name = await b.locator("span").first().textContent(), rows = () => page.$$eval("#dash .tsR[data-dst]", (l) => l.map((e) => ({ n: e.querySelector(".tsNm span").textContent, p: parseFloat(e.querySelector("em").textContent.replace("<", "")), o: +(e.querySelector(".fx").textContent.replace(/[^\d]/g, "")) || 0, w: +(e.querySelector(".wt").textContent.replace(/[^\d]/g, "")) || 0 })));
+      await b.click(); assert.equal(await b.getAttribute("aria-expanded"), "true");
       const v = await page.evaluate(() => { const g = progOf(""), i = g.FL.indexOf(58); return [g.J[0].name, g.J[0].f[i], i]; });
       assert.deepEqual(v.slice(0, 2), [name, { n: us.length, d: us.length - 3, g: 1, b: 1, w: 0 }], "one room each: to fix, installing, not checked");
       const cell = page.locator(`#dash [data-pgo="0:${v[2]}"]`); assert.match(await cell.getAttribute("aria-label"), new RegExp(`^58 ${Math.round((us.length - 3) * 100 / us.length)}%$`));
-      assert.equal(await page.locator(".pgp").count(), w > 999 ? 1 : 0, "the parts sit beside the list only on a computer");
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
-      if (w < 999) { await b.click(); await page.waitForSelector(".pgr.on", { state: "detached" }); await b.click(); }
+      await b.click(); assert.equal(await page.locator("#dash .tsGp.on").count(), 0, "a second press closes it"); await b.click(); await page.waitForTimeout(350);
       await cell.click(); await page.waitForSelector("#biMain"); assert.equal(await page.getAttribute("#tItem", "aria-selected"), "true"); assert.match(await page.textContent(".bisel summary"), new RegExp(name.replace(/[^ก-๙a-zA-Z ]/g, "."))); if (w > 999) assert.equal(await page.textContent("#tbL"), "58");
-      await page.click("#tDash"); const n = await page.locator(".pgr[data-pgid]").count(); await page.click("[data-pgall]"); assert.ok(await page.locator(".pgr[data-pgid]").count() > n); /* contractors in the same row as the jobs (owner 2026-12-24): bar parts add up, a tap opens that contractor's open work */
-      { const t = await page.evaluate(() => { const v = progOf("").tr, b = [...document.querySelectorAll("#dash [data-dtr]")]; return { ok: b.filter((e) => v[e.dataset.dtr]).length > 1 && b.every((e) => { const x = v[e.dataset.dtr] || { n: 1, d: 0, g: 0, b: 0, w: 0 }, w = [...e.querySelectorAll(".pgb i")].reduce((q, i) => q + parseFloat(i.style.width), 0); return Math.abs(w - (x.d + x.g + x.b + x.w) * 100 / x.n) < .1 && e.querySelector(".pgv").textContent.endsWith("%"); }), k: b.find((e) => v[e.dataset.dtr]).dataset.dtr }; });
-        assert.ok(t.ok); await page.click(`#dash [data-dtr="${t.k}"]`); await page.waitForSelector("#vFix:not([hidden])"); assert.equal(await page.$eval("#fTr", (e) => e.value), t.k); await page.click("#tDash"); await page.waitForSelector("#dash [data-dtr]"); }
-      await page.click("[data-pgleft]"); const ps = await page.$$eval(".pgr[data-pgid] .pgv", (x) => x.map((e) => parseFloat(e.textContent.replace("<", "")))); assert.ok(ps.every((x, i) => !i || x >= ps[i - 1]), "most left first"); await page.click("[data-pgleft]");
-      await page.click('[data-pgby="fl"]'); await page.click("[data-pgall]"); const row = page.locator(".pgr", { hasText: /^ชั้น 58/ }), pc = await row.locator(".pgv").textContent(); await row.locator("button").first().click();
+      await page.click("#tDash"); assert.equal(await page.locator('#dash .tsGp.on [data-dst="j0"]').count(), 1, "what was open is still open on the way back");
+      // Orders, and the contractor rows: each is the sum of its jobs, and its numbers open exactly the list they count.
+      await page.click('[data-dso="slow"]'); let l = await rows(); assert.ok(l.length > 20 && l.every((x, i) => !i || x.p >= l[i - 1].p), "slowest first");
+      await page.click('[data-dso="fix"]'); l = await rows(); assert.ok(l[0].o > 0 && l.every((x, i) => !i || x.o <= l[i - 1].o), "most to fix first"); await page.click('[data-dso="wait"]'); l = await rows(); assert.ok(l.every((x, i) => !i || x.w <= l[i - 1].w), "most waiting first");
+      await page.click('[data-dby="tr"]'); assert.equal(await page.getAttribute('[data-dso="slow"]', "aria-pressed"), "true");
+      assert.ok(await page.evaluate(() => { const g = progOf(""), sum = (l) => l.reduce((a, v) => a + v.n + v.d * 1e4, 0); return sum(Object.values(g.tr)) === sum([g.all]) && document.querySelectorAll("#dash .tsR.tr").length >= Object.keys(g.tr).length; }), "the contractors add up to the building");
+      { const tr = await page.evaluate((W) => { const r = [...document.querySelectorAll('#dash .tsR.tr[data-dst^="t"]')].find((e) => /\d/.test(e.querySelector(".fx").textContent)); if (!W) r.querySelector(".tsNm").click(); return [r.dataset.dst.slice(1), +r.querySelector(".fx").textContent.replace(/[^\d]/g, "")]; }, w > 999);
+        const go = page.locator(`#dash [data-dtr="${tr[0]}"][data-dtk="open"]`); await go.click(); await page.waitForSelector("#vFix:not([hidden])"); assert.equal(await page.$eval("#fTr", (e) => e.value), tr[0]); assert.equal(+(await page.textContent('#fxSeg [data-fst="open"] b')).replace(/,/g, ""), tr[1], "the list has as many as the number said"); await page.click("#tDash"); await page.waitForSelector("#dash .tsR.tr"); }
+      { const row = page.locator('#dash .tsR[data-dst="j0"]'); await page.click('[data-dby="job"]'); const go = w > 999 ? row.locator('[data-dbk="d"]') : page.locator('#dash [data-dbi="0"][data-dbk="d"]'); if (w < 999) await row.locator(".tsNm").click(); await go.click(); await page.waitForSelector("#biMain"); assert.match(await page.textContent(".bisel summary"), new RegExp(name.replace(/[^ก-๙a-zA-Z ]/g, "."))); await page.click("#tDash"); }
+      if (w > 999) { const sky = page.locator("#dash .sky"), bx = await sky.boundingBox(); await page.mouse.move(bx.x + bx.width * (v[2] + .5) / await page.locator("#dash .sky i").count(), bx.y + 40); assert.match(await page.textContent("#tip"), /ชั้น 58 · เสร็จ/); assert.ok(await page.isVisible("#dash .tsLn")); await page.mouse.move(5, 5); assert.equal(await page.isVisible("#tip"), false); }
+      await page.click("#dash .tsTm summary"); assert.equal(await page.locator("#dash .tsTm [data-dteam]").count(), await page.locator('#dash [data-dteam-sel]:not([data-dteam-sel=""])').count()); assert.ok(await page.isVisible("#dash .tsTm table")); await page.evaluate(() => renderDash()); assert.ok(await page.isVisible("#dash .tsTm table"), "a redraw leaves it open"); await page.click("#dash .tsTm summary");
+      await page.click('[data-dby="fl"]'); const row = page.locator("#dash .tsR.tsFl", { hasText: /^ชั้น 58/ }), pc = await row.locator("em").textContent(); await row.locator(".tsNm").click();
       assert.match(await page.evaluate(() => printSum()), new RegExp(`<td>58</td>(<td class="num">\\d+</td>){3}<td class="num">${pc}</td>`), "the print says the same");
-      await page.click('#dash [data-dfl="58"]'); await page.waitForSelector('#map .fl[data-f="58"]');
+      await page.click('#dash .pgm[data-dfl="58"]'); await page.waitForSelector('#map .fl[data-f="58"]');
     }
-    await page.setViewportSize(was);
+    await page.setViewportSize(was); await A("DELETE", "/api/doc/issues/ipg2");
     await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: { "2B-A": { 0: 2 } }, by: "x", at: Date.now() });
   });
 
@@ -551,9 +559,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector("#shUn");
     await page.click("#shX"); await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-ship", (x) => x.click());
     await page.click('[data-shtab="rcv"]'); await page.waitForSelector(`#shipL [data-ship="${(await mine()).id}"]`);
-    await A("PUT", "/api/doc/ship/sdash1", { no: 99, name: "Rain shower test", qty: 1, ld: iso(-1), eta: iso(2), rc: null, h: [], by: "x", at: 1 });
+    await A("PUT", "/api/doc/ship/sdash1", { no: 99, name: "Rain shower test", qty: 1, ld: iso(-1), eta: iso(40), rc: null, h: [], by: "x", at: 1 });
     await page.click("#shX"); await fresh(page); await page.click("#tDash");
     await page.waitForFunction(() => document.querySelector("#dash .dship")?.textContent.includes("Rain shower test"));
+    await page.click('#dash .dship [data-ship="sdash1"]'); await page.waitForSelector("#shEta"); assert.equal(await page.inputValue("#shEta"), iso(40), "a container weeks away is on the summary and opens from it"); await page.click("#shX");
   });
 
   await check("an admin types a contractor's contact in contractor settings; it shows under the contractor picker with a call link", async () => {
@@ -2178,6 +2187,29 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     // Unsaved words: a swipe asks first.
     await drag(-160, 0); await page.click("dialog.ask[open] .n"); assert.equal(await I(), "24"); assert.equal(await page.inputValue("#cmT"), "มุมซ้าย"); await page.fill("#cmT", "");
     for (const r of await recs("24")) await A("DELETE", "/api/doc/issues/" + r.id); await A("DELETE", "/api/doc/r2/u524"); assert.deepEqual(errors, []); await ctx?.close?.();
+  });
+
+  await check("photos chosen for one item never make the next items ask, the question names what is waiting, and a suggestion goes in where it was tapped", async () => {
+    const u = "521", ids = [0, 1, 2].map((n) => `pk${n}`), up = async () => (await A("POST", "/api/upload?stage=1", new Uint8Array(PNG.buffer), { "content-type": "image/png" })).body.id;
+    for (const id of ids) assert.equal((await A("PUT", "/api/doc/inbox/" + id, { k: "u" + u, u, f: 5, ph: await up(), at: 1e12, by: "alice" })).status, 200);
+    for (const phone of [true, false]) {
+      const { page, errors, ctx } = await login(ALICE, { phone }), at = () => page.getAttribute("#sheet", "data-i"), asks = () => page.locator("dialog.ask").count();
+      const next = async () => { const i = await at(); await page.click("#shNext"); await page.waitForFunction((i) => document.querySelector("#sheet").dataset.i !== i, i); await page.waitForTimeout(350); };
+      await page.evaluate(() => { pick("u521"); ibvOpen("u521"); }); await page.waitForFunction(() => document.querySelectorAll(".ibvS button").length === 3);
+      if (phone) { const r = await page.evaluate(() => { const b = document.querySelector("#unit .cmp .ibvImg").getBoundingClientRect(), o = [...document.querySelectorAll("#unit .cmp :is(.ibvC,.ibvMn)")].map((e) => e.getBoundingClientRect()); return [b.height, ...o.map((q) => q.top - b.top), ...o.map((q) => b.bottom - q.bottom)]; }); assert.ok(r[0] === 44 && r.slice(1).every((v) => v >= -1), "the strip's words fit its line: " + r); const free = await page.evaluate(() => { const u = document.querySelector("#unit"), out = []; for (const y of [0, 150, 260, 500]) { u.scrollTop = y; for (const b of document.querySelectorAll("#unit>.pu-top button")) { const q = b.getBoundingClientRect(); if (q.width && !b.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2))) out.push(y + " " + (b.id || b.dataset.dir || b.className)); } } u.scrollTop = 0; return out; }); assert.deepEqual(free, [], "nothing lies over the unit's close and next buttons"); }
+      await openItem(page, 21); await page.click("#sheet .ibvPk [data-ibpk]"); await page.waitForSelector("#sheet .ibvPk .on"); const i0 = await at();
+      await page.click("#shNext"); await page.waitForSelector("dialog.ask"); assert.match(await page.textContent("dialog.ask"), /รูปที่เลือกไว้ 1 รูป/, "says what is waiting"); assert.equal(await at(), i0);
+      await page.click("dialog.ask .n"); await page.waitForSelector("dialog.ask", { state: "detached" }); assert.equal(await page.locator("#sheet .ibvPk .on").count(), 1, "kept after No");
+      await page.waitForTimeout(450); await page.click("#shNext"); await page.click("dialog.ask .y"); await page.waitForFunction((i) => document.querySelector("#sheet").dataset.i !== i, i0); await page.waitForTimeout(350);
+      await next(); await next(); assert.equal(await asks(), 0, "no question on the items after it");
+      /* suggestions: typing sorts the row, a tap leaves every word where it is */
+      await page.evaluate(() => itemSheet(2)); await page.waitForSelector("#sheet .jt2 .qtc"); await page.fill("#cmT", ""); await page.locator("#cmT").pressSequentially("น้ำ"); await page.waitForTimeout(100);
+      const row = () => page.$$eval("#sheet>form .jt2 .qtc:not([hidden])", (l) => l.map((e) => e.querySelector(".qtl").textContent)), before = await row(); assert.ok(before.length > 1, "two suggestions or more: " + before);
+      await page.locator("#sheet>form .jt2 .qtc:not([hidden])").nth(1).click(); assert.equal(await page.inputValue("#cmT"), before[1], "the word tapped"); assert.deepEqual(await row(), before, "the row stays");
+      await page.locator("#sheet>form .jt2 .qtc:not([hidden])").nth(1).click(); assert.equal(await page.inputValue("#cmT"), "", "a second tap takes it out"); assert.deepEqual(await row(), before);
+      await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); assert.equal(await asks(), 0, "nothing left to ask"); assert.deepEqual(errors, []); await ctx?.close?.();
+    }
+    for (const id of ids) await A("DELETE", "/api/doc/inbox/" + id);
   });
 
   await check("room check: likely photos stand out and none is picked, and leaving after real checking names what is missing", async () => {

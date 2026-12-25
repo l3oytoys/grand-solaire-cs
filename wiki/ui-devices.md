@@ -146,3 +146,17 @@ Owner's two videos ("จุดที่ต้องแก้เรื่อง�
 - The photo inbox keeps the room of the AI quota box while it loads (`.qWait`), so the drawer does not grow.
 - A drawer that keeps the height of the page before it (`min-height`) gives it up while the keyboard is up.
 - Small buttons on phones (team and sort switches, whole floor / clear, combined units) are 44 px high. The ✕ of a search box takes the text colour.
+
+## Cost of a swipe (2026-12-25, owner "มันกระตุกไม่ลื่นๆ")
+- Cause: `backdrop-filter` is worked out again on every frame in which anything over it moves, so the blur behind a popup was the dearest part of a swipe (CS 1.7 s of GPU time per 4 swipes in the test browser, 0.6 s without).
+- Rule: while a page slides, the blurred layer ends at the popup's top edge (`veil()` in both apps, class `cut`), and the popup's own shadow is the dark of the rest. The blurred box must not carry a shadow itself (the filter covers it) and must end by `Math.ceil` of the top, not one pixel lower: 2 px of overlap costs the whole saving.
+- Moving parts have `will-change:translate` only while they move. The document's `touchmove` guard leaves early when a drag already took the touch.
+
+## Summary page (2026-12-25, owner "เอาหน้าสรุปใหม่")
+- `renderDash()`: one number, team switch with each team's %, four counts (`data-dkpi`), a chart with a bar per floor (`dsSky`), one table on the same floor axis (`dsRow`/`dsBody`). `DBY` = by contractor/job/floor, `DSO` = order (slow, fix, wait, ord), `DGT`/`DOP` = what is open. Strips are one SVG with a path per status.
+- Every number is counted in units per job: a contractor's row is the sum of its jobs (`progOf().tr`), and the contractors add up to the building. Before this a contractor was counted in points.
+- A row opens in place (`dsToggle`), without redrawing the page; a redraw writes nothing when the HTML is the same.
+- Phone rows only open; their numbers become buttons inside. On a computer the numbers are links and a floor of a strip opens its units. Tooltip and floor line: `dsAt`/`dsLine`.
+- "Compare teams" and "Sales and handover" are folded at the bottom.
+- Containers on the summary (`shipDash`, owner 2026-12-25 "คอนเทนเนอร์ ใส่ข้อมูลด้วยไม่ใช่หายเลย"): counts by state, the six that come first as `shCard`, then how many arrive in each later month. Before, only the next 7 days showed, so the card was empty.
+- Suggestions under the note box: a tap never reorders or hides them (`TIPT` in `tipSort`), only typing does; status names are not offered (`TIPN`).
