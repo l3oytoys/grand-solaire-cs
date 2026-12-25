@@ -1925,6 +1925,18 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await A("DELETE", "/api/doc/crew/demo");
   });
 
+  // Owner 2026-12-25 "รูปจากช่างไม่ต้องเอาใส่ลงมาให้คัดนะ": the unit photos offered beside the camera are the team's own.
+  await check("a contractor's photos are not offered for picking, and go back to nobody's inbox when removed", async () => {
+    const { page } = a, now = Date.now(), put = (id, x) => A("PUT", "/api/doc/issues/" + id, { k: "u523", u: "523", i: 4, st: "note", t: "x", by: "Alice", at: now, ...x }), inb = async () => (await docs("inbox")).filter((x) => x.data.k === "u523").length;
+    assert.equal((await put("icrp1", { t: "สถานะ: เสร็จ", ph: ["crphoto1", "crphoto2"], crew: { id: "demo", n: "test" } })).status, 200);
+    await fresh(page); await openUnit(page, "523"); await page.click('#unit .it[data-i="4"]'); await page.waitForSelector('#sheet [data-iss="icrp1"]'); assert.equal(await page.locator("#rgR").count(), 0, "only contractor photos: no button");
+    await page.click(`#sheet [data-iss="icrp1"]`, { button: "right" }); await page.click('#ctx [data-ca="iedit"]'); await page.waitForSelector("#edF"); await page.click("#edF ~ .row [data-deliss]"); await page.click("#edF ~ .row [data-deliss]");
+    for (let n = 0; n < 40 && (await docs("issues")).some((x) => x.id === "icrp1"); n++) await page.waitForTimeout(150); await page.waitForTimeout(400); assert.equal(await inb(), 0, "not put into the inbox");
+    await put("icrp2", { ph: ["crphoto3"], crew: { id: "demo", n: "test" } }); await put("icrp3", { ph: ["csphoto1"] });
+    await fresh(page); await openUnit(page, "523"); await page.click('#unit .it[data-i="4"]'); await page.waitForSelector("#rgR em"); assert.equal(await page.textContent("#rgR em"), "1", "the team's own photo only");
+    await A("DELETE", "/api/doc/issues/icrp2"); await A("DELETE", "/api/doc/issues/icrp3"); await fresh(page);
+  });
+
   await check("a crew's installing note shows beside the CS status and leaves with done or a later problem", async () => {
     const { page } = a, put = (id, t, at) => A("PUT", "/api/doc/issues/" + id, { k: "u513", u: "513", i: 3, st: "note", t, ph: [], by: "Alice", at, crew: { id: "demo", n: "test" } });
     const now = Date.now(), tag = '#unit .it[data-i="3"] .goT', open = async () => { await fresh(page); await page.evaluate(() => pick("u513")); await page.waitForSelector('#unit .it[data-i="3"]'); };
@@ -2130,8 +2142,9 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const h0 = await H(); assert.ok(h0 <= Math.max(490, vh * .6) + 1, h0 + " of " + vh); assert.ok(await page.$$eval("#sheet .stbtns button,#ntF .pri", (l) => l.every((b) => { const r = b.getBoundingClientRect(); return r.bottom <= innerHeight && r.width > 60; }))); assert.equal(await page.isDisabled("#ntF .pri"), true);
     await drag(0, -90); assert.ok(await H() > h0 + 80, "pulled up"); await drag(0, 90); assert.ok(Math.abs(await H() - h0) <= 1, "back down, still open"); assert.ok(await page.isVisible("#sheet"));
     // The neighbour is beside it while the finger is down; a short drag lets go, a long one lands on it.
-    const beside = () => { const g = document.querySelector("#sheet .shGh"), r = g?.getBoundingClientRect(); return g && [g.querySelector(".shm").textContent, Math.round(r.left), Math.round(r.right), document.querySelectorAll("#cmT").length]; };
-    const m = await drag(-60, 0, beside); assert.equal(await I(), "24"); assert.equal(await page.locator(".shGh").count(), 0); assert.ok(m[1] > 200 && m[1] < 390, JSON.stringify(m)); assert.equal(m[3], 1);
+    const beside = () => { const g = document.querySelector("#sheet .shGh"), r = g?.getBoundingClientRect(); return g && [g.querySelector(".shm").textContent, Math.round(r.left), Math.round(r.right), document.querySelectorAll("#cmT").length, document.querySelector("#scrim").getBoundingClientRect().bottom - document.querySelector("#sheet").getBoundingClientRect().top]; };
+    const whole = () => page.$eval("#scrim", (e) => !e.className.includes("cut") && Math.round(e.getBoundingClientRect().bottom) === innerHeight);
+    const m = await drag(-60, 0, beside); assert.equal(await I(), "24"); assert.equal(await page.locator(".shGh").count(), 0); assert.ok(m[1] > 200 && m[1] < 390, JSON.stringify(m)); assert.equal(m[3], 1); assert.ok(m[4] >= 0 && m[4] < 1, "the blur ends at the popup while it slides: " + m[4]); assert.ok(await whole(), "and covers the page again after");
     await page.waitForTimeout(100); await drag(-160, 0); const nx = await I(); assert.notEqual(nx, "24"); assert.equal((await page.textContent("#sheet .shm")), m[0], "it was the item that came in"); assert.equal(await page.locator("#shB").count(), 0);
     const p = await drag(160, 0, beside); assert.equal(await I(), "24"); assert.ok(p[2] > 0 && p[2] < 200, JSON.stringify(p));
     // A long page is as wide as a short one: the scroll bar takes no room on a phone, in the item, the room or the map (owner 2026-12-24 "มันกระตุกตรง scrolling bar").

@@ -448,7 +448,7 @@ button.pri:hover{opacity:.9}
 
 .pill{font-weight:600;border-radius:999px}
 /* sheet */
-.scrim{background:light-dark(#0000002e,#00000080);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fade .25s ease}
+:root{--dim:light-dark(#0000002e,#00000080)}#scrim.cut{background:none}#scrim.cut~#sheet{box-shadow:0 -10px 40px #00000026,0 0 0 100vmax var(--dim)}.scrim{background:var(--dim);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);animation:fade .25s ease}
 .sheet{background:var(--card);border-radius:22px 22px 0 0;box-shadow:0 -10px 40px #00000026;animation:up .3s var(--ease)}
 .sheet::before{content:"";display:block;width:36px;height:4px;border-radius:2px;background:var(--line);margin:-6px auto 6px}
 .sheet>.uh:first-child{background:var(--card)}
@@ -928,7 +928,7 @@ body.ro .stbtns button:not([aria-pressed=true]){opacity:.35}body.ro :is(:is(#ntF
 .jf .pht.add{order:2;display:grid;place-items:center;width:48px;height:48px;margin-right:-4px;border:0;border-radius:12px;background:none;color:var(--ink)}.jf .pht.add .ic{width:26px;height:26px}.jf .pht.add span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .jf .pri{order:3;flex:0 1 118px;min-height:48px;margin:0 0 0 auto;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-size:15.5px;font-weight:600}.jf .pri:disabled{opacity:.3}
 /* a finger dragged sideways: the item beside comes in with it (.shGh) */
-.shGh{position:absolute;left:0;width:100%;box-sizing:border-box;padding:0 var(--pd);overflow:hidden;background:var(--pg,var(--card));box-shadow:-1px 0 var(--line),1px 0 var(--line);pointer-events:none}.swe>*{transition:translate .22s cubic-bezier(.2,.8,.2,1)}
+.shGh{position:absolute;left:0;width:100%;box-sizing:border-box;padding:0 var(--pd);overflow:hidden;background:var(--pg,var(--card));box-shadow:-1px 0 var(--line),1px 0 var(--line);pointer-events:none}:is(.swp,.swe)>*{will-change:translate}.swe>*{transition:translate .22s cubic-bezier(.2,.8,.2,1)}
 /* on a phone a low drawer, so the thumb reaches the statuses; .up: typing, or its head pulled up */
 @media(max-width:699px){.itS{height:min(88dvh,max(60dvh,490px));max-height:88dvh;transition:height .24s cubic-bezier(.2,.8,.2,1)}.itS.up{height:min(88dvh,780px)}.itS.drag{transition:none}.itS.snap{transition:transform .25s var(--ease),height .24s cubic-bezier(.2,.8,.2,1)}}
 @media(min-width:700px){#sheet.itS{--pd:20px;padding-top:0}#sheet.itS .uh{padding-top:14px}#sheet.itS::before{display:none}#sheet.itS.dock{--pd:18px}}
@@ -1751,7 +1751,7 @@ async function lsUndo(){const L=LSV,u=byKey[L?.k];if(!u||L.sig!==lsSig(L.k,L.i))
   if(!await save(u,s=>{let b=s.b;const e={...s.e};for(const[x,a,z]of L.ch)if(sOf(s,x)===z){if(typeof x==="number")b=b.slice(0,x)+a+b.slice(x+1);else e[x]=a}return{b,e}}))return;
   try{for(const[id,r]of L.add){const v=ISS[id];if(!v||lsRec(v)!==r)continue;await col.doc(id).delete();issDrop(id);await rgBack(L.k,v.ph)}
     for(const v of L.gone){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);await col.doc(id).set(v);issSet(id,v)}
-    for(const[id,v,r]of L.mod){const n=ISS[id];if(!n||lsRec(n)!==r)continue;await upd(id,{st:v.st,t:v.t,ph:v.ph||[],cb:v.cb||"",cat:v.cat||0});await rgBack(L.k,(n.ph||[]).filter(f=>!(v.ph||[]).includes(f)))}}
+    for(const[id,v,r]of L.mod){const n=ISS[id];if(!n||lsRec(n)!==r)continue;await upd(id,{st:v.st,t:v.t,ph:v.ph||[],cb:v.cb||"",cat:v.cat||0});if(!n.crew)await rgBack(L.k,(n.ph||[]).filter(f=>!(v.ph||[]).includes(f)))}}
   catch{warn(T("เลิกทำไม่ครบ ลองดูประวัติอีกครั้ง","Undo did not finish. Check the history."))}
   render();const sh=$("sheet");if(!sh.hidden&&sel===L.k&&$("ntF")?.dataset.i===String(L.i)){const y=sh.scrollTop;itemKeep(L.i);sh.scrollTop=y}toastSaved("✓ "+T("เลิกทำแล้ว","Undone"))}
 document.addEventListener("click",e=>{if(e.target.closest?.("[data-lsun]")){e.target.closest("button").disabled=true;lsUndo()}});
@@ -1851,9 +1851,9 @@ function phEdit(id){const v=ISS[id],g=(k,l)=>(v[k]||[]).length?`<div class="phe"
 async function setHidden(ids){if(!db){warn(T("ต้องเข้าสู่ระบบก่อน","Sign in first"));return}const old=HID;HID=new Set(ids);SVER++;render();
   try{await db.collection("settings").doc("hidden").set({ids:[...HID],by:me,at:Date.now()})}catch{HID=old;SVER++;render();warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
 async function delIss(id){const v=ISS[id];if(!v)return false;
-  try{await db.collection(ICOL).doc(id).delete();issDrop(id);await rgBack(v.k,v.ph);render();const sh=$("sheet");if(!sh.hidden){const sc=sh.scrollTop;if($("ntF"))itemKeep(pI(sh.dataset.i));else if($("unF"))unitSheet(UK,true);sh.scrollTop=sc}return true}catch{warn(T("ลบไม่สำเร็จ","Could not delete"));return false}}
+  try{await db.collection(ICOL).doc(id).delete();issDrop(id);if(!v.crew)await rgBack(v.k,v.ph);render();const sh=$("sheet");if(!sh.hidden){const sc=sh.scrollTop;if($("ntF"))itemKeep(pI(sh.dataset.i));else if($("unF"))unitSheet(UK,true);sh.scrollTop=sc}return true}catch{warn(T("ลบไม่สำเร็จ","Could not delete"));return false}}
 async function delPh(ref){const[id,k,f]=ref.split("|"),v=ISS[id];if(!v)return false;
-  if(!(v[k]||[]).includes(f))return false;if(!await upd(id,c=>({[k]:(c[k]||[]).filter(x=>x!==f)})))return false;if(k==="ph")await rgBack(v.k,[f]);
+  if(!(v[k]||[]).includes(f))return false;if(!await upd(id,c=>({[k]:(c[k]||[]).filter(x=>x!==f)})))return false;if(k==="ph"&&!v.crew)await rgBack(v.k,[f]);
   setTimeout(()=>{render();const sh=$("sheet");if(sh.hidden)return;const sc=sh.scrollTop,gal=sh.querySelector(".gal");if(gal&&byKey[gal.dataset.k])gal.innerHTML=galBody(byKey[gal.dataset.k]);else if($("ntF"))itemKeep(pI(sh.dataset.i));else if($("unF"))unitSheet(UK,true);else return;sh.scrollTop=sc},0);
   document.querySelectorAll("#sheet a[data-ph]").forEach(a=>{if(a.dataset.ph!==ref)return;const x=a.closest(".phx")||a,box=x.closest(".phe,.ph");x.remove();if(box&&!box.querySelector("a"))box.remove()});return true}
 // patch: an object, or a function of the defect's stored data that returns one (use it for lists and text built from the old value, so a teammate's newer save is kept).
@@ -1961,22 +1961,25 @@ function slideGo(box,dir,go){SLX?.();if(!dir||box.hidden||matchMedia("(prefers-r
   g.className="shGh";g.inert=true;g.setAttribute("aria-hidden","true");for(const e of box.children)if(e!==pv&&!e.classList.contains("shGh"))g.append(e.cloneNode(true));for(const e of g.querySelectorAll("[id]")){e.dataset.id=e.id;e.removeAttribute("id")}
   go();if(box.hidden)return;box.scrollTop=0;const at=box.querySelector(":scope>.ibvSh")?box.querySelector(":scope>.uh").offsetTop:0,o={duration:260,easing:"cubic-bezier(.2,.8,.2,1)"},a=[];g.style.top=at+"px";g.style.height=h-at+"px";
   for(const e of box.children)if(!e.classList.contains("ibvSh"))a.push(e.animate([{translate:dir*w+"px 0"},{translate:"0 0"}],o));
-  box.append(g);g.scrollTop=Math.max(0,sc-H);[...g.querySelectorAll(q)].forEach((e,n)=>{if(x[n])e.scrollLeft=x[n]});a.push(g.animate([{translate:"0 0"},{translate:-dir*w+"px 0"}],{...o,fill:"forwards"}));
-  const end=()=>{if(SLX!==end)return;SLX=null;g.remove();for(const z of a)z.cancel()};SLX=end;a[a.length-1].finished.then(end,()=>{})}
+  veil(box.id==="sheet");box.append(g);g.scrollTop=Math.max(0,sc-H);[...g.querySelectorAll(q)].forEach((e,n)=>{if(x[n])e.scrollLeft=x[n]});a.push(g.animate([{translate:"0 0"},{translate:-dir*w+"px 0"}],{...o,fill:"forwards"}));
+  const end=()=>{if(SLX!==end)return;SLX=null;veil();g.remove();for(const z of a)z.cancel()};SLX=end;a[a.length-1].finished.then(end,()=>{})}
 /* The copy has no ids (they would be found twice); it keeps them as data-id, and the CSS of ids inside a drawer names both. */
 /* A finger dragged sideways brings the item before or after in beside this one and lets go of it or lands on it (owner 2026-12-24 "เวลาปัดซ้ายปัดขวาจะเห็น
    อันก่อนและปัดอีกทางจะเห็นอันถัดไปด้วย"). GH: the neighbour drawn beside the open item, only while a drag or its landing runs. */
 let GH=null;
+// The blur behind a popup is worked out again on every frame in which something over it moves. While a page of the popup slides, the blurred veil ends at
+// the popup's top edge and the popup's own shadow is the dark, so the slide costs the phone a third; the picture is the same.
+function veil(on){const v=$("scrim"),y=on&&!v.hidden&&$("sheet").getBoundingClientRect().top;v.style.height=y>0?Math.ceil(y)+"px":"";v.style.bottom=y>0?"auto":"";v.classList.toggle("cut",y>0)}
 function ghMake(dir,sh){if(GH?.dir===dir)return;GH?.el?.remove();const un=sh.id==="unit",s=un?unitStep(dir):stepTo(dir);GH={dir,s,sh,el:null,w:sh.clientWidth};if(!s||s.i===-1)return;
   const k=sel;let h;sel=s.k;try{h=un?unitHTML(byKey[s.k]):itemHTML(s.i,s.n,s.of)}finally{sel=k}
   const el=document.createElement("div"),pv=sh.querySelector(":scope>.ibvSh"),top=pv?Math.max(sh.scrollTop,sh.querySelector(":scope>.uh").offsetTop):sh.scrollTop;el.className="shGh";el.inert=true;el.setAttribute("aria-hidden","true");
   el.innerHTML=h.replace(/ id="/g,' data-id="').replace(/ data-phg="[^"]*"/g,"");el.style.top=top+"px";el.style.height=sh.scrollTop+sh.clientHeight-top+"px";if(un)crewItems(el,s.k);sh.append(el);GH.el=el;tipSort(el);trPass();
   const pk=el.querySelector(".ibvPk"),c=pk?.querySelector(".cu")||pk?.querySelector(".lk");if(c)pk.scrollLeft=c.offsetLeft-pk.offsetLeft-(pk.clientWidth-c.offsetWidth)/2}
 function ghAt(m){const{sh,w}=GH;for(const e of sh.children)if(!e.matches(".ibvSh"))e.style.translate=(e===GH.el?GH.dir*w+m:m)+"px 0"}
-function ghMove(dx,sh){ghMake(dx<0?1:-1,sh);sh.classList.add("swp");ghAt(GH.s?dx:dx*.2)}
+function ghMove(dx,sh){ghMake(dx<0?1:-1,sh);if(!sh.classList.contains("swp")){sh.classList.add("swp");veil(sh.id==="sheet")}ghAt(GH.s?dx:dx*.2)}
 const unitStep=dir=>{const n=unitTo(sel,dir);return n&&{k:n.k,go:()=>ckLeave(()=>pick(n.k))}};
 function ghEnd(go){const g=GH;if(!g)return;const sh=g.sh,un=sh.id==="unit",s=go&&g.s,ask=s&&(un?ckMine()>=CKMIN&&!!ckUn().length:sheetDirty());sh.classList.replace("swp","swe");ghAt(s&&!ask?-g.dir*g.w:0);
-  g.fin=()=>{clearTimeout(g.t);if(GH!==g)return;GH=null;sh.classList.remove("swe");for(const e of sh.children)e.style.translate="";g.el?.remove();if(ask)un?s.go():mayClose(s.go);else if(s&&!sh.hidden)stripKeep(s.go,g.el)};
+  g.fin=()=>{clearTimeout(g.t);if(GH!==g)return;GH=null;veil();sh.classList.remove("swe");for(const e of sh.children)e.style.translate="";g.el?.remove();if(ask)un?s.go():mayClose(s.go);else if(s&&!sh.hidden)stripKeep(s.go,g.el)};
   g.t=setTimeout(g.fin,matchMedia("(prefers-reduced-motion:reduce)").matches?0:220)}
 function posDock(arrowOnly){const sh=$("sheet");if(sh.hidden||!sh.classList.contains("dock")||phone())return;
   const uOpen=document.body.classList.contains("uopen");
@@ -2008,7 +2011,7 @@ document.addEventListener("scroll",e=>{if(!$("sheet").hidden&&$("sheet").classLi
    touch scrolling and passes a scroll the sheet cannot use (too short, or already at its end) on to the page, so a touch
    move is stopped unless something under the finger inside the sheet can still scroll that way. */
 let SHT0=null;document.addEventListener("touchstart",e=>{SHT0=e.touches[0]},{passive:true});
-document.addEventListener("touchmove",e=>{const sh=!$("scrim").hidden?$("sheet"):phone()&&document.body.classList.contains("uopen")?$("unit"):null;if(!sh||DRAG||!e.cancelable||e.touches.length!==1||e.target.closest?.("#lb,#ctx,.qtpop,#rgW,input[type=range]"))return;
+document.addEventListener("touchmove",e=>{const sh=!$("scrim").hidden?$("sheet"):phone()&&document.body.classList.contains("uopen")?$("unit"):null;if(!sh||DRAG||!e.cancelable||e.defaultPrevented||e.touches.length!==1||e.target.closest?.("#lb,#ctx,.qtpop,#rgW,input[type=range]"))return;
   const t=e.touches[0],dy=SHT0?t.clientY-SHT0.clientY:0,dx=SHT0?t.clientX-SHT0.clientX:0;
   if(sh.contains(e.target))for(let el=e.target;el;el=el.parentElement){const cs=getComputedStyle(el);
     if(Math.abs(dx)>Math.abs(dy)){if(/(auto|scroll)/.test(cs.overflowX)&&el.scrollWidth>el.clientWidth+1)return}
@@ -3699,9 +3702,10 @@ let RG=null;
 const rgOn=()=>!RO()&&rgList(sel).length>0;
 // RG.ed: the defect being edited, "" for a new note (owner 2026-12-19: the edit form needs the unit photos too).
 const rgPicks=(i,ed="")=>RG&&String(RG.i)===String(i)&&(RG.ed||"")===ed?RG.pick:[];
-function rgList(k){const on=phOn(k);
+// A contractor's photos are never offered here, nor put back into the inbox (owner 2026-12-25 "รูปจากช่างไม่ต้องเอาใส่ลงมาให้คัดนะ"); they stay on the contractor's own record.
+function rgList(k){const on=phOn(k),cs=new Set(issOf(k).flatMap(([,v])=>v.crew?[]:v.ph||[]));
   const ib=inboxOf(k).map(([id,v])=>({key:"b:"+id,id,ph:v.ph,door:!!v.door,on:on.get(v.ph)||[]}));
-  return [...ib,...[...on].filter(([f])=>!ib.some(x=>x.ph===f)).map(([f,a])=>({key:"p:"+f,ph:f,on:a}))]}
+  return [...ib,...[...on].filter(([f])=>cs.has(f)&&!ib.some(x=>x.ph===f)).map(([f,a])=>({key:"p:"+f,ph:f,on:a}))]}
 const rgName=i=>i===-1?T("ทั้งห้อง","Whole unit"):P(nm(baseOf(i)));
 // The form shows one tile; its badge is how many photos are picked (owner 2026-12-19: no thumbnails, the number on the tile).
 function rgRow(i,ed=""){if(!rgOn())return"";const L=rgList(sel),n=rgPicks(i,ed).length;
