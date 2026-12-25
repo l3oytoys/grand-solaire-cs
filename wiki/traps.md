@@ -108,3 +108,5 @@
 - ชื่อคลาสสั้นอย่าง `wait` `skip` `two` มีกฎเดิมอยู่แล้ว (`.two` ทำให้หน้า AI บนมือถือแตกเป็นสองคอลัมน์) ใช้คำนำหน้าเฉพาะหน้า เช่น `aiTwo`
 - **A script driving the live app** must wait until the outbox is empty (`gs-off` IndexedDB, store `kv`, keys `q` and `aiJ`) before it closes the browser: records go out one per ~0.5 s, and seven notes of unit 122 were lost that way on 2026-12-25 (added again).
 - **A staged photo id (`p…`) stops working once the photo is filed** (it gets a `t_…` id) or thrown away. Never show or attach one from a remembered list without checking that it is still in `INBOX` or on a record (`aiPh`).
+- **Before deleting a click branch, search for its `id="…"` and `data-…` in the page, not only for callers** (2026-12-25): `#addNote` looked dead with the old unit page but the live unit page draws it too; the full suite caught it.
+- **A bigger touch area made with `::after` can cover the row above** (2026-12-25): on สรุป it swallowed taps on an open row's chips. Give the opened part `position:relative;z-index:1`.
