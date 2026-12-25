@@ -1300,6 +1300,17 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     await page.evaluate(() => setView("map"));
   });
 
+  await check("the by-item table: a unit number in every cell, counts that match the cells and filter them, the popup's number opens the unit", async () => {
+    const { page } = a; await fresh(page); await page.evaluate(() => setView("item")); await page.waitForSelector("#vItem .bmc");
+    const t = await page.evaluate(() => { const q = (s) => [...document.querySelectorAll("#vItem " + s)], bg = (e) => getComputedStyle(e).backgroundColor; return { bad: q(".bmc").filter((e) => !e.dataset.bk.replace("-", "").endsWith(e.textContent) || e.scrollWidth > e.clientWidth).map((e) => [e.dataset.bk, e.textContent]).slice(0, 5), n: Object.fromEntries(q("[data-bks]").map((e) => [e.dataset.bks, +e.querySelector("b").textContent.replace(/,/g, "")])), c: { x: q(".bmc:is(.bs-x,.bs-f)").length, w: q(".bmc.bs-w").length, "-": q(".bmc.bs-0").length, 1: q(".bmc.bs-1").length }, one: bg(q(".bmc.bs-1")[0]) }; });
+    assert.deepEqual(t.bad, []); assert.deepEqual(t.n, t.c); assert.ok(t.n.w > 0 && t.n[1] > 0);
+    const bg = (c) => page.$eval("#vItem .bmc." + c, (e) => getComputedStyle(e).backgroundColor), w = await bg("bs-w");
+    await page.click('[data-bks="w"]'); assert.equal(await page.getAttribute('[data-bks="w"]', "aria-pressed"), "true"); assert.equal(await bg("bs-w"), w); assert.notEqual(await bg("bs-1"), t.one, "the others fade");
+    await page.evaluate(() => render()); assert.notEqual(await bg("bs-1"), t.one, "a redraw keeps the filter"); await page.click('[data-bks="w"]'); assert.equal(await bg("bs-1"), t.one);
+    const k = await page.$eval("#vItem .bmc", (e) => e.dataset.bk); await page.locator("#vItem .bmc").first().click(); await page.waitForSelector("#sheet .shuB"); await page.click("#sheet .shuB"); await page.waitForSelector("#unit button.it"); assert.ok((await page.textContent("#unit")).includes(k.slice(1))); await page.waitForSelector("#sheet", { state: "hidden" });
+    await page.keyboard.press("Escape"); await page.waitForSelector("#vItem .bmc", { state: "visible" }); await page.evaluate(() => setView("map"));
+  });
+
   await check("the by-item view rings the unit cell last opened", async () => {
     const { page } = a; await fresh(page);
     await page.evaluate(() => setView("item")); await page.waitForSelector("#vItem .bmc");
@@ -2063,12 +2074,12 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     // Export holds the three outputs.
     for (const [b, q] of [["#copy", "#sTxt"], ["#xls", "#exF"], ["#prt", "#prF"]]) { await d.click("#xpB"); await d.click("#xpP " + b); await d.waitForSelector(q); assert.equal(await open("#xpP"), false); await d.click("#shX"); await d.waitForSelector("#sheet", { state: "hidden" }); }
     // By item: the table scrolls inside its box with its head in view, and a redraw keeps the place.
-    await toFloor(d, 12); await d.click("#tItem"); await d.waitForSelector("#vItem .bimx"); assert.equal(await lab(), "FLOOR12"); assert.match(await d.textContent("#vItem .bmh"), /^ชั้น 12 · 53 ห้อง$/);
+    await toFloor(d, 12); await d.click("#tItem"); await d.waitForSelector("#vItem .bimx"); assert.equal(await lab(), "FLOOR12"); assert.equal(await d.locator("#vItem tr:nth-child(2) td").count(), 53);
     await d.setViewportSize({ width: 1100, height: 500 }); await d.locator(".bimx").evaluate((e) => { e.scrollTop = 200; }); await d.waitForTimeout(100);
-    const at = () => d.evaluate(() => { const b = document.querySelector(".bimx"), h = b.querySelector(".bmh"), r = (e) => e.getBoundingClientRect(); return [b.scrollTop, Math.abs(r(h).top - r(b).top) < 3, r(b).bottom <= innerHeight]; });
+    const at = () => d.evaluate(() => { const b = document.querySelector(".bimx"), r = (e) => e.getBoundingClientRect(); return [b.scrollTop, [...b.querySelectorAll(".bmg th")].some((h) => Math.abs(r(h).top - r(b).top) < 3), r(b).bottom <= innerHeight]; });
     assert.deepEqual(await at(), [200, true, true]); await d.evaluate(() => render()); assert.deepEqual(await at(), [200, true, true]); await d.click("#tMap"); await d.click("#tItem"); assert.deepEqual(await at(), [200, true, true], "still there after another page");
     await d.setViewportSize({ width: 1100, height: 900 });
-    await d.click('[data-tbs="1"]'); await d.waitForFunction(() => document.querySelector("#vItem .bmh")?.textContent.startsWith("ชั้น 13")); await d.click("#tMap"); await d.waitForSelector('#map .fl[data-f="13"]');
+    await d.click('[data-tbs="1"]'); await d.waitForFunction(() => document.querySelector("#vItem .bmc")?.dataset.bk === "u1301"); assert.equal(await lab(), "FLOOR13"); await d.click("#tMap"); await d.waitForSelector('#map .fl[data-f="13"]');
     // One item: status buttons in the page, copy in the row above; "clear" returns to the table.
     await d.click("#tItem"); await d.click("#tbI summary"); await d.locator("#tbI [data-bonly]").nth(2).click(); await d.waitForSelector("#vItem .bigrid"); assert.equal(await d.locator("#tbX #biCopy").count(), 1); await d.locator("#vItem [data-bis]").nth(1).click({ force: true }).catch(() => {}); assert.equal(await d.locator("#tbX button").count(), 1); await d.click("#tbI summary"); await d.click("#tbI [data-bclr]"); await d.waitForSelector("#vItem .bimx");
     // "/" opens the search from any page, but not while typing.
