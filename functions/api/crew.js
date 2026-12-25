@@ -5,6 +5,7 @@ import { LINE_PIC, faceBook, faceKey, faces, photosOf } from "./faces.js";
 import { json } from "./_shared.js";
 import { onRequestPost as upload } from "./upload.js";
 import { onRequestGet as blob } from "./blob/[id].js";
+import { onRequestGet as thumb } from "./thumb/[id].js";
 import { tgJoin } from "./crewtg.js";
 import { onRequestPost as translate } from "./translate.js";
 
@@ -38,14 +39,17 @@ async function lineUser(request, env) {
   return u;
 }
 
-const get = async (env, col, id) => { const r = await env.DB.prepare("SELECT data,at,del FROM docs WHERE col=? AND id=?").bind(col, id).first(); return r && !r.del ? { d: JSON.parse(r.data), at: r.at } : null; };
+// "D1 DB is overloaded" (seen live 2026-12-25) refuses a statement before it runs, so it is safe to try again. Without this a
+// save made of several writes stopped half way.
+async function again(f) { for (let n = 1; ; n++) try { return await f(); } catch (e) { if (n > 3 || !/overloaded/i.test(e?.message)) throw e; await new Promise((r) => setTimeout(r, 250 * n + Math.random() * 250)); } }
+const get = async (env, col, id) => { const r = await again(() => env.DB.prepare("SELECT data,at,del FROM docs WHERE col=? AND id=?").bind(col, id).first()); return r && !r.del ? { d: JSON.parse(r.data), at: r.at } : null; };
 const all = async (env, col) => (await env.DB.prepare("SELECT id,data FROM docs WHERE col=? AND del=0").bind(col).all()).results.map((r) => [r.id, JSON.parse(r.data)]);
 // Writes only if the doc is still at `base` (0 = no live doc), with its audit row, like PUT /api/doc with x-base. Returns the new at, or 0.
 async function put(env, col, id, data, base, who) {
   const s = JSON.stringify(data), at = Date.now();
-  const [w] = await env.DB.batch([
+  const [w] = await again(() => env.DB.batch([
     env.DB.prepare("INSERT INTO docs (col,id,data,at,del) VALUES (?,?,?,?,0) ON CONFLICT(col,id) DO UPDATE SET data=excluded.data, at=MAX(excluded.at, docs.at+1), del=0 WHERE docs.at=? OR (?=0 AND docs.del=1) RETURNING at").bind(col, id, s, at, base, base),
-    env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT ?,?,?,?,?,? WHERE changes() > 0").bind(col, id, "set", s, at, who)]);
+    env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT ?,?,?,?,?,? WHERE changes() > 0").bind(col, id, "set", s, at, who)]));
   return w.meta.changes ? w.results[0].at : 0;
 }
 
@@ -369,18 +373,20 @@ async function setItem(request, env, u, unitsText, mb) {
   const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.team.n})`, now = Date.now(), itemsP = get(env, "items_extra", baseId(i));
   let changed = null, back = [], last = null;
   // What the point said before, so taking this save back within ten minutes puts it back to not checked (see fixNote).
-  const before = v === "n" ? "" : statusOf((await get(env, "r2", x.k))?.d, x, i);
-  const over = b.from === "1" && (v === "w" || v === "g"), und = before === "1" && (over || v === "p");
+  const room = v === "n" ? null : (await get(env, "r2", x.k))?.d, over = b.from === "1" && (v === "w" || v === "g");
+  // mine: this same save took the done away and then failed before its note was written; now it carries on from there.
+  const mine = over && !!cid && room?.cid === cid, before = v === "n" ? "" : mine ? "1" : statusOf(room, x, i);
+  const und = before === "1" && (over || v === "p");
   if (und) { last = (await pointNotes(env, x.k, i)).filter((n) => n.d.ev).at(-1); if (last?.d.ev !== "1") last = null; }
   if (v === "1") {
     // A queued floor tap must not close a fix opened while the phone was offline.
     if (b.quick === true && (await openTickets(env, x.k, i)).length) return json({ error: "changed" }, 412);
-    const result = await setR2(env, x.k, i, b.quick === true ? "quick" : null, "1", who, now, x.s0);
+    const result = await setR2(env, x.k, i, b.quick === true ? "quick" : null, "1", who, now, x.s0, cid);
     if (result === "changed") return json({ error: "changed" }, 412);
     if (!result) return json({ error: "busy" }, 503);
     changed = "1";
   } else if (over) {
-    if (before !== "1" || !await setR2(env, x.k, i, "1", "w", who, now)) return json({ error: "changed" }, 412);
+    if (before !== "1" || !mine && !await setR2(env, x.k, i, "1", "w", who, now, "", cid)) return json({ error: "changed" }, 412);
     // The fixes that done had closed are open again, as when its writer takes it back.
     if (last) back = await reopen(env, last.d, last.id, who);
     changed = (await openTickets(env, x.k, i)).length && await setR2(env, x.k, i, "w", "x", who, now) ? "x" : "w";
@@ -416,19 +422,19 @@ async function report(env, x, id, note, base, who, now) {
     const room = JSON.stringify({ ...next, at: now, by: who }), body = JSON.stringify(note);
     const at = Math.max(Date.now(), (r?.at || 0)+1, base+1);
     const audit = (col, key) => db.prepare("INSERT INTO audit(col,id,op,data,at,who) SELECT col,id,'set',data,at,? FROM docs WHERE changes()>0 AND col=? AND id=?").bind(who,col,key);
-    const [w] = await db.batch([
+    const [w] = await again(() => db.batch([
       db.prepare("INSERT INTO docs(col,id,data,at,del) SELECT 'issues',?,?,?,0 WHERE COALESCE((SELECT at FROM docs WHERE col='r2' AND id=? AND del=0),0)=? ON CONFLICT(col,id) DO UPDATE SET data=excluded.data,at=excluded.at WHERE docs.del=0 AND docs.at=?").bind(id,body,at,x.k,r?.at||0,base),
       audit("issues",id),
       db.prepare("INSERT INTO docs(col,id,data,at,del) SELECT 'r2',?,?,?,0 WHERE changes()>0 ON CONFLICT(col,id) DO UPDATE SET data=excluded.data,at=max(excluded.at,docs.at+1),del=0").bind(x.k,room,at),
       audit("r2",x.k)
-    ]);
+    ]));
     if (w.meta.changes) return true;
   }
   return false;
 }
 // Every live note on one point, oldest first. ev marks the ones that set the status (a crew done, or a CS status).
 async function pointNotes(env, k, i) {
-  const rows = (await env.DB.prepare("SELECT id,data,at FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=?").bind(k, String(csItem(i))).all()).results || [];
+  const rows = (await again(() => env.DB.prepare("SELECT id,data,at FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=?").bind(k, String(csItem(i))).all())).results || [];
   return rows.map((r) => ({ id: r.id, base: r.at, d: JSON.parse(r.data) })).sort((a, b) => a.d.at - b.d.at);
 }
 // When a problem was reported: a note switched to a problem later keeps its own time in at.
@@ -448,7 +454,9 @@ async function retract(env, v, id, who, now, reopened) {
 }
 // Use the same storage as statusOf and CS. Only the 29 original items use b.
 // Custom items and every repeated room (including "0~2") live in e.
-async function setR2(env, k, i, from, to, who, now, seed) {
+// cid: the save this write belongs to. The room keeps it, so the same save sent again finds its own write instead of
+// taking it for someone else's change (it answered 412 and the phone dropped the note and photos).
+async function setR2(env, k, i, from, to, who, now, seed, cid = "") {
   const bi = /^\d+$/.test(i) ? Number(i) : -1;
   if (bi >= N) return false;
   for (let n = 0; n < 5; n++) {
@@ -459,19 +467,20 @@ async function setR2(env, k, i, from, to, who, now, seed) {
     const b = d.b || seed;
     if (bi >= 0 && (typeof b !== "string" || b.length !== N)) return false;
     const current = bi >= 0 ? b[bi] : (e[i] || "-");
+    if (cid && d.cid === cid && current === to) return true;
     if (from === "quick") {
       if (!["w", "-"].includes(code(current))) return "changed";
     } else if (from !== null && current !== from) return false;
     const next = bi >= 0 ? { ...d, b: b.slice(0, bi) + to + b.slice(bi + 1) }
                          : { ...d, e: { ...e, [i]: to } };
-    if (await put(env, "r2", k, { ...next, by: who, at: now }, r ? r.at : 0, who)) return true;
+    if (await put(env, "r2", k, { ...next, by: who, at: now, ...(cid ? { cid } : {}) }, r ? r.at : 0, who)) return true;
   }
   return false;
 }
 // Owner 2026-12-21 "ปิดใบงานเองเลย": a contractor's done closes the point's open CS fix tickets, as CS does when it marks
 // the item done (st closed, cb, cat). The note keeps their ids, so deleting it or switching it back to a problem reopens them.
 async function openTickets(env, k, i) {
-  return (await env.DB.prepare("SELECT id,data,at FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=? AND json_extract(data,'$.st') IN ('open','fixed')").bind(k, String(csItem(i))).all()).results || [];
+  return (await again(() => env.DB.prepare("SELECT id,data,at FROM docs WHERE col='issues' AND del=0 AND json_extract(data,'$.k')=? AND CAST(json_extract(data,'$.i') AS TEXT)=? AND json_extract(data,'$.st') IN ('open','fixed')").bind(k, String(csItem(i))).all())).results || [];
 }
 // until: only tickets reported by then (an old note edited to done does not close a newer problem); left counts the others.
 async function closeOpen(env, k, i, who, now, skip, until = Infinity) {
@@ -529,12 +538,15 @@ async function fixNote(request, env, u, mb, unitsText) {
   if (mb.fl && !onFloor(mb, (await unitList(env, unitsText)).get(v.k)?.f)) return json({ error: "floor" }, 403);
   const who = `${u.name} (${u.web ? "Web" : "LINE"} ${mb.adm ? "admin" : mb.team.n})`, now = Date.now();
   if (b.del) {
-    const [w] = await env.DB.batch([
+    // A done goes in this order: the fixes and the point first, the note last. Stopped half way, the same request finishes
+    // it; with the note gone first, the point stayed done for good.
+    const early = v.ev === "1" ? await reopen(env, v, id, who) : null, eSt = early && await undone(env, v, id, who, now);
+    const [w] = await again(() => env.DB.batch([
       env.DB.prepare("UPDATE docs SET data='{}', del=1, at=MAX(?, at+1) WHERE col='issues' AND id=? AND at=? AND del=0").bind(now, id, cur.at),
-      env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT 'issues',?,'delete',?,?,? WHERE changes() > 0").bind(id, JSON.stringify(v), now, who)]);
+      env.DB.prepare("INSERT INTO audit (col,id,op,data,at,who) SELECT 'issues',?,'delete',?,?,? WHERE changes() > 0").bind(id, JSON.stringify(v), now, who)]));
     if (!w.meta.changes) return json({ error: "busy" }, 409);
-    const reopened = await reopen(env, v, id, who);
-    let st = v.ev === "1" ? await undone(env, v, id, who, now) : await retract(env, v, id, who, now, reopened);
+    const reopened = early || await reopen(env, v, id, who);
+    let st = early ? eSt : await retract(env, v, id, who, now, reopened);
     // It had taken a done away and nothing changed the point since: the done stands again, with the fixes it had closed.
     if (v.und && (v.und === true || (await get(env, "issues", v.und))?.d.ev === "1") && !(await pointNotes(env, v.k, v.i)).some((n) => n.d.at > v.at && (n.d.ev || STATUS.test(n.d.t || "")))) {
       const closed = [];
@@ -569,10 +581,12 @@ async function fixNote(request, env, u, mb, unitsText) {
   }
   if (flip && v.crewFix) { nv.st="note"; delete nv.crewFix; delete nv.cb; delete nv.cat; delete nv.pat; }
   if (flip) { if (head === "สถานะ: เสร็จ") { nv.ev = "1"; delete nv.und; delete nv.back; ({ closed, left } = await closeOpen(env, v.k, v.i, who, now, id, since(v))); if (closed.length) nv.closed = closed; } else { delete nv.ev; delete nv.closed; } }
-  if (!await put(env, "issues", id, nv, cur.at, who)) { if (closed.length) await reopen(env, { ...nv, closed }, id, who); return json({ error: "busy" }, 409); }
   let st = null;
-  // left: a newer problem is open, so this edit changed the history only.
-  if (flip && head === "สถานะ: เสร็จ") { const x = (await unitList(env, unitsText)).get(v.k); if (!left && await setR2(env, v.k, v.i, null, "1", who, now, x?.s0)) st = "1"; }
+  // The point before the note: stopped in between, the same edit still counts as a switch and sets it. left: a newer problem
+  // is open, so this edit changes the history only.
+  if (flip && head === "สถานะ: เสร็จ" && !left && await setR2(env, v.k, v.i, null, "1", who, now, (await unitList(env, unitsText)).get(v.k)?.s0)) st = "1";
+  if (!await put(env, "issues", id, nv, cur.at, who)) { if (closed.length) await reopen(env, { ...nv, closed }, id, who); if (st) await undone(env, v, id, who, now); return json({ error: "busy" }, 409); }
+  if (flip && head === "สถานะ: เสร็จ") {}
   else if (flip && head0 === "สถานะ: เสร็จ") { reopened = await reopen(env, v, id, who); st = await undone(env, v, id, who, now); }
   else if (flip && v.crewFix) st = await retract(env, v, id, who, now, reopened);
   else if (flip && b.v==="w") {
@@ -625,7 +639,8 @@ export async function crew(request, env, p, unitsText, poke, wait = () => {}, hu
       const U = mb.fl ? await unitList(env, unitsText) : null;
       if (!refs.results.some(r=>owns(mb, r.i) && (!U || onFloor(mb, U.get(r.k)?.f)))) return json({error:"photo"},404);
     }
-    return blob({request,env,params:{id}});
+    // s=1: the small copy, for the photo grids.
+    return (new URL(request.url).searchParams.get("s") === "1" ? thumb : blob)({request,env,params:{id}});
   }
   if (p.startsWith("/api/crew/plan/") && m === "GET") {
     const k = p.slice(15); if (!/^[\w.-]+\.webp$/.test(k)) return new Response("Not found", { status: 404 });

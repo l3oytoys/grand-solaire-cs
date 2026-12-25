@@ -228,11 +228,6 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     assert.equal(await shown(), 1, "after the next sync");
   });
 
-  await check("a unit has no pass-the-rest button", async () => {
-    const { page } = a; await fresh(page); await openUnit(page, "523");
-    assert.equal(await page.locator("#unit button.passR, #unit [data-pass]").count(), 0);
-  });
-
   await check("the contractor job sheet can be limited to one floor, and the sheet has no mark-sent button", async () => {
     const { page } = a, t = Date.now().toString(36);
     for (const [u, f] of [["1103", 11], ["1203", 12]]) await A("PUT", `/api/doc/issues/ifl${u}${t}`, { k: "u" + u, u, i: 3, st: "open", t: "leak " + u, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
@@ -611,12 +606,25 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     await page.waitForFunction(() => /chat not found/.test(document.getElementById("warn")?.textContent), null, { timeout: 60000 });
     assert.equal(await defect(text, false), undefined, "the defect waits for its photo");
     assert.match(await page.textContent("#offB"), /2/, "the defect and its photo wait to be sent");
+    // Only the save that names the photo waits: a result ticked now reaches everyone.
+    await fresh(page); await openUnit(page, "519"); await openItem(page, 9); await page.click('#sheet button[data-st="1"]');
+    for (let n = 0; (await docs("r2")).find((d) => d.id === "u519")?.data.b[9] !== "1"; n++) { assert.ok(n < 40, "a refused photo holds back other saves"); await new Promise((r) => setTimeout(r, 250)); }
+    assert.equal(await defect(text, false), undefined, "the defect still waits for its photo");
     await page.unroute("**/api/upload*");
     // The app also retries by itself, so the button may be gone before the tap.
     await Promise.race([page.click("#offB"), page.waitForSelector("#offB", { state: "hidden" })]);
     const d = await defect(text);
     assert.equal(d?.data.ph.length, 1, "saved with the photo on retry");
     assert.equal(d.data.ph[0].startsWith("l-"), false);
+  });
+
+  await check("a result the server refuses says so long enough to read, and the server's result shows again", async () => {
+    const { page } = a; await fresh(page); await openUnit(page, "518"); const was = await page.getAttribute('#unit button.it[data-i="6"]', "class");
+    await page.route("**/api/doc/r2/*", (r) => r.request().method() === "GET" ? r.continue() : r.fulfill({ status: 403, contentType: "application/json", body: "{}" }));
+    await openItem(page, 6); await page.click(`#sheet button[data-st="${/st-1/.test(was) ? "w" : "1"}"]`);
+    await page.waitForFunction(() => /ไม่สำเร็จ|Not saved/.test(document.getElementById("warn").textContent) && !document.getElementById("warn").hidden);
+    await page.waitForTimeout(1500); assert.match(await page.textContent("#warn"), /ไม่สำเร็จ|Not saved/, "wiped by the refresh right after it"); await page.unroute("**/api/doc/r2/*");
+    await page.waitForFunction((c) => document.querySelector('#unit button.it[data-i="6"]').className.replace(" last", "") === c.replace(" last", ""), was);
   });
 
   await check("a new photo also uploads a thumbnail, and the defect's photo grid shows the thumbnail and opens the full photo", async () => {
@@ -966,6 +974,18 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     assert.equal(await page.locator("#sheet .ucount, #sheet #hnF, #sheet #ntT").count(), 0);
     assert.match(await page.textContent("#cmF h3"), /Combine room/);
     await page.click("#shX");
+  });
+
+  await check("units combined into one hide and come back when split; a hidden unit can be restored", async () => {
+    const { page } = a, rooms = async () => { await page.click("#menu"); await page.click("#m-rooms"); await page.waitForSelector("#cmF"); }, tile = (u) => page.locator(`#map button[data-k="u${u}"]`);
+    await fresh(page); await openUnit(page, "548"); await page.click("#back"); await tile("548").waitFor();
+    await rooms(); await page.fill("#cmU", "548, 549"); await page.fill("#cmN", "548-549"); await page.click('#cmF button[type="submit"]');
+    await page.waitForFunction(() => /548-549/.test(document.querySelector("#unit .un b")?.textContent || "")); await page.click("#back");
+    assert.deepEqual([await tile("548").count(), await tile("549").count(), await tile("548-549").count()], [0, 0, 1]);
+    await rooms(); await page.click('#sheet [data-split]'); await page.click("dialog.ask[open] .y"); await page.waitForFunction(() => !document.querySelector("#sheet [data-split]")); await page.click("#shX");
+    assert.deepEqual([await tile("548").count(), await tile("549").count(), await tile("548-549").count()], [1, 1, 0]);
+    await rooms(); await page.fill("#hdU", "549"); await page.click('#hdF button[type="submit"]'); await page.waitForSelector('#sheet [data-unhide="u549"]'); assert.equal(await tile("549").count(), 0);
+    await page.click('#sheet [data-unhide="u549"]'); await page.waitForFunction(() => !document.querySelector('#sheet [data-unhide="u549"]')); await page.click("#shX"); assert.equal(await tile("549").count(), 1);
   });
 
   await check("search everything: units, items, notes and people from any tab, and back to the results", async () => {

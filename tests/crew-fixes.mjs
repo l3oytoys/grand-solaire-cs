@@ -35,7 +35,7 @@ suite("CS, LINE and crew web share people and open fixes", async ({session,login
   await p.fill("#newpass","new-crew-test");await p.fill("#repeat","new-crew-test");await p.click("#entry button[type=submit]");
   await change(p,'[data-act="menu"]','[data-act="avatar"]',"/api/crew-web/avatar");
   // The photo fills its circle in both headers (owner 2026-12-22 "รูปเรามันไม่เต็มวง").
-  for(const [pg,b] of [[cs,"#who"],[p,'.tools [data-act="menu"]']]){const [a,c]=await pg.evaluate(b=>{const e=document.querySelector(b);return [e.querySelector(".gs-photo").getBoundingClientRect().width,e.getBoundingClientRect().height]},b);assert.ok(a>=c-20&&a>=29,`photo ${a} in ${c}`)}
+  for(const [pg,b] of [[cs,"#who"],[p,'.tools [data-act="menu"]']]){await pg.waitForSelector(b+" .gs-photo");const [a,c]=await pg.evaluate(b=>{const e=document.querySelector(b);return [e.querySelector(".gs-photo").getBoundingClientRect().width,e.getBoundingClientRect().height]},b);assert.ok(a>=c-20&&a>=29,`photo ${a} in ${c}`)}
   await p.waitForSelector('[data-act="clearAvatar"]');await p.keyboard.press("Escape");
   // The menu under the picture (owner 2026-12-23): a popup, nothing else changes page, back and a tap outside only close it.
   {const open=async pg=>{await pg.waitForSelector("#sheet",{state:"hidden"});await pg.click('.tools [data-act="menu"]');await pg.waitForSelector("#sheet[data-k=menu] .me");await pg.waitForTimeout(250)},shut=pg=>pg.waitForSelector("#sheet",{state:"hidden"});
@@ -121,4 +121,4 @@ suite("CS, LINE and crew web share people and open fixes", async ({session,login
   assert.ok(await p.evaluate(()=>redraws)>=1,"the waiting redraw still comes");
   await l.reload();await l.waitForSelector("[data-fl]");await l.waitForTimeout(1500);
   await hold(l,"[data-fl]",()=>l.evaluate(()=>{const o=load;load=async()=>{await o();return true};pull(true)}),()=>V.v==="floor");
-});
+}, { part: true });

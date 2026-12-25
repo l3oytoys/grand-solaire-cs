@@ -6,7 +6,7 @@
 cd grand-solaire-cs
 git checkout claude/festive-gates-l6jzie          # the working branch; PR #2 is open from it
 # ... edit ...
-npm test 2>&1 | tee /tmp/t.log; grep -cE '^PASS' /tmp/t.log   # must print 4 (telegram, smoke, backend, frontend); lint prints "lint:xss ok" first
+npm test 2>&1 | tee /tmp/t.log; grep -cE '^PASS' /tmp/t.log   # must print 4 (telegram, smoke, backend, frontend); lint prints "lint:xss ok" first, crew-fixes prints "part ok"
 git add -A && git commit -m "…" && git push
 npx wrangler deploy                                # prints "Current Version ID: …"; tell the owner that id
 npx wrangler deploy -c crew-site/wrangler.toml     # only when crew-site/ changed (contractor address gs-crew)

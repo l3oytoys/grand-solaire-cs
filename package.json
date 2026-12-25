@@ -11,7 +11,7 @@
     "plans:upload": "node scripts/upload-plans.mjs",
     "user:add": "node scripts/add-user.mjs",
     "lint:xss": "node scripts/lint-xss.mjs",
-    "test": "node scripts/lint-xss.mjs && node tests/telegram.mjs && node tests/smoke.mjs && node tests/backend.mjs && node tests/frontend.mjs"
+    "test": "node scripts/lint-xss.mjs && node tests/telegram.mjs && node tests/smoke.mjs && node tests/crew-fixes.mjs && node tests/backend.mjs && node tests/frontend.mjs"
   },
   "author": "",
   "license": "ISC",

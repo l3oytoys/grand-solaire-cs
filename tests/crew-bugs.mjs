@@ -141,6 +141,19 @@ export async function crewBugs({ session, login, browser, base }) {
     // Saved, but the answer was lost: sent again by itself, one note.
     await jobOpen("u806"); let lost = false; await w.route("**/api/crew-web/set", async (r) => { if (lost) return r.continue(); lost = true; await r.fetch(); await r.abort(); }); await w.click(jb("u806", "1")); await sentAll(); await w.unroute("**/api/crew-web/set");
     assert.deepEqual([(await notes("u806")).length, await st("u806")], [1, "1"]);
+    // The room was written and the note was not (the database gave up in between): the same save again writes the note.
+    { const cid = "half" + Date.now().toString(36), c2 = "back" + Date.now().toString(36), W2 = (b) => w.evaluate((b) => call("POST", "set", b).then((r) => r.st ?? "", (e) => e.status), b);
+      await kit("u809"); const r2 = async (f) => { const d = (await A("GET", "/api/sync?since=0")).body.docs.find((d) => d.col === "r2" && d.id === "u809").data; await A("PUT", "/api/doc/r2/u809", { ...d, ...f, b: f.c0 + d.b.slice(1) }); };
+      await r2({ c0: "1", cid }); assert.equal(await W2({ k: "u809", i: "0", v: "1", t: "ค้างกลางทาง", ph: [], cid, quick: true }), "1"); assert.equal(await W2({ k: "u809", i: "0", v: "1", t: "คนอื่น", ph: [], cid: cid + "x", quick: true }), 412);
+      await r2({ c0: "w", cid: c2 }); assert.equal(await W2({ k: "u809", i: "0", v: "w", t: "ถอดคืน", ph: [], cid: c2, from: "1" }), "w");
+      assert.deepEqual((await notes("u809")).map((d) => d.data.t).sort(), ["สถานะ: ยังไม่ติดตั้ง\nถอดคืน", "สถานะ: เสร็จ\nค้างกลางทาง"].sort()); }
+    // Words added while the photos of the same note are still going up: both photos arrive.
+    { await jobOpen("u810"); let n = 0, go3; const h3 = new Promise((r) => { go3 = r; }); await w.route("**/api/crew-web/photo?*", async (r) => { if (++n === 2) await h3; await r.continue(); });
+      await w.evaluate(async () => { const px = (c) => new Promise((r) => { const x = document.createElement("canvas"); x.width = x.height = 40; const g = x.getContext("2d"); g.fillStyle = c; g.fillRect(0, 0, 40, 40); x.toBlob(r, "image/jpeg"); }), l = []; for (const c of ["red", "blue"]) { const b = await px(c); l.push({ file: b, url: URL.createObjectURL(b) }); } const { ph, fs } = picsOf(l); await jPost("u810", "0", "g", "สองรูป", ph, fs); index(); window.form = D.iss.find((v) => v.k === "u810"); qFlush(); });
+      await w.waitForFunction(() => Q[0]?.ph.some((p) => p[0] !== "L") && Q[0].ph.some((p) => p[0] === "L")); await w.evaluate(() => noteEdit(form.id, { t: "สองรูป เพิ่มข้อความ", ph: form.ph }));
+      go3(); await sentAll(); await w.unroute("**/api/crew-web/photo?*"); assert.deepEqual((await notes("u810")).map((d) => [d.data.t, d.data.ph.length]), [["สถานะ: กำลังติดตั้ง\nสองรูป เพิ่มข้อความ", 2]]); }
+    // The search counts each job's rooms in one pass, the same as room by room.
+    assert.deepEqual(await w.evaluate(() => D.items.map((x) => { const i = String(x.i), us = D.units.filter((u) => jobIds(u, i).length), c = jobLeft().get(i); return [c?.n || 0, c?.left || 0].join() === [us.length, us.filter((u) => jobOf(u, i).s !== "1").length].join(); }).every(Boolean)), true);
     // Refused: the screen goes back to what the server has.
     await jobOpen("u807"); await w.route("**/api/crew-web/set", (r) => r.fulfill({ status: 412, contentType: "application/json", body: "{}" })); await w.click(jb("u807", "1")); await sentAll(); await w.unroute("**/api/crew-web/set");
     await w.waitForFunction(() => document.querySelector("#sheet .st4 .on")?.dataset.act.split(":").pop() !== "1"); assert.equal(await st("u807"), "-");

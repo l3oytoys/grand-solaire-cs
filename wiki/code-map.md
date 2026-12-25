@@ -95,14 +95,7 @@ Writes:
 - The owner rejected the weaker m2m100 model; keep the glossary approach.
 - Browser cache key is `gsTr2`. Bump it if the cache must be dropped.
 
-**Quick-text suggestions** ("💬 คำที่ใช้บ่อย")
-- `qtTexts(i)`: notes of the same base item only.
-- `qtChips(i)`:
-  - shows the **top 5**; "ดูเพิ่ม N" reveals the rest;
-  - chips are translated to the UI language;
-  - chips that read the same are merged and their counts summed;
-  - long-press or right-click opens an editable popup.
-- Present in: new defect, note, unit note, and **edit defect** forms.
+**Suggestions while typing a note**: `gsTip` in `public/profile.txt`, `tipRow`/`tipSort`/`tipTap` in the page; rules in [ui-devices](ui-devices.md).
 
 **Small features**
 - **"เหมือนห้อง X"** (copy statuses from the last unit you saved): `cpBtn` / `cpPlan` / `cpGo`. It never copies defects. Offered only while the unit still has an item nobody checked (owner 2026-12-23, room 108: "มันตรวจครบแล้วนะ").

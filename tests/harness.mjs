@@ -60,7 +60,7 @@ const fakeAI = async () => {
 
 // Runs body(ctx) against a fresh worker and cleans up. Exit code 0 on success, 1 with the stack on failure.
 // ai: the worker gets a key for the photo reader, and ctx.ai is the stand-in it talks to.
-export async function suite(name, body, { ai: withAI = false } = {}) {
+export async function suite(name, body, { ai: withAI = false, part = false } = {}) {
   const tmp = mkdtempSync(join(tmpdir(), "gs-test-")), persist = join(tmp, "state");
   let dev, browser, code = 0;
   try {
@@ -104,7 +104,7 @@ export async function suite(name, body, { ai: withAI = false } = {}) {
     };
     await body({ base, persist, browser, session, login, ai });
     if (failed) throw new Error(failed + " check(s) failed");
-    console.log("PASS");
+    console.log(part ? "part ok: " + name : "PASS"); // npm test prints exactly 4 PASS; a part belongs to them
   } catch (e) {
     console.error("FAIL\n" + (e && e.stack || e)); code = 1;
   } finally {

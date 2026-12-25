@@ -21,4 +21,6 @@ CREATE INDEX IF NOT EXISTS crew_sessions_exp ON crew_sessions(exp);
 -- Explicit profile images only. Never attach them to room records or their audit.
 CREATE TABLE IF NOT EXISTS profile_photos (owner TEXT PRIMARY KEY, photo TEXT NOT NULL);
 -- Room history uses audit_id for the room itself and this index for linked entries.
+-- A contractor save looks up the notes and fixes of one room; without this it read every note there is.
+CREATE INDEX IF NOT EXISTS docs_issue_k ON docs(json_extract(data,'$.k')) WHERE col='issues';
 CREATE INDEX IF NOT EXISTS audit_room_key ON audit(json_extract(data,'$.k'));

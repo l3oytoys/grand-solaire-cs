@@ -47,7 +47,8 @@ async function tryPassword(env, u, pw) {
   const now = Date.now();
   if (!u) { await verifyPassword(pw, NOBODY); return "bad"; }
   if (u.lock > now) return "locked";
-  if (u.lock) await env.DB.prepare("UPDATE users SET fails = 0, lock = 0 WHERE id = ?").bind(u.id).run();
+  // Only the first of a burst clears the lock that ran out, or each parallel guess would start the count again.
+  if (u.lock) await env.DB.prepare("UPDATE users SET fails = 0, lock = 0 WHERE id = ? AND lock = ?").bind(u.id, u.lock).run();
   const n = (await env.DB.prepare("UPDATE users SET fails = fails + 1 WHERE id = ? RETURNING fails").bind(u.id).first()).fails;
   if (n > LOCK_AFTER) return "locked";
   if (await verifyPassword(pw, u.pw)) { await env.DB.prepare("UPDATE users SET fails = 0, lock = 0 WHERE id = ?").bind(u.id).run(); return "ok"; }
