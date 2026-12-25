@@ -1000,7 +1000,7 @@ body:is(.uopen,.ubye) .side>#unit .pu-top{top:0;z-index:4;margin:0 calc(var(--pd
 .aiN{display:block;min-height:44px;padding:2px 0;border:0;background:none;color:var(--ink);text-align:left;font-size:15.5px;font-weight:600;line-height:1.35;min-width:0}.aiN span{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:13.5px;font-weight:400;color:var(--mute)}.aiN b{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}.aiN b::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
 .aiV{display:flex;align-items:center;gap:10px}.aiP{text-align:right;font-size:16.5px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}.aiP small{display:block;font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap}
 .aiK{width:46px;height:46px;min-height:0;flex:none;padding:0;border:1.5px solid color-mix(in srgb,var(--ink) 20%,transparent);border-radius:13px;background:none;color:var(--ink);display:grid;place-items:center;transition:background-color .2s,border-color .2s,color .2s}.aiK .ic{width:21px;height:21px}.aiK[aria-pressed=true]{background:var(--s1);border-color:var(--s1);color:#fff}.aiK:disabled{opacity:1}
-.aiE{grid-column:1/-1;margin-top:10px;display:grid;gap:8px}.aiE textarea{min-height:44px;font-size:16px}.aiTa{align-content:center;gap:1px}.aiTa span{font-size:11.5px;font-weight:600;color:var(--ink)}.aiPw{min-width:0}.aiPw p{margin:4px 0 8px;font-size:13.5px;color:var(--mute)}.aiPw p b{color:var(--ink)}.aiPw #aiPM:empty{display:none}.aiPw .ibvPk{margin:-5px 0 5px;padding:5px 1px}.aiPw .pht{width:64px;height:64px}.aiE .stbtns button{min-height:58px}
+.aiE{grid-column:1/-1;margin-top:10px;display:grid;gap:8px}.aiE textarea{min-height:44px;font-size:16px}.aiTa{align-content:center;gap:1px}.aiTa span{font-size:11.5px;font-weight:600;color:var(--ink)}.aiPw{min-width:0}.aiPw p{margin:4px 0 8px;font-size:13.5px;color:var(--mute)}.aiPw p b{color:var(--ink)}.aiPw #aiPM:empty{display:none}.aiPw .ibvPk{margin:-5px 0 5px;padding:5px 1px}.aiAd{display:flex;flex-wrap:wrap;gap:8px}.aiPw .pht.aiAll{width:auto;padding:0 12px;white-space:nowrap;color:var(--ink);font:inherit;font-size:12px;font-weight:600;cursor:pointer}.aiPw .pht{width:64px;height:64px}.aiE .stbtns button{min-height:58px}
 .aiF{margin:12px 2px 0;font-size:13.5px;line-height:1.45;color:var(--mute)}.aiM{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;border:1px solid var(--line);border-radius:13px;background:var(--ca);font-size:14px}.aiM>span:not(.spn){flex:1 1 170px}.aiM button{min-height:44px;padding:0 14px;border-radius:12px;font-size:14px;font-weight:600}.aiM .spn{margin:0}
 .aiI.aiWt .aiN,.aiI.aiWt .aiT{opacity:.55}.ibRow{display:flex;gap:8px}.ibRow .ibRoom{flex:1;min-width:0}.aiGo{flex:none;min-width:84px;min-height:44px;padding:4px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:13px;font-weight:600;line-height:1.25}
 .aiBar{background:var(--card);border-color:var(--brand)}
@@ -1272,7 +1272,8 @@ const issOf=k=>{if(!ISX){ISX=new Map();for(const e of Object.entries(ISS)){const
 const PENDING_K="__pending__";
 // XTR: walk photos kept as the unit's extra photos (x:1 on the inbox record, owner 2026-12-23). Nothing that counts waiting photos sees them.
 let INBOX={},XTR={},IBX=null;const ibSet=(id,v)=>{delete INBOX[id];delete XTR[id];(v.x?XTR:INBOX)[id]=v;IBX=null},ibDrop=id=>{delete INBOX[id];delete XTR[id];IBX=null},ibAll=n=>{INBOX={};XTR={};for(const id in n)(n[id].x?XTR:INBOX)[id]=n[id];IBX=null};
-const xtrOf=k=>Object.entries(XTR).filter(([,v])=>v.k===k).sort((a,b)=>(a[1].at||0)-(b[1].at||0)),XST=["รูปเพิ่มเติม","Extra photos"];
+// A photo of the unit that can still go on an item: waiting, or kept as an extra one.
+const ibOf=id=>INBOX[id]||XTR[id],xtrOf=k=>Object.entries(XTR).filter(([,v])=>v.k===k).sort((a,b)=>(a[1].at||0)-(b[1].at||0)),XST=["รูปเพิ่มเติม","Extra photos"];
 const inboxOf=k=>{if(!IBX){IBX=new Map();for(const e of Object.entries(INBOX)){const a=IBX.get(e[1].k);a?a.push(e):IBX.set(e[1].k,[e])}for(const a of IBX.values())Object.freeze(a.sort((a,b)=>(a[1].at||0)-(b[1].at||0)))}return IBX.get(k)||NOISS};
 const inboxTotal=()=>Object.values(INBOX).filter(v=>v.k===PENDING_K||byKey[v.k]).length;
 const pendingGroups=()=>{const m=new Map();for(const[id,v]of inboxOf(PENDING_K)){const gid=v.pGrp||"misc";let g=m.get(gid);if(!g){g={gid,raw:v.pRaw||"",recK:v.pRec||"",msg:v.pMsg||"",f:+v.f||0,by:v.by||"",rows:[]};m.set(gid,g)}g.rows.push([id,v]);if(!g.raw&&v.pRaw)g.raw=v.pRaw;if(!g.recK&&v.pRec)g.recK=v.pRec;if(!g.msg&&v.pMsg)g.msg=v.pMsg;if(!g.f&&v.f)g.f=+v.f}return[...m.values()].sort((a,b)=>(a.rows[0]?.[1].at||0)-(b.rows[0]?.[1].at||0))};
@@ -3775,34 +3776,34 @@ const rgOn=()=>!RO()&&rgList(sel).length>0;
 // RG.k, RG.i: the picks belong to one item of one unit. Leaving that item drops them: kept, they made every later item ask "not saved yet" (owner 2026-12-25 "ขึ้นทุกอันเลย").
 const rgIs=(i,ed="")=>!!RG&&RG.k===sel&&String(RG.i)===String(i)&&(RG.ed||"")===ed;
 // A photo sorted or deleted by someone else meanwhile is no longer a pick.
-const rgLive=()=>RG?RG.pick=RG.pick.filter(k=>k[0]==="p"||INBOX[k.slice(2)]):[];
+const rgLive=()=>RG?RG.pick=RG.pick.filter(k=>k[0]==="p"||ibOf(k.slice(2))):[];
 const rgPicks=(i,ed="")=>rgIs(i,ed)?rgLive():[];
 // A contractor's photos are never offered here, nor put back into the inbox (owner 2026-12-25 "รูปจากช่างไม่ต้องเอาใส่ลงมาให้คัดนะ"); they stay on the contractor's own record.
 function rgList(k){const on=phOn(k),cs=csPh(k),at=x=>x.at??WALK.get(x.ph)?.at??1e15;
-  const ib=inboxOf(k).map(([id,v])=>({key:"b:"+id,id,ph:v.ph,at:v.at||0,door:!!v.door,on:on.get(v.ph)||[]}));
+  const ib=[...inboxOf(k),...xtrOf(k)].map(([id,v])=>({key:"b:"+id,id,ph:v.ph,at:v.at||0,door:!!v.door,x:!!v.x,on:on.get(v.ph)||[]}));
   return [...ib,...[...on].filter(([f])=>cs.has(f)&&!ib.some(x=>x.ph===f)).map(([f,a])=>({key:"p:"+f,ph:f,on:a}))].sort((a,b)=>at(a)-at(b))}
 const rgName=i=>i===-1?T("ทั้งห้อง","Whole unit"):P(nm(baseOf(i)));
 // An icon beside the camera and the gallery: on it how many are picked, else how many the unit has.
 function rgIcon(i,ed=""){if(!rgOn())return"";const L=rgList(sel).length,n=rgPicks(i,ed).length,t=n?T(`รูปของห้อง เลือก ${n} รูป`,`Unit photos, ${n} picked`):T(`รูปของห้อง (${L})`,`Unit photos (${L})`);return `<div class="rgR" id="rgR"><button type="button" class="pht add rgAdd" data-rgo="${esc(ed)}" title="${t}" aria-label="${t}">${icon("photos")}<em${n?` class="on"`:""}>${n||L}</em></button></div>`}
 const rgBox=()=>{const e=$("rgR");if(e&&RG)e.outerHTML=rgIcon(RG.i,RG.ed)};
 function rgHTML(){const u=byKey[sel],i=RG.i,L=rgList(sel),del=RG.pick.filter(k=>k.startsWith("b:")).length,n=RG.pick.length,grp=iGrp(i,u);
-  const cell=(x,j)=>{const no=RG.pick.indexOf(x.key)+1,me=x.on.some(y=>String(y)===String(i)),tg=[x.door?`<span class="dr">🚪 ${T("หน้าห้อง","Door")}</span>`:"",...x.on.map(y=>String(y)===String(i)?`<span class="me">✓ ${T("ข้อนี้","This item")}</span>`:`<span>${esc(rgName(y))}</span>`)].join("");
+  const cell=(x,j)=>{const no=RG.pick.indexOf(x.key)+1,me=x.on.some(y=>String(y)===String(i)),tg=[x.door?`<span class="dr">🚪 ${T("หน้าห้อง","Door")}</span>`:"",x.x&&!x.on.length?`<span>${esc(P(XST))}</span>`:"",...x.on.map(y=>String(y)===String(i)?`<span class="me">✓ ${T("ข้อนี้","This item")}</span>`:`<span>${esc(rgName(y))}</span>`)].join("");
     return `<div class="rgC${no?" on":""}${me?" dn":""}" data-rgv="${j}"><img src="/api/thumb/${encodeURIComponent(x.ph)}" alt="" loading="lazy">${me?"":`<button type="button" class="rgNo" data-rgk="${esc(x.key)}" aria-pressed="${!!no}" aria-label="${T("เลือกรูปนี้","Pick this photo")}">${no||""}</button>`}${x.id?`<button type="button" class="rgD" data-rgd="${esc(x.key)}" aria-label="${T("ลบรูปนี้","Delete this photo")}">${icon("trash")}</button>`:""}<div class="rgTg">${tg}</div></div>`};
   return `<div class="rgB" role="dialog" aria-label="${T("เลือกรูปของห้อง","Pick unit photos")}"><div class="rgH">${bkBtn('data-rgx')}<div><small>${T(`ห้อง ${esc(u.u)} · รูปของห้อง ${L.length} รูป`,`Unit ${esc(u.u)} · ${L.length} photos`)}</small><b>${T("กำลังเลือกรูปแนบให้","Picking photos for")}</b><span class="rgT">${esc(rgName(i))}${grp?" · "+esc(grp):""}</span></div></div>
   <p class="rgHint">${T("แตะวงกลมเพื่อเลือก (เลขคือลำดับ) · แตะรูปเพื่อดูใหญ่และเลือกในนั้นได้ · ป้ายใต้รูป = แนบกับข้อไหนแล้ว","Tap the circle to pick (numbers show the order) · tap a photo to view it large and pick there · tags show the items a photo is on")}</p>
   <div class="rgG">${L.map(cell).join("")}</div>
-  <div class="rgF"><span>${T(`เลือก ${n} รูป`,`${n} picked`)}</span>${del?`<button type="button" class="rgDl" data-rgdel>${icon("trash")} ${T(`ลบ ${del} รูป`,`Delete ${del}`)}</button>`:""}<button type="button" class="pri" data-rgok>${n?T(`แนบ ${n} รูป`,`Attach ${n}`):T("เสร็จ","Done")}</button></div></div>`}
+  <div class="rgF"><span>${T(`เลือก ${n} รูป`,`${n} picked`)}</span>${del&&!RG.ai?`<button type="button" class="rgDl" data-rgdel>${icon("trash")} ${T(`ลบ ${del} รูป`,`Delete ${del}`)}</button>`:""}<button type="button" class="pri" data-rgok>${n?T(`แนบ ${n} รูป`,`Attach ${n}`):T("เสร็จ","Done")}</button></div></div>`}
 const rgFor=(i,ed="")=>{if(!rgIs(i,ed))RG={k:sel,i,ed,pick:[]}};
 let RGY={};// where the grid was left, for the next opening in the same unit
 function rgOpen(i,ed=""){rgFor(i,ed);let w=$("rgW");if(!w){w=document.createElement("div");w.id="rgW";w.className="rgW";document.body.append(w);history.pushState({rg:1},"")}w.innerHTML=rgHTML();if(RGY.k===sel)w.querySelector(".rgG").scrollTop=RGY.y}
 function rgPaint(){const w=$("rgW");if(w){const g=w.querySelector(".rgG"),y=g?.scrollTop;w.innerHTML=rgHTML();if(y)w.querySelector(".rgG").scrollTop=y}rgBox();ibvSync()}
-function rgClose(drop){const g=$("rgW")?.querySelector(".rgG");if(g)RGY={k:sel,y:g.scrollTop};$("rgW")?.remove();if(drop)RG=null;else rgBox()}
-async function rgDel(keys){const ids=keys.filter(k=>k.startsWith("b:")).map(k=>k.slice(2)).filter(id=>INBOX[id]);if(!ids.length||!await gsAsk(T(`ลบรูป ${ids.length} รูปนี้ทิ้ง?`,`Delete ${ids.length} photo(s)?`),{yes:T("ลบรูป","Delete"),red:1}))return;
+function rgClose(drop){const g=$("rgW")?.querySelector(".rgG");if(g)RGY={k:sel,y:g.scrollTop};$("rgW")?.remove();const a=RG?.ai;if(drop)RG=null;else if(a){a(RG.pick);RG=null}else rgBox()}
+async function rgDel(keys){const ids=keys.filter(k=>k.startsWith("b:")).map(k=>k.slice(2)).filter(ibOf);if(!ids.length||!await gsAsk(T(`ลบรูป ${ids.length} รูปนี้ทิ้ง?`,`Delete ${ids.length} photo(s)?`),{yes:T("ลบรูป","Delete"),red:1}))return;
   for(const id of ids){try{await ibDiscard(id)}catch(e){warn(e.message);break}if(IBV){const j=IBV.a.findIndex(r=>r[0]===id);if(j>=0){IBV.a.splice(j,1);IBV.i=Math.max(0,Math.min(IBV.i,IBV.a.length-1))}}if(RG)RG.pick=RG.pick.filter(k=>k!=="b:"+id)}
   ibvRefresh();rgPaint();toastSaved("✓ "+T(`ลบ ${ids.length} รูปแล้ว`,`${ids.length} photo(s) deleted`))}
 async function rgTake(i,cap,msg,ed=""){const ph=[],ib=[],keys=[...rgPicks(i,ed)];
-  for(const k of keys){if(k.startsWith("p:")){ph.push(k.slice(2));continue}const id=k.slice(2);if(!INBOX[id])continue;
-    try{const[nid]=await promoteIb([[id,INBOX[id]]],cap);ph.push(nid);ib.push([id,nid])}catch(e){msg.textContent=T("แนบรูปไม่สำเร็จ","Photo not attached")+(e?.message?" · "+e.message:"");return null}}
+  for(const k of keys){if(k.startsWith("p:")){ph.push(k.slice(2));continue}const id=k.slice(2);if(!ibOf(id))continue;
+    try{const[nid]=await promoteIb([[id,ibOf(id)]],cap);ph.push(nid);ib.push([id,nid])}catch(e){msg.textContent=T("แนบรูปไม่สำเร็จ","Photo not attached")+(e?.message?" · "+e.message:"");return null}}
   return{ph,ib,keys}}
 // A deleted record, or a photo taken off one, gives its photos back to the unit's photos (inbox) unless another record still has them (owner 2026-12-19: "ลบแล้วต้องคืนรูป").
 async function rgBack(k,phs){const u=byKey[k];if(RO()||!u||!phs?.length)return;const used=new Set(issOf(k).flatMap(([,v])=>v.ph||[])),ib=new Set(inboxOf(k).map(([,v])=>v.ph));
@@ -3818,7 +3819,7 @@ const lbPhs=()=>LB?.rg===2?IBV.a.map(r=>({key:ibvKey(r),on:phOn(sel).get(ibvPh(r
 function rgLb(){const w=$("lb");if(!w||!LB?.rg)return;if(LB.rg===2&&IBV&&IBV.i!==LB.i){IBV.i=LB.i;ibvOn()?ibvRefresh():ibvSync();ibvAtCur()}if(!RG||RO()||LB.rg===2&&ibvCur()==null)return;w.querySelector(".rgLb")?.remove();const x=lbPhs()[LB.i];if(!x)return;const no=RG.pick.indexOf(x.key)+1,me=x.on.some(y=>String(y)===String(RG.i));
   w.insertAdjacentHTML("beforeend",`<button type="button" class="rgLb${no||me?" on":""}" data-rglb${me?" disabled":""}>${me?"✓ "+T("แนบกับข้อนี้แล้ว","On this item"):no?`✓ ${T("เลือกแล้ว","Picked")} · ${no}`:T(`เลือกรูปนี้ให้ "${esc(rgName(RG.i))}"`,`Pick for "${esc(rgName(RG.i))}"`)}</button>`)}
 document.addEventListener("click",e=>{const t=e.target.closest?.("[data-rgo],[data-rglb],#rgW [data-rgx],#rgW [data-rgok],#rgW [data-rgdel],#rgW [data-rgd],#rgW [data-rgk],#rgW [data-rgv]");if(!t)return;
-  if(t.dataset.rgo!=null){const ed=t.dataset.rgo;if(ed&&!ISS[ed])return;rgOpen(ed?ISS[ed].i:pI($("sheet").dataset.i),ed);return}
+  if(t.dataset.rgo!=null){if($("sheet").classList.contains("aiS")){aiGal();return}const ed=t.dataset.rgo;if(ed&&!ISS[ed])return;rgOpen(ed?ISS[ed].i:pI($("sheet").dataset.i),ed);return}
   if(t.dataset.rgx!=null||t.dataset.rgok!=null){history.back();return}
   if(t.dataset.rgdel!=null){rgDel(RG.pick);return}
   if(t.dataset.rgd){rgDel([t.dataset.rgd]);return}
@@ -3836,7 +3837,7 @@ async function promoteIb(rows,cap){const out=[];
     const nid=(await r.json()).id;out.push(nid);walkPut(id,nid,v);if(nid!==ph)await phKeep(nid,{blob:await phHas("blob",ph),thumb:await phHas("thumb",ph)});if(nid!==ph&&INBOX[id]){const nd={...INBOX[id],ph:nid};await db.collection("inbox").doc(id).set(nd);ibSet(id,nd)}}
   return out}
 // A photo thrown away from the inbox: the record goes, and a staged copy leaves R2.
-async function ibDiscard(id){const ph=INBOX[id]?.ph;await db.collection("inbox").doc(id).delete();ibDrop(id);if(/^p[0-9a-z]+$/.test(ph||""))fetch("/api/stage/"+ph,{method:"DELETE"}).catch(()=>{})}
+async function ibDiscard(id){const ph=ibOf(id)?.ph;await db.collection("inbox").doc(id).delete();ibDrop(id);if(/^p[0-9a-z]+$/.test(ph||""))fetch("/api/stage/"+ph,{method:"DELETE"}).catch(()=>{})}
 let XBUSY="";
 // Keeps every photo still waiting in a checked unit as an extra photo, one by one, so a failure leaves the rest waiting. n/total shows on the button.
 async function xtrKeep(k){const u=byKey[k],L=inboxOf(k).slice(),done=[];if(!u||XBUSY||!L.length)return;let err="";
@@ -4645,7 +4646,10 @@ const aiPh=id=>{const p=INBOX[id]?.ph||XTR[id]?.ph;if(p)return p;const q=AIPH.ge
 const aiIb=x=>AIO?.i===x.i&&AIO.ib||x.a?.[1]||[];
 const aiPhs=(u,x)=>{if(x.m==="done"){const r=[...new Set(issOf(u.k).flatMap(([,v])=>String(v.i)===String(x.i)&&!v.crew&&v.st!=="closed"?v.ph||[]:[]))];if(r.length||!AIDN.has(u.k+"|"+x.i))return r}return aiIb(x).map(aiPh).filter(Boolean)};
 // The unit's photos an open row can take, in the order of the walk. One without an inbox id (added at an item) gets one made from its photo id.
-const aiSet=u=>rgList(u.k).map(r=>{const id=r.id||WALK.get(r.ph)?.id||"f:"+r.ph;if(!INBOX[id])AIPH.set(id,r.ph);return[id,r.ph]});
+const aiSet=u=>rgList(u.k).map(r=>{const id=r.id||WALK.get(r.ph)?.id||"f:"+r.ph;if(!ibOf(id))AIPH.set(id,r.ph);return[id,r.ph,r.key]});
+// The unit's whole gallery for the open row, large, as an item's popup has it: what is picked there is picked in the row when it closes.
+function aiGal(){const u=byKey[AIK],O=AIO,x=O&&!O.bz&&aiRowOf(O.i);if(!x)return;const L=aiSet(u),was=aiIb(x),k0=was.map(id=>L.find(r=>r[0]===id||r[1]===aiPh(id))?.[2]),rest=was.filter((id,n)=>!k0[n]&&aiPh(id)),had=k0.filter(Boolean);
+  RG={k:sel,i:x.i,ed:"",pick:[...had],ai:p=>{if(AIO!==O||O.bz||p.join()===had.join())return;const N=aiSet(u);O.ib=[...rest,...p.map(k=>N.find(r=>r[2]===k)?.[0]).filter(Boolean)];aiDraw();aiShown(1)}};rgOpen(x.i)}
 function aiGot(n){AIR=n;let w=0;for(const v of Object.values(n)){for(const p of v.ph||[])if(Array.isArray(p)&&!AIPH.has(p[0]))AIPH.set(p[0],p[1]);if(v.st==="ok"&&!v.er)AIER.delete(v.k);if(v.st==="run")w=Math.max(w,v.t0+AIMS-Date.now())}
   clearTimeout(AIT);if(w>0)AIT=setTimeout(()=>{aiDraw();render()},w+500);render();gsIdle().then(aiDraw)}
 // How often an answer turned out right, from the last 5 checked rooms of the floor (242 rooms, 13,549 answers, 2026-12-25): [rooms with an answer][rooms that say the same] = done, to fix, not installed.
@@ -4683,7 +4687,7 @@ function aiRowH(u,x){const{i,a,m}=x,c=m==="done"?x.c:a?.[0],nI=esc(P(nm(baseOf(i
 const aiPkB=(id,ph,on,j)=>`<button type="button" data-aipk="${esc(id)}" class="${on?"on":""}" aria-pressed="${on}" aria-label="${T("รูป","Photo")} ${j+1}"><img src="/api/thumb/${encodeURIComponent(ph)}" alt="" loading="lazy">${on?"<i>✓</i>":""}</button>`;
 // The open row's photos: any of the unit's, and new ones from the camera or the gallery. They go with the status.
 function aiPkH(u,x){const S=aiIb(x),L=aiSet(u);for(const id of S)if(aiPh(id)&&!L.some(r=>r[0]===id||r[1]===aiPh(id)))L.push([id,aiPh(id)]);const on=new Set(S.map(aiPh));
-  return`<div class="aiPw"><p><b>${T("รูปที่แนบ","Photos")}</b> ${L.length?T("แตะรูปเพื่อเลือกหรือเอาออก แล้วกดสถานะ","Tap photos to pick or drop them, then a status"):T("ถ่ายหรือเลือกรูป แล้วกดสถานะ","Take or pick photos, then a status")}</p>${L.length?`<div class="ibvPk">${L.map(([id,ph],j)=>aiPkB(id,ph,on.has(ph),j)).join("")}</div>`:""}${phIn("aiP")}<p id="aiPM" class="note" role="status"></p></div>`}
+  return`<div class="aiPw"><p><b>${T("รูปที่แนบ","Photos")}</b> ${L.length?T("แตะรูปเพื่อเลือกหรือเอาออก แล้วกดสถานะ","Tap photos to pick or drop them, then a status"):T("ถ่ายหรือเลือกรูป แล้วกดสถานะ","Take or pick photos, then a status")}</p>${L.length?`<div class="ibvPk">${L.map(([id,ph],j)=>aiPkB(id,ph,on.has(ph),j)).join("")}</div>`:""}<div class="aiAd">${L.length?`<button type="button" class="pht add aiAll" data-rgo="">${icon("photos")}<span>${T("รูปที่ถ่ายไว้","Unit photos")} ${rgList(u.k).length}</span></button>`:""}${phIn("aiP")}</div><p id="aiPM" class="note" role="status"></p></div>`}
 // The page as keyed parts, so that a change redraws its own rows only and the rest keeps its place, focus and motion.
 function aiParts(u){const Z=aiRows(u),r=AIR[u.k],run=aiRunning(u.k),all=Z.flatMap(z=>z.rows),got=all.filter(x=>x.a&&(x.m==="done"||x.a[0]!=="0")).length,err=run?"":aiErr(u.k),nw=run?0:aiNew(u.k),can=aiCan(u),P1=[],add=(k,h)=>{P1.push([k,h]);return h};
   const rooms=U.filter(x=>x===u||AIR[x.k]&&(aiOpenN(x)>0||aiRunning(x.k))||AIWT.includes(x.k)||AIRUN.has(x.k));
@@ -4699,8 +4703,8 @@ const aiEl=k=>$("sheet").querySelector(`:scope>:not(.shGh) [data-ak="${CSS.escap
 const aiStrip=()=>{const r=$("sheet").querySelector(".aiR"),b=r?.querySelector("[aria-pressed=true]");if(b){r.scrollLeft=b.offsetLeft-r.clientWidth/2+b.offsetWidth/2}};
 // A redraw keeps the photo buttons themselves: a camera or gallery still open answers to the button it was opened from.
 const aiPkKeep=(n,pg,ps)=>{const g=n.querySelector("[data-phg]"),s=n.querySelector(".ibvPk");if(g&&pg)g.replaceWith(pg);if(s&&ps)s.scrollLeft=ps};
-// After a row opens: its first photo in view, and the row's lower edge too.
-function aiShown(){const e=AIO&&aiEl("r:"+AIO.i)?.querySelector(".aiE"),s=e?.querySelector(".ibvPk"),b=s?.querySelector(".on");if(b)s.scrollLeft=b.offsetLeft-s.clientWidth/2+b.offsetWidth/2;e?.scrollIntoView({block:"nearest"})}
+// After a row opens: its first photo in view, and the row's lower edge too (stay: the page itself does not move).
+function aiShown(stay){const e=AIO&&aiEl("r:"+AIO.i)?.querySelector(".aiE"),s=e?.querySelector(".ibvPk"),b=s?.querySelector(".on");if(b)s.scrollLeft=b.offsetLeft-s.clientWidth/2+b.offsetWidth/2;if(!stay)e?.scrollIntoView({block:"nearest"})}
 function aiDraw(){const sh=$("sheet");for(const b of sh.hidden?[]:sh.querySelectorAll("[data-aist]")){const u=byKey[b.dataset.aigo],h=u?aiHubT(u):"";if(h&&b._h!==h)b.innerHTML=b._h=h}
   const u=byKey[AIK],W=!sh.hidden&&sh.classList.contains("aiS")&&u&&AIH?sh.querySelector(":scope>.aiW"):null;if(!W)return;
   // Someone else gave the open row its status: the row closes, and photos picked for it are not kept for the next one.
@@ -4748,7 +4752,7 @@ const aiJSave=()=>IDB.put("kv","aiJ",AIJ).catch(()=>{});
 async function aiJobs(){if(AIJB||!AIJ.length||RO())return;AIJB=true;let again=0;
   while(AIJ.length){const j=AIJ[0],u=byKey[j.k];
     try{if(u&&ISS[j.id]){const ib=[],ph=[];if(j.ib.some(x=>!aiPh(x))){WKD.delete(j.k);await walkLoad(j.k);if(!WKD.has(j.k)||OFF)throw new TypeError("offline")}
-        for(const id of j.ib){const v=INBOX[id];let p=aiPh(id);if(v){[p]=await promoteIb([[id,v]],tgCap(u,{i:j.i,kind:j.c==="x"?"งานต้องแก้ไข":j.c==="w"?"ยังไม่ติดตั้ง":"เสร็จ",t:ISS[j.id]?.t,tag:j.c==="x"?"#ดีเฟกต์":""}));ib.push([id,p])}if(p&&!p.startsWith("l-"))ph.push(p)}
+        for(const id of j.ib){const v=ibOf(id);let p=aiPh(id);if(v){[p]=await promoteIb([[id,v]],tgCap(u,{i:j.i,kind:j.c==="x"?"งานต้องแก้ไข":j.c==="w"?"ยังไม่ติดตั้ง":"เสร็จ",t:ISS[j.id]?.t,tag:j.c==="x"?"#ดีเฟกต์":""}));ib.push([id,p])}if(p&&!p.startsWith("l-"))ph.push(p)}
         if(ISS[j.id]&&ph.length){if(ph.some(f=>!(ISS[j.id].ph||[]).includes(f))&&!await upd(j.id,x=>({ph:[...new Set([...(x.ph||[]),...ph])]})))throw 0;await rgDone({keys:[],ib})}}
       AIJ.shift();aiJSave();aiDraw()}
     catch(e){again=1;if(!OFF&&!isNet(e)&&(j.n=(j.n||0)+1)>=5){AIJ.shift();aiJSave();warn(T(`แนบรูปไม่สำเร็จ ห้อง ${u?.u||""} `,`Photo not attached, unit ${u?.u||""} `)+(u?iWhere(j.i,u):""));continue}break}}
