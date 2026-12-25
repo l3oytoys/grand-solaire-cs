@@ -83,7 +83,7 @@ const RULES = [
 ];
 src.split("\n").forEach((l, n) => { for (const [re, why] of RULES) if (re.test(l)) bad.push(`public/index.html:${n + 1}: ${why}`); });
 // issOf() reads a per-unit index of ISS that only issSet/issDrop/issAll keep current: any other write would leave it stale.
-const OWN = /issSet=\(id,v\)=>\{ISS\[id\]=v;|issDrop=id=>\{delete ISS\[id\];|issAll=n=>\{ISS=n;|let BASE=\[\].*?,ISS=\{\},/g;
+const OWN = /issSet=\(id,v\)=>\{const o=ISS\[id\];ISS\[id\]=v;|issDrop=id=>\{const o=ISS\[id\];delete ISS\[id\];|issAll=n=>\{ISS=n;|let BASE=\[\].*?,ISS=\{\},/g;
 src.split("\n").forEach((l, n) => { if (/\bISS\[[^\]]*\]\s*=(?!=)|\bdelete ISS\b|(^|[^\w.])ISS\s*=(?!=)/.test(l.replace(OWN, ""))) bad.push(`public/index.html:${n + 1}: change ISS only through issSet/issDrop/issAll, or issOf() reads a stale index`); });
 if (bad.length) { console.error(bad.join("\n") + `\n${bad.length} problem(s).`); process.exit(1); }
 console.log("lint:xss ok");

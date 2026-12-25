@@ -351,7 +351,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       for(const v of ["w","g"]){await answer(p,()=>p.click(J1(v)));await p.waitForSelector(J1(v)+".on:not(.wait)");assert.equal(await b1(),"w",v+" over a done");
         await p.click(v==="w"?"#sheet "+J("jundo","u812","1"):J1("1"));await p.waitForSelector(J1("1")+".on:not(.wait)");await p.waitForFunction(()=>!busy);assert.equal(await b1(),"1","undo gives the done back")}}
     await set("u812","1","p");assert.equal((await doc("r2","u812")).data.b[1],"x");assert.deepEqual(await probs(),["แจ้งปัญหา"]);
-    await p.click('#sheet .jt2 [data-tip="ของยังไม่มา"]');assert.equal(await p.inputValue("#sheet .jc textarea"),"ของยังไม่มา");await note("ของยังไม่มา, รอของ","u812","1");
+    await p.click('#sheet .jt2 [data-tip="ของยังไม่มา"]');assert.equal(await p.inputValue("#sheet .jc textarea"),"ของยังไม่มา");/* the status that is already on, tapped with words waiting, saves them */await p.fill("#sheet .jc textarea","ของยังไม่มา, รอของ");await p.waitForTimeout(750);await p.click("#sheet "+J("jset","u812","1","p"));await p.waitForFunction(()=>!busy&&document.querySelector("#sheet .jc textarea").value==="");
     assert.deepEqual(await probs(),["แจ้งปัญหา\nของยังไม่มา, รอของ"]);assert.ok(await p.evaluate(()=>reasonOf(NOTES.get("u812|1")[0])==="ของยังไม่มา"),"the first part is the reason");
     await toRoom();await p.click('#sheet [data-act="job:0"]');await answer(p, () => p.click('#sheet '+J("jundo","u812","0")));await p.waitForSelector("#sheet .st4 .s1:not(.on)");await toRoom();
     await p.waitForSelector('#sheet .it2.sx[data-act="job:0"]');

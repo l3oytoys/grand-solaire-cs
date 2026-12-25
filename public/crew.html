@@ -1167,6 +1167,12 @@ const pctOf=c=>{const n=c['-']+c.w+c.x+c['1']+(c.g||0);return pctN(c['1'],n)};
 const bar4=c=>{const n=c['-']+c.w+c.x+c['1']+(c.g||0)||1;return `<div class="b4">${['1','x','g','w'].map(k=>`<i class="${stCls(k)}" style="width:${c[k]*100/n}%"></i>`).join('')}</div>`};
 // One icon per status, the same set as the CS room map (owner 2026-12-23 "ทำของช่างให้ด้วย เหมือนๆกัน"). The colour comes from the status class around it.
 const SIC={'-':'unck',g:'drill',w:'box',x:'tofix','1':'check',p:'stuck'};
+// What stands before a choice in the site's own list (public/profile.txt): a status, a team, a person.
+window.gsOpIc=(s,o)=>{const v=o.value,k=s.dataset.set2,I={open:['x','sx'],problem:['p','sx'],going:['g','sg'],done:['1','s1'],wait:['w','sw']}[v];
+ if(k==='logS2')return I?`<u style="color:var(--${I[1]})">${stIc(I[0])}</u>`:ic('grid');
+ if(k==='logW2')return v?`<i class="av" style="--h:${hue(o.text)}">${esc([...o.text][0]||'?')}</i>`:ic('person');
+ if(s.id==='mgtm'||s.dataset.mgtm!=null){const c=/POY/i.test(o.text)?'#5b93f5':/MOTI/i.test(o.text)?'#ff5c66':'';return v?`<b style="--c:${c||'var(--dim)'}"></b>`:''}
+ return ''};
 const stIc=k=>`<svg class="ic si" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${SIC[k]||'unck'}"/></svg>`;
 const legend4=c=>`<div class="lg4">${['1','x','w','-',...(c.g?['g']:[])].map(k=>`<span class="${stCls(k)}">${stIc(k)}${stWord(k)} ${num(c[k])}</span>`).join('')}</div>`;
 const sidePill=s=>s?`<span class="pill side ${/^(POY|MOTI)$/.test(s)?s:''}">${esc(s)}</span>`:'';
@@ -1636,7 +1642,9 @@ async function jSet(k,i,v,b){
  const key=jKey(k,i);if(!CW())return;
  // A tap while another status is being saved waits its turn; for one point the last tap counts.
  if(busy){if(!SOFT)return;const me={};JNEXT.set(key,me);b.classList.add('wait');while(busy)await wait(40);if(JNEXT.get(key)!==me)return}
- JNEXT.delete(key);const u=BY.get(k);if(!u||!(i in u.st)||onSt(u,i)===v)return jobSync(k,i);
+ JNEXT.delete(key);const u=BY.get(k);if(!u||!(i in u.st))return jobSync(k,i);
+ // The status that is already on, tapped with words or photos waiting, saves them; the second half of a double tap does not.
+ if(onSt(u,i)===v){const d=DR.get(key),s=(d?.t.trim()||d?.ph.length)&&!(Date.now()-curOf(key)?.at<700)&&$('#sheet>.inside .jb [data-act^="jsave:"]');return s&&!s.disabled?jSave(k,i,s):jobSync(k,i)}
  const s=rowSt(u,i),top=topNote(u,i),c=curOf(key),q=qLast(k,i);
  // เสร็จ again right after changing someone else's done puts theirs back.
  if(v==='1'&&c?.over&&c.undo&&Date.now()-c.at<120000)return jUndo(k,i);

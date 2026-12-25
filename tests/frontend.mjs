@@ -157,6 +157,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click('#ctx [data-ca="iedit"]'); await page.waitForSelector("#edF .qtc");
     await page.click('#edF .qtc[data-qt="paint scratch"]');
     assert.equal(await page.inputValue("#edT"), "loose hinge, paint scratch");
+    // Owner 2026-12-25 "หน้าแก้ไขยังเป็นรูปแบบเก่า": the same card as in the item popup, with its Save beside the photo buttons; saving goes back at once, with the net slow.
+    assert.equal(await page.locator("#edF.jc .jf button.pri").count(), 1); await page.route("**/api/doc/**", async (r) => { if (r.request().method() !== "GET") await new Promise((x) => setTimeout(x, 1200)); await r.continue().catch(() => {}); });
+    const ms = await page.evaluate(() => new Promise((ok) => { const t = performance.now(); new MutationObserver((m, o) => { if (document.querySelector("#ntF")) { o.disconnect(); ok(performance.now() - t); } }).observe(document.querySelector("#sheet"), { childList: true, subtree: true }); document.querySelector("#edF button.pri").click(); }));
+    assert.ok(ms < 700, "back in " + ms + " ms"); assert.match(await page.textContent("#sheet .cmL"), /loose hinge, paint scratch/); for (let n = 0; n < 40 && (await docs("issues")).find((d) => d.id === id).data.t !== "loose hinge, paint scratch"; n++) await page.waitForTimeout(150); assert.equal((await docs("issues")).find((d) => d.id === id).data.t, "loose hinge, paint scratch"); await page.unroute("**/api/doc/**");
   });
   await check("two users adding photos to the same defect at once keep both photos", async () => {
     const id = "icc" + Date.now().toString(36);
@@ -799,7 +803,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const [i0, i1] = await page.$$eval("#unit button.it", (e) => e.slice(0, 2).map((x) => x.dataset.i)); await page.click("#sheet [data-ibpk='0']"); await page.click("#sheet [data-ibgo]"); assert.equal(await page.locator("#sheet .ibvAt .spn").count(), 1, "attaching"); await page.evaluate((i) => itemSheet(+i), i1); await page.click("#sheet [data-ibpk='1']"); await page.click("#sheet [data-ibgo]");
     await page.waitForSelector("#sheet .ibvPk .dn", { timeout: 9000 }); await page.waitForTimeout(700); assert.equal(await page.locator("#sheet .ibvAt .spn").count(), 0); await page.evaluate((i) => itemSheet(+i), i0); await page.waitForSelector("#sheet .ibvPk .dn"); await page.click("#sheet [data-ibpk='2']"); assert.equal(await page.locator("#sheet [data-ibgo]").count(), 1, "the first item can attach again");
     // A press held while a save's redraw is due still counts.
-    await page.click("#sheet [data-ibgo]"); await page.waitForSelector("#sheet .ibvAt .spn", { state: "attached", timeout: 3000 }); const s = await box("#sheet .ibvPk [data-ibpk='3']"); await page.mouse.move(s.x + 30, s.y + 30); await page.mouse.down(); await page.waitForTimeout(1500); await page.mouse.up(); await page.waitForTimeout(900);
+    await page.click("#sheet [data-ibgo]"); await page.waitForSelector("#sheet .ibvAt .spn", { state: "attached", timeout: 3000 }); await page.$eval("#sheet .ibvPk [data-ibpk='3']", (e) => { e.closest(".ibvPk").scrollLeft = 999; }); await page.waitForTimeout(100); const s = await box("#sheet .ibvPk [data-ibpk='3']"); await page.mouse.move(s.x + 30, s.y + 30); await page.mouse.down(); await page.waitForTimeout(1500); await page.mouse.up(); await page.waitForTimeout(900);
     assert.equal(await page.getAttribute("#sheet .ibvPk [data-ibpk='3']", "aria-pressed"), "true", "held during the save's end"); assert.equal(await page.locator("#sheet .ibvPk .dn").count(), 2);
     await page.unroute("**/api/promote", slow); await off(); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); for (let n = 0; n < 4; n++) await A("DELETE", "/api/doc/inbox/tk" + n);
   });
@@ -1249,7 +1253,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
   });
 
-  await check("suggestions show the top 5, and More reveals the rest", async () => {
+  await check("suggestions are one row, all of them, in the item popup and in the edit form", async () => {
     const { page } = a, z = Date.now();
     for (let j = 0; j < 7; j++) await A("PUT", `/api/doc/issues/iqm${j}${z.toString(36)}`, { k: "u512", u: "512", i: 9, st: "open", t: `fix ${j} ${z}`, team: "", tr: "ot", due: "", ph: [], ph2: [], by: "x", at: Date.now() });
     await fresh(page); await openUnit(page, "512"); await openItem(page, 9);
@@ -1257,12 +1261,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const vis = () => page.$$eval("#sheet .qtc", (x) => x.filter((e) => getComputedStyle(e).display !== "none").length);
     assert.ok(await page.$$eval("#sheet .qtc:not([hidden]) .qtl", (x, z) => x.filter((e) => e.textContent.endsWith(z)).length, String(z)) === 7, "the item popup has them all in its one row");
     await page.evaluate((id) => editSheet(id), `iqm0${z.toString(36)}`); await page.waitForSelector("#edF .qtc"); await page.waitForTimeout(100);
-    assert.equal(await vis(), 5);
-    const all = await page.$$eval("#sheet .qtc.qmore", (x) => x.length) + 5;
-    assert.ok(all >= 7, "the 7 notes are all suggested");
-    assert.equal((await page.textContent("#sheet .qtm b")).trim(), String(all - 5));
-    await page.click("#sheet .qtm"); assert.equal(await vis(), all);
-    await page.click("#sheet .qtm"); assert.equal(await vis(), 5);
+    assert.ok(await vis() >= 7, "the 7 notes are all in the row"); assert.equal(await page.$eval("#edF .jt2", (e) => new Set([...e.children].filter((c) => c.offsetHeight).map((c) => c.offsetTop)).size), 1, "in one line");
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
   });
 
@@ -1427,9 +1426,22 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await page.waitForSelector("#ibvU", { state: "detached" });
   });
 
+  // 2026-12-25: a saved record redoes its own unit only (issMv) and a unit's counts are kept: another user's new, changed, moved and deleted record must each show, and the lists agree with a fresh page.
+  await check("records from another user (new, changed, moved to another unit, deleted) reach the unit, the to-fix list and the summary the same as after a reload", async () => {
+    const { page } = a; await fresh(page); const f = { t: "zq one", st: "open", i: 3, by: "bob", ph: [], ph2: [], tr: "pl", at: Date.now() };
+    const see = () => page.evaluate(() => { const o = { n: document.querySelector("#fixN").textContent }; setView("fix"); o.l = [...document.querySelectorAll("#fixList")].map((e) => (e.textContent.match(/zq \w+/g) || []).join()).join(); setView("dash"); o.d = document.querySelector("#dash .tsKs").textContent + document.querySelector("#dash .tsB").textContent; setView("map"); return o; });
+    const seen = async (w) => { await page.waitForFunction((w) => { setView("fix"); const t = (document.querySelector("#fixList").textContent.match(/zq \w+/g) || []).join(); setView("map"); return t === w; }, w, { polling: 400, timeout: 20000 }); const x = await see(); await fresh(page); await page.waitForTimeout(300); assert.deepEqual(x, await see(), "as after a reload: " + (w || "deleted")); };
+    await A("PUT", "/api/doc/issues/zq1", { ...f, k: "u538", u: "538" }); await seen("zq one");
+    await A("PUT", "/api/doc/issues/zq1", { ...f, k: "u538", u: "538", t: "zq two" }); await seen("zq two");
+    await A("PUT", "/api/doc/issues/zq1", { ...f, k: "u539", u: "539", t: "zq two" }); await seen("zq two");
+    for (const [u, w] of [["538", false], ["539", true]]) { await openUnit(page, u); assert.equal((await page.textContent("#unit")).includes("zq two"), w, u); }
+    await fresh(page); await page.waitForTimeout(300);
+    await A("DELETE", "/api/doc/issues/zq1"); await seen("");
+  });
+
   await check("walk photos open on the unit page (non-admin): nothing is picked beforehand, the photo on screen and one from the strip go with the status, closing deletes the unused ones", async () => {
     const d = await login(BOB, { phone: true }), { page } = d;
-    await openUnit(page, "508");
+    await openUnit(page, "536");
     await page.click("#unit [data-rinbox]");
     await page.waitForSelector("#ibvU .ibvE");
     await page.setInputFiles("#ibvAddG", [PNG, { ...PNG, name: "b.png" }, { ...PNG, name: "c.png" }]);
@@ -1445,7 +1457,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const sb = await page.locator("#lb .lbs").boundingBox(); await page.mouse.click(sb.x + 6, sb.y + sb.height - 6);
     await page.waitForSelector("#lb", { state: "detached" });
     const chip = page.locator("#unit .it[data-i]").first(), i = await chip.getAttribute("data-i");
-    const open = async () => (await docs("issues")).find((x) => x.data.k === "u508" && String(x.data.i) === i && x.data.st === "open");
+    const open = async () => (await docs("issues")).find((x) => x.data.k === "u536" && String(x.data.i) === i && x.data.st === "open");
     const n0 = (await open())?.data.ph?.length || 0;
     await chip.click();
     await page.waitForSelector("#sheet .ibvPk"); assert.equal(await page.locator("#sheet .ibvPk .on").count(), 0, "nothing is picked beforehand");
@@ -1462,14 +1474,14 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     const ok = async () => { const d = await open(); return d?.data.ph?.length === n0 + 2 && d.data.ph.every((x) => !x.startsWith("l-")) ? d : null; };
     for (let n = 0; n < 80 && !(await ok()); n++) await page.waitForTimeout(250);
     assert.ok(await ok(), "the open defect carries the two picked photos");
-    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 1, "the used photos left the inbox");
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u536").length, 1, "the used photos left the inbox");
     await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" });
     await page.waitForSelector("#ibvU .ibvS .used");
     await ibvMenu(page, '[data-ibvend="ask"]');
     await page.click('dialog.ask[open] .y');
     await page.waitForSelector("#ibvU", { state: "detached" });
-    for (let n = 0; n < 40 && (await docs("inbox")).some((x) => x.data.k === "u508"); n++) await page.waitForTimeout(250);
-    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u508").length, 0, "Done deleted the unused photo");
+    for (let n = 0; n < 40 && (await docs("inbox")).some((x) => x.data.k === "u536"); n++) await page.waitForTimeout(250);
+    assert.equal((await docs("inbox")).filter((x) => x.data.k === "u536").length, 0, "Done deleted the unused photo");
     await d.page.context().close();
   });
 
@@ -2197,8 +2209,56 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     for (const [typed, want] of [["ฝาคร", "ฝาครอบหลุดง่าย"], ["ฝาครอบหลุดง่าว", "ฝาครอบหลุดง่าย"], ["ข้อความของฉัน", "ข้อความของฉัน, ฝาครอบหลุดง่าย"], ["ข้อความของฉัน, ฝาครอบ", "ข้อความของฉัน, ฝาครอบหลุดง่าย"]]) { await page.fill("#cmT", typed); await tap("ฝาครอบหลุดง่าย"); assert.equal(await v(), want, typed); }
     await tap("จุกยางหาย"); assert.equal(await v(), "ข้อความของฉัน, ฝาครอบหลุดง่าย, จุกยางหาย", "a second suggestion is added"); await page.fill("#cmT", "");
     await page.evaluate(() => editSheet("itp1")); await page.waitForSelector("#edF .qtc"); const ed = (t) => page.locator("#edF .qtc", { hasText: t }).first().click();
-    await ed("ฝาครอบหลุดง่าย"); assert.equal(await page.inputValue("#edT"), "ฝาครอบหลุดง่าย", "what is there is not added again"); await page.fill("#edT", "จุกยางห"); await ed("จุกยางหาย"); assert.equal(await page.inputValue("#edT"), "จุกยางหาย");
+    assert.equal(await page.locator("#edF .qtc.on").innerText(), "ฝาครอบหลุดง่าย", "what is there is marked"); await ed("ฝาครอบหลุดง่าย"); assert.equal(await page.inputValue("#edT"), "", "and a tap takes it out"); await ed("ฝาครอบหลุดง่าย"); assert.equal(await page.inputValue("#edT"), "ฝาครอบหลุดง่าย"); await page.fill("#edT", "จุกยางห"); await ed("จุกยางหาย"); assert.equal(await page.inputValue("#edT"), "จุกยางหาย");
     for (const n of [1, 2, 3, 4]) await A("DELETE", "/api/doc/issues/itp" + n); assert.deepEqual(errors, []); await ctx.close();
+  });
+
+  // Owner 2026-12-25 "if we used copy from other room its cant add photo and comment on the same status".
+  await check("after copying a unit, words and a photo go in by a tap on the status that is already on, and a reopened app shows them while they still wait to be sent", async () => {
+    const st = (u, b) => A("PUT", "/api/doc/r2/u" + u, { b, e: {}, c: false, d: "", by: "x", at: Date.now() }); await st("531", "-".repeat(29)); await st("532", "1w".repeat(15).slice(0, 29));
+    const { page, errors, ctx } = await login(ALICE, { phone: true }); await page.evaluate(() => localStorage.setItem("cpU", "u532")); await openUnit(page, "531"); await page.click("#cpB"); await page.click("#cpGo"); await page.waitForSelector("#sheet", { state: "hidden" });
+    const hist = () => page.$eval("#sheet .cmL", (e) => [e.children.length, e.querySelectorAll("img").length, /เพิ่มหลังคัดลอก/.test(e.textContent)]); let slow = 0; await page.route("**/api/doc/**", async (r) => { if (slow && r.request().method() !== "GET") await new Promise((x) => setTimeout(x, slow)); await r.continue().catch(() => {}); });
+    for (const i of [0, 1]) { await openItem(page, i); const b = i ? "w" : "1"; await page.waitForSelector(`#sheet .stbtns [data-st="${b}"][aria-pressed=true]`); slow = i ? 700 : 0; await page.fill("#cmT", "เพิ่มหลังคัดลอก"); await page.setInputFiles("#cmP", [PNG]); await page.waitForSelector('#sheet [data-phg="cmP"] .pht:not(.add) img'); await page.click(`#sheet .stbtns [data-st="${b}"]`);
+      await page.waitForFunction(() => document.querySelector("#cmT")?.value === "" && /เพิ่มหลังคัดลอก/.test(document.querySelector("#sheet .cmL")?.textContent)); assert.deepEqual(await hist(), [1, 1, true], "on the copied status' own line"); await page.click("#shX"); await page.waitForSelector("#sheet", { state: "hidden" }); }
+    // One long outbox: ten more changes at 0.7 s each; the app is opened again before it is empty.
+    await page.evaluate(() => { for (let n = 0; n < 10; n++) db0(n); function db0(n) { qPush({ t: "d", c: "issues", id: "iwt" + n, m: "PUT", base: 0, x: { k: "u531", u: "531", i: 5, st: "note", t: "รอส่ง " + n, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "alice", at: Date.now() + n }, fn: null }); } });
+    await page.reload(); await page.waitForFunction(() => document.querySelector("#map .fl")); const t0 = Date.now(); await openUnit(page, "531"); await openItem(page, 5); await page.waitForFunction(() => /รอส่ง 9/.test(document.querySelector("#sheet .cmL")?.textContent), null, { timeout: 3000 }); assert.ok(Date.now() - t0 < 4000);
+    slow = 0; for (let n = 0; n < 80 && !(await docs("issues")).some((x) => x.id === "iwt9"); n++) await page.waitForTimeout(200); assert.ok((await docs("issues")).some((x) => x.id === "iwt9"), "and they are all sent");
+    for (const x of (await docs("issues")).filter((x) => x.data?.k === "u531")) await A("DELETE", "/api/doc/issues/" + x.id); await st("531", "-".repeat(29)); assert.deepEqual(errors, []); await ctx.close();
+  });
+
+  // Owner 2026-12-25 "เวลาเลือกแล้วไม่ต้องปรับตำแหน่งของรูป ใน gallery และเวลากลับมาอีกรอบ ไม่ต้องล้างรูปออก ในการคัด".
+  await check("sorting photos: a pick moves nothing, and used photos keep their place on the next visit, in the strip and in the grid", async () => {
+    const u = "533", N = 14; for (let n = 0; n < N; n++) { const ph = (await A("POST", "/api/upload?stage=1", new Uint8Array(PNG.buffer), { "content-type": "image/png" })).body.id; assert.equal((await A("PUT", "/api/doc/inbox/wk" + n, { k: "u" + u, u, f: 5, ph, at: 1e12 + n, by: "alice" })).status, 200); }
+    for (const phone of [true, false]) {
+      const { page, errors, ctx } = await login(ALICE, { phone }), a = phone ? 6 : 4;
+      const look = () => page.evaluate(() => ({ at: [...document.querySelectorAll("#sheet>.ibvAt [data-ibpk]")].map((e) => Math.round(e.getBoundingClientRect().left)), big: [...document.querySelectorAll(".ibvC")].filter((e) => e.offsetHeight && !e.closest(".shGh")).map((e) => e.textContent).join() }));
+      const marks = () => page.$$eval("#sheet>.ibvAt [data-ibpk]", (l) => l.map((e) => (e.matches(".dn,.us") ? "u" : "-")).join(""));
+      const visit = async () => { await page.evaluate(() => { pick("u533"); ibvOpen("u533"); }); await page.waitForFunction((n) => document.querySelectorAll(".ibvS button").length === n, N); await openItem(page, 3); await page.waitForTimeout(450); };
+      await visit(); if (phone) { // Owner 2026-12-25 "เวลาคัดรูป ขยายให้เต็มได้เลย": the whole width, right under the top of the drawer; Escape closes the photo menu first.
+        assert.deepEqual(await page.evaluate(() => { const r = document.querySelector("#sheet .ibvSh .ibvImg").getBoundingClientRect(), i = document.querySelector("#sheet .ibvSh .gsS>img"); return [r.left, r.width === innerWidth, r.top < 12, r.height > innerHeight * 0.4, getComputedStyle(i).objectFit]; }), [0, true, true, true, "cover"]);
+        await page.click("#sheet .ibvMn"); await page.waitForSelector("#sheet .ibvMenu"); await page.keyboard.press("Escape"); await page.waitForSelector("#sheet .ibvMenu", { state: "detached" }); assert.equal(await page.isVisible("#sheet .stbtns"), true); }
+      await page.evaluate(() => { document.querySelector("#sheet>.ibvAt>.ibvPk").scrollLeft = 260; }); await page.waitForTimeout(100);
+      const l0 = await look(); for (const j of [a, a + 1]) { await page.locator(`#sheet>.ibvAt [data-ibpk="${j}"]`).dispatchEvent("click"); await page.waitForSelector(`#sheet>.ibvAt [data-ibpk="${j}"].on`); await page.waitForTimeout(350); assert.deepEqual(await look(), l0, "a pick moves nothing"); }
+      await page.click('#sheet .stbtns [data-st="1"]'); await page.waitForFunction((j) => document.querySelector(`#sheet>.ibvAt [data-ibpk="${j}"].dn`), a + 1); await page.waitForTimeout(400); assert.deepEqual(await look(), l0, "nor does the save"); const m = await marks(); assert.equal(m.length, N); assert.ok(m[a] === "u" && m[a + 1] === "u");
+      for (let n = 0; n < 60 && (await docs("inbox")).some((d) => d.id === "wk" + (a + 1)); n++) await page.waitForTimeout(100);
+      // Opened again: everything is asked anew, and the used ones are still where they were.
+      await page.reload(); await page.waitForFunction(() => document.querySelector("#map .fl")); await visit(); assert.equal(await marks(), m, "the same places after a reload"); assert.match(await page.textContent("#sheet>.ibvAt .ibvAh"), new RegExp("รูปรอคัด " + (N - m.split("u").length + 1)));
+      await page.click("#sheet .ibvAll"); await page.waitForSelector("#rgW .rgC"); assert.equal(await page.$$eval("#rgW .rgC", (l) => l.map((e) => (e.querySelector(".rgTg").textContent.trim() ? "u" : "-")).join("")), m, "the grid has the same order"); assert.deepEqual(errors, []); await ctx.close();
+    }
+    for (const x of (await docs("issues")).filter((x) => x.data?.k === "u533")) await A("DELETE", "/api/doc/issues/" + x.id); for (const x of (await docs("inbox")).filter((x) => x.data?.k === "u533")) await A("DELETE", "/api/doc/inbox/" + x.id); await A("DELETE", "/api/doc/r2/u533");
+    assert.equal((await A("GET", "/api/walk?k=u533")).body.rows.length, N); assert.equal((await A("GET", "/api/walk?k=")).status, 400);
+  });
+
+  // Owner 2026-12-25 "ใส่ icon ให้ด้วย", "สไลด์ ชั้น หรือ คำแนะนำ ใช้เมาส์เลื่อนไม่ได้".
+  await check("the site's own list has an icon per contractor, and a mouse slides the rows with the wheel or by pulling, without pressing what is under it", async () => {
+    for (let n = 0; n < 8; n++) await A("PUT", "/api/doc/issues/iwh" + n, { k: "u534", u: "534", i: 3, st: "note", t: "คำทดสอบเลื่อน " + n, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "alice", at: Date.now() - n }); const { page, errors, ctx } = await login(ALICE); await openUnit(page, "534"); await openItem(page, 3); await page.click('#sheet .stbtns [data-st="x"]'); await page.waitForSelector("#cmTr"); await page.waitForTimeout(500);
+    await page.click("#cmTr"); await page.waitForSelector("dialog.gsP"); assert.deepEqual(await page.$$eval("dialog.gsP [role=option]", (l) => [l.length > 10, l.every((b) => b.querySelector(".gsPi svg use")), l.some((b) => /\p{Extended_Pictographic}/u.test(b.textContent))]), [true, true, false]); assert.equal(new Set(await page.$$eval("dialog.gsP .gsPi use", (l) => l.map((e) => e.getAttribute("href")))).size, await page.locator("dialog.gsP [role=option]").count(), "each its own"); await page.keyboard.press("Escape"); await page.waitForSelector("dialog.gsP", { state: "detached" });
+    const row = page.locator("#ntF .jt2"), X = () => row.evaluate((e) => e.scrollLeft), r = await row.boundingBox(), y = r.y + 20, x = r.x + r.width / 2; assert.ok(await row.evaluate((e) => e.scrollWidth - e.clientWidth) > 200);
+    await page.mouse.move(x, y - 1); await page.mouse.move(x, y); await page.waitForTimeout(300); await page.mouse.wheel(0, 120); await page.waitForFunction(() => document.querySelector("#ntF .jt2").scrollLeft === 120);
+    await page.mouse.down(); await page.mouse.move(x - 40, y, { steps: 3 }); await page.mouse.move(x - 80, y, { steps: 3 }); await page.mouse.up(); await page.waitForTimeout(150); assert.equal(await X(), 200); assert.equal(await page.inputValue("#cmT"), "", "nothing was pressed");
+    await page.mouse.click(x, y); await page.waitForFunction(() => document.querySelector("#cmT").value !== ""); await page.fill("#cmT", "");
+    for (const d of (await docs("issues")).filter((d) => d.data?.k === "u534")) await A("DELETE", "/api/doc/issues/" + d.id); await A("DELETE", "/api/doc/r2/u534"); assert.deepEqual(errors, []); await ctx.close();
   });
 
   await check("every other drawer has the same head: it stays while the rest scrolls, a pull of it closes, and unsaved words ask first", async () => {
@@ -2274,7 +2334,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
       const { page, errors, ctx } = await login(ALICE, { phone }), at = () => page.getAttribute("#sheet", "data-i"), asks = () => page.locator("dialog.ask").count();
       const next = async () => { const i = await at(); await page.click("#shNext"); await page.waitForFunction((i) => document.querySelector("#sheet").dataset.i !== i, i); await page.waitForTimeout(350); };
       await page.evaluate(() => { pick("u521"); ibvOpen("u521"); }); await page.waitForFunction(() => document.querySelectorAll(".ibvS button").length === 3);
-      if (phone) { const r = await page.evaluate(() => { const b = document.querySelector("#unit .cmp .ibvImg").getBoundingClientRect(), o = [...document.querySelectorAll("#unit .cmp :is(.ibvC,.ibvMn)")].map((e) => e.getBoundingClientRect()); return [b.height, ...o.map((q) => q.top - b.top), ...o.map((q) => b.bottom - q.bottom)]; }); assert.ok(r[0] === 44 && r.slice(1).every((v) => v >= -1), "the strip's words fit its line: " + r); const free = await page.evaluate(() => { const u = document.querySelector("#unit"), out = []; for (const y of [0, 150, 260, 500]) { u.scrollTop = y; for (const b of document.querySelectorAll("#unit>.pu-top button")) { const q = b.getBoundingClientRect(); if (q.width && !b.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2))) out.push(y + " " + (b.id || b.dataset.dir || b.className)); } } u.scrollTop = 0; return out; }); assert.deepEqual(free, [], "nothing lies over the unit's close and next buttons"); }
+      if (phone) { const r = await page.evaluate(() => { const b = document.querySelector("#unit .cmp .ibvImg").getBoundingClientRect(), o = [...document.querySelectorAll("#unit .cmp :is(.ibvC,.ibvMn)")].map((e) => e.getBoundingClientRect()); return [b.height, ...o.map((q) => q.top - b.top), ...o.map((q) => b.bottom - q.bottom)]; }); assert.ok(r[0] === 44 && r.slice(1).every((v) => v >= -1), "the strip's words fit its line: " + r); await page.waitForFunction(() => !document.querySelector("#unit").getAnimations().length); const free = await page.evaluate(() => { const u = document.querySelector("#unit"), out = []; for (const y of [0, 150, 260, 500]) { u.scrollTop = y; for (const b of document.querySelectorAll("#unit>.pu-top button")) { const q = b.getBoundingClientRect(); if (q.width && !b.contains(document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2))) out.push(y + " " + (b.id || b.dataset.dir || b.className)); } } u.scrollTop = 0; return out; }); assert.deepEqual(free, [], "nothing lies over the unit's close and next buttons"); }
       await openItem(page, 21); await page.click("#sheet .ibvPk [data-ibpk]"); await page.waitForSelector("#sheet .ibvPk .on"); const i0 = await at();
       await page.click("#shNext"); await page.waitForSelector("dialog.ask"); assert.match(await page.textContent("dialog.ask"), /รูปที่เลือกไว้ 1 รูป/, "says what is waiting"); assert.equal(await at(), i0);
       await page.click("dialog.ask .n"); await page.waitForSelector("dialog.ask", { state: "detached" }); assert.equal(await page.locator("#sheet .ibvPk .on").count(), 1, "kept after No");
@@ -2315,7 +2375,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
       await openItem(page, all[0]);
       await done(); await page.click("#shX"); await closed(); await page.waitForTimeout(300); await top(); await page.click("#back"); await out(); assert.equal(await page.locator("dialog.ask").count(), 0);
       await page.reload(); await page.waitForFunction(() => document.querySelector("#map .fl"), null, { timeout: 30000 }); await page.evaluate(() => pick("u520")); await openItem(page, 21);
-      const walk = await page.evaluate(() => JSON.parse(localStorage.getItem("gsWalk")).u520); assert.deepEqual(walk.filter((x) => /^lk\d+$/.test(x)), [...walk].sort((x, y) => x.slice(2) - y.slice(2)), "the walk keeps its order after a reload"); assert.ok(walk.length >= 11);
+      const walk = await page.$$eval("#sheet .ibvAt [data-ibpk] img", (l) => l.map((e) => decodeURIComponent(e.src.split("/").pop()))); const when = new Map([...(await docs("inbox")).filter((x) => x.data?.k === "u520").map((x) => [x.data.ph, x.data.at]), ...(await A("GET", "/api/walk?k=u520")).body.rows.map((x) => [x[1], x[2]])]), ats = walk.map((x) => when.get(x)); assert.ok(ats.every(Boolean)); assert.deepEqual(ats, [...ats].sort((x, y) => x - y), "the walk keeps its order after a reload"); assert.ok(walk.length >= 11);
       assert.deepEqual(errors, []); await ctx?.close?.();
     }
     for (let n = 0; n < 12; n++) await A("DELETE", `/api/doc/inbox/lk${n}`); await A("DELETE", "/api/doc/r2/u520");

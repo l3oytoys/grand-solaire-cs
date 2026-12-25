@@ -92,3 +92,8 @@
 - A selection kept in a global must carry everything it belongs to (unit and item), and be dropped when that is left. `RG` without its unit could carry a photo to the same item of another unit.
 - After adding a sticky bar inside `#unit`, scroll and check that the head's buttons are still what `elementFromPoint` finds.
 - The class `.fl` is the map's floor; the summary's floor rows are `.tsFl`.
+- `sheet.dataset.i` must be the new item before `openSheet` draws it: the photo strip redraws itself during that and took the item before (a tick left on the next item, 2026-12-25).
+- The click that ends the tap which opened a dialog lands on the dialog: `own1` in profile.txt lets a click count only when its press began on the box. Test with a real `tap()`, not `click()`.
+- A redraw with the same HTML still ends running animations: compare the HTML first.
+- Photos: use `.gsS.on` in tests; a plain `.gsS`, `.lbz` or `.pvi` can be the neighbour off screen.
+- A test that fails halfway leaves its documents, and later checks fail for that: look at the first failure first.

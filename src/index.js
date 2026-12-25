@@ -40,6 +40,7 @@ import { onRequestGet as sync } from "../functions/api/sync.js";
 import * as doc from "../functions/api/doc/[[path]].js";
 import { onRequestPost as upload, onPromote, onUnstage } from "../functions/api/upload.js";
 import { onRequestGet as audit } from "../functions/api/audit.js";
+import { onRequestGet as walk } from "../functions/api/walk.js";
 import { onRequestPost as docno } from "../functions/api/docno.js";
 import { onRequestGet as blob } from "../functions/api/blob/[id].js";
 import * as thumb from "../functions/api/thumb/[id].js";
@@ -147,6 +148,7 @@ export default {
       if (p === "/api/live") return request.headers.get("upgrade") === "websocket" ? hub(env).fetch(request) : json({ error: "websocket only" }, 426);
       if (p === "/api/sync" && m === "GET") return await sync({ request, env });
       if (p === "/api/audit" && m === "GET") return await audit({ request, env });
+      if (p === "/api/walk" && m === "GET") return await walk({ request, env });
       if (p === "/api/docno" && m === "POST") return await docno({ request, env, user });
       if (p === "/api/tr" && m === "POST") return await translate({ request, env, user });
       if (p === "/api/ai/quota" && m === "GET") return await ai.onRequestGet({ env });
