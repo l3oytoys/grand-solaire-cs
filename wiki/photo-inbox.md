@@ -209,3 +209,10 @@ Tried first on /try (two real rooms shown blank, nothing saved; that page and `s
 - 2026-12-25 owner "รูปจากช่างไม่ต้องเอาใส่ลงมาให้คัดนะ": "photos of the unit" beside the camera (`rgList`) offers inbox photos and photos on CS's own notes only. A contractor's photo stays on its note; removing it never puts it in the inbox (`rgBack` is not called for `crew` notes). The unit gallery still shows all.
 - 2026-12-25 owner "เปลี่ยนเช็คลิสต์ไม่ได้ ออกไม่ได้", "ไม่รู้ค้างหน้าไหนขึ้นทุกอันเลย": photos chosen for one item stayed in `RG` after leaving it, so `sheetDirty()` was true on every later item. `RG` now holds unit, item and edited record (`k`, `i`, `ed`); `rgIs()` checks all three, `itemSheet` and a yes to the question drop it, `rgLive()` drops photos that are gone from the inbox. The question lists what is waiting (`sheetLeft()`).
 - The unit page's photo strip (`.ibv.cmp`) scrolls with the page. Stuck to the top it lay over the unit's ✕ ‹ ›. A tap on the photo already chosen opens it large.
+
+## AI ลงผลจากรูป (แบบร่าง 25 ธ.ค. 2026 ยังไม่ทำจริง)
+- เจ้าของ: "ให้ เอ็งนั่นแหละเป็นคนลงข้อมูลจากรูปที่จะส่งให้คัด เป็นห้อง เป็นหมวด เป็นข้อ … ลงรูปไว้ให้ พร้อมคำตอบ … มี % ให้ดูว่ามั่นใจแค่ไหน", "เอา opus 5.6", "งานนี้ต้องการความไว … ตั้งค่า ai ให้ตามเหมาะสม"
+- แบบ A ไล่ตามหมวดและข้อ, B ไล่ทีละรูป ปุ่มยืนยันรวมไม่รวมข้อ "เสร็จ" และข้อที่ให้คนดู (กันเผลอกดเสร็จหมด)
+- คำตอบของ AI เก็บแยกจาก `r2`/`issues` จนกว่าคนจะยืนยัน ไม่ทับผลที่ทีมลงแล้ว
+- % มาจากการทายย้อนหลัง 242 ห้องที่ลงครบ (ชั้น 1–4, 6, 9–12) เทียบคำตอบกับ 5 ห้องล่าสุดของชั้นเดียวกันที่ตอบแล้ว: ตรงกัน 5/5 → เสร็จ 94, ยังไม่ติดตั้ง 99, ต้องแก้ไข 96 · 4/5 → 78, 91, 79 · 3/5 → 56, 58, 64 · รูปขัดกับห้องอื่นใช้ 67 (4 จาก 6 จุดเท่านั้น ตัวอย่างน้อย) · ต่ำกว่า 90 ให้คนดู
+- ตั้งค่าที่เสนอ: effort ต่ำ, แบ่งห้องเป็นหลายคำขอส่งพร้อมกัน, อ่านทันทีที่รูปเข้า, แคชคำสั่งและตัวอย่าง ยังไม่ได้วัดเวลาและค่าใช้จ่ายจริง
