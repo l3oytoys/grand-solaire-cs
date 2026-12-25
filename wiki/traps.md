@@ -115,3 +115,4 @@
 - `animation:fade reverse` on an element that already ran `fade` does not start again: same name, already over. The closing needs its own keyframes (`fadeo`).
 - CSS for tablets placed above the desktop block loses to it (`#vItem .bmc` has the same weight). Put it after, and measure the cell.
 - A bar stuck to a popup's bottom (`.tysv`) must reach past the popup's own bottom padding, else the list shows below it. Its colour is `--shb`; `--bg` inside a popup is the card colour.
+- Pages of CS that keep the open unit beside them are only the map and งานค้าง. A new page needs no place for it: `setView` drops `uopen` for all others, or the body keeps its right padding and shows an empty strip.

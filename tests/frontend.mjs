@@ -1311,6 +1311,16 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     await page.keyboard.press("Escape"); await page.waitForSelector("#vItem .bmc", { state: "visible" }); await page.evaluate(() => setView("map"));
   });
 
+  await check("on a computer a page without a place for the open unit takes the whole width", async () => {
+    const d = (await login(ALICE)).page; await d.setViewportSize({ width: 1366, height: 800 });
+    for (const [tab, main] of [["tDash", "#vDash"], ["tPlan", "#vPlan"], ["tItem", "#vItem"]]) {
+      await d.click("#tMap"); await d.evaluate(() => pick("u531")); await d.waitForSelector("#unit .pu-top"); await d.click("#" + tab);
+      const r = await d.evaluate((m) => ({ gap: innerWidth - document.querySelector(m).getBoundingClientRect().right, unit: document.body.classList.contains("uopen") }), main);
+      assert.ok(r.gap < 40 && !r.unit, tab + " " + JSON.stringify(r));
+    }
+    await d.close();
+  });
+
   await check("on a tablet the by-item cells are big enough for a finger, and the print picker's button stays in reach", async () => {
     const d = (await login(ALICE)).page;
     for (const [width, height] of [[1024, 768], [820, 1180]]) {
