@@ -930,9 +930,12 @@ function menuPlace(){const f=sheetKind==='floors',r=$(f?'.tl [data-act=floorpick
  const up=!f&&WIDE(),x=f||up?r.left:innerWidth-Math.max(10,innerWidth-r.right)-sheet.offsetWidth;
  sheet.style.setProperty('--mx',Math.max(10,x)+'px');sheet.style.setProperty('--my',up?'10px':Math.max(10,r.bottom+6)+'px');sheet.style.setProperty('--mb',up?innerHeight-r.top+6+'px':'auto')}
 addEventListener('resize',()=>{if(sheet.open&&(sheetKind==='menu'||sheetKind==='floors'))menuPlace()});
+// A change to one's own name or picture: an answer asked for before it (SENT) must not bring the old one back, and the copy on
+// this phone gets it at once, or the next opening shows the old one until the server answers. W.me can be another object than D.me.
+function mine(o){SENT++;Object.assign(D.me,o);Object.assign(W.me,o);DIRTY=true;keepNow();render();if(sheetKind==='menu')menu()}
 async function myName(){
  const v=await gsAsk(T('เปลี่ยนชื่อของคุณ','Change your name'),{val:D.me.name,max:40,yes:T('บันทึก','Save'),m:T('งานที่บันทึกไว้แล้วยังเป็นชื่อเดิม','Work already saved keeps the old name')}),n=v?.trim();if(!n||n===D?.me.name)return;
- try{await call('POST','name',{name:n});SENT++/* an answer asked for before this has the old name */;D.me.name=n;render();if(sheetKind==='menu')menu();say(T('เปลี่ยนชื่อแล้ว','Name changed'))}catch{say(T('เปลี่ยนชื่อไม่สำเร็จ ลองใหม่อีกครั้ง','Could not change the name. Try again'))}
+ try{await call('POST','name',{name:n});mine({name:n});say(T('เปลี่ยนชื่อแล้ว','Name changed'))}catch{say(T('เปลี่ยนชื่อไม่สำเร็จ ลองใหม่อีกครั้ง','Could not change the name. Try again'))}
 }
 function pwForm(err=''){
  const f=(id,l,ac)=>`<label class="field">${l}<div class="pw"><input id="${id}" type="password" maxlength="200" autocomplete="${ac}">${btn('eye:'+id,T('แสดง','Show'))}</div></label>`;
@@ -960,7 +963,7 @@ async function saveId(b){
  const login=$('#nid').value.trim().toLowerCase(),pw=$('#npw').value,bad=m=>{$('#sheet .err').textContent=m};
  if(!/^[a-z0-9._-]{2,32}$/.test(login))return bad(T('ID ใช้ a-z 0-9 จุด ขีดกลาง หรือขีดล่าง 2–32 ตัว','ID: use a-z 0-9 . - or _, 2–32 characters'));
  b.disabled=true;
- try{const r=await call('POST','rename',{login,pw});LOGIN=r.login;menu();say(T('เปลี่ยน ID เป็น','ID changed to')+' '+esc(LOGIN)+' '+T('แล้ว',''))}
+ try{const r=await call('POST','rename',{login,pw});LOGIN=r.login;DIRTY=true;keepNow();menu();say(T('เปลี่ยน ID เป็น','ID changed to')+' '+esc(LOGIN)+' '+T('แล้ว',''))}
  catch(e){b.disabled=false;bad(e.status===403?T('รหัสผ่านไม่ถูกต้อง','Wrong password'):e.status===409?T('ID นี้มีคนใช้แล้ว','This ID is taken'):T('บันทึกไม่ได้ ลองอีกครั้ง','Could not save. Try again'))}
 }
 // People management (owner 2026-12-21 "ระบบจัดการบุคคลเอาใส่ให้ แอดมินด้วย", picked mockup mk5): crew app admins see every
@@ -2042,7 +2045,7 @@ async function act(b){
  case 'night':{const n=document.documentElement.dataset.theme!=='dark';try{localStorage.setItem(themeKey,n?'1':'0')}catch{}palette();b.setAttribute('aria-pressed',String(n));if(sheetKind==='menu')menu();return}
  case 'menu':return menu();
  case 'avatar':case 'clearAvatar':return editProfilePhoto(a==='clearAvatar',async photo=>{
-  await call('POST','avatar',{photo});SENT++;D.me.avatar=photo;D.me.own=!!photo;render();if(sheetKind==='menu')menu();pull()
+  await call('POST','avatar',{photo});mine({avatar:photo,own:!!photo});pull()
  },say,T);
 
  case 'renameid':return renameForm();

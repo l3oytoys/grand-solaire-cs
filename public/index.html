@@ -585,7 +585,7 @@ h3.ctxGhost{width:auto!important;background:var(--card);padding:4px 10px;border-
 .ctxT{font-size:12px;color:var(--mute);padding:8px 10px 4px;font-weight:600}.ctxT small{font-weight:400;font-size:11.5px}html:has(#scrim:not([hidden])),html:has(#scrim:not([hidden])) body{overflow:hidden;overscroll-behavior:none}html{scrollbar-gutter:stable}.ibProg{border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;margin:0 0 10px}.ibProg .note{margin:6px 0 0}
 .cg{display:flex;flex-direction:column;background:var(--bg);border-radius:11px;overflow:hidden;margin-top:6px}
 .cg:first-child{margin-top:0}
-.cr{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;border:0;border-radius:0;background:transparent;padding:0 12px;font-size:15px;font-weight:500;text-align:left;color:var(--ink)}
+.cr{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;border:0;border-radius:0;background:transparent;padding:6px 12px;line-height:1.35;font-size:15px;font-weight:500;text-align:left;color:var(--ink)}
 .cr+.cr{border-top:1px solid var(--line)}
 .cr:hover,.cr:focus-visible{background:var(--s-)}
 .cr:active{scale:none;background:var(--s-)}
@@ -2090,7 +2090,7 @@ document.addEventListener("click",async e=>{
   if(t.dataset.split){await splitRoom(t.dataset.split);return}
   if(t.dataset.unhide){await setGone(t.dataset.unhide,"");roomSheet();return}
   if(t.dataset.delg){const k=t.dataset.delg;if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent=T("ลบ?","Delete?");$("grMsg").textContent=T("แตะอีกครั้งเพื่อลบ รายการในหมวดจะย้ายไป อื่นๆ","Tap again to delete; its items move to Other");return}await delGroup(k);grpSheet();return}
-  if(t.dataset.hidi){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.style.color="var(--sx)";$("grMsg").textContent=T("แตะถังขยะอีกครั้งเพื่อลบ ","Tap the bin again to remove ")+iName(pI(t.dataset.hidi));return}await setHidden([...HID,t.dataset.hidi]);grpSheet();return}
+  if(t.dataset.hidi){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.style.color="var(--sx)";$("grMsg").textContent=T("แตะถังขยะอีกครั้งเพื่อลบ ","Tap the bin again to remove ")+iName(pI(t.dataset.hidi))+" · "+hideN(pI(t.dataset.hidi));return}await setHidden([...HID,t.dataset.hidi]);grpSheet();return}
   if(t.dataset.ung){await saveGroups({hideg:(GSET.hideg||[]).filter(x=>x!==t.dataset.ung)});grpSheet();return}
   if(t.id==="mP"||t.id==="mS"||t.id==="mW"){setMode(t.id==="mS"?"stage":t.id==="mW"?"todo":"prog");return}
   if(t.id==="inboxBtn"){inboxHubSheet();return}
@@ -2385,8 +2385,8 @@ function ctxOpen(el){ctxClose();$("ctx")?.remove();
 const cRow=(act,ic,label,extra="")=>`<button class="cr${extra}" data-ca="${act}"><span>${label}</span>${icon(ic)}</button>`;
 function ctxItem(i){const top=`<div class="ctxT">${esc(iName(i))}</div><div class="cg" data-ci="${esc(i)}">${cRow("byitem","byitem",T("ดูรายการนี้ทั้งชั้น","This item, whole floor"))}</div>`;if(!ADM())return top;
   return `${top}<div class="cg" data-ci="${esc(i)}">${cRow("rename","pen",T("แก้ชื่อ (Rename)","Rename"))}${cRow("dup","plus",T("ทำสำเนา (Duplicate)","Duplicate"))}${cRow("move","grp",T("หมวด","Category")+` <em>${esc(P(GRP().find(g=>g[3]===itemGrp(i))||["",""]))}</em>`)}${cRow("trade","jobs",T("ช่าง","Contractor")+` <em>${esc(trName(trOf(i)))}</em>`)}</div>
-  <div class="cg" data-ci="${esc(i)}">${cRow("types","map",T("ใช้กับ Type","Unit types")+` <em>${esc(tyLabel(i))}</em>`)}${CTXU&&byKey[sel]?.type?cRow("tyoff","minus",T(`ไม่มีในแบบ ${esc(byKey[sel].type)}`,`Not in type ${esc(byKey[sel].type)}`)):""}</div>
-  <div class="cg" data-ci="${esc(i)}">${cRow("hide","trash",T("เอาออกทุกห้อง (Remove)","Remove from all units"),' dng')}</div>`}
+  <div class="cg" data-ci="${esc(i)}">${cRow("types","map",T("ใช้กับ Type","Unit types")+` <em>${esc(tyLabel(i))}</em>`)}${CTXU&&byKey[sel]?.type?cRow("tyoff","minus",T(`ไม่มีในแบบ ${esc(byKey[sel].type)}`,`Not in type ${esc(byKey[sel].type)}`)+` <em>${esc(hideN(i,byKey[sel].type))}</em>`):""}</div>
+  <div class="cg" data-ci="${esc(i)}">${cRow("hide","trash",T("เอาออกทุกห้อง (Remove)","Remove from all units")+` <em>${esc(hideN(i))}</em>`,' dng')}</div>`}
 const tyLabel=i=>{const ts=allTypes(),on=ts.filter(t=>tyOk(i,t));return on.length===ts.length?T("ทุกแบบ","all"):on.length?`${on.length}/${ts.length}`:T("ไม่มี","none")};
 function ctxTypes(i){const m=document.querySelector("#ctx .ctxM");if(!m)return;const ts=allTypes(),k=String(i);
   m.innerHTML=`<form class="cin">${ctxHead(esc(iName(i))+" · "+T("มีใน Type ไหนบ้าง","Which unit types have it"))}<div class="tyq"><button type="button" data-tyall="1">${T("เลือกทั้งหมด","All")}</button><button type="button" data-tyall="0">${T("ไม่เลือก","None")}</button></div><div class="cg cscroll tyl">${ts.map(t=>`<label class="tyc"><input type="checkbox" value="${esc(t)}"${tyOk(i,t)?" checked":""}><span>${esc(t)}</span><small>${U.filter(u=>u.type===t).length}</small></label>`).join("")}</div><div class="cinb"><button type="button" data-ca="cancel">${T("ยกเลิก","Cancel")}</button><button class="pri" type="submit">${T("บันทึก","Save")}</button></div></form>`;
@@ -2436,8 +2436,8 @@ document.addEventListener("click",async e=>{const b=e.target.closest?.("#ctx [da
     if(a==="move")return ctxList(T("หมวด","Category"),GRP().map(g=>[g[3],P(g)]),itemGrp(i),async k=>{const mv={...GSET.move};if(typeof i==="number")mv[String(i)]=k;else mv[i]=k;await saveGroups({move:mv})});
     if(a==="trade")return ctxList(T("ช่าง","Contractor"),TRADES.map(t=>[t[0],trName(t[0])]),trOf(i),async k=>{const map={...TRMAP,[String(i)]:k};try{await db.collection("settings").doc("trades").set(trDoc({map}));TRMAP=map;render()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}});
     if(a==="types")return ctxTypes(i);
-    if(a==="tyoff"){const ty=byKey[sel]?.type;if(!ty||!sure(T(`แตะอีกครั้ง: ซ่อนรายการนี้ในทุกห้องแบบ ${ty}`,`Tap again: hide it in every ${ty} unit`)))return;ctxClose();await saveTyi({hide:{...TYI.hide,[ty]:[...new Set([...(TYI.hide[ty]||[]),String(i)])]}});return}
-    if(a==="hide"){if(b.dataset.sure!=="1"){b.dataset.sure="1";b.querySelector("span").textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}ctxClose();await setHidden([...HID,String(i)]);return}}
+    if(a==="tyoff"){const ty=byKey[sel]?.type;if(!ty||!sure(T(`แตะอีกครั้ง: ซ่อนในแบบ ${ty} ${hideN(i,ty)}`,`Tap again: hide it in type ${ty}, ${hideN(i,ty)}`)))return;ctxClose();await saveTyi({hide:{...TYI.hide,[ty]:[...new Set([...(TYI.hide[ty]||[]),String(i)])]}});return}
+    if(a==="hide"){if(!sure(T(`แตะอีกครั้ง: เอาออก ${hideN(i)}`,`Tap again: remove it from ${hideN(i)}`)))return;ctxClose();await setHidden([...HID,String(i)]);return}}
   if(box?.dataset.cg!=null){const k=box.dataset.cg,G=GRP(),gi=G.findIndex(g=>g[3]===k),g=G[gi];
     if(a==="add")return ctxInput2(T("รายการใหม่ใน ","New item in ")+esc(P(g)),["",""],["เช่น ยาแนว","e.g. Grout"],async(th,en,only)=>{const id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),d={g:k,th,en,tr:"ot",by:me,at:Date.now()};try{await db.collection(CCOL).doc(id).set(d);CUST[id]=d;if(only)await saveTyi({only:{...TYI.only,[id]:[only]}});render()}catch{warn(T("เพิ่มรายการไม่สำเร็จ","Item not added"))}});
     if(a==="gdup")return ctxInput2(T("ทำสำเนาหมวด","Duplicate category"),[g[0]+" 2",g[1]+" 2"],[],async(th,en)=>{const nk="g"+Date.now().toString(36),o=G.map(x=>x[3]);o.splice(gi+1,0,nk);
@@ -3199,6 +3199,8 @@ function unitHTML(u){
 let BI={i:"*",f:null,s:"",one:null};const biHI=()=>new Set(JSON.parse(localStorage.getItem("gsBiHideI")||"[]"));
 const BIO=["x","w","-","1"];
 const idsOf=(ty,b)=>mc("bi|"+ty,()=>{const m=new Map();for(const i of itemsOf(ty)){const k=String(baseOf(i)),a=m.get(k);a?a.push(i):m.set(k,[i])}return m}).get(String(b));
+// Before an item is hidden: how many units lose it from their page, and how many of those already have a result. ty: that type only.
+function hideN(i,ty){let n=0,r=0;for(const u of U)if(!ty||u.type===ty){const s=itemSt(u,i);if(s==null)continue;n++;if(/[1xf]/.test(s))r++}const c=x=>x.toLocaleString();return T(`${c(n)} ห้อง`+(r?` · มีผลแล้ว ${c(r)} ห้อง`:""),`${c(n)} unit${n===1?"":"s"}`+(r?` · ${c(r)} with a result`:""))}
 function itemSt(u,b){const s=uStats(u).s,ids=idsOf(s.ty,b);if(!ids)return null;if(ids.length===1)return sOf(s,ids[0]);
   const cs=ids.map(i=>sOf(s,i));
   if(cs.includes("x"))return"x";if(cs.includes("f"))return"f";if(cs.includes("w"))return"w";return cs.every(c=>c==="1")?"1":"-"}

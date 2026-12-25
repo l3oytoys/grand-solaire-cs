@@ -338,6 +338,8 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     await pa.waitForTimeout(500);
     assert.deepEqual(await ty(), [], "one tap does nothing yet");
     assert.match(await pa.textContent('#ctx [data-ca="tyoff"]'), /แตะอีกครั้ง/);
+    const inType = (await A("GET", "/units.json")).body.filter((r) => r[3] === "1B-B").length.toLocaleString();
+    assert.ok((await pa.textContent('#ctx [data-ca="tyoff"]')).includes(`${inType} ห้อง`), "says how many units it hides the item in");
     await pa.click('#ctx [data-ca="tyoff"]');
     await pa.waitForFunction(async () => ((await (await fetch("/api/sync?since=0")).json()).docs.find((d) => d.id === "typeitems")?.data.hide?.["1B-B"] || []).length === 1, null, { polling: 300 });
     await A("PUT", "/api/doc/settings/typeitems", { hide: {}, only: {}, cnt: { "2B-A": { 0: 2 } }, by: "x", at: Date.now() });

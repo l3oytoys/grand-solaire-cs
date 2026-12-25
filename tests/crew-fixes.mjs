@@ -48,6 +48,7 @@ suite("CS, LINE and crew web share people and open fixes", async ({session,login
    // An answer asked for before the change and landing after it must not bring the old name back.
    let free,asked;const held=new Promise(r=>free=r),went=new Promise(r=>asked=r);await p.route("**/api/crew-web/data?*",async r=>{const a=await r.fetch();asked();await held;await r.fulfill({response:a})},{times:1});
    const late=p.evaluate(()=>load(true).then(()=>render()));await went;
+   await p.evaluate(()=>{clearTimeout(keepT);return keepNow()});
    await p.click('[data-act="myname"]');await p.fill("dialog.ask input","ช่างชื่อใหม่");await p.click("dialog.ask .primary, dialog.ask [value=yes], dialog.ask button:last-child");
    await p.waitForFunction(()=>document.querySelector("#sheet .handle h2")?.textContent==="ช่างชื่อใหม่");free();await late;assert.match(await p.textContent(".identity .who"),/^ช่างชื่อใหม่ · /);
    await p.click('[data-act="newpw"]');await p.waitForSelector("#opw");
@@ -55,7 +56,10 @@ suite("CS, LINE and crew web share people and open fixes", async ({session,login
    await put("new-crew-test","short","short");await err("อย่างน้อย 8");await put("new-crew-test","new-crew-two","new-crew-tow");await err("ไม่ตรงกัน");await put("wrong-one-1","new-crew-two","new-crew-two");await err("ไม่ถูกต้อง");
    assert.equal(await p.inputValue("#npw1"),"new-crew-two","what was typed stays after a mistake");await put("new-crew-test","new-crew-two","new-crew-two");await p.waitForSelector("#sheet[data-k=menu] .me");
    await p.click('[data-act="renameid"]');await p.waitForSelector("#nid");await p.waitForTimeout(450);const r=await p.evaluate(()=>{const b=sheet.getBoundingClientRect();return [b.left,b.right-innerWidth,Math.round(b.bottom-innerHeight)]});assert.deepEqual(r,[0,0,0],"a form is the full drawer again");
-   await p.click('#sheet .actions [data-act="menu"]');await p.waitForSelector("#sheet[data-k=menu] .me");await p.keyboard.press("Escape");await shut(p);await p.reload();await p.waitForSelector('.tools [data-act="menu"]');assert.match(await p.textContent(".identity .who"),/^ช่างชื่อใหม่ · /)}
+   await p.click('#sheet .actions [data-act="menu"]');await p.waitForSelector("#sheet[data-k=menu] .me");await p.keyboard.press("Escape");await shut(p);
+   // The copy on the phone has the new name too: with no answer from the server yet, opening again shows it.
+   let go;const wait=new Promise(r=>go=r);await p.route("**/api/crew-web/data?*",async r=>{await wait;await r.continue()});
+   await p.reload();await p.waitForSelector('.tools [data-act="menu"]');assert.match(await p.textContent(".identity .who"),/^ช่างชื่อใหม่ · /);go()}
   // The people page shows each person: their upload, else their LINE picture, else a letter (owner 2026-12-22 "จัดการช่างยังไม่มีรูป").
   {const w=(await A("GET","/api/crew-accounts")).body;const id=(w.accounts||w).find(x=>x.login==="crewtest").member;
    await A("PUT","/api/doc/crew/"+id,{n:"ช่างทดสอบ",pic:"",web:true,tm:"supply",ok:true,adm:true,at:Date.now()});
