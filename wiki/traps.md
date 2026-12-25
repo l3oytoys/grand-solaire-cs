@@ -97,3 +97,10 @@
 - A redraw with the same HTML still ends running animations: compare the HTML first.
 - Photos: use `.gsS.on` in tests; a plain `.gsS`, `.lbz` or `.pvi` can be the neighbour off screen.
 - A test that fails halfway leaves its documents, and later checks fail for that: look at the first failure first.
+- The outbox `Q` may hold a hundred entries (a unit copied from another). `loop()` fills the page first and sends after on the first run; never wait for `flush()` before the first `pull()`, the page stays empty of everything saved until the last entry is through.
+- Reading `scrollTop`/`offsetHeight` right before replacing a big part of the page lays out the old part first (รายการ: 5,000 cells, 0.3 s on a slow phone). Read it only when it is needed.
+- Counts per unit: use `uStats(u)` (`p`, `tc`, `w`, `ws`, `xs`) and `uKept(u,key,f)`, not `st()`+`pct()`+`touched()` in a loop over all units. `itemsOf(ty)` is the shared list (never change it), `allItems(ty)` gives a copy.
+- `issSet`/`issDrop` redo one unit of the notes' index (`issMv`). A record in `ISS` is never changed in place: always put a new object, or lists keep the old one.
+- `toLocaleString` with options builds a formatter on every call: use `fmt()`.
+- In a list `let a=…,b=…;` a stray `;` turns the rest into globals. `$S/bx2/glob.mjs`-style check: list the window keys that are not functions.
+- Tests: wait for `#unit.getAnimations().length===0` before measuring in the unit drawer, and scroll a small photo into the strip before pressing at its coordinates.
