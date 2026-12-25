@@ -16,18 +16,56 @@ dialog.ask .askB .y{border-color:var(--askb);background:var(--askb);color:var(--
 dialog.ask{--askc:var(--accent,var(--brand));--askb:var(--brand);--askt:#14110d}
 dialog.ask.red{--askc:#d1402b;--askb:#c23520;--askt:#fff}
 dialog.ask :is(button,input):focus-visible{outline:2px solid var(--askc);outline-offset:2px}
+/* The app's own list for every <select>, in place of the browser's: under the field on a computer, a drawer from the bottom on a phone. */
+:root{--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%238f877a' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 4.3 3.5 3.5 3.5-3.5'/%3E%3C/svg%3E")}
+select:not([multiple]){-webkit-appearance:none;appearance:none;background-image:var(--chev)!important;background-repeat:no-repeat!important;background-position:right 11px center!important;background-size:12px!important;padding-right:30px!important;text-overflow:ellipsis;cursor:pointer}
+select.gsOn{border-color:var(--brand)!important}
+dialog.gsP{box-sizing:border-box;max-width:none;margin:0;padding:0;border:1px solid var(--line);background:var(--card);color:var(--ink);overflow:hidden;font-size:15px;line-height:1.35;text-align:left;overscroll-behavior:contain;-webkit-user-select:none;user-select:none}
+dialog.gsP[open]{display:flex;flex-direction:column}dialog.gsP:focus{outline:none}
+dialog.gsP.an{inset:auto;width:max-content;border-radius:14px;box-shadow:0 16px 48px #00000038,0 2px 8px #0000001f}dialog.gsP.an::backdrop{background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none}
+dialog.gsP.dr{inset:auto 0 0;width:100%;max-height:min(78dvh,640px);border-width:1px 0 0;border-radius:22px 22px 0 0;padding-bottom:max(8px,env(safe-area-inset-bottom));box-shadow:0 -12px 48px #0000003d}dialog.gsP.dr::backdrop{background:#17140f8c}
+dialog.gsP .gsPh{position:relative;flex:none;display:flex;align-items:center;gap:10px;padding:18px 10px 8px 18px;touch-action:none}
+dialog.gsP .gsPh::before{content:"";position:absolute;left:50%;top:7px;width:38px;height:4px;margin-left:-19px;border-radius:2px;background:color-mix(in srgb,var(--ink) 20%,transparent)}
+dialog.gsP .gsPh b{flex:1;min-width:0;font-size:17px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog.gsP .gsPh button{flex:none;display:grid;place-items:center;width:44px;height:44px;min-height:0;margin:0;padding:0;border:0;border-radius:50%;background:color-mix(in srgb,var(--ink) 7%,transparent);color:var(--ink);cursor:pointer}
+dialog.gsP svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+dialog.gsP input{flex:none;box-sizing:border-box;width:auto;min-height:42px;margin:8px 8px 4px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px;-webkit-user-select:text;user-select:text}
+dialog.gsP.dr input{margin:0 14px 8px}
+dialog.gsP input:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 22%,transparent)}
+dialog.gsP .gsPl{flex:1 1 auto;min-height:0;overflow:auto;overscroll-behavior:contain;padding:6px;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--ink) 24%,transparent) transparent}
+dialog.gsP.dr .gsPl{padding:0 10px 6px}
+dialog.gsP .gsPg{padding:12px 12px 4px;font-size:13px;font-weight:600;color:var(--mute,var(--dim))}
+dialog.gsP .gsPl button{display:flex;align-items:center;gap:10px;width:100%;min-height:40px;margin:0;padding:8px 12px;border:0;border-radius:9px;background:none;box-shadow:none;color:var(--ink);font:inherit;font-weight:400;text-align:left;white-space:normal;overflow-wrap:anywhere;cursor:pointer}
+dialog.gsP.dr .gsPl button{min-height:50px;font-size:16px;border-radius:12px}
+dialog.gsP .gsPl button[hidden]{display:none!important}
+dialog.gsP .gsPl button span{flex:1;min-width:0}
+dialog.gsP .gsPl button svg{flex:none;opacity:0;color:var(--accent,var(--gold-ink,var(--brand)))}
+dialog.gsP .gsPl button[aria-selected=true]{font-weight:600;background:color-mix(in srgb,var(--brand) 16%,transparent)}
+dialog.gsP .gsPl button[aria-selected=true] svg{opacity:1}
+dialog.gsP .gsPl button:disabled{opacity:.45;cursor:default}
+@media(hover:hover){dialog.gsP .gsPl button:not(:disabled,[aria-selected=true]):hover{background:color-mix(in srgb,var(--ink) 7%,transparent)}}
+dialog.gsP .gsPl button:not(:disabled):active{background:color-mix(in srgb,var(--brand) 26%,transparent)}
+dialog.gsP :is(button,input):focus{outline:none}dialog.gsP button:focus-visible{outline:2px solid var(--brand);outline-offset:-2px}
+dialog.gsP .gsPn{padding:18px;text-align:center;color:var(--mute,var(--dim))}
+@media(prefers-reduced-motion:no-preference){dialog.gsP.an[open]{animation:gspa .14s cubic-bezier(.2,.8,.2,1)}dialog.gsP.dr[open]{animation:gspd .26s cubic-bezier(.2,.8,.2,1)}dialog.gsP.dr[open]::backdrop{animation:askbg .2s}
+ dialog.gsP.dr.out{transform:translateY(100%)!important;transition:transform .18s ease-in}dialog.gsP.dr.out::backdrop{opacity:0;transition:opacity .18s}
+ @keyframes gspa{from{opacity:0;transform:translateY(var(--gy,-6px))}}@keyframes gspd{from{transform:translateY(100%)}}}
+/* A row of photos under the finger (gsGal): the one on screen, with the one before and the one after beside it. */
+.gsT,.gsS{position:absolute;inset:0}.gsT{will-change:translate}.gsS{overflow:hidden}
 @media(max-width:699px){dialog.ask:has(input){margin-top:12dvh}}
 @media(prefers-reduced-motion:no-preference){dialog.ask[open]{animation:askin .2s cubic-bezier(.2,.8,.2,1)}dialog.ask[open]::backdrop{animation:askbg .2s}@keyframes askin{from{opacity:0;transform:scale(.94)}}@keyframes askbg{from{opacity:0}}}
 </style>
 <script>
 // gsAsk(title,{m,yes,no,red,val,ph,max}) → true or false. With val (a string) it asks for text: the text, or null. no:"" tells
 // only. Back, Escape and a tap outside answer no. One question at a time.
-{let D=null,END=0,BACK=false;
+{let D=null,P=null,END=0,BACK=false;
+ // The tap that opened a box ends on it: that click is not an answer. Only a press that began on the box counts.
+ const own1=d=>{let pd=false;d.addEventListener("pointerdown",()=>{pd=true},true);d.addEventListener("click",e=>{if(!pd&&e.isTrusted&&e.detail){e.preventDefault();e.stopImmediatePropagation()}},true)};
  const I={ask:'<path d="M8.2 8.6a3.9 3.9 0 1 1 5.8 3.4c-1.4.8-2 1.6-2 3M12 19.2v.1"/>',red:'<path d="M12 8v5M12 16.5v.1M10.4 4.2 2.9 17.4A1.9 1.9 0 0 0 4.5 20.2h15a1.9 1.9 0 0 0 1.6-2.8L13.6 4.2a1.9 1.9 0 0 0-3.2 0Z"/>'};
  window.gsAsk=(title,o={})=>new Promise(res=>{
   const txt=typeof o.val==="string";if(D)return res(txt?null:false);
   const en=document.documentElement.lang==="en",d=D=document.createElement("dialog"),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
-  d.className="ask"+(o.red?" red":"");d.setAttribute("role","alertdialog");d.setAttribute("aria-label",title);
+  d.className="ask"+(o.red?" red":"");own1(d);d.setAttribute("role","alertdialog");d.setAttribute("aria-label",title);
   if(!txt){const i=el("div","askI");i.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true">'+I[o.red?"red":"ask"]+"</svg>";d.append(i)}
   d.append(el("h2","",title));if(o.m)d.append(el("p",o.m.includes("\n")?"ls":"",o.m));
   const f=txt&&el("input");if(f){f.value=o.val;f.placeholder=o.ph||"";f.maxLength=o.max||200;f.setAttribute("aria-label",title);f.enterKeyHint="done";d.append(f)}
@@ -43,17 +81,121 @@ dialog.ask :is(button,input):focus-visible{outline:2px solid var(--askc);outline
   d.autofocus=!f;document.body.append(d);d.showModal();if(f)f.focus();else setTimeout(()=>(o.red&&o.no!==""?no:yes).focus(),150);
  });
  // A browser without close requests (iPhone) sends back through history: it answers no, and the page stays where it was.
- addEventListener("popstate",e=>{if(BACK){BACK=false;e.stopImmediatePropagation();return}if(D){e.stopImmediatePropagation();D.no();BACK=true;history.forward()}});
+ addEventListener("popstate",e=>{if(BACK){BACK=false;e.stopImmediatePropagation();return}if(D||P){e.stopImmediatePropagation();D?D.no():P.end();BACK=true;history.forward()}});
  // True while a question is open or was just answered: the back that answered it is not one for the page.
- window.gsAsking=()=>!!D||Date.now()-END<120;
+ window.gsAsking=()=>!!D||!!P||Date.now()-END<120;
+ window.gsPicking=()=>!!P;
+ // Every <select> opens the list below. The <select> itself stays: it holds the value and tells of a change as before, so no screen needs to know.
+ const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},svg=d=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+d+'"/></svg>';
+ const own=s=>s?.tagName==="SELECT"&&!s.multiple&&!(s.size>1)&&!s.matches(":disabled"),low=t=>t.toLowerCase().replace(/\s+/g," ").trim();
+ function named(s){const l=s.labels?.[0],q=l&&l.cloneNode(true);q?.querySelectorAll("select,input,textarea,button,small,svg").forEach(x=>x.remove());return(s.getAttribute("aria-label")||q?.textContent||"").replace(/\s+/g," ").trim()}
+ function open(s,touch){if(P||D||!s.options.length)return;
+  const en=document.documentElement.lang==="en",dr=innerWidth<700,d=P=el("dialog","gsP "+(dr?"dr":"an")),name=named(s)||(en?"Choose":"เลือก"),L=el("div","gsPl");let gone=false;
+  own1(d);L.setAttribute("role","listbox");d.setAttribute("aria-label",name);L.setAttribute("aria-label",name);
+  const end=(back=true)=>{if(gone)return;gone=true;P=null;END=Date.now();s.classList.remove("gsOn");const off=()=>{d.close();d.remove();if(back&&!touch&&s.isConnected)s.focus({preventScroll:true})};
+   if(dr&&!matchMedia("(prefers-reduced-motion:reduce)").matches){d.style.pointerEvents="none";d.classList.add("out");setTimeout(off,180)}else off()};
+  d.end=end;
+  if(dr){const h=el("div","gsPh"),x=el("button");x.type="button";x.setAttribute("aria-label",en?"Close":"ปิด");x.innerHTML=svg("M6 6l12 12M18 6 6 18");x.onclick=()=>end();h.append(el("b","",name),x);d.append(h);
+   let y0=null,dy=0;h.onpointerdown=e=>{if(e.target.closest("button"))return;y0=e.clientY;dy=0;h.setPointerCapture(e.pointerId);d.style.animation="none"};h.onpointermove=e=>{if(y0==null)return;dy=Math.max(0,e.clientY-y0);d.style.transform="translateY("+dy+"px)"};
+   h.onpointerup=h.onpointercancel=()=>{if(y0==null)return;y0=null;if(dy>70)return end();d.style.transition="transform .18s";d.style.transform="";setTimeout(()=>{d.style.transition=""},200)}}
+  const opts=[...s.options].filter(o=>!o.hidden),B=[];let g=null;
+  for(const o of opts){const og=o.parentElement.tagName==="OPTGROUP"?o.parentElement:null;if(og!==g){g=og;if(g)L.append(el("div","gsPg",g.label))}
+   const b=el("button");b.type="button";b.setAttribute("role","option");b.setAttribute("aria-selected",o.selected);b.disabled=o.disabled||!!g?.disabled;b.append(el("span","",o.text||"–"));b.insertAdjacentHTML("beforeend",svg("m5 12.5 4.5 4.5L19 7.5"));b._t=low(o.text);
+   b.onclick=()=>{const v=o.value,i=[...s.options].indexOf(o);end();
+    // A redraw may have put a new field in the old one's place.
+    const t=s.isConnected?s:s.id&&document.getElementById(s.id);if(!t)return;if(t===s){if(s.selectedIndex===i)return;s.selectedIndex=i}else{if(t.value===v)return;t.value=v}
+    t.dispatchEvent(new Event("input",{bubbles:true}));t.dispatchEvent(new Event("change",{bubbles:true}))};B.push(b);L.append(b)}
+  const q=opts.length>12?el("input"):null,no=el("div","gsPn",en?"Nothing found":"ไม่พบ");no.hidden=true;L.append(no);
+  if(q){q.type="search";q.autocomplete="off";q.enterKeyHint="search";q.placeholder=en?"Type to find":"พิมพ์เพื่อหา";q.setAttribute("aria-label",q.placeholder);d.append(q);
+   q.oninput=()=>{const w=low(q.value).split(" ").filter(Boolean);let n=0;for(const b of B){b.hidden=!w.every(x=>b._t.includes(x));if(!b.hidden)n++}for(const h of L.querySelectorAll(".gsPg"))h.hidden=!!w.length;no.hidden=n>0;L.scrollTop=0}}
+  d.append(L);
+  const at=n=>{const V=B.filter(b=>!b.hidden&&!b.disabled);if(V.length)V[Math.max(0,Math.min(V.length-1,n(V.indexOf(document.activeElement),V.length)))].focus()};let ty="",tt=0;
+  d.addEventListener("keydown",e=>{const k=e.key;if(e.isComposing)return;
+   if(k==="ArrowDown"){e.preventDefault();at(i=>i+1)}else if(k==="ArrowUp"){e.preventDefault();if(q&&B.find(b=>!b.hidden&&!b.disabled)===document.activeElement)q.focus();else at(i=>i<0?0:i-1)}
+   else if(e.target!==q&&(k==="Home"||k==="End")){e.preventDefault();at((i,n)=>k==="Home"?0:n-1)}else if(k==="Tab"){e.preventDefault();end()}
+   else if(k==="Enter"&&(e.repeat||e.target===q)){e.preventDefault();if(!e.repeat)B.find(b=>!b.hidden&&!b.disabled)?.click()}
+   else if(e.target!==q&&k.length===1&&k!==" "&&!e.ctrlKey&&!e.metaKey&&!e.altKey){if(q){q.focus();return}e.preventDefault();clearTimeout(tt);tt=setTimeout(()=>ty="",700);ty+=k.toLowerCase();B.find(b=>!b.disabled&&b._t.startsWith(ty))?.focus()}});
+  d.oncancel=e=>{e.preventDefault();end()};d.onclose=()=>end();
+  d.addEventListener("click",e=>{if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)end()});
+  // The page behind has its own keys, taps and scroll: none of them may hear this list.
+  for(const t of["pointerdown","pointerup","mousedown","keydown","keyup","click","touchstart","touchend","input","change"])d.addEventListener(t,e=>e.stopPropagation(),{passive:true});
+  d.addEventListener("touchmove",e=>{e.stopPropagation();if(!L.contains(e.target)||L.scrollHeight<=L.clientHeight)e.preventDefault()},{passive:false});
+  d.addEventListener("wheel",e=>{if(!L.contains(e.target))e.preventDefault()},{passive:false});
+  if(touch)document.activeElement?.blur?.();else s.focus({preventScroll:true});d.autofocus=true;s.classList.add("gsOn");document.body.append(d);d.showModal();
+  if(!dr){const r=s.getBoundingClientRect(),w=Math.min(Math.max(r.width,200),420,innerWidth-16),dn=innerHeight-r.bottom-14,up=r.top-14;d.style.minWidth=w+"px";d.style.maxWidth=Math.min(420,innerWidth-16)+"px";
+   const h=Math.min(d.offsetHeight,380),below=dn>=h||dn>=up;d.style.maxHeight=Math.min(380,below?dn:up)+"px";d.style.setProperty("--gy",below?"-6px":"6px");
+   d.style.left=Math.max(8,Math.min(r.left,innerWidth-d.offsetWidth-8))+"px";if(below)d.style.top=r.bottom+6+"px";else d.style.top=Math.max(8,r.top-6-d.offsetHeight)+"px";d.style.width=d.offsetWidth+"px";
+   addEventListener("resize",()=>end(false),{once:true})}
+  else d.style.height=d.offsetHeight+"px";
+  const c=B.find(b=>b.getAttribute("aria-selected")==="true");if(c)L.scrollTop=c.offsetTop-L.offsetTop-(L.clientHeight-c.offsetHeight)/2;
+  d.tabIndex=-1;(touch?d:q||c||B[0]).focus({preventScroll:true})}
+ // The browser opens its list on the press (computer) or at the end of a tap (phone): both are taken here. A finger that scrolls is not a tap.
+ let TS=null;const cap={capture:true,passive:false};
+ document.addEventListener("touchstart",e=>{const t=e.touches[0];TS=e.touches.length===1&&own(e.target)?{s:e.target,x:t.clientX,y:t.clientY}:null},{capture:true,passive:true});
+ document.addEventListener("touchend",e=>{const t=TS,c=e.changedTouches[0];TS=null;if(!t||!e.cancelable||Math.hypot(c.clientX-t.x,c.clientY-t.y)>10)return;e.preventDefault();open(t.s,true)},cap);
+ document.addEventListener("mousedown",e=>{if(e.button||!own(e.target))return;e.preventDefault();open(e.target,false)},cap);
+ document.addEventListener("click",e=>{if(own(e.target)){e.preventDefault();return}const l=e.target.closest?.("label");if(l&&own(l.control)&&!e.target.closest("button,a,input,textarea")){e.preventDefault();open(l.control,matchMedia("(pointer:coarse)").matches)}},true);
+ document.addEventListener("keydown",e=>{if(own(e.target)&&(e.key==="Enter"||e.key===" "||e.key==="ArrowDown"||e.key==="ArrowUp")&&!e.ctrlKey&&!e.metaKey){e.preventDefault();e.stopPropagation();if(!e.repeat)open(e.target,false)}},true);
 }
+// gsGal(box,{make,leave}): the photos of a gallery in a row, as in the phone's own (owner 2026-12-25 "แบบ google photo"). The next photo comes in with the
+// finger, a flick is enough, a new swipe takes over a slide that still moves, and the row stops at its ends. Only the photos beside the one on
+// screen exist, and only the row itself moves, on the graphics card. make(src,n) builds a photo, leave(el) puts back one that goes off screen.
+// set(list,n,{anim,v}) shows photo n; grab(), drag(dx), drop() follow a finger: drop() tells the step to take (-1, 0, 1) and slides back by itself at 0.
+// Suggestions under a note, one rule for both apps (owner 2026-12-25 "มันต้องทับไป แต่ถ้าเป็นคำใหม่ ก็เพิ่มไป"): a tap writes over the words being
+// typed when they are the suggestion begun, spelt a little differently, or a part of it; other words stay and it is added after them.
+// Tone marks and spaces do not count when words are compared. picked: what taps put in; it is never written over.
+window.gsTip=(()=>{const norm=t=>t.toLowerCase().replace(/[\s\u0e47-\u0e4e]/g,""),segs=v=>v.split(/([,\n])/),low=t=>t.trim().toLowerCase(),num=t=>t.replace(/\D+/g," ").trim();
+ const has=(t,f)=>{const n=norm(t),q=norm(f);return !q?0:n.startsWith(q)?3:q.length>1&&n.includes(q)?2:0};
+ const like=(t,f)=>{const n=norm(t),q=norm(f);if(q.length<3)return 0;let c=0;for(let x=0;x<q.length-1;x++)if(n.includes(q.slice(x,x+2)))c++;return c/(q.length-1)};
+ // A slip of the finger: one letter off (two in a long one) from how the suggestion begins, with the same numbers.
+ const slip=(t,f)=>{const n=norm(t),q=norm(f),max=q.length<4?0:q.length<12?1:2;if(!max||!num(t).startsWith(num(f)))return false;let a=[...n].map((_,j)=>j+1);a.unshift(0);
+  for(let i=1;i<=q.length;i++){const b=[i];for(let j=1;j<=n.length;j++)b[j]=Math.min(a[j]+1,b[j-1]+1,a[j-1]+(q[i-1]===n[j-1]?0:1));a=b;if(Math.min(...a)>max)return false}return Math.min(...a)<=max};
+ const over=(l,f)=>l.some(w=>has(w,f)||slip(w,f));
+ return{norm,has,like,
+  // keep: forget the picks that are no longer in the text. Call it when something is typed.
+  keep(picked,v){const on=new Set(segs(v).map(x=>x.trim()));for(const x of picked)if(!on.has(x))picked.delete(x)},
+  // The text after a tap on w (alt: the same in the other language). A second tap takes it out, unless add.
+  put(v,w,{alt=[],picked=new Set(),add}={}){const l=[w,...alt],tk=segs(v),at=tk.findIndex((x,j)=>j%2===0&&l.some(y=>low(y)===low(x)));
+   if(at>=0){if(add)return v;tk.splice(at?at-1:0,2);if(!at&&tk.length)tk[0]=tk[0].replace(/^ /,"");return tk.join("")}
+   const lead=j=>j&&tk[j-1]===","?" ":"",same=tk.findIndex((x,j)=>j%2===0&&x.trim()&&l.some(y=>norm(y)===norm(x)));picked.add(w);
+   if(same>=0){tk[same]=lead(same)+w;return tk.join("")}
+   const z=tk.length-1,seg=tk[z].trim();let pre=seg;
+   if(seg&&!picked.has(seg)){if(over(l,seg))pre="";else{const p=seg.split(/(\s+)/);for(let j=2;j<p.length;j+=2)if(l.some(y=>has(y,p.slice(j).join("")))){const r=p.slice(0,j).join("").trim();if(!l.some(y=>like(y,r)>=.5))pre=r;break}}}
+   tk[z]=lead(z)+(pre?pre+", ":"")+w;return tk.join("")},
+  // One entry per wording: spellings that differ by a tone mark or a space count together, under the usual word or else the commonest spelling.
+  book(usual=[]){const U=new Map(usual.map(t=>[norm(t),t])),m=new Map();return{add(t,n=1,g=0){const k=norm(t);if(!k)return;let e=m.get(k);if(!e)m.set(k,e={g,n:0,s:new Map()});e.g=Math.min(e.g,g);e.n+=n;e.s.set(t,(e.s.get(t)||0)+n)},
+   list:()=>[...m].map(([k,e])=>({t:U.get(k)||[...e.s].reduce((a,b)=>b[1]>a[1]?b:a)[0],g:e.g,n:e.n}))}}}})();
+window.gsGal=(box,o)=>{
+ const GAP=16,M=new Map();let tr=box.querySelector(":scope>.gsT"),K=[],L=[],i=-1,A=null,X=0,B=0,V=0,P=[],HOLD=null;
+ if(!tr){tr=document.createElement("div");tr.className="gsT";box.prepend(tr)}else if(o.key&&tr.firstElementChild)M.set(o.key,tr.firstElementChild);
+ const W=()=>tr.offsetWidth+GAP,pos=()=>A?parseFloat(getComputedStyle(tr).translate)||0:X,put=()=>{tr.style.translate=X?X+"px 0":""},stop=()=>{X=pos();A?.cancel();A=null;put()};
+ function lay(){const want=new Map();for(const p of[0,1,-1])if(i+p>=0&&i+p<K.length)want.set(K[i+p],p);
+  if(HOLD){for(const[k,p]of want)if(p===HOLD.p)want.delete(k);want.set(HOLD.k,HOLD.p)}else if(A)for(const k of M.keys())if(!want.has(k)){const p=K.indexOf(k)-i;if(K.includes(k)&&Math.abs(p)<4)want.set(k,p)}
+  for(const[k,e]of M)if(!want.has(k)){e.remove();M.delete(k)}
+  for(const[k,p]of want){let e=M.get(k);if(!e){e=document.createElement("div");e.className="gsS";const n=K.indexOf(k);e.append(o.make(L[n],n));M.set(k,e);tr.append(e)}
+   e.style.translate=p?`calc(${p*100}% + ${p*GAP}px) 0`:"";e.classList.toggle("on",!p);e.toggleAttribute("aria-hidden",!!p)}}
+ function run(){const d=Math.abs(X),ms=V?Math.min(320,Math.max(180,4*d/Math.abs(V))):300;V=0;A?.cancel();
+  if(d<1||matchMedia("(prefers-reduced-motion:reduce)").matches){A=null;X=0;HOLD=null;put();return}
+  const a=A=tr.animate([{translate:X+"px 0"},{translate:"0px 0"}],{duration:ms,easing:"cubic-bezier(.2,.8,.2,1)"});X=0;put();a.onfinish=()=>{if(A!==a)return;A=null;HOLD=null;lay()}}
+ return{tr,get i(){return i},el:()=>M.get(K[i])?.firstElementChild,moving:()=>!!A,
+  set(list,n,{anim,v}={}){const was=K[i],nk=list.map((s,j)=>list.indexOf(s)===j?s:s+"#"+j),k=nk[n];L=list;K=nk;
+   if(was===k&&M.has(k)){i=n;lay();return}
+   const at=nk.indexOf(was),d=at<0?0:n>at?1:-1,old=M.get(was);i=n;if(v!=null)V=v;
+   if(anim&&d&&old&&tr.offsetWidth){X=Math.max(-2*W(),Math.min(2*W(),pos()+d*W()));HOLD=Math.abs(n-at)>1?{k:was,p:-d}:null;run()}else{A?.cancel();A=null;X=0;HOLD=null;put()}
+   lay();if(old)o.leave?.(old.firstElementChild)},
+  grab(){const m=!!A;stop();B=X;P=[[performance.now(),0]];return m},
+  drag(dx){let x=B+dx;const w=W();if(i<=0&&x>0||i>=K.length-1&&x<0)x*=.3;X=Math.max(-w,Math.min(w,x));put();P.push([performance.now(),dx]);if(P.length>6)P.shift()},
+  // A press that did not move only lets a slide that was running go on.
+  drop(){const t=performance.now(),a=P.find(q=>t-q[0]<90),z=P.at(-1),dx=z?.[1]||0;V=a&&z[0]>a[0]?(z[1]-a[1])/(z[0]-a[0]):0;
+   let d=Math.abs(dx)<8?0:Math.abs(V)>.3&&Math.abs(dx)>30&&V*dx>0?-Math.sign(dx):Math.abs(X)>Math.min(90,W()*.25)&&V*X>=0?-Math.sign(X):0;if(i+d<0||i+d>=K.length)d=0;if(!d)run();return d},
+  back(){V=0;run()}}};
 // Data from elsewhere may redraw the page at any moment. Under a finger that swaps the pressed button for a new one, and the
 // browser then sends no click: the tap is lost. An open picker list closes the same way. gsBusy() is true during a press, just
 // after it, and while a picker is open; gsIdle() waits for its end. Only redraws nobody asked for wait: a person's own tap draws at once.
 {let DOWN=0,UP=0,SEL=0,HELD=null;const on=(t,f)=>addEventListener(t,f,true),up=()=>{DOWN=0;UP=Date.now()};
  on("pointerdown",e=>{DOWN=Date.now();HELD=e.target;SEL=e.target.tagName==="SELECT"?DOWN:0});on("pointerup",up);on("pointercancel",up);
  on("change",()=>{SEL=0});on("focusout",()=>{SEL=0});on("keydown",()=>{SEL=0});
- window.gsBusy=(t=0)=>{const n=Date.now();return DOWN>t&&n-DOWN<4000||UP>t&&n-UP<350||SEL>t&&n-SEL<15000};
+ window.gsBusy=(t=0)=>{const n=Date.now();return gsPicking()||DOWN>t&&n-DOWN<4000||UP>t&&n-UP<350||SEL>t&&n-SEL<15000};
  // With a time, only presses after it count: the end of a save waits for the next tap, not for the one that started the save.
  window.gsIdle=async t=>{while(gsBusy(t))await new Promise(r=>setTimeout(r,80))};
  window.gsHeld=el=>Date.now()-DOWN<4000&&!!el?.contains(HELD);// something inside el is being pressed right now

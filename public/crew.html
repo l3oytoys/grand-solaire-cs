@@ -30,8 +30,8 @@ textarea{width:100%;min-height:96px;resize:vertical}
 #photo img{touch-action:pinch-zoom}
 #photo .pvh{display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 12px 10px;transition:opacity .2s}#photo .pvc{flex:1;min-width:0;line-height:1.35}#photo .pvc>b{display:block;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#photo .pvc>small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:13px;color:#ffffffb8}#photo .pvc small b{font-weight:600;color:#fff}
 #photo .pvb{display:inline-flex;flex:none;align-items:center;justify-content:center;gap:7px;min-height:44px;padding:0 15px;border:0;border-radius:999px;background:#ffffff24;color:#fff;font-size:14px;box-shadow:none}#photo .pvb.rd{width:44px;padding:0}@media(hover:hover){#photo .pvb:hover{background:#ffffff3d}}
-#photo .pvm{position:relative;flex:1;min-height:0}#photo .pvs{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}#photo .pvs img{flex:none;width:auto;max-width:100%;max-height:100%;min-width:0;object-fit:contain;touch-action:none;-webkit-touch-callout:none;-webkit-user-drag:none}#photo.zoomed .pvs{cursor:grab}
-#photo .pvs img{grid-area:1/1}#photo .pvs:is(.ld,.err) img:not(.pvx){visibility:hidden}#photo .pvs.ld.th img:not(.pvx){visibility:visible;width:100%;height:100%;filter:blur(7px)}#photo .pvl{display:none;position:absolute;left:50%;top:50%}#photo .ld .pvl{display:block;z-index:1;opacity:0;width:34px;height:34px;margin:-17px;border:3px solid #ffffff38;border-top-color:#fff;border-radius:50%;animation:pvr .8s linear infinite,pvw .01s .35s forwards}@keyframes pvw{to{opacity:1}}#photo .err:after{content:"เปิดรูปไม่ได้ · แตะเพื่อลองใหม่";position:absolute;color:#ffffffc9}html[lang=en] #photo .err:after{content:"Could not open the photo · tap to retry"}@keyframes pvr{to{rotate:1turn}}
+#photo .pvm{position:relative;flex:1;min-height:0}#photo .pvs{position:absolute;inset:0;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}#photo .pvi{position:absolute;inset:0;display:grid;place-items:center}#photo .pvi img{flex:none;grid-area:1/1;width:auto;max-width:100%;max-height:100%;min-width:0;object-fit:contain;touch-action:none;-webkit-touch-callout:none;-webkit-user-drag:none}#photo.zoomed .pvs{cursor:grab}
+#photo .pvi:is(.ld,.err) img{visibility:hidden}#photo .pvi.ld.th img{visibility:visible;width:100%;height:100%}#photo .pvl{display:none;position:absolute;left:50%;top:50%}#photo .ld .pvl{display:block;z-index:1;opacity:0;width:34px;height:34px;margin:-17px;border:3px solid #ffffff38;border-top-color:#fff;border-radius:50%;animation:pvr .8s linear infinite,pvw .01s .35s forwards}@keyframes pvw{to{opacity:1}}#photo .err:after{content:"เปิดรูปไม่ได้ · แตะเพื่อลองใหม่";position:absolute;color:#ffffffc9}html[lang=en] #photo .err:after{content:"Could not open the photo · tap to retry"}@keyframes pvr{to{rotate:1turn}}
 #photo .pvn{position:absolute;right:12px;top:50%;margin-top:-22px;transition:opacity .2s}#photo .pvp{left:12px;right:auto}#photo .pvp svg{transform:scaleX(-1)}@media(max-width:650px){#photo .pvn,#photo .pvh .pvb span{display:none}#photo .pvh .pvb{width:44px;padding:0}}
 #photo .pvm~.caption{padding:10px 16px;max-height:22vh;font-size:15px;transition:opacity .2s}#photo .pvm~.caption:empty{display:none}#photo .pvm~:last-child{padding-bottom:max(14px,env(safe-area-inset-bottom))}
 #photo .pvf{position:relative;display:flex;gap:6px;overflow-x:auto;padding:8px 12px;justify-content:safe center;scrollbar-width:none;touch-action:pan-x;transition:opacity .2s}#photo .pvf::-webkit-scrollbar{display:none}#photo .pvf button{flex:none;width:56px;height:56px;min-height:0;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;background:#ffffff14;opacity:.55;box-shadow:none}#photo .pvf button.on{border-color:#fff;opacity:1}#photo .pvf img{display:block;width:100%;height:100%;object-fit:cover}
@@ -549,7 +549,8 @@ function reseat(){if(sheet.open&&docked()!==dockOn(sheetKind)){OWN.add(sheet);sh
 const overDock=()=>sheet.open&&!docked()&&dockOn(STACK.at(-1)?.kind),shut=()=>overDock()?history.back():closeAnim();
 const pageHtml=(title,subtitle,content,actions,nav)=>`<div class="handle"><div class="grow"><h2>${title}</h2><small>${subtitle}</small></div>${nav}${icon('close','close',T('ปิด','Close')).replace('<button','<button autofocus')}</div><div class="inside">${content}</div>${actions?`<div class="actions">${actions}</div>`:''}`;
 function show(kind,title,subtitle,content,actions,keep=false,nav=''){
- const y=typeof keep==='number'?keep:keep?$('.inside')?.scrollTop||0:0;
+ // The same page drawn again stays where it was scrolled to; only another page starts at its top.
+ const y=typeof keep==='number'?keep:keep||sheet.open&&!CLOSING&&sheetKind===kind&&sheet._t===title?$('.inside')?.scrollTop||0:0;sheet._t=title;
  // A page opened while the drawer is still going down keeps it open.
  if(CLOSING){CLOSING=false;sheet.style.pointerEvents=sheet.style.transform=sheet.style.transition='';for(const x of sheet.getAnimations({subtree:true}))x.cancel();if(!history.state?.popup)history.pushState({popup:true},'')}
  // An open sheet keeps its height when its page changes (owner 2026-12-21: tapping a job in the room shrank the sheet).
@@ -695,58 +696,50 @@ function viewPhoto(id,j){
  const v=noteById(id);if(!v?.ph?.[j])return;
  const l=(NOTES.get(v.k+'|'+v.i)||[]).flatMap(x=>(x.ph||[]).map((p,n)=>({p,v:x,n}))),at=l.findIndex(x=>x.v.id===id&&x.n===j),list=at<0?v.ph.map((p,n)=>({p,v,n})):l,many=list.length>1;
  PV={list,i:at<0?j:at,z:1,x:0,y:0};
- photo.innerHTML=`<div class="pvh"><div class="pvc"><b>${esc(v.u)} › ${esc(iN(itm(v.i)))}</b><small></small></div>${btn('pvsave',ic('download')+`<span>${T('บันทึกรูป','Save photo')}</span>`,'pvb',`aria-label="${T('บันทึกรูปนี้','Save this photo')}"`)}${icon('hidephoto','close',T('ปิดรูป','Close photo'),'pvb rd')}</div><div class="pvm"><div class="pvs"><img alt="${T('รูปหน้างาน','Site photo')}" draggable="false"><i class="pvl"></i></div>${many?icon('pvgo:-1','right',T('ก่อนหน้า','Previous'),'pvb rd pvn pvp')+icon('pvgo:1','right',T('ถัดไป','Next'),'pvb rd pvn'):''}</div><div class="caption"></div>${many?`<div class="pvf">${list.map((x,n)=>btn('pvat:'+n,`<img alt="" data-ph="${esc(x.p)}" draggable="false">`,'',`aria-label="${T('รูปที่','Photo')} ${n+1}"`)).join('')}</div>`:''}`;
- photo.classList.remove('bare');pvHands($('#photo .pvs'));
+ photo.innerHTML=`<div class="pvh"><div class="pvc"><b>${esc(v.u)} › ${esc(iN(itm(v.i)))}</b><small></small></div>${btn('pvsave',ic('download')+`<span>${T('บันทึกรูป','Save photo')}</span>`,'pvb',`aria-label="${T('บันทึกรูปนี้','Save this photo')}"`)}${icon('hidephoto','close',T('ปิดรูป','Close photo'),'pvb rd')}</div><div class="pvm"><div class="pvs"></div>${many?icon('pvgo:-1','right',T('ก่อนหน้า','Previous'),'pvb rd pvn pvp')+icon('pvgo:1','right',T('ถัดไป','Next'),'pvb rd pvn'):''}</div><div class="caption"></div>${many?`<div class="pvf">${list.map((x,n)=>btn('pvat:'+n,`<img alt="" data-ph="${esc(x.p)}" draggable="false">`,'',`aria-label="${T('รูปที่','Photo')} ${n+1}"`)).join('')}</div>`:''}`;
+ photo.classList.remove('bare','zoomed');PV.g=gsGal($('#photo .pvs'),{make:pvMake,leave:e=>{const m=e.firstElementChild;m.style.transition=m.style.transform=''}});pvHands($('#photo .pvs'));
  if(!photo.open){photo.showModal();history.pushState({popup:true,image:true},'')}
- pvShow(0);lazy(photo)
+ pvShow();lazy(photo)
 }
-// d: the photo comes from this side, the one before it leaves on the other, both from where the finger let go (dx).
-function pvShow(d,dx=0){
- const me=PV,x=me.list[me.i],v=x.v,box=$('#photo .pvs'),img=box.firstElementChild,t=bodyOf(v.t),W=box.clientWidth+16,o={duration:280,easing:'cubic-bezier(.2,.8,.2,1)'};
- const move=!!d&&!matchMedia('(prefers-reduced-motion:reduce)').matches,near=me.g?.d===d?me.g.el:null;for(const e of $$('#photo .pvx'))if(e!==near)e.remove();me.g=null;for(const a of img.getAnimations())a.cancel();
- let old=null;if(move&&img.getAttribute('src')&&!box.matches('.ld,.err')){old=img.cloneNode();old.className='pvx';old.style.cssText='translate:'+dx+'px 0';box.append(old)}
- me.z=1;me.x=me.y=0;pvPut();photo.style.background='';
+// One photo of the row. Until it is here its small one stands in for it.
+function pvMake(_,n){
+ const x=PV.list[n],e=document.createElement('div'),m=document.createElement('img'),sm=$$('#photo .pvf button')[n]?.querySelector('img')?.src;e.className='pvi ld'+(sm?' th':'');m.alt=T('รูปหน้างาน','Site photo');m.draggable=false;if(sm)m.src=sm;e.append(m);e.insertAdjacentHTML('beforeend','<i class="pvl"></i>');
+ e._go=async()=>{const src=await blobUrl(x.p);if(!src){e.className='pvi err';return}const p=new Image();p.src=src;await p.decode().catch(()=>{});m.src=src;e.className='pvi'};e._go();return e
+}
+const pvImg=()=>PV?.g.el()?.firstElementChild;
+function pvShow(anim){
+ const me=PV,x=me.list[me.i],v=x.v,t=bodyOf(v.t);
+ me.z=1;me.x=me.y=0;photo.style.background='';me.g.set(me.list.map(x=>x.v.id+'|'+x.n),me.i,{anim});pvPut();
  $('#photo .pvc small').innerHTML=`${me.list.length>1?`<b>${me.i+1} / ${me.list.length}</b> · `:''}${esc(crewNote(v)?v.by:v.cs||v.by||'')} · ${date(v.at)}`;
- $('#photo .caption').innerHTML=t?tx(t):'';
- // Until the photo is here its small one stands in for it.
- const sm=$$('#photo .pvf button')[me.i]?.querySelector('img')?.src;if(sm)img.src=sm;else img.removeAttribute('src');box.className='pvs ld'+(sm?' th':'');
- let gone=false;const go=()=>{if(gone||!move)return;gone=true;if(PV!==me){return}near?.remove();old?.animate([{translate:dx+'px 0'},{translate:-d*W+'px 0'}],{...o,fill:'forwards'}).finished.then(()=>old.remove(),()=>old.remove());img.animate([{translate:d*W+dx+'px 0'},{translate:'0 0'}],o)};
- if(move)setTimeout(()=>{if(PV===me&&me.list[me.i]===x)go()},90);
- blobUrl(x.p).then(async src=>{if(PV!==me||me.list[me.i]!==x)return;if(!src){box.className='pvs err';return go()}const p=new Image();p.src=src;await p.decode().catch(()=>{});if(PV!==me||me.list[me.i]!==x)return;img.src=src;box.className='pvs';const b=$$('#photo .pvf button')[me.i];if(b&&!b.firstElementChild)b.innerHTML=`<img alt="" src="${src}" draggable="false">`;go()});
- for(const n of [1,-1]){const y=me.list.at((me.i+n)%me.list.length);if(y!==x)blobUrl(y.p)}
- const row=$('#photo .pvf');if(row){for(const [n,b] of [...row.children].entries()){b.classList.toggle('on',n===me.i);b.setAttribute('aria-current',n===me.i)}const on=row.children[me.i];row.scrollTo({left:on.offsetLeft-row.clientWidth/2+on.offsetWidth/2,behavior:d?'smooth':'auto'})}
+ $('#photo .caption').innerHTML=t?tx(t):'';for(const b of $$('#photo .pvn'))b.disabled=b.matches('.pvp')?!me.i:me.i===me.list.length-1;
+ const row=$('#photo .pvf');if(row){for(const [n,b] of [...row.children].entries()){b.classList.toggle('on',n===me.i);b.setAttribute('aria-current',n===me.i)}const on=row.children[me.i];row.scrollTo({left:on.offsetLeft-row.clientWidth/2+on.offsetWidth/2,behavior:anim?'smooth':'auto'})}
 }
-// The photo beside, while a finger drags this one.
-function pvSide(dx){
- const box=$('#photo .pvs'),d=dx<0?1:-1,W=box.clientWidth+16;if(PV.g?.d!==d){PV.g?.el.remove();const y=PV.list.at((PV.i+d+PV.list.length)%PV.list.length),el=document.createElement('img');el.className='pvx';el.alt='';el.draggable=false;blobUrl(y.p).then(s=>{if(s)el.src=s});box.append(el);PV.g={d,el}}
- PV.g.el.style.translate=d*W+dx+'px 0'
-}
-function pvGo(d,dx=0){if(!PV||PV.list.length<2)return;PV.i=(PV.i+d+PV.list.length)%PV.list.length;pvShow(d,dx)}
-function pvPut(anim){const img=$('#photo .pvs img');if(!img)return;img.style.transition=anim?'transform .2s':'';img.style.transform=PV.z>1||PV.x||PV.y?`translate(${PV.x}px,${PV.y}px) scale(${PV.z>1?PV.z:1-Math.min(PV.y,300)/1500})`:'';photo.classList.toggle('zoomed',PV.z>1)}
+function pvGo(d){const n=PV?PV.i+d:-1;if(n<0||n>=PV.list.length)return;PV.i=n;pvShow(true)}
+function pvPut(anim){const img=pvImg();if(!img)return;img.style.transition=anim?'transform .2s':'';img.style.transform=PV.z>1||PV.x||PV.y?`translate(${PV.x}px,${PV.y}px) scale(${PV.z>1?PV.z:1-Math.min(PV.y,300)/1500})`:'';photo.classList.toggle('zoomed',PV.z>1)}
 // Zoom to nz with the point under the fingers kept in place; the photo never leaves the screen's edge.
-function pvZoom(nz,cx,cy,anim){const box=$('#photo .pvs'),img=box.firstElementChild,r=box.getBoundingClientRect();nz=Math.max(1,Math.min(6,nz));if(nz<1.02){PV.z=1;PV.x=PV.y=0;return pvPut(anim)}
+function pvZoom(nz,cx,cy,anim){const box=$('#photo .pvs'),img=pvImg(),r=box.getBoundingClientRect();if(!img)return;nz=Math.max(1,Math.min(6,nz));if(nz<1.02){PV.z=1;PV.x=PV.y=0;return pvPut(anim)}
  const ox=cx-r.left-r.width/2,oy=cy-r.top-r.height/2,k=nz/PV.z;PV.x=ox-(ox-PV.x)*k;PV.y=oy-(oy-PV.y)*k;PV.z=nz;pvIn(box,img);pvPut(anim)}
 function pvIn(box,img){const mx=Math.max(0,(img.offsetWidth*PV.z-box.clientWidth)/2),my=Math.max(0,(img.offsetHeight*PV.z-box.clientHeight)/2);PV.x=Math.max(-mx,Math.min(mx,PV.x));PV.y=Math.max(-my,Math.min(my,PV.y))}
 function pvHands(box){
- const P=new Map(),img=box.firstElementChild;let pin=null,one=null,last=0;const two=()=>{const [a,b]=[...P.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
- box.onpointerdown=e=>{if(!PV||e.button>0)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});box.setPointerCapture(e.pointerId);if(P.size===2){pin={...two(),z:PV.z};one=null}else if(P.size===1)one={x:e.clientX,y:e.clientY,t:performance.now(),px:PV.x,py:PV.y,dx:0,dy:0}};
+ const P=new Map();let pin=null,one=null,last=0;const two=()=>{const [a,b]=[...P.values()];return {d:Math.hypot(a.x-b.x,a.y-b.y)||1,x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
+ box.onpointerdown=e=>{if(!PV||e.button>0)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});box.setPointerCapture(e.pointerId);if(P.size===2){if(one?.ax==='x')PV.g.back();pin={...two(),z:PV.z};one=null}else if(P.size===1){one={x:e.clientX,y:e.clientY,t:performance.now(),px:PV.x,py:PV.y,dx:0,dy:0};if(PV.g.moving()){PV.g.grab();one.ax='x'}}};
  box.onpointermove=e=>{if(!PV||!P.has(e.pointerId))return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(pin&&P.size===2){const n=two();PV.x+=n.x-pin.x;PV.y+=n.y-pin.y;pvZoom(pin.z*n.d/pin.d,n.x,n.y);pin.x=n.x;pin.y=n.y;return}
   if(!one)return;one.dx=e.clientX-one.x;one.dy=e.clientY-one.y;
-  if(PV.z>1){PV.x=one.px+one.dx;PV.y=one.py+one.dy;pvIn(box,img)}else{
+  if(PV.z>1){PV.x=one.px+one.dx;PV.y=one.py+one.dy;pvIn(box,pvImg())}else{
    // The first few pixels decide: down closes, sideways brings the photo beside.
-   if(!one.ax&&Math.hypot(one.dx,one.dy)>8)one.ax=one.dy>Math.abs(one.dx)?'y':Math.abs(one.dx)>Math.abs(one.dy)?'x':'-';
-   if(one.ax==='y'){PV.y=Math.max(0,one.dy);photo.style.background=`rgba(17,16,15,${1-Math.min(PV.y,300)/420})`}else if(one.ax==='x'){PV.x=PV.list.length>1?one.dx:0;if(PV.x)pvSide(PV.x)}}pvPut()};
- const back=()=>{photo.style.background='';pvPut(true);const g=PV.g;PV.g=null;if(g){g.el.style.transition='translate .2s';g.el.style.translate=g.d*(box.clientWidth+16)+'px 0';setTimeout(()=>g.el.remove(),200)}};
+   if(!one.ax&&Math.hypot(one.dx,one.dy)>8){one.ax=one.dy>Math.abs(one.dx)?'y':Math.abs(one.dx)>Math.abs(one.dy)&&PV.list.length>1?'x':'-';if(one.ax==='x'){PV.g.grab();one.x=e.clientX;one.dx=0}}
+   if(one.ax==='y'){PV.y=Math.max(0,one.dy);photo.style.background=`rgba(17,16,15,${1-Math.min(PV.y,300)/420})`}else if(one.ax==='x')return PV.g.drag(one.dx)}pvPut()};
+ const back=()=>{photo.style.background='';PV.x=PV.y=0;pvPut(true)};
  const up=e=>{if(!P.delete(e.pointerId)||!PV)return;if(pin){if(!P.size)pin=null;return}
-  const g=one;one=null;if(!g)return;const still=Math.hypot(g.dx,g.dy)<8;
-  if(e.type==='pointercancel'){if(PV.z===1){PV.x=PV.y=0;back()}return}
+  const g=one;one=null;if(!g)return;const still=!g.ax&&Math.hypot(g.dx,g.dy)<8,img=pvImg();if(!img)return;
+  if(g.ax==='x'&&PV.z===1){const d=e.type==='pointercancel'?PV.g.back():PV.g.drop();if(d)pvGo(d);return}
+  if(e.type==='pointercancel'){if(PV.z===1)back();return}
   if(still){const box2=img.getBoundingClientRect(),on=e.clientX>=box2.left&&e.clientX<=box2.right&&e.clientY>=box2.top&&e.clientY<=box2.bottom,now=performance.now();PV.x=g.px;PV.y=g.py;pvPut();
-   if(box.classList.contains('err'))return pvShow(0);
+   {const er=PV.g.el();if(er.matches('.err')){er.className='pvi ld';return void er._go()}}
    if(now-last<300){last=0;photo.classList.remove('bare');return pvZoom(PV.z>1?1:2.5,e.clientX,e.clientY,true)}last=now;const me=PV;
    return void setTimeout(()=>{if(last!==now||PV!==me)return;if(!on&&PV.z===1)close(photo);else if(e.pointerType!=='mouse')photo.classList.toggle('bare')},300)}
-  if(PV.z>1)return;const {dx,dy}=g;PV.x=PV.y=0;
-  const ms=performance.now()-g.t;if(g.ax==='y'&&(dy>110||dy>50&&ms<250))return close(photo);if(g.ax==='x'&&PV.list.length>1&&(Math.abs(dx)>Math.min(90,box.clientWidth*.22)||Math.abs(dx)>30&&ms<250))return pvGo(dx<0?1:-1,dx);back()};
+  if(PV.z>1)return;const ms=performance.now()-g.t;if(g.ax==='y'&&(g.dy>110||g.dy>50&&ms<250))return close(photo);back()};
  box.onpointerup=box.onpointercancel=up;
  box.addEventListener('wheel',e=>{e.preventDefault();if(PV)pvZoom(PV.z*(e.deltaY<0?1.2:1/1.2),e.clientX,e.clientY)},{passive:false})
 }
@@ -1577,17 +1570,17 @@ const thName=i=>itm(i)?.n||'',faultsOf=i=>(FAULTS.find(f=>f[0].test(thName(i)))?
 let TIPS={k:-1,m:null};
 // What is being typed brings the suggestions near it to the front (owner 2026-12-24 "เวลามีคนพิมพ์ … เลื่อนคำแนะนำให้มาแรกๆ ที่ใกล้เคียงกัน"):
 // a start, then a part of the words, then letters mostly alike. Tone marks and spaces do not count.
-const tipNorm=t=>t.toLowerCase().replace(/[\s\u0e47-\u0e4e]/g,''),lastPart=t=>t.split(/[,\n]/).at(-1).trim();
-const tipHas=(t,f)=>{const n=tipNorm(t),q=tipNorm(f);return !q?0:n.startsWith(q)?3:q.length>1&&n.includes(q)?2:0};
+const lastPart=t=>t.split(/[,\n]/).at(-1).trim();
+const tipHas=gsTip.has;
 function tipScore(t,q){let best=0;for(const w of [reasonLabel(t),t])for(const f of [q,q.split(/\s+/).at(-1)]){let v=tipHas(w,f);
-  if(!v){const n=tipNorm(w),g=tipNorm(f);if(g.length>2){let c=0;for(let x=0;x<g.length-1;x++)if(n.includes(g.slice(x,x+2)))c++;c/=g.length-1;if(c>=.5)v=c}}best=Math.max(best,v)}return best}
+  if(!v){const c=gsTip.like(w,f);if(c>=.5)v=c}best=Math.max(best,v)}return best}
 function tipsOf(i,s,q=''){
  if(s==='-')s='';
- if(TIPS.k!==IDX){const m=new Map();for(const v of D.iss){if(!crewNote(v))continue;const key=codeOf(v)+'|'+thName(v.i);if(!m.has(key))m.set(key,new Map());const g=m.get(key);
-   for(const x of new Set(textOf(v).split(/[,\n]/).map(x=>x.trim())))if(x&&x.length<=40&&!/^(ยังไม่ติดตั้ง|กำลังติดตั้ง|ติดปัญหา|เสร็จ|เสร็จแล้ว|เรียบร้อย)$/.test(x))g.set(x,(g.get(x)||0)+1)}
+ if(TIPS.k!==IDX){const m=new Map();for(const v of D.iss){if(!crewNote(v))continue;const key=codeOf(v)+'|'+thName(v.i);if(!m.has(key))m.set(key,gsTip.book([...faultsOf(v.i),...WAITS,...REASONS.map(r=>r[0])]));const g=m.get(key);
+   for(const x of new Set(textOf(v).split(/[,\n]/).map(x=>x.trim())))if(x&&x.length<=40&&!/^(ยังไม่ติดตั้ง|กำลังติดตั้ง|ติดปัญหา|เสร็จ|เสร็จแล้ว|เรียบร้อย)$/.test(x))g.add(x)}
   TIPS={k:IDX,m}}
- const all=[...TIPS.m.get(s+'|'+thName(i))||[]].sort((a,b)=>b[1]-a[1]),own=q?all.map(([t])=>t):all.filter(([,n])=>n>1).map(([t])=>t).slice(0,6);
- const out=[],seen=new Set();for(const t of [...own,...s==='p'||!s?faultsOf(i):[],...s==='p'?REASONS.map(r=>r[0]):s==='w'?WAITS:[]]){const k=reasonLabel(t).trim().toLowerCase();if(!seen.has(k)){seen.add(k);out.push(t)}}
+ const all=(TIPS.m.get(s+'|'+thName(i))?.list()||[]).map(x=>[x.t,x.n]).sort((a,b)=>b[1]-a[1]),own=q?all.map(([t])=>t):all.filter(([,n])=>n>1).map(([t])=>t).slice(0,6);
+ const out=[],seen=new Set();for(const t of [...own,...s==='p'||!s?faultsOf(i):[],...s==='p'?REASONS.map(r=>r[0]):s==='w'?WAITS:[]]){const k=gsTip.norm(reasonLabel(t));if(!seen.has(k)){seen.add(k);out.push(t)}}
  if(q)for(const t of [...faultsOf(i),...REASONS.map(r=>r[0])])if(!out.includes(t)&&tipScore(t,q)>0)out.push(t);
  return (q?out.map(t=>[t,tipScore(t,q)]).sort((a,b)=>b[1]-a[1]).map(x=>x[0]):out).slice(0,12)
 }
@@ -1684,11 +1677,10 @@ async function jUndo(k,i){
 }
 const tipOn=(cur,t)=>cur.includes(reasonLabel(t))||cur.includes(t);
 const DONE=new Set();
-function jTip(k,i,tip){const d=draft(jKey(k,i)),w=reasonLabel(tip),l=parts(d.t),x=l.findIndex(y=>y===w||y===tip);if(EN&&w!==tip&&isTh(tip))TIPB.set(w,tip);if(x<0){
-  // A tap finishes the words being typed; words that are not a part of the suggestion stay.
-  const seg=lastPart(d.t),word=seg.split(/\s+/).at(-1),known=f=>tipHas(w,f)||tipHas(tip,f);if(seg&&d.q&&!DONE.has(seg)){if(known(seg))l.pop();else if(word!==seg&&known(word)){l.pop();const rest=seg.slice(0,-word.length).trim();if(rest)l.push(rest)}}
-  l.push(...parts(w));DONE.add(l.at(-1))}else l.splice(x,1);const t=l.join(', ');if(t.length<=440)d.t=t;jobSync(k,i)}
-document.addEventListener('input',e=>{const el=e.target.closest('.jb');if(!el||e.target.tagName!=='TEXTAREA')return;const [k,i]=el.dataset.j.split(':');const d=draft(jKey(k,i));d.t=e.target.value;d.q=lastPart(d.t);jGrow(e.target);jobSync(k,i);const j=el.querySelector('.jt2');if(j)j.scrollLeft=0});
+function jTip(k,i,tip){const d=draft(jKey(k,i)),w=reasonLabel(tip);if(EN&&w!==tip&&isTh(tip))TIPB.set(w,tip);
+  // One rule for both apps: over the words being typed, or after other words (gsTip in profile.txt).
+  const t=gsTip.put(d.t,w,{alt:[tip],picked:DONE});if(t.length<=440)d.t=t;jobSync(k,i)}
+document.addEventListener('input',e=>{const el=e.target.closest('.jb');if(!el||e.target.tagName!=='TEXTAREA')return;const [k,i]=el.dataset.j.split(':');const d=draft(jKey(k,i));d.t=e.target.value;d.q=lastPart(d.t);gsTip.keep(DONE,d.t);jGrow(e.target);jobSync(k,i);const j=el.querySelector('.jt2');if(j)j.scrollLeft=0});
 document.addEventListener('change',e=>{const el=e.target.closest('.jb');if(!el||!e.target.classList.contains('jfile'))return;const [k,i]=el.dataset.j.split(':'),d=draft(jKey(k,i)),left=8-d.ph.length,fs=[...e.target.files];
  for(const file of fs.slice(0,left))d.ph.push(newPic(file));e.target.value='';if(fs.length>left)say(T('แนบได้ครั้งละ 8 รูป','Up to 8 photos at a time'));jobSync(k,i)});
 // Leaving with something typed: it stays with that job until it is saved or the page is closed.
