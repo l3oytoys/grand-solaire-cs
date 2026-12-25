@@ -45,6 +45,7 @@ Rules that always apply (details in [owner](owner.md) and [ship](ship.md)):
 | [traps](traps.md) | mistakes already made; read before editing `index.html` or tests |
 | [ui-devices](ui-devices.md) | phone/tablet/desktop sheets, popups, scroll lock, category order |
 | [photo-inbox](photo-inbox.md) | floor photo walk → AI room cut → room checking; R2 staging; AI cost |
+| [photo-reading](photo-reading.md) | reading room photos without the API: steps, tool, saved knowledge |
 | [crew-redesign](crew-redesign.md) | crew web redesign draft: pain points, causes, status words, flows; waiting for the owner's answers |
 | [crew-app](crew-app.md) | contractor browser accounts, LINE LIFF, team assignments, NEW badge and office-v2 bot |
 | [ui-audit](ui-audit.md) | UI/UX findings for CS and the crew web, what is fixed, CS map A parity list |

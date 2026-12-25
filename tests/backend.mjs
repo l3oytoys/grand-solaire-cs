@@ -1,6 +1,7 @@
 // API-level regression checks for the doc write rules, login lockout, caching and the user script. Run by `npm test`.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { sleep, suite, check, answer, run, root, ALICE, BOB, who } from "./harness.mjs";
 import { crewSend } from "./crew-send.mjs";
 import { crewLang } from "./crew-lang.mjs";
@@ -996,6 +997,16 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     } finally {
       assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: false })).status, 200);
     }
+  });
+
+  await check("photo reading by hand: answers become proposals for unchecked items only, faults stop the unit, and what people changed is counted", async () => {
+    const { proposal, compare } = await import("../scripts/photo-read/photo-read.mjs"), box = [{ id: "ib2", u: "125", f: 1, ph: "t_b", at: 2 }, { id: "ib1", u: "125", f: 1, ph: "t_a", at: 1 }], now = { b: "-x" + "-".repeat(27), e: { cz: "w" } };
+    const p = proposal("u125", { 0: ["w", [1], "ไม่ใช้"], 1: ["1", [1]], cz: ["x", [2], "x"], cy: ["x", [2, 1], " รอย "], 2: ["0", [], "บัง"] }, now, box, 9);
+    assert.deepEqual(p.a, { 0: ["w", ["ib1"], ""], cy: ["x", ["ib2", "ib1"], "รอย"], 2: ["0", [], "บัง"] }, "checked items are left alone, photos are numbered as they were taken"); assert.deepEqual([p.k, p.u, p.st, p.n, p.ph[0]], ["u125", "125", "ok", 2, ["ib1", "t_a"]]);
+    const q = proposal("u125", { 0: ["1", [1]] }, now, box.slice(0, 1), 10, p); assert.deepEqual(q.a.cy, p.a.cy, "earlier answers stay"); assert.deepEqual(q.a[0], ["1", ["ib2"], ""]); assert.equal(q.ph.length, 2);
+    for (const bad of [{ 0: ["f", [1]] }, { 0: ["w", [3]] }, { 0: ["w", [1, 2, 1]] }, { 1: ["w", [1]] }]) assert.throws(() => proposal("u125", bad, now, box, 9));
+    assert.deepEqual(compare([p], { u125: { b: "w-" , e: { cy: "1" } } }), { 0: { seen: 1, changed: [] }, cy: { seen: 1, changed: [["125", "x", "1"]] } });
+    for (const v of Object.values(JSON.parse(readFileSync(root + "/scripts/photo-read/knowledge.json", "utf8")))) assert.ok(v.n && v.a && v.tip);
   });
 
   await check("AI reads a unit's waiting photos into proposals only: r2 and issues stay, answers are checked, failures say why", async () => {

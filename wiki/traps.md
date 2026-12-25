@@ -106,3 +106,5 @@
 - Tests: wait for `#unit.getAnimations().length===0` before measuring in the unit drawer, and scroll a small photo into the strip before pressing at its coordinates.
 - เทสต์ที่นับข้อของห้องห้ามใช้เลขตายตัว: เทสต์ก่อนหน้าเพิ่มข้อใน `items_extra` ไว้ รันเดี่ยวผ่านแต่รันทั้งชุดตก ให้นับจากหน้าห้อง (`#unit button.it`)
 - ชื่อคลาสสั้นอย่าง `wait` `skip` `two` มีกฎเดิมอยู่แล้ว (`.two` ทำให้หน้า AI บนมือถือแตกเป็นสองคอลัมน์) ใช้คำนำหน้าเฉพาะหน้า เช่น `aiTwo`
+- **A script driving the live app** must wait until the outbox is empty (`gs-off` IndexedDB, store `kv`, keys `q` and `aiJ`) before it closes the browser: records go out one per ~0.5 s, and seven notes of unit 122 were lost that way on 2026-12-25 (added again).
+- **A staged photo id (`p…`) stops working once the photo is filed** (it gets a `t_…` id) or thrown away. Never show or attach one from a remembered list without checking that it is still in `INBOX` or on a record (`aiPh`).
