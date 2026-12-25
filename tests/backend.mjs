@@ -323,7 +323,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     const lp=await p.inputValue("#mgpw");await p.click('#sheet [data-act="mgsend:link:Uline1"]');await p.waitForSelector("#mgmsg");
     const lm=await p.textContent("#mgmsg");assert.ok(lm.includes("lineone")&&lm.includes(lp),"the login message shows once");
     await p.click('#sheet [data-act="mgfin"]');await p.waitForSelector('#sheet [data-act="mged:Uline1"] .mgtg.web');
-    await p.fill("#mgq","zzz");await p.waitForSelector("#mgnone:not([hidden])");await p.fill("#mgq","lineone");await p.click('#sheet [data-act="mged:Uline1"]');
+    await p.fill("#mgq","zzz");await p.waitForSelector("#mgnone:not([hidden])");assert.equal(await p.locator("#sheet .mgp:visible").count(),0,"people that do not match are not seen");await p.fill("#mgq","lineone");await p.click('#sheet [data-act="mged:Uline1"]');
     await p.click('#sheet [data-act="mgfa:1"]');await p.selectOption('#sheet [data-mgrg="0|0"]',"5");await p.selectOption('#sheet [data-mgrg="0|1"]',"6");await p.click('#sheet [data-act="mgsave"]');
     await p.waitForSelector('#sheet [data-act="mged:Uline1"] >> text=5');assert.deepEqual([(await doc("crew","Uline1")).data.fl,(await doc("crew","Uline1")).data.tms],["5-6",["supply"]]);
     await p.click('#sheet [data-act="mgt:w"]');await p.waitForSelector("#mgtg >> text=ยังไม่ได้ตั้งบอท Telegram");
@@ -380,7 +380,12 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       await back();await p.waitForSelector('#sheet [data-act="job:0"]');await p.waitForFunction(()=>BW.length===1);
       await back();await p.waitForFunction(()=>CLOSING);await p.waitForFunction(()=>!sheet.open);assert.equal(await n(),0);
       assert.equal(await p.locator('main [data-act="room2:u816"]').count(),1);assert.deepEqual(await p.evaluate(()=>[sheet.style.transform,sheet.style.pointerEvents,sheet.getAnimations().length]),["","",0])}
-    await p.click('[data-act="jobpick"]');assert.deepEqual(await p.$$eval("#sheet .picks button",x=>x.filter(e=>!e.querySelector(".jic path")?.getAttribute("d")).length),0,"every job has its icon");assert.notEqual(...await p.evaluate(()=>[jic({n:"แอร์"}),jic({n:"ฝ้า"})]));await p.click('#sheet [data-act="job2:0"]');
+    await p.click('[data-act="jobpick"]');assert.deepEqual(await p.$$eval("#sheet .picks button",x=>x.filter(e=>!e.querySelector(".jic path")?.getAttribute("d")).length),0,"every job has its icon");assert.notEqual(...await p.evaluate(()=>[jic({n:"แอร์"}),jic({n:"ฝ้า"})]));
+    // The job list has a search (owner 2026-12-25): only what matches is seen, and the drawer keeps its height.
+    {const seen=()=>p.$$eval("#sheet .pkg [data-n]",x=>x.filter(e=>e.offsetHeight).map(e=>e.dataset.act)),all=await seen(),top=()=>p.evaluate(()=>Math.round(sheet.getBoundingClientRect().height)),h=await top(),one=await p.evaluate(()=>D.items.find(x=>String(x.i)==="0").n);
+      await p.fill("#pkq",one);const got=await seen();assert.ok(got.includes("job2:0")&&got.length<all.length,"the search leaves only what matches: "+got);await p.fill("#pkq","zzz");assert.deepEqual(await seen(),[]);assert.ok(await p.isVisible("#pknone"));assert.ok(Math.abs(await top()-h)<2,"the drawer keeps its height");
+      await p.fill("#pkq","");assert.deepEqual(await seen(),all)}
+    await p.click('#sheet [data-act="job2:0"]');
     await p.click('[data-act="jobpick"]');await p.click('#sheet [data-act="job2:1"]');
     assert.equal(await p.locator('main [data-act^="jset:"]').count(),0,"a row has no status button to hit by accident");
     const row=(u,i)=>`main [data-act="hit:${u}:${i}"]`,shut=async()=>{await p.click('#sheet .handle [data-act="close"]');await p.waitForFunction(()=>!sheet.open)},settled=()=>p.waitForFunction(()=>!Q.length,null,{timeout:12000}),b816=async i=>(await doc("r2","u816")).data.b[i];

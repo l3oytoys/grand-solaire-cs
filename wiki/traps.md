@@ -88,3 +88,4 @@
 - The crew web's floor page has no `main h1`: wait for `#dock .selected`.
 - A check that leaves rooms or notes to fix behind breaks later ones that count them (ส่งงาน, summary): put the documents back at its end.
 - An upload that hung for want of network was tried again only at the next pull, up to 60 s later with the live socket open. `SLOWN` brings the next try after 5 s. A test that passes alone and fails after others may be showing such a wait.
+- An element with the `hidden` attribute still shows where a class gives it `display`. Both apps have `[hidden]{display:none!important}`; keep it. Check what is seen (`offsetHeight`), not the attribute.

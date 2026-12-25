@@ -41,3 +41,6 @@ works, only switching the live version fails. Run `npx wrangler versions upload`
 (curl through the proxy) until it says `"success": true`, then check the live page.
 
 - Faster full test (2026-12-22): the suites use their own port, database and browser, so run three lanes at once: lint-xss + telegram + smoke, `tests/backend.mjs`, `tests/frontend.mjs`. The 4 PASS lines must still all appear. Start the lanes about 15 s apart: started together, two `wrangler dev` took the same port and one exited ("Address already in use"). Do not edit code meanwhile.
+
+## Design skills in the repository (owner 2026-12-25 "install taste skill")
+`.claude/skills/design-taste-frontend` (look, layout, browser check) and `.claude/skills/taste-copywriting` (wording) come from github.com/Leonxlnx/taste-skill 2.6.0, commit bada7b7, MIT. It is the compact package built with its own `tools/pack.mjs`: 2 MB, no Stop hook, against 122 MB for the full copy. They load in sessions that start from a branch that holds them. Its scripts write to `.taste-skill/` (ignored by git). The rules here come first: mockups before a redesign, no English/German-only copy, Thai labels through `T()`.

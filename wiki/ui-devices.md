@@ -137,3 +137,12 @@ Owner's two videos ("จุดที่ต้องแก้เรื่อง�
 - The unit that slides in beside another wears its NEW frames already (`crewItems(root,k)`).
 - What lies behind a crew drawer is blurred as in CS; the job opened last has a blue frame in its room (`.it2.last`).
 - A swipe in CS: the map, counts and lists behind are redrawn after the slide (`renderBack`), and the landing page takes over the loaded photos of its copy (`stripKeep`; crew web `hold`/`lazy`).
+
+### Search in long lists, and a third sweep (2026-12-25)
+- Owner: "เพิ่ม search" on the crew web's "เลือกงาน", and "ไล่ดูจุดอื่นต่อด้วย ทั้ง cs และช่าง".
+- **Search**: crew "เลือกงาน" and a team's jobs (`pkBox`, `pkN`, `pkFind`; rows carry `data-n`), CS item picker (`#biQ`, `.bsi[data-n]`). Thai, English and the area match, every word must be there. Enter picks when one row is left. The drawer keeps its height while the list shrinks. On a phone the keyboard does not open by itself. While searching, "all jobs", "select all" and the area boxes are hidden, because they act on rows that are not seen.
+- **`hidden` did not hide in the crew web**: `.mgp{display:flex}` and the button style beat the browser's own rule, so "ค้นหาชื่อช่าง" never hid anyone. crew.html now has the global `[hidden]{display:none!important}`, as CS has.
+- CS computer: the search box in the top bar starts at the same place on every page (it was centred between the title and the page's own buttons, so it moved up to 128 px between pages). Crew web computer: every page but the floor has the same width.
+- The photo inbox keeps the room of the AI quota box while it loads (`.qWait`), so the drawer does not grow.
+- A drawer that keeps the height of the page before it (`min-height`) gives it up while the keyboard is up.
+- Small buttons on phones (team and sort switches, whole floor / clear, combined units) are 44 px high. The ✕ of a search box takes the text colour.

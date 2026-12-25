@@ -810,7 +810,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     await fresh(page); const css = (q, k) => page.locator(q).first().evaluate((e, k) => getComputedStyle(e)[k], k);
     await page.waitForSelector("#inboxBtn .ibBdg:not([hidden])"); assert.equal(await css("#inboxBtn .ibBdg", "backgroundColor"), "rgb(217, 173, 69)"); assert.ok(parseFloat(await css("#inboxBtn .ibBdg", "borderRadius")) >= 8);
     await page.click("#tItem"); await page.waitForSelector(".bitop select"); assert.equal(await css(".bitop select", "contain"), "paint", "iPhone: a long floor name must not widen the page");
-    await page.click(".bisel summary"); await page.waitForSelector(".bisel[open]"); const pb = await page.locator(".bisel .bisp").boundingBox(), vw = page.viewportSize().width;
+    await page.click(".bisel summary"); await page.waitForSelector(".bisel[open]");
+    // The item picker has a search (owner 2026-12-25): only what matches is seen; picking works on what is left.
+    const seen = () => page.$$eval(".bisel .bsi", (x) => x.filter((e) => e.offsetHeight).length), whole = await seen(); await page.fill("#biQ", "ฝักบัว"); assert.ok((await seen()) > 0 && (await seen()) < whole, "the search leaves only what matches"); assert.equal(await page.isVisible(".bstop"), false); await page.fill("#biQ", "zzz"); assert.ok(await page.isVisible(".bsno")); await page.fill("#biQ", ""); assert.equal(await seen(), whole);
+    const pb = await page.locator(".bisel .bisp").boundingBox(), vw = page.viewportSize().width;
     const cell = await page.evaluate((r) => { for (const e of document.querySelectorAll(".bmc")) { const b = e.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2; if (x > r && x < innerWidth && document.elementFromPoint(x, y) === e) return [x, y]; } }, pb.x + pb.width);
     assert.ok(cell, "a cell beside the picker, width " + vw); await page.mouse.move(...cell); await page.mouse.down(); await page.waitForTimeout(500); await page.mouse.up(); await page.waitForTimeout(400);
     assert.equal(await page.locator(".bisel[open]").count(), 0); assert.equal(await page.isVisible("#sheet"), false, "nothing opens under it"); await page.mouse.click(...cell); await page.waitForSelector("#sheet #shT"); await page.click("#shX"); await page.click("#tMap");
