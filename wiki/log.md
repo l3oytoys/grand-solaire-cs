@@ -376,5 +376,5 @@ Append one line per change, decision or lesson: `YYYY-MM-DD · what · where`. N
 - 2026-12-25 · round 2 live as `d233777f` (Git `bfa9442`), full suite 4 PASS; live A/B on a phone at 4x CPU: งานค้าง median 532 ms against 585 before, สรุป 502 against 804
 
 - 2026-12-25 · by-item page design B live as `43cc88c8`
-- 2026-12-25 · UX pass on phone, PC and iPad (both ways up), both apps: popups close with a movement at every width and the veil fades with them; by-item cells on a tablet 34x32 px (were 15 px wide); one scroll and an always-reachable button in the print picker; at 1024 px the room's CS step and the page buttons no longer cut off; "ยังไม่ติดตั้ง" on one line in the crew's pick-units cards. Live as `@@VER@@`
+- 2026-12-25 · UX pass on phone, PC and iPad (both ways up), both apps: popups close with a movement at every width and the veil fades with them; by-item cells on a tablet 34x32 px (were 15 px wide); one scroll and an always-reachable button in the print picker; at 1024 px the room's CS step and the page buttons no longer cut off; "ยังไม่ติดตั้ง" on one line in the crew's pick-units cards. Live as `a702bc6d`
 - 2026-12-25 · crew web: a name or picture changed while an answer was on its way jumped back to the old one for a moment; the change now counts as a save (`SENT++`), so that answer is asked for again
