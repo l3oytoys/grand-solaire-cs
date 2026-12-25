@@ -104,3 +104,5 @@
 - `toLocaleString` with options builds a formatter on every call: use `fmt()`.
 - In a list `let a=…,b=…;` a stray `;` turns the rest into globals. `$S/bx2/glob.mjs`-style check: list the window keys that are not functions.
 - Tests: wait for `#unit.getAnimations().length===0` before measuring in the unit drawer, and scroll a small photo into the strip before pressing at its coordinates.
+- เทสต์ที่นับข้อของห้องห้ามใช้เลขตายตัว: เทสต์ก่อนหน้าเพิ่มข้อใน `items_extra` ไว้ รันเดี่ยวผ่านแต่รันทั้งชุดตก ให้นับจากหน้าห้อง (`#unit button.it`)
+- ชื่อคลาสสั้นอย่าง `wait` `skip` `two` มีกฎเดิมอยู่แล้ว (`.two` ทำให้หน้า AI บนมือถือแตกเป็นสองคอลัมน์) ใช้คำนำหน้าเฉพาะหน้า เช่น `aiTwo`

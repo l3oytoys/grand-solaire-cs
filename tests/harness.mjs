@@ -4,6 +4,7 @@ import { spawn, spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdtempSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
+import { createServer as httpServer } from "node:http";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -37,8 +38,29 @@ export const run = (cmd, args, input) => {
 };
 const freePort = () => new Promise((res) => { const s = createServer().listen(0, () => { const { port } = s.address(); s.close(() => res(port)); }); });
 
+// Stands in for the Claude API: takes the streamed request and answers each item asked for. ai.seen keeps the requests; ai.answer(item, photos) gives
+// [status, photo numbers, reason]; ai.next holds what the next requests get instead: { status, type } for an error, { stop } for another stop reason.
+const fakeAI = async () => {
+  const ai = { seen: [], next: [], wait: 0, answer: () => ["w", [1], ""] };
+  const s = httpServer(async (q, r) => {
+    let b = ""; for await (const c of q) b += c; b = JSON.parse(b); const n = ai.next.shift(), last = b.messages[0].content;
+    const items = last.at(-1).text.split("\n").slice(1).map((l) => /^(\d+)\. (.*?) · ([^|]*)(.*)$/.exec(l)).map((m) => ({ n: +m[1], g: m[2], name: m[3].trim(), rest: m[4] })), photos = last.filter((c) => c.type === "image").length;
+    ai.seen.push({ body: b, items, photos, headers: q.headers, at: Date.now() });
+    if (n?.status) { r.writeHead(n.status, { "content-type": "application/json" }); return r.end(JSON.stringify({ type: "error", error: { type: n.type || "api_error", message: "test" } })); }
+    r.writeHead(200, { "content-type": "text/event-stream" }); const ev = (t, d) => r.write(`event: ${t}\ndata: ${JSON.stringify({ type: t, ...d })}\n\n`);
+    ev("message_start", { message: { id: "msg_1", type: "message", role: "assistant", model: b.model, content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 10, cache_creation_input_tokens: 100, cache_read_input_tokens: 5, output_tokens: 1 } } });
+    if (ai.wait) await sleep(ai.wait);
+    const text = JSON.stringify({ a: items.map((x) => { const [st, ph, t] = ai.answer(x, photos); return { n: x.n, s: st, ph, t }; }) });
+    ev("content_block_start", { index: 0, content_block: { type: "text", text: "", citations: null } });
+    for (let i = 0; i < text.length; i += 400) ev("content_block_delta", { index: 0, delta: { type: "text_delta", text: text.slice(i, i + 400) } });
+    ev("content_block_stop", { index: 0 }); ev("message_delta", { delta: { stop_reason: n?.stop || "end_turn", stop_sequence: null }, usage: { output_tokens: 50 } }); ev("message_stop", {}); r.end();
+  });
+  await new Promise((ok) => s.listen(0, ok)); s.unref(); return Object.assign(ai, { url: `http://localhost:${s.address().port}` });
+};
+
 // Runs body(ctx) against a fresh worker and cleans up. Exit code 0 on success, 1 with the stack on failure.
-export async function suite(name, body) {
+// ai: the worker gets a key for the photo reader, and ctx.ai is the stand-in it talks to.
+export async function suite(name, body, { ai: withAI = false } = {}) {
   const tmp = mkdtempSync(join(tmpdir(), "gs-test-")), persist = join(tmp, "state");
   let dev, browser, code = 0;
   try {
@@ -48,8 +70,8 @@ export async function suite(name, body) {
     run("node", ["scripts/add-user.mjs", BOB.id, BOB.name, "--local", "--persist-to", persist], BOB.pw + "\n");
     // add-user makes each user choose a new password at first sign-in; the test users skip that (tests/frontend.mjs covers it)
     run("npx", ["wrangler", "d1", "execute", "gs-room-ready", "--local", "--persist-to", persist, "--command", "DELETE FROM pwreset"]);
-    const port = await freePort(), base = `http://localhost:${port}`;
-    dev = spawn("npx", ["wrangler", "dev", "--local", "--port", String(port), "--persist-to", persist, "--var", "CREW_TEST:1"], { cwd: root, detached: true, stdio: ["ignore", "pipe", "pipe"] });
+    const ai = await fakeAI(), port = await freePort(), base = `http://localhost:${port}`;
+    dev = spawn("npx", ["wrangler", "dev", "--local", "--port", String(port), "--persist-to", persist, "--var", "CREW_TEST:1", ...(withAI ? ["--var", "ANTHROPIC_API_KEY:test-key", "--var", "AI_TEST_URL:" + ai.url] : [])], { cwd: root, detached: true, stdio: ["ignore", "pipe", "pipe"] });
     let log = "";
     await new Promise((res, rej) => {
       const t = setTimeout(() => rej(new Error("wrangler dev did not start:\n" + log)), 90000);
@@ -80,7 +102,7 @@ export async function suite(name, body) {
       await page.waitForFunction(() => document.querySelector("#map .fl"), null, { timeout: 30000 });
       return { ctx, page, errors };
     };
-    await body({ base, persist, browser, session, login });
+    await body({ base, persist, browser, session, login, ai });
     if (failed) throw new Error(failed + " check(s) failed");
     console.log("PASS");
   } catch (e) {

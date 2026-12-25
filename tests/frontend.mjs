@@ -5,7 +5,7 @@ const pwDevice = (({ defaultBrowserType, ...d }) => d)(pw.devices["iPhone 13"]);
 // A 40x30 red PNG, inline so the test needs no image file (the repo ignores *.png).
 const PNG = { name: "red.png", mimeType: "image/png", buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAACgAAAAeCAIAAADRv8uKAAAAKUlEQVR4nO3NoQ0AAAwCMP5/ensBh2lS31wysVnFYrFYLBaLxWKxWFx5Pp2rjeB5c/4AAAAASUVORK5CYII=", "base64") };
 
-suite("frontend: phone UI", async ({ session, login, persist, base, browser }) => {
+suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai }) => {
   const A = await session(ALICE);
   const docs = async (col) => (await A("GET", "/api/sync?since=0")).body.docs.filter((d) => d.col === col);
   const toFloor = async (page, f) => { if (await page.isVisible("#tbF")) { await page.click("#tbF"); await page.click(`#tbP [data-tbf="${f}"]`); } else await page.click(`#map [data-mfl="${f}"]`); await page.waitForSelector(`#map .fl[data-f="${f}"]`); };
@@ -2381,5 +2381,50 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser }) =
     for (let n = 0; n < 12; n++) await A("DELETE", `/api/doc/inbox/lk${n}`); await A("DELETE", "/api/doc/r2/u520");
   });
 
+  await check("AI reads a unit's photos: answers with a %, confirmed one by one or by area, undone, and nothing is entered by itself", async () => {
+    const F = [2701, 2702, 2703, 2704, 2705], K = "u2710", K2 = "u2711", now = Date.now(), pic = await a.page.evaluate(async () => { const c = document.createElement("canvas"); c.width = 64; c.height = 48; c.getContext("2d").fillRect(0, 0, 9, 9); const b = await new Promise((r) => c.toBlob(r, "image/jpeg")); return [...new Uint8Array(await b.arrayBuffer())]; });
+    // The five rooms before it agree on items 0-19 (done, to fix or not installed) and not on the rest.
+    for (const [n, u] of F.entries()) await A("PUT", "/api/doc/r2/u" + u, { b: [...Array(29).keys()].map((j) => j < 20 ? "1wxw"[j % 4] : "1wxw1"[(j + n) % 5]).join(""), e: {}, c: false, d: "", by: "x", at: now - n * 6e4 });
+    await A("PUT", "/api/doc/issues/aiw", { k: "u2701", u: "2701", i: 2, st: "open", t: "บานพับหลวม", ph: [], by: "x", at: now });
+    for (const k of [K, K2]) { await A("PUT", "/api/doc/r2/" + k, { b: "-".repeat(28) + "1", e: {}, c: false, d: "", by: "x", at: now - 9e7 }); for (let n = 0; n < 3; n++) await A("PUT", `/api/doc/inbox/ai${k}${n}`, { k, u: k.slice(1), f: 27, ph: (await A("POST", "/api/upload?stage=1", new Uint8Array([...pic, n, +k.slice(-1)]), { "content-type": "image/jpeg" })).body.id, at: now + n, up: now, by: "x" }); }
+    // The stand-in says what the rooms beside it say (or, without them, that nothing is installed).
+    const rec = async (k) => (await docs("issues")).filter((d) => d.data?.k === k).map((d) => ({ id: d.id, ...d.data })), bits = async (k) => (await docs("r2")).find((d) => d.id === k).data.b;
+    ai.seen = []; ai.answer = (x) => { const h = (/last rooms: ([1xw ]+)/.exec(x.rest)?.[1] || "").trim().split(" "), c = h[0] || "w"; return c === "x" ? ["x", [2, 1], "ขอบบิ่น <b>"] : [c, [1], ""]; };
+    for (const phone of [true, false]) {
+      const k = phone ? K : K2, { ctx, page, errors } = phone ? { ...b, ctx: null } : await login(ALICE); page.setDefaultTimeout(8000); if (phone) await fresh(page);
+      const row = (i) => page.locator(`#sheet .aiI[data-ak="r:${i}"]`), n = (s) => page.locator("#sheet " + s).count(), quiet = () => page.waitForFunction(() => !document.querySelector("#sheet .aiI.aiWt,#sheet .aiM .spn") && document.querySelector("#sheet .aiI.open"));
+      await openUnit(page, k.slice(1)); await page.waitForFunction(() => !document.querySelector("#unit").getAnimations().length); assert.equal(await rec(k).then((l) => l.length), 0);
+      ai.wait = 600; await page.click("#unit [data-aigo]"); await page.waitForSelector("#sheet .aiI.aiWt"); await quiet(); ai.wait = 0;
+      { const free = await page.locator("#unit button.it.st-0").count(); assert.ok(free >= 20); assert.equal(await n(".aiI"), free, "only the items nobody had checked"); } assert.equal(await bits(k), "-".repeat(28) + "1", "nothing entered by reading"); assert.match(await page.textContent("#sheet h2"), /3/);
+      assert.ok(ai.seen.some((q) => q.items.some((x) => /words used: บานพับหลวม/.test(x.rest))), "the team's words go along");
+      assert.match(await row(1).locator(".aiP").innerText(), /^99%$/); assert.match(await row(0).locator(".aiP").innerText(), /^94%$/); assert.match(await row(2).innerText(), /ขอบบิ่น <b>/); assert.match(await row(24).innerText(), /ให้คนดู/);
+      assert.equal(await page.evaluate(() => { const s = document.querySelector("#sheet"); return s.scrollWidth - s.clientWidth; }), 0);
+      // An area's button: its sure answers, never "done", never the orange ones.
+      const sec = page.locator("#sheet .aiZ", { has: page.locator('[data-ak="r:1"]') }), want = await sec.locator(".aiI").evaluateAll((l) => l.filter((e) => !e.matches(".see") && !/เสร็จ/.test(e.querySelector("b").textContent)).map((e) => +e.dataset.ak.slice(2)));
+      assert.match(await sec.locator("[data-aiall]").innerText(), new RegExp(" " + want.length + " ")); await sec.locator("[data-aiall]").click(); await page.waitForFunction((l) => l.every((i) => document.querySelector(`#sheet .aiI.done[data-ak="r:${i}"]`)), want);
+      assert.equal(await n(".aiI.done"), want.length); const L = await until(async () => { const l = await rec(k); return l.length === want.length && l.every((v) => v.ph.length === (v.i === 2 || v.st === "open" ? 2 : 1)) && l; }); assert.ok(L, "each has its record and its photos");
+      const x2 = L.find((v) => v.st === "open"), w1 = L.find((v) => v.i === 1); assert.equal(x2.t, "ขอบบิ่น <b>"); assert.deepEqual([w1.st, w1.ev, w1.t], ["note", "w", ""]); const bt = await bits(k); assert.ok(want.every((i) => bt[i] === "1wxw"[i % 4])); assert.equal([...bt].filter((c) => c !== "-").length, want.length + 1);
+      // A later teammate's status is never overwritten; one tap on ✓ confirms, a second takes it back with its record.
+      await row(0).locator(".aiK").click(); await row(0).locator('.aiK[aria-pressed="true"]').waitFor(); assert.ok(await until(async () => (await bits(k))[0] === "1" && (await rec(k)).some((v) => v.i === 0 && v.ev === "1" && v.ph.length === 1)));
+      await row(0).locator(".aiK").click(); await row(0).locator('.aiK[aria-pressed="false"]').waitFor(); assert.ok(await until(async () => (await bits(k))[0] === "-" && !(await rec(k)).some((v) => v.i === 0)), "undone");
+      const see = () => page.$$eval("#sheet .aiI.see", (l) => +l.map((e) => e.dataset.ak.slice(2)).find((i) => /^\d+$/.test(i))), oi = await see(); await row(oi).locator(".aiN").click(); await row(oi).locator("textarea").fill("แก้คำเอง"); await row(oi).locator('[data-aist2="x"]').click(); await row(oi).locator('.aiK[aria-pressed="true"]').waitFor();
+      assert.ok(await until(async () => (await bits(k))[oi] === "x" && (await rec(k)).some((v) => v.i === oi && v.st === "open" && v.t === "แก้คำเอง")), "corrected by hand");
+      // "Not checked" leaves the item alone; a done row opens its item and ‹ comes back here.
+      const o2 = await see(); await row(o2).locator(".aiN").click(); await row(o2).locator('[data-aist2="-"]').click(); await page.waitForSelector(`#sheet .aiI.aiSp[data-ak="r:${o2}"]`); assert.equal((await bits(k))[o2], "-");
+      await row(1).locator(".aiN").click(); await page.waitForSelector("#ntF"); await page.click("#shB"); await page.waitForSelector("#sheet.aiS .aiI"); await row(2).locator(".aiT").click(); await page.waitForSelector("#lb"); await page.keyboard.press("Escape"); await page.waitForSelector("#lb", { state: "detached" }); assert.ok(await page.isVisible("#sheet.aiS"));
+      const mate = await bits(k), free = [...mate].findIndex((c) => c === "-"); await A("PUT", "/api/doc/r2/" + k, { b: mate.slice(0, free) + "w" + mate.slice(free + 1), e: {}, c: false, d: "", by: "mate", at: Date.now() }); await page.waitForSelector(`#sheet .aiI.done[data-ak="r:${free}"] .aiK:disabled`);
+      if (phone) await page.goBack(); else await page.keyboard.press("Escape"); await page.waitForSelector("#sheet", { state: "hidden" }); assert.ok(await page.isVisible("#unit .pu-top")); assert.match(await page.textContent("#unit .aiBar"), /รอยืนยัน/);
+      // A failure says so and leaves the answers there are.
+      ai.next = [{ status: 401, type: "authentication_error" }]; await A("PUT", `/api/doc/inbox/ainew${k}`, { k, u: k.slice(1), f: 27, ph: (await A("POST", "/api/upload?stage=1", new Uint8Array(pic), { "content-type": "image/jpeg" })).body.id, at: now + 9, up: Date.now(), by: "x" });
+      await page.click("#unit .aiBar"); await page.click("#sheet [data-aiagain]"); await page.waitForFunction(() => /คีย์/.test(document.querySelector("#sheet .aiM")?.textContent)); assert.ok(await n(".aiI.open") > 0); ai.next = [];
+      if (phone) { assert.equal(await page.locator("#sheet .aiR").count(), 0, "one unit, no strip"); } else { await page.click("#shX"); }
+      assert.deepEqual(errors, []); if (phone) await page.click("#shX"); await ctx?.close();
+    }
+    // Two units with answers: the strip changes the unit, and the page behind follows.
+    { const { page } = b; await page.click("#unit .aiBar"); await page.waitForSelector("#sheet .aiR"); assert.ok(await page.evaluate(() => document.querySelector("#sheet .aiZ").offsetWidth > innerWidth * 0.8), "rows take the whole width with the strip too"); await page.click(`#sheet [data-airoom="${K2}"]`); await page.waitForFunction(() => /2711/.test(document.querySelector("#sheet h2").textContent)); await page.click("#shX"); await page.waitForFunction(() => /2711/.test(document.querySelector("#unit .un").textContent)); }
+    ai.answer = () => ["w", [1], ""]; for (const u of F) await A("DELETE", "/api/doc/r2/u" + u); for (const k of [K, K2]) { await A("DELETE", "/api/doc/r2/" + k); for (const v of await rec(k)) await A("DELETE", "/api/doc/issues/" + v.id); } await A("DELETE", "/api/doc/issues/aiw");
+    for (const d of (await docs("inbox")).filter((d) => [K, K2].includes(d.data?.k))) await A("DELETE", "/api/doc/inbox/" + d.id); await fresh(b.page);
+  });
+
   for (const [n, x] of [["alice", a], ["bob", b]]) assert.deepEqual(x.errors, [], n + " console errors");
-});
+}, { ai: true });

@@ -989,6 +989,26 @@ body:is(.uopen,.ubye) .side>#unit .pu-top{top:0;z-index:4;margin:0 calc(var(--pd
 @media(max-width:900px) and (max-height:560px) and (orientation:landscape){#sheet.itS:has(>.ibvSh){height:100dvh;border-radius:0;padding-left:calc(46vw + var(--pd))}#sheet.itS:has(>.ibvSh)::before{display:none}#sheet.itS:has(>.ibvSh) .uh{position:sticky}
   #sheet .ibvSh{position:sticky;top:0;z-index:5;width:46vw;height:100dvh;margin:0 0 -100dvh calc(-46vw - var(--pd))}#sheet .ibvSh .ibvImg{height:100%}#sheet:has(>.ibvSh)>.shGh{left:46vw;width:54vw}}
 @media(max-width:900px){html.kb #sheet.itS:has(>.ibvSh){bottom:var(--kb);height:calc(var(--vv) - 8px)}}
+/* AI fills in results from the photos (aiSheet): rooms, then each area with its rows; two columns on a computer. */
+#sheet.aiS>.uh h2{font-size:20px;line-height:1.25}#sheet.aiS>.uh small{display:block;font-size:13.5px;font-weight:400;color:var(--mute)}
+.aiW{--ca:var(--card)}.aiR{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 calc(var(--pd)*-1) 12px;padding:2px var(--pd)}.aiR::-webkit-scrollbar{display:none}
+.aiR button{flex:none;min-height:48px;padding:5px 14px;border:1.5px solid var(--line);border-radius:13px;background:var(--ca);color:var(--ink);font-size:15px;font-weight:700;line-height:1.25;text-align:left;font-variant-numeric:tabular-nums}.aiR small{display:block;font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap}.aiR [aria-pressed=true]{border-color:var(--brand);box-shadow:inset 0 0 0 1px var(--brand)}
+.aiG{display:flex;flex-direction:column;gap:12px}.aiC{display:contents}.aiZ{border:1px solid var(--line);border-radius:16px;background:var(--ca);overflow:hidden;min-width:0}
+.aiZh{display:flex;align-items:center;gap:8px;min-height:57px;padding:6px 8px 6px 14px}.aiZh h3{margin:0;font-size:16.5px;font-weight:700}.aiZh small{font-size:13px;color:var(--mute)}.aiZh button{margin-left:auto;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:var(--ink);color:var(--ca);font-size:14px;font-weight:600;white-space:nowrap}.aiZh em{margin-left:auto;padding-right:6px;font-style:normal;font-size:13.5px;font-weight:600;color:color-mix(in srgb,var(--s1) 80%,var(--ink))}
+.aiI{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:0 11px;align-items:center;padding:9px 12px 9px 14px;border-top:1px solid var(--line)}.aiI.see{background:color-mix(in srgb,var(--sx) 9%,transparent)}.aiI.aiSp>:not(.aiE){opacity:.55}
+.aiT{position:relative;width:72px;height:58px;min-height:0;padding:0;border:0;border-radius:10px;overflow:hidden;background:var(--s-);color:var(--mute);display:grid;place-items:center}.aiT img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}.aiT .ic{width:20px;height:20px;opacity:.6}.aiT i{position:absolute;right:4px;bottom:4px;z-index:1;padding:0 6px;border-radius:7px;background:#000b;color:#fff;font-size:11.5px;font-weight:600;font-style:normal;line-height:18px}
+.aiN{display:block;min-height:44px;padding:2px 0;border:0;background:none;color:var(--ink);text-align:left;font-size:15.5px;font-weight:600;line-height:1.35;min-width:0}.aiN span{display:flex;flex-wrap:wrap;align-items:center;gap:0 8px;font-size:13.5px;font-weight:400;color:var(--mute)}.aiN b{display:inline-flex;align-items:center;gap:6px;font-weight:600;color:var(--ink)}.aiN b::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.aiV{display:flex;align-items:center;gap:10px}.aiP{text-align:right;font-size:16.5px;font-weight:700;line-height:1.2;font-variant-numeric:tabular-nums}.aiP small{display:block;font-size:12px;font-weight:500;color:var(--mute);white-space:nowrap}
+.aiK{width:46px;height:46px;min-height:0;flex:none;padding:0;border:1.5px solid color-mix(in srgb,var(--ink) 20%,transparent);border-radius:13px;background:none;color:var(--ink);display:grid;place-items:center;transition:background-color .2s,border-color .2s,color .2s}.aiK .ic{width:21px;height:21px}.aiK[aria-pressed=true]{background:var(--s1);border-color:var(--s1);color:#fff}.aiK:disabled{opacity:1}
+.aiE{grid-column:1/-1;margin-top:10px;display:grid;gap:8px}.aiE textarea{min-height:44px;font-size:16px}.aiE .stbtns button{min-height:58px}
+.aiF{margin:12px 2px 0;font-size:13.5px;line-height:1.45;color:var(--mute)}.aiM{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:9px 12px;border:1px solid var(--line);border-radius:13px;background:var(--ca);font-size:14px}.aiM>span:not(.spn){flex:1 1 170px}.aiM button{min-height:44px;padding:0 14px;border-radius:12px;font-size:14px;font-weight:600}.aiM .spn{margin:0}
+.aiI.aiWt .aiN,.aiI.aiWt .aiT{opacity:.55}.ibRow{display:flex;gap:8px}.ibRow .ibRoom{flex:1;min-width:0}.aiGo{flex:none;min-width:84px;min-height:44px;padding:4px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font-size:13px;font-weight:600;line-height:1.25}
+.aiBar{background:var(--card);border-color:var(--brand)}
+#sheet.aiS{--pb:var(--bg)}@media(max-width:900px){.aiW>[data-ak=m]{position:sticky;top:var(--aih,74px);z-index:5;margin:-14px calc(var(--pd)*-1) 0;background:var(--pb)}.aiW>[data-ak=m]>.aiR{margin:0;padding-block:12px}}
+@media(prefers-reduced-motion:no-preference){.aiE{animation:aiop .18s var(--ease)}@keyframes aiop{from{opacity:0;translate:0 -6px}}}
+@media(min-width:901px){#sheet.aiS{width:min(1240px,calc(100vw - 120px));height:min(900px,calc(100vh - 56px));max-height:none}
+  .aiW.aiTwo{display:grid;grid-template-columns:172px minmax(0,1fr);gap:0 18px;align-items:start}.aiW.aiTwo>*{grid-column:2}.aiW.aiTwo>[data-ak=m]{grid-column:1;grid-row:1/9;align-self:stretch}.aiW.aiTwo .aiR{position:sticky;top:84px;flex-direction:column;max-height:calc(min(900px,100vh - 56px) - 100px);overflow:hidden auto;margin:0;padding:2px}
+  .aiG{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:start}.aiC{display:flex;flex-direction:column;gap:14px;min-width:0}}
 /* Every other drawer has the same head (.hdS, set in openSheet): grab mark, title, line under it; the head stays while the rest scrolls. */
 .hdS{--pd:max(4vw,14px);padding-top:0}
 #sheet.hdS>.uh:first-child{position:sticky;top:0;z-index:6;min-height:44px;margin:0 calc(var(--pd)*-1) 14px;padding:20px var(--pd) 10px;background:var(--pg,var(--card));border-bottom:1px solid var(--line);align-items:center;touch-action:none}
@@ -1470,7 +1490,7 @@ const unitTyping=()=>!!document.activeElement?.closest?.("#unit textarea,#unit .
 let RBACK=0;
 function render(){if(EMITTING){RPEND=true;return}clearTimeout(RLATER);RLATER=0;clearTimeout(RBACK);RBACK=0;MC.clear();placeUnit();const dk=!$("sheet").hidden&&$("sheet").classList.contains("dock");if((($("sheet").hidden&&!typing())||(dk&&!unitTyping()))&&(!phone()||document.body.classList.contains("uopen"))){renderUnit();if(dk)posDock(true)}else if(!$("sheet").hidden){ibvSet();ibvSync()}
   if($("sheet").hidden?!(phone()&&document.body.classList.contains("uopen")):!$("ntF"))return renderBack();const t=Date.now(),go=()=>{RBACK=gsBusy(t)||GH||SLX?setTimeout(go,80):(renderBack(),0)};RBACK=setTimeout(go,120)}
-function renderBack(){MC.clear();renderTotals();renderMap();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView();if(view==="plan")renderPlans();csPopSync()}
+function renderBack(){MC.clear();renderTotals();renderMap();renderRecent();renderFix();if(view==="dash")renderDash();if(view==="item")biView();if(view==="plan")renderPlans();csPopSync();aiDraw()}
 function warn(m){$("warn").textContent=m;$("warn").hidden=!m}
 // fn(state) returns the patch. If someone else saved this unit since we last saw it, set() gets the newer copy and runs this again, so the patch is rebuilt from it.
 // The change is queued as the items it touched (see the outbox below), so it lands on whatever the server has when it is sent.
@@ -1693,7 +1713,7 @@ const dropPhotos=()=>{for(const k of Object.keys(STASH))if(k!=="pfP")delete STAS
 // A sheet's HTML is built before it opens, so its photo pickers may show the last sheet's photos: clear them and redraw the pickers empty.
 function byeEnd(){clearTimeout(BYE);for(const e of[$("sheet"),$("scrim")]){e.classList.remove("bye");e.inert=false}$("sheet").style.removeProperty("--y")}let BYE=0;
 // Where each page of the drawer was scrolled to (SHCUR.y): drawing the same page again, or coming back to it with ‹, leaves it there. A new page starts at its top.
-function openSheet(html,opt){byeEnd();const sh=$("sheet"),wasOpen=!sh.hidden;if(wasOpen&&SHCUR)SHCUR.y=sh.scrollTop;const h0=wasOpen?sh.offsetHeight:0,was=SHCUR,was0=sh.classList.contains("itS"),wasDock=sh.classList.contains("dock"),dock=!!(opt?.dock&&!phone());delete sh.dataset.iss;delete sh.dataset.shid;delete sh.dataset.cspop;dropPhotos();sh.classList.toggle("dock",dock);sh.classList.toggle("wideS",!!opt?.wide);sh.classList.remove("srT");if(!wasOpen){sh.classList.remove("seen");SHA?.cancel()}sh.classList.toggle("itS",!!opt?.it);if(!opt?.it||!wasOpen)sh.classList.remove("up");if(!dock)sh.classList.remove("dock-r");sh.classList.toggle("swap",wasOpen&&dock&&wasDock);sh.innerHTML=html;sh.classList.toggle("hdS",!opt?.it&&!!sh.firstElementChild?.classList.contains("uh"));for(const g of sh.querySelectorAll("[data-phg]"))phCount(g.dataset.phg);sh.hidden=false;$("scrim").hidden=dock;sh.querySelector("button,textarea,input")?.focus({preventScroll:true,focusVisible:false});shTrack(opt?.fresh?false:wasOpen);sh.scrollTop=SHCUR?.y||0;const nw=!wasOpen||was?.f!==SHCUR?.f;if(nw)sh.style.minHeight=wasOpen&&!opt?.it&&!was0&&innerWidth<700?`min(${h0}px,94dvh)`:""}
+function openSheet(html,opt){byeEnd();const sh=$("sheet"),wasOpen=!sh.hidden;if(wasOpen&&SHCUR)SHCUR.y=sh.scrollTop;const h0=wasOpen?sh.offsetHeight:0,was=SHCUR,was0=sh.classList.contains("itS"),wasDock=sh.classList.contains("dock"),dock=!!(opt?.dock&&!phone());delete sh.dataset.iss;delete sh.dataset.shid;delete sh.dataset.cspop;dropPhotos();sh.classList.toggle("dock",dock);sh.classList.toggle("wideS",!!opt?.wide);sh.classList.toggle("aiS",!!opt?.ai);sh.classList.remove("srT");if(!wasOpen){sh.classList.remove("seen");SHA?.cancel()}sh.classList.toggle("itS",!!opt?.it);if(!opt?.it||!wasOpen)sh.classList.remove("up");if(!dock)sh.classList.remove("dock-r");sh.classList.toggle("swap",wasOpen&&dock&&wasDock);sh.innerHTML=html;sh.classList.toggle("hdS",!opt?.it&&!!sh.firstElementChild?.classList.contains("uh"));for(const g of sh.querySelectorAll("[data-phg]"))phCount(g.dataset.phg);sh.hidden=false;$("scrim").hidden=dock;sh.querySelector("button,textarea,input")?.focus({preventScroll:true,focusVisible:false});shTrack(opt?.fresh?false:wasOpen);sh.scrollTop=SHCUR?.y||0;const nw=!wasOpen||was?.f!==SHCUR?.f;if(nw)sh.style.minHeight=wasOpen&&!opt?.it&&!was0&&innerWidth<700?`min(${h0}px,94dvh)`:""}
 // A drawer on a phone keeps its height when its page changes (as in the contractors' web), and when a page fills in after loading its top edge moves there instead of jumping.
 let SHH=0,SHW=0,SHA=null;
 new ResizeObserver(()=>{const sh=$("sheet"),h=sh.hidden?0:sh.offsetHeight,h0=SHH,sz=innerWidth+"x"+(window.visualViewport?.height??innerHeight),same=SHW===sz;if(SHA&&h)return;SHH=h;SHW=sz;
@@ -3219,7 +3239,7 @@ function unitHTML(u){
   return `<div class="pu-top"><span class="un"><b>${esc(u.u)}</b>${ADM()?csHead(u):""}</span><span class="umeta mkc">${teamPill(u.team)}${u.type&&!planOf(u.type)?ADM()?`<button class="lnk tylnk" style="${tyVars(u.type)}" data-tyed2="${esc(u.type)}"><span class="mch tya">${esc(u.type)}</span></button>`:`<span class="mch tya" style="${tyVars(u.type)}">${esc(u.type)}</span>`:""}</span><span class="ring" style="--p:${p/100}" title="${p}%"><span>${p}%</span></span><span class="unNv">${nav(prev,-1)}${nav(next,1)}</span><button type="button" class="bk" id="back" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>${infoLine(u)}
   <div class="meta umeta unB">${planOf(u.type)?` <button class="lnk icb" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}" aria-label="${T("แปลนห้อง ","Unit plan ")}${esc(u.type)}">${icon("plan")}<em class="tyE" style="${tyVars(u.type)}">${esc(u.type)}</em></button>`:""}${hasFP(u.f)&&!planOf(u.type)?` <button class="lnk icb" data-fplan="${u.f}" data-fu="${esc(u.k)}" aria-label="${T("แปลนชั้น","Floor plan")}">${icon("map")}<em>${T("แปลนชั้น","Floor plan")}</em></button>`:""}${galBtn(u)} <button type="button" class="lnk icb galB" data-rinbox="${esc(u.k)}" aria-label="${T("กล่องรูปรอคัดของห้องนี้","Unit photo inbox")}${ibN?` (${ibN})`:""}" title="${T("กล่องรูปรอคัด / โยนรูปเข้าห้องนี้","Photo inbox / drop photos")}">${icon("inbox")}<em>${T("รอคัด","To sort")}</em>${ibN?`<span class="bdg" style="background:var(--sw);color:#111">${ibN>99?"99+":ibN}</span>`:""}</button> <button id="addNote" class="lnk icb galB" aria-label="${T("จดเรื่องอื่นของห้องนี้","Note for the whole unit")}${nc?` (${nc})`:""}" title="${T("จดเรื่องอื่นของห้องนี้","Note for the whole unit")}">${icon("note")}<em>${T("จดโน้ต","Note")}</em>${nc?`<span class="bdg" aria-label="${nc} ${T("บันทึก","notes")}">${nc>99?"99+":nc}</span>`:""}</button> <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}" title="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${icon("pen")}<em>${T("แก้ไข","Edit")}</em></button></div>
   ${ibvOn()?phone()?`${$("sheet").querySelector("#ibvU")?"":`<div class="ibv cmp" id="ibvU">${ibvBody()}</div>`}<div class="ibvF" id="ibvF">${ibvFoot()}</div>`:`<div class="ibvBar" id="ibvU">${ibvFoot()}</div>`:ibN&&!un.length&&!RO()?`<div class="ibBar xBar"><span><b>${T(`ตรวจครบแล้ว เหลือ ${ibN} รูป`,`All checked, ${ibN} photo(s) left`)}</b><small>${T("เก็บไว้ในรูปห้อง หมวดรูปเพิ่มเติม","They go to Photos, under Extra photos")}</small></span><span class="xBt"><button type="button" data-ibv="${esc(u.k)}">${T("ดูรูป","View")}</button><button type="button" class="pri" data-xkeep="${esc(u.k)}"${XBUSY?" disabled":""}>${XBUSY.startsWith(u.k+"|")?`<span class="spn"></span>${XBUSY.split("|")[1]}`:T("เก็บทั้งหมด","Keep all")}</button></span></div>`:ibN?`<button type="button" class="ibBar" data-ibv="${esc(u.k)}"><span><b>📥 ${T(`มีรูปรอคัด ${ibN} รูป`,`${ibN} unsorted photo(s)`)}</b><small>${T("แตะดูรูปใหญ่ หรือแตะหัวข้อแล้วเลือกรูปได้เลย","Tap to view large, or open an item and pick its photos")}</small></span><span class="ibGo">${T("ดูรูป →","View →")}</span></button>`:""}
-  ${combBar(u)}${ADM()?"":csBlock(u)}
+  ${ibvOn()?"":aiBar(u)}${combBar(u)}${ADM()?"":csBlock(u)}
   ${`<div class="cnt">${pill("0",un.length,"ยังไม่ตรวจ","Not checked")}${pill("w",wip.length,"ยังไม่ติดตั้ง","Not installed")}${pill("x",bad.length+whole.length,"ต้องแก้ไข","To fix")}${pill("1",done.length,"เสร็จ","Done")}</div>`}${un.length?cpBtn(u):""}
   ${sections(s.ty).map(x=>{const its=x.its.filter(i=>!uf||cat(i)===uf);return its.length||!uf&&ADM()?`<div class="grp"><div class="ghr"><h3 class="gh" data-gk="${x.g[3]}" data-sk="${esc(x.sk)}">${esc(x.label)}</h3>${x.its.length?`<small>${T("เสร็จ","Done")} ${x.its.filter(i=>cat(i)==="1").length}/${x.its.length}</small>`:""}</div><div class="items">${its.map(i=>chip(s,i)).join("")}</div></div>`:""}).join("")}
 
@@ -3629,9 +3649,9 @@ const ibvPh=r=>INBOX[r[0]]?.ph||r[1],ibvKey=r=>INBOX[r[0]]?"b:"+r[0]:"p:"+r[1];
 const phOn=k=>{const on=new Map();for(const[,v]of issOf(k))for(const f of v.ph||[]){const a=on.get(f)||[];if(!a.some(x=>String(x)===String(v.i)))a.push(v.i);on.set(f,a)}return on};
 // WALK: photo id -> its unit, inbox id and time taken. A used photo has left the inbox, but it keeps its place in the strip on every later visit
 // (owner 2026-12-25 "กลับมาอีกรอบ ไม่ต้องล้างรูปออก"): what this device did not see itself comes once per unit from functions/api/walk.js.
-const WALK=new Map(),WKD=new Set(),walkPut=(id,ph,v)=>WALK.set(ph,{k:v.k,id,at:v.at||0}),csPh=k=>new Set(issOf(k).flatMap(([,v])=>v.crew?[]:v.ph||[]));
+const WALK=new Map(),WKD=new Set(),walkPut=(id,ph,v)=>{WALK.set(ph,{k:v.k,id,at:v.at||0});AIPH.set(id,ph)},csPh=k=>new Set(issOf(k).flatMap(([,v])=>v.crew?[]:v.ph||[]));
 async function walkLoad(k){if(WKD.has(k)||!SYNCED||OFF)return;WKD.add(k);let r;try{r=await api("GET","walk?k="+encodeURIComponent(k))}catch{setTimeout(()=>WKD.delete(k),30000);return}
-  let n=0;for(const[id,ph,at]of r.rows)if(!WALK.has(ph)){WALK.set(ph,{k,id,at});n++}if(!n)return;await gsIdle();if(IBV?.k!==k||sel!==k)return;const a=IBV.a.length;ibvSet();if(IBV.a.length===a)return;
+  let n=0;for(const[id,ph]of r.rows)AIPH.set(id,ph);for(const[id,ph,at]of r.rows)if(!WALK.has(ph)){WALK.set(ph,{k,id,at});n++}if(!n)return;await gsIdle();if(IBV?.k!==k||sel!==k)return;const a=IBV.a.length;ibvSet();if(IBV.a.length===a)return;
   ibvRefresh();if(ibvCur()!=null&&$("rgR")?.closest("#ntF"))$("rgR").remove();ibvAtCur()}
 // The open unit's photo set in the order taken: new inbox photos join it, ones thrown away leave it.
 function ibvSet(){if(!sel||!byKey[sel])return IBV=null;if(IBV?.k!==sel){if(IBV){IBV.v=IBV.end=IBV.mn=false}IBV=IBVM.get(sel);if(!IBV)IBVM.set(sel,IBV={k:sel,all:[],a:[],i:-1,v:false,end:false,x:0})}
@@ -3835,12 +3855,14 @@ async function assignPendingGroup(gid,k){
     const nd={...v,k:u.k,u:u.u,f:u.f,pGrp:"",pRaw:"",pRec:"",pMsg:""};
     await db.collection("inbox").doc(id).set(nd);ibSet(id,nd);
   }
-  render();toastSaved("✓ "+T(`ย้าย ${rows.length} รูปเข้ากล่องห้อง ${u.u} แล้ว`,`Moved ${rows.length} photo(s) to ${u.u}`));inboxHubSheet();
+  render();toastSaved("✓ "+T(`ย้าย ${rows.length} รูปเข้ากล่องห้อง ${u.u} แล้ว`,`Moved ${rows.length} photo(s) to ${u.u}`));aiAuto([u.k]);inboxHubSheet();
 }
 function inboxHubSheet(){
   const pgs=pendingGroups(),pTot=pgs.reduce((s,g)=>s+g.rows.length,0);
   const byU=new Map();
   for(const[id,v]of Object.entries(INBOX)){const u=byKey[v.k];if(!u)continue;const e=byU.get(u.k)||{u,n:0,last:0};e.n++;if((v.up||v.at||0)>e.last)e.last=v.up||v.at||0;byU.set(u.k,e)}
+  // A unit whose photos are all used can still have answers of the AI to confirm.
+  for(const k in AIR){const u=byKey[k];if(u&&!byU.has(k)&&aiOpenN(u))byU.set(k,{u,n:0,last:0})}
   const list=[...byU.values()].sort((a,b)=>a.u.f-b.u.f||(a.u._ord??0)-(b.u._ord??0));
   const tot=list.reduce((s,x)=>s+x.n,0);
   const fls=[...byFl.keys()].sort((a,b)=>a-b);
@@ -3878,7 +3900,7 @@ function inboxHubSheet(){
     </div>`;
   }).join("")}</div>`:""}
   <h3 class="ish">${T("ห้องที่มีรูปรอคัด","Units with unsorted photos")} <small class="note">(${list.length} ${T("ห้อง","units")} · ${tot} ${T("รูป","photos")})</small></h3>
-  <div class="ibHubL">${list.length?list.map(x=>`<button type="button" class="ibRoom" data-ibopen="${esc(x.u.k)}"><b>${esc(x.u.u)}</b>${x.u.type?tyTag(x.u.type):""}<small>${T("ชั้น","Fl.")} ${esc(x.u.f)}${x.u.team?` · ${esc(x.u.team)}`:""}</small><span class="ibC">${x.n} ${T("รูป","photos")}</span></button>`).join(""):`<p class="note">${T("ยังไม่มีรูปรอคัด — โยนรูปด้านบน หรือเปิดห้องแล้วกด 📥 เพื่อโยนเข้าห้องเดียวก็ได้","No unsorted photos yet — use Drop photos above or tap 📥 inside any unit.")}</p>`}</div>`,{wide:true});
+  <div class="ibHubL">${list.length?list.map(x=>({...x,ai:aiHub(x.u)})).map(x=>`<div class="ibRow"><button type="button" class="ibRoom" data-${x.n?"ibopen":"aigo"}="${esc(x.u.k)}"><b>${esc(x.u.u)}</b>${x.u.type?tyTag(x.u.type):""}<small>${T("ชั้น","Fl.")} ${esc(x.u.f)}${x.u.team?` · ${esc(x.u.team)}`:""}</small>${x.n?`<span class="ibC">${x.n} ${T("รูป","photos")}</span>`:""}</button>${x.ai}</div>`).join(""):`<p class="note">${T("ยังไม่มีรูปรอคัด — โยนรูปด้านบน หรือเปิดห้องแล้วกด 📥 เพื่อโยนเข้าห้องเดียวก็ได้","No unsorted photos yet — use Drop photos above or tap 📥 inside any unit.")}</p>`}</div>${ADM()&&ME&&!ME.ai?`<p class="note">${T("AI ลงผลจากรูป: รอใส่คีย์","AI results from photos: waiting for the key")}</p>`:""}`,{wide:true});
   fetchQuota().then(()=>{const qb=$("ibQBox");if(qb)qb.innerHTML=quotaHTML(0)});
   $("sheet").querySelectorAll("[data-ibopen]").forEach(b=>b.onclick=()=>ibvGoRoom(b.dataset.ibopen));
   if($("ibSortAll"))$("ibSortAll").onclick=()=>openCloudSort("__all__");
@@ -4037,12 +4059,12 @@ async function commitCloudSort(gs){
   const st=BSORT;if(!st||st.saving)return;
   st.saving=true;renderCloudSort();
   const batchId=Date.now().toString(36);
-  let roomCnt=0,movedPh=0,pendCnt=0,onlyRoomK="";
+  const roomKs=new Set();let roomCnt=0,movedPh=0,pendCnt=0,onlyRoomK="";
   for(let gi=0;gi<gs.length;gi++){
     const g=gs[gi];
     const u=!g.skip&&g.k&&byKey[g.k]&&g.status!=="err"?byKey[g.k]:null;
     if(u){
-      roomCnt++;onlyRoomK=u.k;
+      roomCnt++;onlyRoomK=u.k;roomKs.add(u.k);
       for(let j=0;j<g.photos.length;j++){
         const p=g.photos[j],cur=INBOX[p.id];if(!cur)continue;
         if(st.skipDoor&&j===0&&p.ai?.door&&g.photos.length>1){await ibDiscard(p.id);continue}
@@ -4058,7 +4080,7 @@ async function commitCloudSort(gs){
       }
     }
   }
-  BSORT=null;render();
+  BSORT=null;render();aiAuto([...roomKs]);
   const sumTxt=roomCnt&&pendCnt?T(`ย้าย ${movedPh} รูปเข้า ${roomCnt} ห้อง · พักรอตัดสินอีก ${pendCnt} กลุ่ม`,`Moved ${movedPh} photo(s) to ${roomCnt} unit(s) · ${pendCnt} group(s) stay pending`)
     :roomCnt?T(`ย้าย ${movedPh} รูปเข้ากล่องของ ${roomCnt} ห้องแล้ว`,`Moved ${movedPh} photo(s) to ${roomCnt} unit(s)`)
     :T(`บันทึกกลุ่มรอตัดสินไว้แล้ว (${pendCnt} กลุ่ม)`,`Saved ${pendCnt} pending group(s)`);
@@ -4551,7 +4573,7 @@ async function auditExport(){let after=0,rows=[];for(let i=0;i<40;i++){const r=a
     [a.n,new Date(a.at).toLocaleString(loc()),COLN[a.col]||a.col,OPN[a.op]||a.op,un,a.who||nameOf(d.cb||d.fb||d.by||""),a.data.slice(0,3000)].forEach((x,c)=>g.set(r,c,x));r++}
   const blob=await xlsx([{name:T("ประวัติทั้งหมด","History"),cells:g.m,freeze:1,widths:[[1,18],[2,14],[3,12],[6,80]]}]);
   const el=document.createElement("a");el.href=URL.createObjectURL(blob);el.download=`GS_history_${today()}.xlsx`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},2000);$("exMsg").textContent=T(`ดาวน์โหลดแล้ว ${rows.length} รายการ`,`Downloaded ${rows.length} rows`)}
-addItemSheet=shWrap(addItemSheet);crewSheet=shWrap(crewSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);grpSheet=shWrap(grpSheet);searchSheet=shWrap(searchSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);pwSheet=shWrap(pwSheet);usersSheet=shWrap(usersSheet);shipSheet=shWrap(shipSheet);cfgSheet=shWrap(cfgSheet);depsSheet=shWrap(depsSheet);depEditSheet=shWrap(depEditSheet);inboxHubSheet=shWrap(inboxHubSheet);openCloudSort=shWrap(openCloudSort);shipItemSheet=shWrap(shipItemSheet);
+addItemSheet=shWrap(addItemSheet);crewSheet=shWrap(crewSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);grpSheet=shWrap(grpSheet);searchSheet=shWrap(searchSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);pwSheet=shWrap(pwSheet);usersSheet=shWrap(usersSheet);shipSheet=shWrap(shipSheet);cfgSheet=shWrap(cfgSheet);depsSheet=shWrap(depsSheet);depEditSheet=shWrap(depEditSheet);inboxHubSheet=shWrap(inboxHubSheet);aiSheet=shWrap(aiSheet);openCloudSort=shWrap(openCloudSort);shipItemSheet=shWrap(shipItemSheet);
 // The server stamps this page with its build tag. An old page (left open, or served from the offline cache) shows a bar once a newer build is live;
 // the owner chose a tap over a reload on its own, so nobody loses what they are doing. The outbox and photos live in IndexedDB either way.
 const GSV="__GSV__";
@@ -4604,11 +4626,124 @@ async function start(){
       if(ISR.size>up.size)for(const id of ISR.keys())if(!up.has(id))ISR.delete(id);
       const gone=Object.keys(ISS).filter(id=>!up.has(id));if(ch.length+gone.length>20){const n={};for(const id of up)n[id]=ISR.get(id).o;issAll(n)}else{gone.forEach(issDrop);for(const[id,o]of ch)issSet(id,o)}render();resolveNames()},()=>{});
       db.collection("inbox").onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.k==="string"&&typeof v.ph==="string")n[d.id]=v}ibAll(n);render()},()=>{});
+      db.collection("airead").onSnapshot(s=>{const n={};for(const d of s.docs){const v=d.data();if(v&&v.k===d.id&&v.a&&typeof v.a==="object")n[d.id]=v}aiGot(n)},()=>{});
       db.collection(COL).onSnapshot(s=>{clearTimeout(tm);warn("");const n={};for(const d of s.docs){const v=d.data();if(v&&typeof v.b==="string"&&v.b.length===N)n[d.id]=v}live=n;render();resolveNames()},()=>{clearTimeout(tm);warn(T("โหลดข้อมูลล่าสุดไม่สำเร็จ ลองรีโหลดหน้า","Live data did not load. Reload the page."))});
     }else renderUnit();
-    SYNC0=sP;loop();liveSock();
+    SYNC0=sP;loop();liveSock();aiResume();
   }catch(err){console.error("start failed",err);renderUnit()}
 }
+/* ---- AI fills in results from the photos (owner 2026-12-25 "AI ลงผลจากรูป", design A) ---- */
+// AIR: unit -> what functions/api/airead.js read from its waiting photos: a[item] = [status, [inbox ids], reason]. It only proposes: a row is open while
+// its item is still unchecked, a person confirms it, and from then on the unit's own record is what counts.
+// AIK: the unit the page shows. AIO: its opened row. AIDN: what this device confirmed (for the undo). AIPH: inbox id -> photo id, also after the photo left the inbox.
+let AIR={},AIK=null,AIO=null,AIH=null,AIJ=[],AIJB=false,AIT=0;const AIRUN=new Set(),AIWT=[],AIER=new Map(),AIDN=new Map(),AIPH=new Map(),AIMS=180000;
+const AISK=new Set((()=>{try{return JSON.parse(LS.get("aiSk")||"[]")}catch{return[]}})());
+const aiRunning=k=>AIRUN.has(k)||AIWT.includes(k)||AIR[k]?.st==="run"&&Date.now()-AIR[k].t0<AIMS;
+const aiPh=id=>INBOX[id]?.ph||XTR[id]?.ph||AIPH.get(id)||"";
+function aiGot(n){AIR=n;let w=0;for(const v of Object.values(n)){for(const p of v.ph||[])if(Array.isArray(p)&&!AIPH.has(p[0]))AIPH.set(p[0],p[1]);if(v.st==="ok"&&!v.er)AIER.delete(v.k);if(v.st==="run")w=Math.max(w,v.t0+AIMS-Date.now())}
+  clearTimeout(AIT);if(w>0)AIT=setTimeout(()=>{aiDraw();render()},w+500);render();gsIdle().then(aiDraw)}
+// How often an answer turned out right, from the last 5 checked rooms of the floor (242 rooms, 13,549 answers, 2026-12-25): [rooms with an answer][rooms that say the same] = done, to fix, not installed.
+const AICF={5:{5:[94,96,99],4:[78,79,91],3:[56,64,58]},4:{4:[89,95,99],3:[74,80,0]},3:{3:[95,95,99]}},AIOK=90;
+const aiNear=u=>mc("ain|"+u.k,()=>(byFl.get(u.f)||[]).filter(x=>x!==u&&live[x.k]?.at).map(uStats).filter(c=>c.d+c.x+c.w>=Math.min(40,c.n*.7)).sort((a,b)=>b.s.at-a.s.at).slice(0,5).map(c=>c.s));
+const aiHist=(u,i)=>aiNear(u).map(s=>sOf(s,i)).filter(c=>c!=="-");
+function aiSure(u,i,c){if(c==="0")return{p:0,w:""};const h=aiHist(u,i);if(h.length<3)return{p:0,w:T("ยังไม่มีห้องเทียบพอ","Too few units to compare")};
+  const n={};for(const x of h)n[x]=(n[x]||0)+1;const top=Object.keys(n).sort((a,b)=>n[b]-n[a])[0];if(n[top]>(n[c]||0))return{p:67,w:T("ห้องข้างๆ: ","Nearby units: ")+stbN(top)};
+  return{p:AICF[h.length]?.[n[c]]?.["1xw".indexOf(c)]||0,w:n[c]<h.length?T("ห้องข้างๆ ตอบไม่ตรงกัน","Nearby units differ"):""}}
+const aiSkK=(k,i)=>`${k}|${i}|${AIR[k]?.t0||0}`;
+// The page's rows by area, in the order of the checklist. m: done (checked by now), open (to confirm), skip (left unchecked on purpose), wait (still being read).
+function aiRows(u){const r=AIR[u.k],s=st(u),run=aiRunning(u.k);return sections(s.ty).map(x=>({sk:x.sk,label:x.label,rows:x.its.filter(i=>r?.a?.[i]||run&&sOf(s,i)==="-").map(i=>{const a=r?.a?.[i],c=sOf(s,i),m=c!=="-"?"done":!a?"wait":AISK.has(aiSkK(u.k,i))?"skip":"open",q=m==="open"?aiSure(u,i,a[0]):{p:0,w:""};
+  return{i,a,c,m,p:q.p,w:q.w,see:m==="open"&&q.p<AIOK,bulk:m==="open"&&q.p>=AIOK&&a[0]!=="1"&&a[0]!=="0"}})})).filter(x=>x.rows.length)}
+const aiOpenN=u=>{const r=AIR[u.k];if(!r?.a)return 0;const s=st(u);return itemsOf(s.ty).filter(i=>r.a[i]&&sOf(s,i)==="-"&&!AISK.has(aiSkK(u.k,i))).length};
+const aiEmpty=u=>{const s=st(u);return sections(s.ty).flatMap(x=>x.its.filter(i=>sOf(s,i)==="-").map(i=>[x,i]))};
+const aiCan=u=>!!ME?.ai&&!RO()&&inboxOf(u.k).length>0&&aiEmpty(u).length>0;
+const aiNew=k=>{const h=new Set((AIR[k]?.ph||[]).map(p=>p[0]));return AIR[k]?inboxOf(k).filter(([id,v])=>!h.has(id)&&!v.back).length:0};
+const aiErr=k=>{const e=AIER.get(k)||(AIR[k]?.st==="run"?"err":AIR[k]?.er);return!e?"":{key:T("คีย์ AI ใช้ไม่ได้ แจ้งแอดมิน","The AI key does not work. Tell an admin."),credit:T("เครดิต AI หมด แจ้งแอดมิน","The AI account is out of credit. Tell an admin."),busy:T("AI รับงานเต็มอยู่ ลองใหม่อีกครั้ง","The AI is busy. Try again."),none:T("ไม่มีรูปรอคัดในห้องนี้","No photos are waiting in this unit"),off:T("ต้องต่อเน็ตก่อน","You need to be online"),up:T("รูปยังส่งขึ้นไม่ครบ ลองใหม่อีกครั้ง","The photos have not finished uploading. Try again.")}[e]||T("อ่านไม่สำเร็จ ลองใหม่อีกครั้ง","Reading failed. Try again.")};
+// The line on the unit page.
+function aiBar(u){const n=aiOpenN(u),run=aiRunning(u.k);if(!run&&!n&&!aiCan(u))return"";const nP=inboxOf(u.k).length;
+  const [h,s,g]=run?[T("AI กำลังอ่านรูป","AI is reading the photos"),T("ทำงานอื่นต่อได้","You can carry on with other work"),T("ดู →","View →")]:n?[T(`AI อ่านรูปแล้ว ${n} ข้อรอยืนยัน`,`AI read the photos: ${n} to confirm`),T("แตะเพื่อดูคำตอบกับรูปทีละข้อ","Tap to see each answer with its photo"),T("ดู →","View →")]:AIR[u.k]||AIER.get(u.k)?["","",""]:[T("ให้ AI อ่านรูป","Let AI read the photos"),T(`อ่าน ${nP} รูป แล้วเสนอผลให้ยืนยัน`,`Reads ${nP} photo(s) and proposes results to confirm`),T("เริ่ม →","Start →")];
+  return h?`<button type="button" class="ibBar aiBar" data-aigo="${esc(u.k)}"><span><b>${h}</b><small>${s}</small></span><span class="ibGo">${g}</span></button>`:`<button type="button" class="ibBar aiBar" data-aigo="${esc(u.k)}"><span><b>${T("AI อ่านรูปแล้ว","AI read the photos")}</b><small>${aiErr(u.k)||T("แตะเพื่ออ่านอีกครั้ง","Tap to read them again")}</small></span><span class="ibGo">${T("ดู →","View →")}</span></button>`}
+const aiSt=u=>{const n=aiOpenN(u);return aiRunning(u.k)?T("กำลังอ่าน","Reading"):n?T(`รอยืนยัน ${n}`,`${n} to confirm`):T("ครบแล้ว","All done")};
+const aiHubT=u=>aiRunning(u.k)||aiOpenN(u)?`AI<br>${aiSt(u)}`:T("ให้ AI อ่าน","Let AI read");
+const aiHub=u=>aiRunning(u.k)||aiOpenN(u)||aiCan(u)?`<button type="button" class="aiGo" data-aigo="${esc(u.k)}" data-aist>${aiHubT(u)}</button>`:"";
+const AICL={"1":"--s1",x:"--sx",w:"--sw","0":"--mute"},aiWord=c=>c==="0"?T("มองไม่ชัด","Not clear"):stbN(c);
+function aiRowH(u,x){const{i,a,m}=x,c=m==="done"?x.c:a?.[0],nI=esc(P(nm(baseOf(i)))),ph=(a?.[1]||[]).map(aiPh).filter(Boolean),ro=RO(),op=AIO?.i===i&&m!=="done"&&m!=="wait"&&!ro,why=m==="open"?[a[2]?tx(a[2]):"",esc(x.w)].filter(Boolean).map(w=>`<span>${w}</span>`).join(""):"",mine=m==="done"&&AIDN.get(u.k+"|"+i)?.c===x.c;
+  const see=T("ให้คนดู","Check it"),lab=m==="wait"?T("กำลังอ่าน","Reading"):m==="skip"?T("ยังไม่ตรวจ","Not checked"):aiWord(c);
+  return`<div class="aiI ${{wait:"aiWt",skip:"aiSp"}[m]||m}${x.see?" see":""}" data-ak="r:${esc(String(i))}">${ph.length?`<button type="button" class="aiT" data-aiph="${esc(String(i))}" aria-label="${T("ดูรูป","View photo")} ${nI}"><img src="/api/thumb/${encodeURIComponent(ph[0])}" alt="" loading="lazy">${ph.length>1?`<i>${ph.length} ${T("รูป","photos")}</i>`:""}</button>`:`<span class="aiT">${icon("image")}</span>`}
+  <button type="button" class="aiN" data-aio="${esc(String(i))}"${m==="wait"||ro&&m!=="done"?" disabled":""}${m==="done"||m==="wait"?"":` aria-expanded="${op}"`}>${nI}<span><b style="--c:var(${AICL[m==="skip"?"0":c]||"--mute"})">${lab}</b>${why}</span></button>
+  <div class="aiV">${m==="open"?`<div class="aiP">${x.p?x.p+"%":""}${x.see?`<small>${see}</small>`:""}</div>`:""}${m==="wait"||ro?"":`<button type="button" class="aiK" data-aiok="${esc(String(i))}" aria-pressed="${m==="done"}"${m==="done"&&!mine?" disabled":""} aria-label="${m==="done"?mine?T("เลิกทำ","Undo"):T("ตรวจแล้ว","Checked"):m==="skip"||a?.[0]==="0"?T("เลือกสถานะ","Pick a status"):T("ยืนยัน","Confirm")} ${nI}">${icon(m==="skip"||m==="open"&&a[0]==="0"?"down":"check")}</button>`}</div>
+  ${op?`<div class="aiE"><div class="stbtns">${["1","x","w","-"].map(k=>`<button type="button" data-fx="${k}" data-aist2="${k}" aria-pressed="${k===(m==="skip"?"-":a[0])}">${icon(STI[k])}<span>${stbN(k)}</span></button>`).join("")}</div><textarea id="aiTx" rows="1" maxlength="1000" placeholder="${T("ต้องแก้อะไร (ไม่ใส่ก็ได้)","What to fix (optional)")}">${esc(a[0]==="x"?a[2]||"":"")}</textarea></div>`:""}</div>`}
+// The page as keyed parts, so that a change redraws its own rows only and the rest keeps its place, focus and motion.
+function aiParts(u){const Z=aiRows(u),r=AIR[u.k],run=aiRunning(u.k),all=Z.flatMap(z=>z.rows),got=all.filter(x=>x.a&&(x.m==="done"||x.a[0]!=="0")).length,err=run?"":aiErr(u.k),nw=run?0:aiNew(u.k),can=aiCan(u),P1=[],add=(k,h)=>{P1.push([k,h]);return h};
+  const rooms=U.filter(x=>x===u||AIR[x.k]&&(aiOpenN(x)>0||aiRunning(x.k))||AIWT.includes(x.k)||AIRUN.has(x.k));
+  const head=add("t",`<h2 id="shT" data-ak="t">${T("ห้อง","Unit")} ${esc(u.u)}<small>${run&&!got?T("AI กำลังอ่านรูป","AI is reading the photos"):r?T(`อ่านจาก ${r.n} รูป ได้ ${got} ข้อ`,`Read ${r.n} photo(s): ${got} item(s)`):T("AI ลงผลจากรูป","AI results from photos")}</small></h2>`);
+  const strip=add("m",`<div data-ak="m">${rooms.length>1?`<div class="aiR">${rooms.map(x=>`<button type="button" data-airoom="${esc(x.k)}" aria-pressed="${x===u}">${esc(x.u)}<small>${aiSt(x)}</small></button>`).join("")}</div>`:""}</div>`);
+  const msg=add("e",`<div data-ak="e">${run?`<div class="aiM" role="status"><span class="spn"></span><span>${T("กำลังอ่านรูป ปิดหน้านี้ได้ คำตอบขึ้นเองเมื่อเสร็จ","Reading the photos. You can close this page; the answers appear when they are ready.")}</span></div>`:err||can&&(nw||!all.some(x=>x.m==="open"))?`<div class="aiM"><span>${err||(nw?T(`มีรูปใหม่ ${nw} รูปที่ยังไม่ได้อ่าน`,`${nw} new photo(s) not read yet`):T("ยังมีข้อที่ไม่ได้ตรวจ ให้ AI อ่านรูปที่รออยู่ได้อีก","Some items are not checked. The AI can read the waiting photos again."))}</span>${can?`<button type="button" data-aiagain>${T("อ่านใหม่","Read again")}</button>`:""}</div>`:!all.length?`<p class="note">${T("ยังไม่มีคำตอบของห้องนี้","No answers for this unit yet")}</p>`:""}</div>`);
+  const cols=[[],[]],len=[0,0];Z.forEach((z,n)=>{const j=len[0]<=len[1]?0:1,b=z.rows.filter(x=>x.bulk).length,left=z.rows.filter(x=>x.m==="open"||x.m==="wait").length;len[j]+=z.rows.length+1;
+    cols[j].push(`<section class="aiZ" style="order:${n}">${add("h:"+z.sk,`<div class="aiZh" data-ak="h:${esc(z.sk)}"><h3>${esc(z.label)}</h3><small>${z.rows.length} ${T("ข้อ","items")}</small>${b&&!RO()?`<button type="button" data-aiall="${esc(z.sk)}">${T(`ยืนยัน ${b} ข้อ`,`Confirm ${b}`)}</button>`:left?"":`<em>${T("ครบแล้ว","All done")}</em>`}</div>`)}${z.rows.map(x=>add("r:"+x.i,aiRowH(u,x))).join("")}</section>`)});
+  const foot=add("f",`<p class="aiF" data-ak="f">${all.some(x=>x.m==="open")&&!RO()?T("% มาจากผลของห้องที่ตรวจล่าสุดในชั้นนี้ ปุ่มยืนยันของหมวดไม่รวมข้อที่ตอบว่าเสร็จ และข้อสีส้ม ต้องกดทีละข้อ","The % comes from the units checked last on this floor. An area's button leaves out items read as done and the orange ones: confirm those one by one."):""}</p>`);
+  return{head,body:`${strip}${msg}<div class="aiG">${cols.map(c=>`<div class="aiC">${c.join("")}</div>`).join("")}</div>${foot}`,two:rooms.length>1,parts:P1,shape:u.k+"|"+P1.map(p=>p[0]).join()+"|"+cols.map(c=>c.length)}}
+function aiSheet(){const u=byKey[AIK];if(!u)return;const p=aiParts(u);AIH={shape:p.shape,m:new Map(p.parts)};openSheet(`<div class="uh">${p.head}${xBtn}</div><div class="aiW${p.two?" aiTwo":""}">${p.body}</div>`,{wide:true,ai:true});const h=$("sheet").querySelector(":scope>.uh");$("sheet").style.setProperty("--aih",h.offsetHeight-1+"px");aiStrip()}
+const aiEl=k=>$("sheet").querySelector(`:scope>:not(.shGh) [data-ak="${CSS.escape(k)}"]`);
+const aiStrip=()=>{const r=$("sheet").querySelector(".aiR"),b=r?.querySelector("[aria-pressed=true]");if(b){r.scrollLeft=b.offsetLeft-r.clientWidth/2+b.offsetWidth/2}};
+function aiDraw(){const sh=$("sheet");for(const b of sh.hidden?[]:sh.querySelectorAll("[data-aist]")){const u=byKey[b.dataset.aigo],h=u?aiHubT(u):"";if(h&&b._h!==h)b.innerHTML=b._h=h}
+  const u=byKey[AIK],W=!sh.hidden&&sh.classList.contains("aiS")&&u&&AIH?sh.querySelector(":scope>.aiW"):null;if(!W)return;const p=aiParts(u),ta=$("aiTx"),tv=ta&&ta.value!==ta.defaultValue?ta.value:null,fc=document.activeElement===ta?ta?.selectionStart:null;
+  W.classList.toggle("aiTwo",p.two);const put=(k,h)=>{const e=aiEl(k);if(!e)return;const f=e.contains(document.activeElement)?["aiok","aio","airoom"].find(a=>document.activeElement.dataset[a]!=null):null,v=f&&document.activeElement.dataset[f],was=e.querySelector(".aiK")?.getAttribute("aria-pressed"),sl=e.querySelector(".aiR")?.scrollLeft;e.outerHTML=h;const n=aiEl(k),r=n.querySelector(".aiR");if(r&&sl!=null)r.scrollLeft=sl;
+    if(f)n.querySelector(`[data-${f}="${CSS.escape(v)}"]`)?.focus({preventScroll:true});const b=n.querySelector(".aiK[aria-pressed=true]");if(b&&was==="false"&&!matchMedia("(prefers-reduced-motion:reduce)").matches)b.animate([{scale:.7},{scale:1.12},{scale:1}],{duration:260,easing:"cubic-bezier(.2,.8,.2,1)"})};
+  if(p.shape===AIH.shape){for(const[k,h]of p.parts)if(AIH.m.get(k)!==h)put(k,h)}else{put("t",p.head);const y=sh.scrollTop;W.innerHTML=p.body;sh.scrollTop=y;aiStrip()}
+  AIH={shape:p.shape,m:new Map(p.parts)};const t2=$("aiTx");if(t2&&t2!==ta&&tv!=null){t2.value=tv;if(fc!=null){t2.focus({preventScroll:true});t2.setSelectionRange(fc,fc)}}}
+// Opens a unit's answers over its own page; go: read it first when nothing was read yet.
+function aiOpen(k,go){const u=byKey[k];if(!u)return;AIK=k;AIO=null;if(sel!==k||!document.body.classList.contains("uopen")){pick(k);renderUnit()}aiSheet();if(go&&!AIR[k]&&!aiRunning(k)&&aiCan(u))aiRead(k);
+  $("sheet").scrollTop=0;if(SHCUR)SHCUR.y=0;walkLoad(k).then(aiDraw)}
+// What the reader is told about an item: its area and name in both languages, the last rooms of the floor, the words the team used for it there.
+function aiAsk(u){const W=new Map();for(const x of byFl.get(u.f)||[])for(const[,v]of issOf(x.k)){if(v.i===-1||v.crew||v.src==="cu"||v.st==="note"&&v.ev!=="x")continue;const t=evTx(v).split("\n")[0].trim();if(t.length<2||t.length>60)continue;const m=W.get(String(v.i))||new Map();m.set(t,(m.get(t)||0)+1);W.set(String(v.i),m)}
+  return aiEmpty(u).slice(0,200).map(([x,i])=>{const n=nm(baseOf(i));return{i:String(i),g:`${x.g[0]} ${x.g[1]}${x.k>1?" "+x.k:""}`,n:n[1]&&n[1]!==n[0]?`${n[0]} (${n[1]})`:n[0],h:aiHist(u,i).join(""),w:[...W.get(String(i))||[]].sort((a,b)=>b[1]-a[1]).slice(0,3).map(e=>e[0])}})}
+async function aiRead(k){const u=byKey[k];if(!u||AIRUN.has(k)||!aiCan(u))return;AIRUN.add(k);AIER.delete(k);aiDraw();render();
+  try{if(OFF)throw{status:"off"};
+    // The server reads what has reached it: photos still on the phone go first.
+    for(let n=0;Q.some(e=>e.c==="inbox")||inboxOf(k).some(([,v])=>v.ph.startsWith("l-"));n++){if(n>=240)throw{status:"up"};if(!(n%20))flush();await new Promise(r=>setTimeout(r,500))}
+    const its=aiAsk(u);if(its.length){const r=await api("POST","ai/read",{k,its});if(r.er)AIER.set(k,r.er)}}
+  catch(e){if(e.status!==409)AIER.set(k,typeof e.status==="string"?e.status:isNet(e)?"off":{404:"none",503:"key"}[e.status]||"err")}
+  finally{AIRUN.delete(k);aiDraw();render()}}
+// Units whose photos were just sorted are read without being asked, two at a time.
+function aiAuto(ks){for(const k of ks){const u=byKey[k];if(u&&aiCan(u)&&!aiRunning(k))AIWT.push(k)}const go=()=>{while(AIWT.length&&AIRUN.size<2)aiRead(AIWT.shift()).finally(go)};go()}
+// Confirms rows: all statuses in one save, only where the item is still unchecked, each with its record, at once; the photos follow (aiJobs).
+async function aiPut(L){const k=AIK,u=byKey[k];if(!u||RO())return[];const s0=st(u);L=L.filter(x=>sOf(s0,x.i)==="-");if(!L.length){aiDraw();return[]}
+  const ok=await save(u,s=>{let b=s.b;const e={...s.e};for(const{i,c}of L){if(sOf(s,i)!=="-")continue;if(typeof i==="number")b=b.slice(0,i)+c+b.slice(i+1);else e[i]=c}return{b,e}});if(!ok)return[];
+  const at=Date.now(),of=new Map(inboxOf(k).map(([id,v])=>[v.ph,id]));
+  L.forEach(({i,c,t,ib},n)=>{const op=c==="x"&&issOf(k).find(([,v])=>v.i===i&&(v.st==="open"||v.st==="fixed")),id=op?op[0]:"i"+(at+n).toString(36)+Math.random().toString(36).slice(2,6);
+    ib=ib.map(x=>INBOX[x]?x:of.get(aiPh(x))||x);const have=ib.filter(x=>!INBOX[x]).map(aiPh).filter(p=>p&&!/^(p[0-9a-z]+$|l-)/.test(p));
+    if(!op){const e={t:"d",c:ICOL,id,m:"PUT",base:0,x:fillMe({k,u:u.u,i,st:c==="x"?"open":"note",t:t||"",team:u.team||"",tr:trOf(i),due:"",ph:have,ph2:[],by:me,at:at+n,...(c==="x"?{}:{ev:c})}),fn:null};Q.push(e);qApply(e)}
+    AIDN.set(k+"|"+i,{c,id,own:!op});if(ib.length)AIJ.push({k,id,i,c,ib})});
+  emit(new Set([ICOL]));qSave();snapSave();offUI();AIO=null;aiDraw();flush();aiJSave();aiJobs();return L.map(x=>x.i)}
+// Takes back what aiPut saved: unchecked again, the record goes, its photos return to the unit.
+async function aiUndo(k,is){const u=byKey[k];if(!u||RO())return;const s0=st(u),D=is.map(i=>[i,AIDN.get(k+"|"+i)]).filter(([i,d])=>d&&sOf(s0,i)===d.c);if(!D.length)return;
+  if(!await save(u,s=>{let b=s.b;const e={...s.e};for(const[i,d]of D){if(sOf(s,i)!==d.c)continue;if(typeof i==="number")b=b.slice(0,i)+"-"+b.slice(i+1);else e[i]="-"}return{b,e}}))return;
+  const back=[];for(const[i,d]of D){AIDN.delete(k+"|"+i);const v=ISS[d.id];if(!d.own||!v||v.by!==me||(v.ph2||[]).length||v.st!==(d.c==="x"?"open":"note"))continue;AIJ=AIJ.filter((j,n)=>j.id!==d.id||!n&&AIJB);back.push(...v.ph||[]);db.collection(ICOL).doc(d.id).delete().catch(()=>{});issDrop(d.id)}
+  aiDraw();render();aiJSave();await rgBack(k,back)}
+// Photos of confirmed rows: each goes to the archive once, onto its records, then out of the inbox. The list is kept on the device, so closing the app loses none.
+const aiJSave=()=>IDB.put("kv","aiJ",AIJ).catch(()=>{});
+async function aiJobs(){if(AIJB||!AIJ.length||RO())return;AIJB=true;let again=0;
+  while(AIJ.length){const j=AIJ[0],u=byKey[j.k];
+    try{if(u&&ISS[j.id]){const ib=[],ph=[];if(j.ib.some(x=>!aiPh(x)))await walkLoad(j.k);
+        for(const id of j.ib){const v=INBOX[id];let p=aiPh(id);if(v){[p]=await promoteIb([[id,v]],tgCap(u,{i:j.i,kind:j.c==="x"?"งานต้องแก้ไข":j.c==="w"?"ยังไม่ติดตั้ง":"เสร็จ",t:ISS[j.id]?.t,tag:j.c==="x"?"#ดีเฟกต์":""}));ib.push([id,p])}if(p&&!p.startsWith("l-"))ph.push(p)}
+        if(ISS[j.id]&&ph.length){if(ph.some(f=>!(ISS[j.id].ph||[]).includes(f))&&!await upd(j.id,x=>({ph:[...new Set([...(x.ph||[]),...ph])]})))throw 0;await rgDone({keys:[],ib})}}
+      AIJ.shift();aiJSave();aiDraw()}
+    catch(e){again=1;if(!OFF&&!isNet(e)&&(j.n=(j.n||0)+1)>=5){AIJ.shift();aiJSave();warn(T(`แนบรูปไม่สำเร็จ ห้อง ${u?.u||""} `,`Photo not attached, unit ${u?.u||""} `)+(u?iWhere(j.i,u):""));continue}break}}
+  AIJB=false;if(again&&AIJ.length)setTimeout(aiJobs,15000)}
+function aiResume(){IDB.get("kv","aiJ").then(a=>{if(Array.isArray(a)&&a.length)AIJ=[...a,...AIJ];const go=()=>{if(!AIJ.length)return;if(SYNCED)aiJobs();else setTimeout(go,1500)};go()}).catch(()=>{})}
+const aiRowOf=i=>{const u=byKey[AIK];return u?aiRows(u).flatMap(z=>z.rows).find(x=>String(x.i)===String(i)):null};
+document.addEventListener("click",async e=>{const t=e.target.closest?.("[data-aigo],#sheet.aiS :is([data-airoom],[data-aiagain],[data-aiall],[data-aiok],[data-aio],[data-aiph],[data-aist2])");if(!t||t.closest(".shGh"))return;const d=t.dataset;
+  if(d.aigo){aiOpen(d.aigo,true);return}
+  if(d.airoom){if(d.airoom!==AIK)mayClose(()=>aiOpen(d.airoom));return}
+  if(d.aiagain!=null){t.disabled=true;aiRead(AIK);return}
+  if(d.aiall){const u=byKey[AIK],k=AIK,z=u&&aiRows(u).find(x=>x.sk===d.aiall);if(!z)return;const l=await aiPut(z.rows.filter(x=>x.bulk).map(x=>({i:x.i,c:x.a[0],t:x.a[0]==="x"?x.a[2]:"",ib:x.a[1]})));if(l.length)toastSaved("✓ "+T(`ยืนยัน ${l.length} ข้อแล้ว`,`Confirmed ${l.length} item(s)`),()=>aiUndo(k,l));return}
+  const x=aiRowOf(d.aiok??d.aio??d.aiph??AIO?.i);if(!x)return;
+  if(d.aiph!=null){lbOpen((x.a?.[1]||[]).map(aiPh).filter(Boolean).map(p=>"/api/blob/"+encodeURIComponent(p)),0);return}
+  const opn=AIO?.i===x.i,tx=()=>opn&&$("aiTx")?$("aiTx").value.trim():null,typed=()=>opn&&$("aiTx")&&$("aiTx").value!==$("aiTx").defaultValue;
+  if(d.aiok!=null){if(x.m==="done"){aiUndo(AIK,[x.i]);return}if(x.a[0]==="0"||x.m==="skip"){AIO=opn?null:{i:x.i};aiDraw();return}aiPut([{i:x.i,c:x.a[0],t:x.a[0]==="x"?tx()??x.a[2]:typed()?tx():"",ib:x.a[1]}]);return}
+  if(d.aio!=null){if(x.m==="done"){renderUnit();itemSheet(x.i);return}const go=()=>{AIO=opn?null:{i:x.i};aiDraw()};typed()?mayClose(go):AIO&&$("aiTx")&&$("aiTx").value!==$("aiTx").defaultValue?mayClose(go):go();return}
+  const c=d.aist2;if(c==="-"){AISK.add(aiSkK(AIK,x.i));LS.set("aiSk",JSON.stringify([...AISK].slice(-400)));AIO=null;aiDraw();render();return}
+  AISK.delete(aiSkK(AIK,x.i));aiPut([{i:x.i,c,t:c==="x"||typed()?tx():"",ib:x.a[1]}])});
 /* ---- checking a room by its list (owner 2026-12-24 "เอาขึ้นหน้าตรวจจริง"): likely photos stand out, the next unchecked item is one tap away, leaving names what is missing ---- */
 // Where in the walk each item (i) and area (z) was photographed, from 10 checked units of floor 1: 20 steps from the door to the end.
 const LKW={"i":{"cmxilfyq1jgor":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,12,24,26],"22":[4,9,9,5,2,7,23,43,45,31,15,5,1,0,0,0,0,0,0,0],"cmxhswqa90y1":[0,0,0,0,1,5,10,9,4,7,20,30,26,20,23,29,27,14,4,1],"cmxflt51s066":[0,0,1,3,9,16,20,19,12,4,1,0,0,0,0,0,0,0,0,0],"cmxhvfal0m67":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,15,48,70],"clv1":[14,29,37,30,21,16,12,6,2,0,0,0,0,0,0,0,0,0,0,0],"cmxju8ag7p30l":[0,0,0,0,0,0,3,11,24,45,79,116,136,140,129,101,63,29,8,1],"cbd0":[0,0,0,0,0,0,0,0,2,12,36,64,76,68,57,53,46,29,11,2],"cmxjupejdtz9f":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,5,22,58,76],"27":[0,0,0,0,0,0,0,0,0,0,1,6,19,38,53,57,45,26,9,2],"9":[41,92,120,102,62,33,23,17,9,3,0,0,0,0,0,0,0,0,0,0],"21":[4,9,12,13,12,14,31,53,53,33,16,5,1,0,0,0,0,0,0,0],"cbd2":[0,0,0,0,0,0,0,0,1,6,19,37,46,42,30,15,4,1,0,0],"cmxjtfses8k6a":[0,0,3,15,40,55,44,27,13,4,1,0,0,0,0,1,3,8,10,5],"15":[0,0,0,2,6,10,8,8,10,8,3,1,0,0,1,9,31,62,68,41],"cbt1":[0,0,0,1,9,26,41,38,28,18,8,2,0,0,0,0,0,2,7,10],"cmxhunsfo94n4":[0,0,0,0,1,5,10,8,3,1,0,0,0,0,0,0,0,2,7,10],"cmxiley7gvz0n":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,10,31,53,48,22],"cmxhv1vw0f47q":[50,34,11,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"cmxhuoe1voxjf":[0,0,0,1,9,27,44,47,45,35,17,4,1,0,0,0,0,0,0,0],"clv0":[25,55,72,64,40,19,11,11,8,3,0,0,0,0,0,0,0,0,0,0],"cmxjt9j2odyya":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,10,34,62,58,27],"20":[6,15,26,38,46,39,23,14,11,6,2,0,0,0,0,0,0,0,0,0],"cmxildijuhgim":[14,29,34,23,10,7,10,8,3,1,0,0,0,0,0,0,0,0,0,0],"1":[0,0,0,0,1,5,10,8,3,1,0,0,0,0,0,0,0,0,0,0],"clv4":[0,0,0,0,0,1,3,11,22,28,24,16,8,7,15,19,13,4,1,0],"28":[4,9,9,5,2,4,13,24,28,23,14,5,1,0,0,0,0,0,0,0],"cbt3":[11,23,26,24,25,25,19,11,4,1,0,0,0,0,0,0,0,0,0,0],"cmxk6c7yb82n":[60,41,13,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"cmxfti30py0u":[0,0,0,0,0,0,0,0,0,1,3,9,16,21,21,11,3,0,0,0],"cmxht18wxldo":[0,0,2,8,24,37,36,24,10,2,0,0,0,0,0,0,0,0,0,0],"clv3":[17,29,24,9,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"cmxhule4u7uls":[0,0,0,0,0,0,0,0,2,6,10,7,2,0,0,0,0,0,0,0],"cmxm8szvtbdt":[0,0,0,0,0,0,0,3,7,10,6,2,3,7,10,6,2,0,0,0]},"z":{"gbalcony":[0,0,0,1,2,3,3,2,3,3,1,0,0,0,1,10,35,75,100,87],"4":[9,21,24,17,13,20,53,95,100,69,35,12,2,0,0,0,0,0,0,0],"gmxfrwtwx":[0,0,0,0,0,2,5,10,18,33,57,84,97,100,98,85,59,30,9,2],"0":[5,10,14,24,53,88,100,82,53,29,12,3,0,0,0,0,2,6,10,11],"gliving":[38,82,100,79,47,26,19,15,8,2,0,0,0,0,0,0,0,0,0,0],"gentrance":[100,77,42,36,40,34,20,12,9,5,1,0,0,0,0,0,0,0,0,0]}};

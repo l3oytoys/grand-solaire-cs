@@ -147,7 +147,7 @@ suite("smoke: fresh local database, two users (alice is admin)", async (t) => {
   assert.match(await a.page.textContent('[data-u="dave"] .usH'), /dave/, "the row shows the sign-in ID");
   const rd = await fetch(base + "/api/login", { method: "POST", body: JSON.stringify({ id: "dave", pw: pd }) });
   const md = await (await fetch(base + "/api/me", { headers: { cookie: rd.headers.get("set-cookie").split(";")[0] } })).json();
-  assert.equal(md.ro, true, "dave is view only");
+  assert.equal(md.ro, true, "dave is view only"); assert.equal(md.ai, false, "no key on this server: the photo reader is off");
 
   step("a user's access can be changed in its row, and the search finds users by name or ID");
   await a.page.click('[data-u="dave"] [data-ua="role"][data-r="edit"]');

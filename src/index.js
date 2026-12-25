@@ -55,6 +55,7 @@ import { authenticate, login, logout, me, changeName, changePassword } from "../
 import * as users from "../functions/api/users.js";
 import { onRequestPost as translate } from "../functions/api/translate.js";
 import * as ai from "../functions/api/ai.js";
+import { hasKey, onRequestPost as aiRead } from "../functions/api/airead.js";
 import { onRequestPost as zip } from "../functions/api/zip.js";
 export { Hub } from "./hub.js";
 // /crew is its own page (public/crew.html, owner 2026-12-21 "ให้สร้างใหม่เลย"): it shares only the server API with LIFF.
@@ -134,7 +135,7 @@ export default {
       if (p === "/api/avatar" && m === "POST") return await saveAvatar(request,env,"cs:"+user.id,poke);
       // A read-only account may look at everything but change nothing; it can still change its own name and password, print (doc numbers) and download photos (zip).
       if (user.ro && m !== "GET" && p !== "/api/password" && p !== "/api/name" && p !== "/api/docno" && p !== "/api/tr" && p !== "/api/zip") return json({ error: "read only" }, 403);
-      if (p === "/api/me" && m === "GET") return me({ user });
+      if (p === "/api/me" && m === "GET") return me({ user, ai: hasKey(env) });
       if (p === "/api/name" && m === "POST") return await changeName({ request, env, user });
       if (p === "/api/password" && m === "POST") return await changePassword({ request, env, user });
       if (p === "/api/crew-accounts") return await crewAccounts(request,env,user,poke);
@@ -153,6 +154,7 @@ export default {
       if (p === "/api/tr" && m === "POST") return await translate({ request, env, user });
       if (p === "/api/ai/quota" && m === "GET") return await ai.onRequestGet({ env });
       if (p === "/api/ai/scan" && m === "POST") return await ai.onRequestPost({ request, env, user });
+      if (p === "/api/ai/read" && m === "POST") return await aiRead({ request, env, user, ctx, poke });
       if (p === "/api/zip" && m === "POST") return await zip({ request, env, ctx });
       if (p === "/api/upload" && m === "POST") return await upload({ request, env, user });
       if (p === "/api/promote" && m === "POST") return await onPromote({ request, env, user });

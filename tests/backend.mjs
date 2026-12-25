@@ -1,12 +1,12 @@
 // API-level regression checks for the doc write rules, login lockout, caching and the user script. Run by `npm test`.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { suite, check, answer, run, root, ALICE, BOB, who } from "./harness.mjs";
+import { sleep, suite, check, answer, run, root, ALICE, BOB, who } from "./harness.mjs";
 import { crewSend } from "./crew-send.mjs";
 import { crewLang } from "./crew-lang.mjs";
 import { crewBugs } from "./crew-bugs.mjs";
 
-suite("backend: doc writes, audit, login, caching, scripts", async ({ base, persist, session, browser, login }) => {
+suite("backend: doc writes, audit, login, caching, scripts", async ({ base, persist, session, browser, login, ai }) => {
   const A = await session(ALICE), B = await session(BOB);
   const audit = async (id) => (await A("GET", "/api/audit?after=0")).body.rows.filter((r) => r.id === id);
   // A crew page shows a save at once and sends it behind: read the server once the page has sent everything (offline it cannot).
@@ -998,6 +998,35 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     }
   });
 
+  await check("AI reads a unit's waiting photos into proposals only: r2 and issues stay, answers are checked, failures say why", async () => {
+    const k = "u508", row = async () => (await doc("airead", k))?.data, its = [...Array(30).keys()].map((n) => ({ i: n < 29 ? String(n) : "cabc~2", g: "ห้องน้ำ", n: "ข้อ " + n, h: n ? "wwwx1" : "", w: n === 1 ? ["รอยขีดข่วน"] : [] })), ask = (x = {}) => B("POST", "/api/ai/read", { k, its, ...x });
+    assert.equal((await B("GET", "/api/me")).body.ai, true, "the page knows there is a key");
+    assert.equal((await ask()).status, 404, "no photos yet"); assert.equal(await row(), undefined);
+    for (const x of [{ k: "../x" }, { its: [] }, { its: [{ i: "1", n: "" }] }, { its: [{ i: "a b", n: "x" }] }]) assert.equal((await ask(x)).status, 400, JSON.stringify(x));
+    const ph = [], used = async () => JSON.stringify([await doc("r2", k), await doc("issues", "x")]), before = await used();
+    for (let n = 0; n < 3; n++) { const { id } = (await B("POST", "/api/upload?stage=1", new Uint8Array([255, 216, 255, n]), { "content-type": "image/jpeg" })).body; ph.push(id); await B("PUT", `/api/doc/inbox/air${n}`, { k, u: "508", f: 5, ph: id, at: 10 - n }); }
+    await B("PUT", "/api/doc/inbox/airx", { k, u: "508", f: 5, ph: ph[0], at: 1, x: 1 });
+    // Two photos an item at most, numbers that do not exist are dropped, words only with "to fix" and "cannot tell".
+    ai.seen = []; ai.answer = (x) => x.n === 1 ? ["1", [1, 9], "ไม่ใช้"] : x.n === 2 ? ["x", [3, 2, 1], "ขอบบิ่น <b>"] : x.n === 30 ? ["0", [], "มืด"] : ["w", [2], ""];
+    const [r, twice] = await Promise.all([ask(), sleep(150).then(() => ask())]); assert.deepEqual([r.status, r.body.ok, r.body.n, r.body.got], [200, true, 3, 30], JSON.stringify(r.body)); assert.ok([200, 409].includes(twice.status));
+    const v = await row(); assert.deepEqual([v.st, v.er, v.n, v.a["0"], v.a["1"], v.a["cabc~2"], v.a["5"]], ["ok", undefined, 3, ["1", ["air2"], ""], ["x", ["air0", "air1"], "ขอบบิ่น <b>"], ["0", [], "มืด"], ["w", ["air1"], ""]]);
+    assert.equal(await used(), before, "nothing is entered by itself");
+    const q = ai.seen.slice(0, 3).sort((a, b) => a.items[0].n - b.items[0].n); assert.deepEqual(q.map((x) => x.items.length), [14, 14, 2]); assert.ok(q.every((x) => x.photos === 3 && x.headers.authorization === "Bearer test-key" && x.body.output_config.effort === "low"));
+    assert.deepEqual(q.map((x) => JSON.stringify([x.body.system, x.body.output_config, x.body.messages[0].content.slice(0, -1)])).filter((x, n, a) => x !== a[0]), [], "the same photos and rules in front, so the cache is used");
+    assert.match(q[0].body.messages[0].content.at(-1).text, /2\. ห้องน้ำ · ข้อ 1 \| last rooms: w w w x 1 \| words used: รอยขีดข่วน/);
+    // Asked again for some items only: the other answers stay. While one reading runs a second is refused.
+    ai.seen = []; ai.answer = () => ["1", [1], ""]; ai.wait = 700; const p1 = ask({ its: its.slice(0, 1) }); await sleep(300); assert.equal((await row()).st, "run"); assert.equal((await ask()).status, 409); await p1; ai.wait = 0;
+    assert.deepEqual([(await row()).a["0"][0], (await row()).a["1"][0], Object.keys((await row()).a).length], ["1", "x", 30]);
+    // An answer that breaks the schema is asked for once more and never kept half; a refused key, an empty account and a refusal say so.
+    ai.seen = []; ai.next = [{ stop: "schema_enforcement_failed" }]; assert.equal((await ask({ its: its.slice(0, 2) })).body.ok, true); assert.equal(ai.seen.length, 2);
+    for (const [n, er, tries] of [[{ status: 401, type: "authentication_error" }, "key", 1], [{ status: 402, type: "billing_error" }, "credit", 1], [{ stop: "refusal" }, "err", 3]]) { ai.seen = []; ai.next = [n]; const x = await ask(); assert.deepEqual([x.body.ok, x.body.er, ai.seen.length], [false, er, tries], er); assert.deepEqual([(await row()).st, (await row()).er], ["ok", er]); }
+    assert.equal((await A("PUT", "/api/users/bob", { name: BOB.name, ro: true })).status, 200);
+    try { assert.equal((await ask()).status, 403, "read only"); } finally { await A("PUT", "/api/users/bob", { name: BOB.name, ro: false }); }
+    assert.equal((await fetch(base + "/api/ai/read", { method: "POST", body: "{}" })).status, 401, "signed out");
+    assert.equal((await B("PUT", "/api/doc/airead/u508", { k })).status, 400, "only the server writes proposals");
+    for (const n of [0, 1, 2, "x"]) await B("DELETE", "/api/doc/inbox/air" + n); ai.next = []; ai.answer = () => ["w", [1], ""];
+  });
+
   await check("a locked account answers exactly like a wrong password", async () => {
     const login = async (id, pw) => { const r = await fetch(base + "/api/login", { method: "POST", body: JSON.stringify({ id, pw }) }); return [r.status, await r.text()]; };
     const nobody = await login("nosuchuser", "wrong-wrong");
@@ -1054,4 +1083,4 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await A2("GET", "/api/audit?after=0")).body.rows.filter((x) => x.col === "users" && x.id === ALICE.id && x.data.includes("script")).map((x) => JSON.parse(x.data).admin).at(-1), true);
     run("node", ["scripts/add-user.mjs", BOB.id, BOB.name, "--no-admin", "--local", "--persist-to", persist], BOB.pw + "\n");
   });
-});
+}, { ai: true });

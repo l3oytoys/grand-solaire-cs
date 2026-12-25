@@ -78,7 +78,8 @@ export async function logout(request, env) {
   res.headers.set("set-cookie", setCookie("", 0));
   return res;
 }
-export const me = ({ user }) => json({ id: user.id, name: user.name, admin: user.admin, ro: user.ro, must: user.must });
+// ai: the photo reader has its key (functions/api/airead.js), so the page may offer it.
+export const me = ({ user, ai }) => json({ id: user.id, name: user.name, admin: user.admin, ro: user.ro, must: user.must, ai: !!ai });
 // A person renames themself; the audit row is the one an admin's rename writes.
 export async function changeName({ request, env, user }) {
   const name = str((await body(request)).name).trim();
