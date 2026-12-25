@@ -64,3 +64,9 @@ Owner: "ใส่ functions search ทั้งหมด ให้ cs ด้ว�
 - Suggested: no training at first. Try a ready model on Workers AI (`@cf/google/gemma-4-26b-a4b-it`, or `@cf/moondream/moondream3.1-9B-A2B`, which has point/detect) on about 100 sorted photos and compare with what people recorded. Estimate about 32 neurons a photo, so about 300 photos a day inside the free 10,000. Accuracy is not measured. Gemini's free tier may use the photos to improve Google products, so do not send customers' rooms there.
 
 - **Quicker room check from walk photos** (owner 2026-12-23): shipped 2026-12-24, see [photo-inbox](photo-inbox.md).
+
+## ชื่องานซ้ำหลายหมวดในเว็บช่าง (25 ธ.ค. 2026, รอเจ้าของเลือก A/B)
+- เจ้าของ: "เหมือนมีช่างกรอกผิด … ประตูห้องน้ำห้องนอน ช่วงลงข้อเดียวไม่ได้ลงแยกกัน … ให้มันเป็นรายการเดียวไม่แยกห้องค่อยแสดงห้องเอา" แล้ว "ลองออกแบบ"
+- สาเหตุ: หน้าเลือกงานมี "ประตู" 3 ข้อ (ห้องน้ำ `cbt3`, ห้องนอน `clv4`, ห้องทำงาน `cmxhv25qlqtst`) ช่างกดอันแรกแล้วลงรวมในบันทึก ชื่อซ้ำแบบนี้มีอีก: งานสี ผนัง ปลั๊ก/สวิตช์ หน้าต่าง ฝ้า แอร์ ยาแนว กระเบื้อง แสงสว่าง ฟลอร์เดรน
+- ชั้น 8 ทั้ง 20 ห้องลงแต่ `cbt3` ข้อ `clv4` ว่าง: บันทึกบอกเสร็จทั้งสองบาน 810 811 818 819 828 829 830 836 839 841 · บอกว่าห้องนอนเสร็จ เหลือห้องน้ำ แต่ขึ้นเป็นติดปัญหา 812 813 816 831 833 834 840 842 · ห้องน้ำเสร็จ เหลือห้องนอน แต่ขึ้นเป็นติดปัญหา 814 · 808 เสร็จ ไม่มีข้อความ ให้คนดูรูป · ยังไม่แก้ข้อมูลจริง
+- แบบ: A แถวแยกตามที่ มีแท็บ · B ห้องละแถว เห็นทุกที่ ลงครบในหน้าเดียว (แนะนำ) · ทั้งสองแบบ `jobIds` หางานจากชื่อแทนรหัส ข้อมูลยังเก็บแยกข้อเหมือนเดิม CS ไม่เปลี่ยน
