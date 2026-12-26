@@ -117,3 +117,4 @@
 - A bar stuck to a popup's bottom (`.tysv`) must reach past the popup's own bottom padding, else the list shows below it. Its colour is `--shb`; `--bg` inside a popup is the card colour.
 - Pages of CS that keep the open unit beside them are only the map and งานค้าง. A new page needs no place for it: `setView` drops `uopen` for all others, or the body keeps its right padding and shows an empty strip.
 - crew.html: a change made straight on `D` (name, picture) must also go into `W` and call `keepNow()`: `take()` compares with `W`, finds nothing new and never rewrites the copy on the phone, so the old value is shown at the next opening.
+- Crew job page: "what this visit saved" (`CUR`) is per place. Anything that belongs to one place (draft, last save, undo) is keyed by `jKey(unit,item)`, never held in one variable: several places are open at once

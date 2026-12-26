@@ -360,3 +360,13 @@ Full height on phones. Head: number, type in its colour, team pill, ring, ‹ �
 - The last answer stays on the phone (IndexedDB `gsCrewD`, mark `gsCrewKeep`, 3 days at most, a whole load once a day). The app opens from it, then checks the session and takes in what changed. Logout, 401 or 403 wipes it (`forget()`). Not used in in-app browsers.
 - `key` names everything that shapes the answer besides statuses and notes: settings, added items and rooms, the person, their team and rights, staff names. A new such thing goes into `key`; **raise `FMT` in `functions/api/crew.js` when the answer's form changes.** The unit list in memory goes by the same signature (`sig`).
 - Measured with synthetic data of the live size at 4x slower CPU, ทุกทีม: 2.4 to 2.6 s before, 1.6 s the first time, 1.0 s after that. One team: 1.3 s before, 1.1 s and 0.7 s.
+
+## One job in several places (owner picked B as a table, 25 December 2026; built 26 December)
+Owner: "ให้มันเป็นรายการเดียวไม่แยกห้องค่อยแสดงห้องเอา", "b ได้แต่ถ้ามันยาวกว่านั้นหละ 3นอน", "แล้วเวลาลงบันทึกหละ กับลงรูป", "กล้องอย่าหายนะ".
+- Why: the job list had "ประตู" once per area, so contractors put both doors into the bathroom's. Jobs with the same name are now one entry (`jobKey` = the name; `jobIds(u,b)` = the ids in that room). Data is still kept per item id; CS and the LINE app did not change.
+- The job's page is a table (`plRow`): a row per place, four icon buttons, column names in the sticky head. 10 places (the live maximum) fit a 390x844 phone. Jobs with one place look as before.
+- One place is active (`.ptr.act`, `data-j` on `.jb`): a status or the place's name picks it, and the box at the bottom (`.dk`: camera, gallery, words) says whose note it takes. A draft stays with its place.
+- `CUR` (what this visit saved) is a Map with one entry per place. With a single slot, a photo added after going back to a place became a second note.
+- Floor list and PC board: one row or card per room (`rapidMany`, `pcRooms`), what is left by place name, what is done as a count. Counts are rooms: a room is done when every place is.
+- "เลือกหลายห้อง" saves every place of the job in the room; the question names them. The print picker still lists per area on purpose.
+- Test: `tests/crew-places.mjs`, run by `backend.mjs`.

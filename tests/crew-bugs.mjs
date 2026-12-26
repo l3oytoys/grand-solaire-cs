@@ -153,7 +153,7 @@ export async function crewBugs({ session, login, browser, base }) {
       await w.waitForFunction(() => Q[0]?.ph.some((p) => p[0] !== "L") && Q[0].ph.some((p) => p[0] === "L")); await w.evaluate(() => noteEdit(form.id, { t: "สองรูป เพิ่มข้อความ", ph: form.ph }));
       go3(); await sentAll(); await w.unroute("**/api/crew-web/photo?*"); assert.deepEqual((await notes("u810")).map((d) => [d.data.t, d.data.ph.length]), [["สถานะ: กำลังติดตั้ง\nสองรูป เพิ่มข้อความ", 2]]); }
     // The search counts each job's rooms in one pass, the same as room by room.
-    assert.deepEqual(await w.evaluate(() => D.items.map((x) => { const i = String(x.i), us = D.units.filter((u) => jobIds(u, i).length), c = jobLeft().get(i); return [c?.n || 0, c?.left || 0].join() === [us.length, us.filter((u) => jobOf(u, i).s !== "1").length].join(); }).every(Boolean)), true);
+    assert.deepEqual(await w.evaluate(() => D.items.map((x) => { const i = String(x.i), us = D.units.filter((u) => jobIds(u, i).length), c = jobLeft().get(jobKey(i)); return [c?.n || 0, c?.left || 0].join() === [us.length, us.filter((u) => jobOf(u, i).s !== "1").length].join(); }).every(Boolean)), true);
     // Refused: the screen goes back to what the server has.
     await jobOpen("u807"); await w.route("**/api/crew-web/set", (r) => r.fulfill({ status: 412, contentType: "application/json", body: "{}" })); await w.click(jb("u807", "1")); await sentAll(); await w.unroute("**/api/crew-web/set");
     await w.waitForFunction(() => document.querySelector("#sheet .st4 .on")?.dataset.act.split(":").pop() !== "1"); assert.equal(await st("u807"), "-");

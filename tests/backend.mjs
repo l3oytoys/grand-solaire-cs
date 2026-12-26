@@ -6,6 +6,7 @@ import { sleep, suite, check, answer, run, root, ALICE, BOB, who } from "./harne
 import { crewSend } from "./crew-send.mjs";
 import { crewLang } from "./crew-lang.mjs";
 import { crewBugs } from "./crew-bugs.mjs";
+import { crewPlaces } from "./crew-places.mjs";
 
 suite("backend: doc writes, audit, login, caching, scripts", async ({ base, persist, session, browser, login, ai }) => {
   const A = await session(ALICE), B = await session(BOB);
@@ -818,6 +819,7 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     assert.equal((await S("GET", "/api/crew/data")).status, 403, "a removed member sees nothing");
   });
 
+  await check("crew places: one job in several places is one entry, and each place keeps its own status, note and photos", () => crewPlaces({ session, browser, base }));
   await check("ส่งงาน: each contractor's rooms by side and trade, ticked, copied and printed", () => crewSend({ session, login, browser, base }));
 
   await check("languages: nothing Thai is left in English on the crew web and LINE; notes and suggestions are translated, stored as written", () => crewLang({ session, browser, base }));
