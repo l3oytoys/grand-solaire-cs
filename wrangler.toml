@@ -2,7 +2,12 @@ name = "cs"
 main = "src/index.js"
 compatibility_date = "2026-12-01"
 workers_dev = true
-rules = [{ type = "Text", globs = ["**/*.html", "**/*.txt", "**/units.json"], fallthrough = true }, { type = "Data", globs = ["**/*.jpg", "**/*.png"], fallthrough = true }]
+rules = [{ type = "Text", globs = ["**/*.html", "**/*.txt", "**/units.json"], fallthrough = true }, { type = "Data", globs = ["**/*.jpg", "**/*.png", "**/*.woff2"], fallthrough = true }]
+
+[vars]
+# LINE Login channel of office-v2 (its LIFF apps); the contractor app (/liff) verifies LINE tokens against it.
+LINE_LOGIN_CHANNEL = "2003699901"
+LIFF_ID = "2003699901-bsMFjuhv"
 
 [[d1_databases]]
 binding = "DB"
@@ -12,3 +17,17 @@ database_id = "4c3931a0-2889-462f-a717-faf6c8435f85"
 [[r2_buckets]]
 binding = "PHOTOS"
 bucket_name = "gs-room-ready-photos"
+
+[ai]
+binding = "AI"
+
+[[durable_objects.bindings]]
+name = "HUB"
+class_name = "Hub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hub"]
+
+[observability]
+enabled = true

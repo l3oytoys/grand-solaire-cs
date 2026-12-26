@@ -1,0 +1,38 @@
+.v2 main.workFloor{max-width:720px;padding:16px 14px 64px}
+.v2:has(.workFloor) #dock{display:none}
+.floorControls h1{font-size:27px;letter-spacing:-.5px;margin:0}
+.floorSelects{display:grid;grid-template-columns:minmax(76px,1fr) minmax(0,3fr);gap:10px;margin:10px 0}
+.floorSelects label,.floorText{display:grid;gap:4px;font-size:14px;color:var(--quiet)}
+.floorSelects select,.floorText textarea{font:inherit;font-size:16px;border:1px solid var(--border);background:var(--tile);color:var(--copy);border-radius:12px;padding:9px;min-width:0;min-height:44px}
+.floorMore{position:relative}.floorMore summary,.pointHistory summary{cursor:pointer;color:var(--brass);font-size:14px;padding:12px 5px}
+.floorMore>div{position:absolute;right:0;z-index:4;background:var(--tile);box-shadow:var(--elevated);border:1px solid var(--border);border-radius:12px;padding:6px;min-width:145px;display:grid}
+.floorScopes,.inlineControls,.pointTabs,.floorPics{display:flex;gap:6px;flex-wrap:wrap}
+.workFloor button,.photoCtl{min-height:44px}
+.floorScopes button,.pointTabs button,.inlineControls button,.photoCtl,.look,.floorMore button{border:1px solid var(--hair);background:var(--tile);color:var(--copy);border-radius:12px;padding:7px 12px}
+.floorScopes .chosen,.pointTabs .chosen{background:var(--selected);color:var(--selected-ink);border-color:var(--gs-gold)}
+.floorCount{margin:16px 3px 6px}
+.floorList{border-radius:18px;background:var(--tile);border:1px solid var(--hair);overflow:hidden}
+.v2 .floorList .roomBand{margin:0;border:none;border-bottom:1px solid var(--hair);border-radius:0;padding:0;background:var(--tile);box-shadow:none}
+.workLine,.pointHead{display:flex;align-items:center;gap:8px;padding:3px 12px}
+.workLine .roomToggle{flex:1;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;min-width:0;background:transparent;color:var(--copy);border:0;padding:8px 4px}
+.roomLead{display:grid}.roomLead strong{font-size:23px;line-height:1.2}.roomLead small,.pointHead small,.floorCount small{color:var(--quiet);font-size:13px}
+.workStatus{font-size:14px;color:var(--quiet)}
+.workLine .direct,.pointHead .direct,.workLine .look{width:auto;min-width:78px;margin:0}
+.workLine .finish,.pointHead .finish{background:var(--selected);color:var(--selected-ink)}
+.expanded .workLine{background:var(--tint)}
+.workInset{background:var(--muted-surface);padding:12px 15px;border-top:1px solid var(--hair)}
+.pointHead{padding:2px 0 10px;justify-content:space-between}.pointHead small{display:block}
+.pointTabs,.floorText,.floorPics:not(:empty){margin-bottom:10px}
+.photoCtl{position:relative;display:inline-flex;align-items:center;gap:5px;cursor:pointer}.photoCtl input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}
+.photoCtl:focus-within{outline:2px solid var(--brass)}
+.floorPic{position:relative}.floorPic img{width:70px;height:70px;object-fit:cover;border-radius:9px}.floorPic button{position:absolute;right:0;top:0}
+.floorNote{padding:8px 0;border-top:1px solid var(--hair);font-size:14px}.floorNote p{white-space:pre-wrap;overflow-wrap:anywhere}
+.inlineControls .primary{background:var(--action);color:var(--on-action)}
+@media(prefers-reduced-motion:no-preference){.workInset{animation:reveal .18s var(--polish)}}
+.v2 .workFloor .floorList{display:block;margin:0}
+.v2 .workFloor .direct.finish{background:var(--selected);color:var(--selected-ink);border:1px solid transparent;box-shadow:none}
+.v2 .workFloor .direct.finish svg{color:inherit}
+.v2 .workFloor .workLine:has(.roomToggle:hover){background:var(--muted-surface)}
+@media(hover:hover) and (pointer:fine){.v2 .workFloor .direct.finish:hover{background:var(--action);color:var(--on-action)}}
+.roomLead strong::after{content:'';display:inline-block;width:6px;height:6px;border:solid var(--brass);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);vertical-align:5px;margin-inline-start:8px}
+.expanded .roomLead strong::after{transform:rotate(225deg);vertical-align:2px}

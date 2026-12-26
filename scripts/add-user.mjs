@@ -1,6 +1,8 @@
 // Creates or resets a user straight in D1 (the only way to make the first admin; there is no sign-up).
-// Usage: npm run user:add -- <id> "<display name>" [--admin] [--local] [--persist-to <dir>]
-// The password is read from stdin without echo (piped input works too). Without --local it writes to the remote database.
+// Usage: npm run user:add -- <id> "<display name>" (--local | --remote) [--admin | --no-admin] [--persist-to <dir>]
+// The password is read from stdin without echo (piped input works too). --local or --remote must be given, so a test run never writes to the live database by accident.
+// The user must choose their own password at the next sign-in.
+// Rerunning it for an existing user resets the name and password, signs them out and unlocks them; their admin right stays as it is unless --admin or --no-admin is given.
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 // Run wrangler through node, not a shell: on Windows a shell would split the SQL argument at its spaces and quotes.
@@ -14,9 +16,10 @@ for (let i = 0; i < args.length; i++) {
   else if (args[i].startsWith("--")) flags.add(args[i]);
   else pos.push(args[i]);
 }
-const [id, name] = pos, bad = [...flags].filter(f => f !== "--admin" && f !== "--local");
+const [id, name] = pos, bad = [...flags].filter(f => !["--admin", "--no-admin", "--local", "--remote"].includes(f));
+const where = ["--local", "--remote"].filter(f => flags.has(f)), admin = flags.has("--admin") ? 1 : flags.has("--no-admin") ? 0 : null;
 const die = (m) => { console.error(m); process.exit(1); };
-if (bad.length || pos.length !== 2) die('Usage: npm run user:add -- <id> "<display name>" [--admin] [--local] [--persist-to <dir>]');
+if (bad.length || pos.length !== 2 || where.length !== 1 || (flags.has("--admin") && flags.has("--no-admin"))) die('Usage: npm run user:add -- <id> "<display name>" (--local | --remote) [--admin | --no-admin] [--persist-to <dir>]');
 if (!ID_RE.test(id)) die("id must be 2-32 characters of a-z 0-9 . _ -");
 if (!name.trim() || name.trim().length > 40 || /[\u0000-\u001f]/.test(name)) die("display name must be 1-40 characters on one line");
 
@@ -41,7 +44,10 @@ if (process.stdin.isTTY && await readHidden("Repeat password: ") !== pw) die("Pa
 if (pw.length < PW_MIN || pw.length > PW_MAX) die(`Password must be ${PW_MIN}-${PW_MAX} characters`);
 
 const q = (s) => `'${s.replaceAll("'", "''")}'`;
-const sql = `DELETE FROM sessions WHERE user = ${q(id)}; INSERT OR REPLACE INTO users (id, name, pw, admin, off, fails, lock, at) VALUES (${q(id)}, ${q(name.trim())}, ${q(await hashPassword(pw))}, ${flags.has("--admin") ? 1 : 0}, 0, 0, 0, ${Date.now()});`;
-const cmd = ["d1", "execute", "gs-room-ready", flags.has("--local") ? "--local" : "--remote", ...(persist ? ["--persist-to", persist] : []), "--command", sql];
+const now = Date.now(), uid = q(id);
+// A new user is an admin only with --admin. An existing one keeps their admin value unless a flag says otherwise.
+// The audit row reads the stored result, so it shows the admin value the user really has.
+const sql = `DELETE FROM sessions WHERE user = ${uid}; INSERT INTO users (id, name, pw, admin, off, fails, lock, at) VALUES (${uid}, ${q(name.trim())}, ${q(await hashPassword(pw))}, ${admin ?? 0}, 0, 0, 0, ${now}) ON CONFLICT(id) DO UPDATE SET name = excluded.name, pw = excluded.pw, off = 0, fails = 0, lock = 0${admin === null ? "" : ", admin = excluded.admin"}; INSERT OR IGNORE INTO pwreset (id) VALUES (${uid}); INSERT INTO audit (col, id, op, data, at, who) SELECT 'users', id, 'set', json_object('name', name, 'admin', json(CASE admin WHEN 1 THEN 'true' ELSE 'false' END), 'off', json('false'), 'did', json('["script"]')), ${now}, '(command line)' FROM users WHERE id = ${uid};`;
+const cmd = ["d1", "execute", "gs-room-ready", where[0], ...(persist ? ["--persist-to", persist] : []), "--command", sql];
 execFileSync(process.execPath, [WRANGLER, ...cmd], { stdio: ["ignore", "inherit", "inherit"] });
-console.log(`${flags.has("--admin") ? "admin" : "user"} ${id} saved`);
+console.log(`${id} saved${admin === null ? "" : admin ? " as admin" : " as user"}`);

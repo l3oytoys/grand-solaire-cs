@@ -1,0 +1,127 @@
+/* One surface from floor selection through the room grid. */
+#app:has(.workBoard){max-width:1290px}
+html .panorama.front{display:grid;grid-template-columns:1fr minmax(195px,.72fr) 1.75fr;align-items:center;gap:24px;padding:25px 28px;border:1px solid var(--hair);border-radius:22px;background:var(--tile);box-shadow:var(--elevated)}
+html .panorama .facade{width:22%;height:160%;left:2%;top:-9%;opacity:.11}
+.estate .overline{color:var(--brass);font:12px Georgia;letter-spacing:2.4px}
+html .panorama .estate h1{font-size:27px;letter-spacing:-.6px;margin:6px 0}
+.panorama .completion{border-left:1px solid var(--hair);padding-left:24px}
+.completion strong{font-size:42px;font-weight:600;line-height:1.1;letter-spacing:-1.9px}
+.completion b,.completion small{display:block}
+.completion small{font-size:14px}
+html .panorama .scopeSummary{min-width:0;display:flex;flex-direction:column-reverse;gap:16px}
+.scopeSummary>.ribbon{margin:0;height:7px}
+.scopeSummary .statTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;gap:8px}
+.scopeSummary .statTiles button{background:var(--muted-surface);border:1px solid transparent;gap:6px;padding:12px 10px;color:var(--copy)}
+.scopeSummary .statTiles span{font-size:14px;align-items:center;gap:6px;white-space:nowrap}
+.scopeSummary .statTiles b{font-size:clamp(19px,1.8vw,24px);letter-spacing:-.6px}
+.scopeSummary .statTiles .picked,.compactStats .statTiles .picked{background:var(--selected);border-color:var(--gs-gold)}
+.statTiles button.picked span:after{display:none}
+.workBoard{display:grid;grid-template-columns:248px minmax(0,1fr);align-items:start;gap:32px;margin-top:26px}
+.floorPicker{position:sticky;top:14px;background:var(--tile);border-radius:20px;border:1px solid var(--hair);overflow:hidden;box-shadow:var(--elevated)}
+.railTitle,.floorLine,.boardTitle,.scopeLine,.roomMode,.filterSummary,.pointPreview{display:flex;align-items:center;justify-content:space-between;gap:9px}
+.railTitle{padding:8px 14px 8px 19px;border-bottom:1px solid var(--hair)}
+.linkButton{color:var(--brass);font-size:14px;min-height:44px;gap:6px;padding:8px 10px}
+.linkButton svg{width:18px}
+#floorRail{overflow:auto;max-height:calc(100dvh - 110px);scrollbar-width:thin;scrollbar-color:var(--border) transparent;padding:6px;scroll-padding:6px}
+.floorLine{justify-content:flex-start;padding:10px 12px;border-radius:13px;border:1px solid transparent;gap:12px}
+.floorLine .lno{width:45px;height:45px;font-size:21px;flex:none;font-weight:600;border-radius:11px}
+.floorText{display:flex;flex-direction:column;align-items:flex-start;gap:1px}
+.floorText b{font-size:15px;font-weight:600;color:var(--copy)}.floorText small{font-weight:400;font-size:13px}
+.floorLine .ico{margin-left:auto}
+html .workBoard .floorLine{border-color:transparent}
+.workBoard .floorLine:disabled{opacity:.5}
+.workBoard .sheetBody{scroll-margin-top:14px}
+.floorLine.current{background:var(--selected)}
+.floorLine.current .lno{background:var(--action);color:var(--on-action);border-color:var(--action)}
+.floorLine.current .ico{color:var(--selected-ink)}
+.boardTitle h2{font-weight:600;font-size:29px;letter-spacing:-.5px;line-height:1.35}
+.boardTitle h2 small{font-size:16px;font-weight:500;margin-left:6px}
+.boardTitle span,.filterSummary span{color:var(--quiet);font-size:15px}
+.scopeLine{margin:15px 0 0}
+.scopeLine .pickers{flex:1;margin:0;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr)}
+.scopeLine button{width:48px;height:48px;padding:0}
+.compactStats{padding:12px;margin-top:13px}
+.compactStats .statTiles{grid-template-columns:repeat(4,minmax(0,1fr));margin-top:8px}
+.compactStats .statTiles button{padding:8px}
+.compactStats .statTiles b{font-size:20px}
+.workBoard .resume{margin-top:14px;min-height:54px}
+.filterSummary{margin-top:5px;gap:16px}.filterSummary span{overflow-wrap:anywhere}
+.roomMode{margin:16px 0 9px}.roomMode b{font-size:17px}
+.workBoard .unitGrid{grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:11px}
+.unitTile{align-items:flex-start;text-align:left;gap:2px;padding:14px;border-radius:17px;position:relative}
+.unitTile strong{font-size:24px;line-height:1.25;letter-spacing:-.4px}
+.unitTile .tileState{display:flex;gap:6px;align-items:center;font-weight:500;font-size:14px;white-space:nowrap;color:var(--copy);margin-top:9px}
+.tileState:before{content:"";width:7px;height:7px;background:var(--dot);border-radius:50%;flex:none}
+.workBoard .worktable{max-height:65dvh;scroll-padding:62px 10px 10px 94px}
+.workBoard .blank .white{display:block;margin:12px auto}
+.missingType{width:auto;display:flex;margin:auto}
+.pointPreview{font-size:14px;padding:10px 6px;width:100%;color:var(--quiet);font-weight:400;margin-top:5px;min-height:44px;gap:8px}
+.pointPreview b{flex:1;color:var(--copy);text-align:left}
+.pointPreview small{font-size:13px}
+.pointPreview svg{width:16px}
+.inspectGrid .nextActions{margin-top:7px}
+@media(min-width:961px){
+ .workBoard .sheetBody{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:18px}
+ .workBoard .sheetBody>*{grid-column:1/-1}
+ .workBoard .sheetBody>.boardTitle{grid-column:1}
+ .workBoard .sheetBody>.resume{grid-column:2;grid-row:1;margin:0;align-self:center;min-width:228px;gap:20px}
+ .scopeLine .pickers{max-width:530px}
+ .workBoard .sheetBody>.scopeLine{padding:13px 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair)}
+ .workBoard .roomMode{margin-top:10px}
+ .inspectGrid .bigCard{margin-top:14px}
+ .inspectGrid .areaGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .inspectGrid .areaTile{padding:13px}
+ .inspectGrid .zoneFoot{font-size:13px}
+}
+@media(min-width:961px) and (max-width:1150px){
+ html .panorama.front{grid-template-columns:1fr .88fr 2.2fr;padding:20px;gap:12px}
+ .scopeSummary .statTiles button{padding-inline:6px}.scopeSummary .statTiles span{font-size:13px}
+ html .panorama .estate h1{font-size:24px}.panorama .completion{padding-left:13px}
+ .workBoard{gap:18px;grid-template-columns:215px minmax(0,1fr)}
+ .inspectGrid .areaGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:960px){
+ html .panorama.front{grid-template-columns:1fr auto;padding:17px 15px 13px;gap:15px 6px;background:linear-gradient(115deg,var(--tile),var(--paper-glow))}
+ html .panorama .facade{width:45%;height:90%;left:27%;top:-22%;opacity:.12}
+ html .panorama .estate h1{margin:4px 0;font-size:22px;line-height:1.15}
+ html .panorama .estate div:last-child{font-size:12px}
+ .estate .overline{font-size:10px;letter-spacing:2px}
+ .panorama .completion{text-align:right;border:0;padding:0}
+ .completion strong{font-size:32px;letter-spacing:-1px}
+ .completion small,.completion b{font-size:12px;font-weight:500}
+ html .panorama .scopeSummary{grid-column:1/-1;gap:8px;flex-direction:column}
+ .scopeSummary .statTiles{gap:3px}.scopeSummary .statTiles button{gap:3px;align-items:center;padding:7px 0;background:none;border-radius:9px}
+ .scopeSummary .statTiles span{font-size:12px;gap:4px}.scopeSummary .statTiles i{height:6px;width:6px}
+ .scopeSummary .statTiles b{font-size:18px}
+ .workBoard{display:block;margin-top:10px}
+ .floorPicker{background:var(--ivory);border:0;border-radius:0;box-shadow:none;top:0;z-index:4;display:flex;align-items:center;padding-block:6px}
+ .railTitle{border:0;padding:0 6px 0 0;flex:none}.railTitle b{display:none}
+ .railTitle .linkButton{padding:0 6px;color:var(--brass);gap:3px}
+ #floorRail{display:flex;gap:5px;scrollbar-width:none;padding:0}
+ #floorRail .floorLine{width:46px;height:46px;flex:none;padding:0;justify-content:center;min-height:0;border-radius:13px}
+ .floorLine .lno{font-size:17px;display:grid;place-items:center}
+ .floorLine .floorText,.floorLine .ico{display:none}
+ .boardTitle{margin-top:9px}.boardTitle h2{font-size:25px}
+ .boardTitle span{font-size:13px}.boardTitle .lookup{font-size:14px;padding:8px 10px;min-height:44px}
+ .workBoard .scopeLine{margin-top:10px}
+ .workBoard .pickers select{font-size:15px;padding:8px;min-height:44px}
+ .scopeLine .printScope{height:44px;width:44px}
+ .workBoard .resume{min-height:50px;padding:10px 15px;margin-top:10px}
+ .roomMode{margin:6px 0 2px}.roomMode b{font-size:15px}
+ .workBoard .unitGrid{grid-template-columns:repeat(auto-fit,minmax(103px,1fr));gap:7px}
+ .unitTile{padding:10px;min-height:88px;border-radius:14px}
+ .unitTile strong{font-size:21px}.unitTile .tileState{font-size:13px;margin-top:5px}
+ .unitTile small{font-size:12px}.unitTile .tileState{gap:4px}
+ .workBoard .sheetBody{scroll-margin-top:68px}
+ .workBoard .compactStats .statTiles button{padding:6px 0}
+ .workBoard .worktable{max-height:55dvh}
+ .inspectGrid .roomTitle h1{font-size:25px}
+}
+@media(max-width:360px){
+ html .panorama.front{padding:13px 9px;gap:9px 2px}.scopeSummary .statTiles span{font-size:11px}.scopeSummary .statTiles b{font-size:16px}
+ html .panorama .estate h1{font-size:20px}
+ .completion strong{font-size:27px}.completion small,.completion b{font-size:11px}
+ html .panorama .estate div:last-child{font-size:11px}
+ .boardTitle span{font-size:12px}.workBoard .unitGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .unitTile{padding:7px}.unitTile small{font-size:11px}.unitTile .tileState{font-size:12px}
+}
