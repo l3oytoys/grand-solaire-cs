@@ -1003,6 +1003,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     await fresh(page); await openUnit(page, "509"); await page.evaluate((x) => editSheet(x), id); await page.fill("#edT", "after");
     await page.evaluate(() => { document.getElementById("edF").requestSubmit(); closeSheet(); roomSheet(); });
     assert.ok(await until(async () => (await docs("issues")).some((d) => d.id === id && d.data.t === "after")), "the edit reached the server"); assert.ok(await page.isVisible("#hdU")); await A("DELETE", "/api/doc/issues/" + id);
+    // So is a note with its photo: after the drawer moved on, the photo picker on screen is another one.
+    const t = "left " + id; await fresh(page); await openUnit(page, "509"); await openItem(page, 3); await page.setInputFiles("#cmP", PNG); await page.waitForSelector('#sheet [data-phg="cmP"] .pht:not(.add) img'); await page.fill("#cmT", t);
+    await page.evaluate(() => { document.getElementById("ntF").requestSubmit(); closeSheet(); roomSheet(); });
+    const d = await until(async () => (await docs("issues")).find((x) => x.data.t === t)); assert.equal(d?.data.ph.length, 1, "the note keeps its photo"); await A("DELETE", "/api/doc/issues/" + d.id);
   });
 
   await check("search everything: units, items, notes and people from any tab, and back to the results", async () => {

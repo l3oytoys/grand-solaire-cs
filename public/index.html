@@ -1691,7 +1691,7 @@ async function uploadAll(input,msg,cap){
     catch(e){if(b&&isNet(e))slow=true;if(b&&isNet(e)&&await keepPh(f,b,c1))th[n]?.classList.replace("up","ok");else{bad++;why=e.message;th[n]?.classList.replace("up","bad")}}};
   await Promise.all([0,1,2].map(async()=>{while(next<fs.length){await one(next++);bar(++done)}}));
   if(!bad){bar(fs.length);return fs.map(f=>f._id)}
-  msg.textContent=T(`รูปที่ขึ้น ! อัปโหลดไม่สำเร็จ ${bad} รูป ยังไม่ได้บันทึก กดบันทึกอีกครั้งเพื่อลองใหม่ หรือเอารูปนั้นออก`,`${bad} photo(s) marked ! did not upload, so nothing was saved. Press Save to try again, or remove the photo.`)+(why&&!/^\d+$/.test(why)?` (${why})`:"");
+  shSay(msg,T(`รูปที่ขึ้น ! อัปโหลดไม่สำเร็จ ${bad} รูป ยังไม่ได้บันทึก กดบันทึกอีกครั้งเพื่อลองใหม่ หรือเอารูปนั้นออก`,`${bad} photo(s) marked ! did not upload, so nothing was saved. Press Save to try again, or remove the photo.`)+(why&&!/^\d+$/.test(why)?` (${why})`:""));
   return null;
 }
 // A floor's team(s) for its dropdown options: " · ทีม MOTI" (several joined with /), nothing when no unit on it has a team.
@@ -1832,12 +1832,13 @@ async function cmSubmit(f){const u=byKey[sel],i=pI(f.dataset.i),msg=$("cmMsg"),t
   const cuP=cu?(cu.checked?(opE?.[1].src==="cu"?{src:"cu"}:await cuFlag(u.k)):{src:""}):{};if(!cuP){msg.textContent=NORK();return}
   f.querySelectorAll("button").forEach(b=>b.disabled=true);f.classList.add("busy");const sb=f.querySelector("button.pri");sb.innerHTML=`<span class="spn"></span>${T("กำลังบันทึก…","Saving…")}`;
   const idle=()=>{f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false);ntSync()};
-  try{const cap=tgCap(u,{i,kind:c==="x"?"งานต้องแก้ไข":c==="w"?"ยังไม่ติดตั้ง":c==="1"?"เสร็จ":"บันทึก",t,tag:c==="x"?"#ดีเฟกต์":""}),rg=await rgTake(i,cap,msg);if(!rg){idle();return}
-    const ph0=await uploadAll($("cmP"),msg,cap);if(!ph0){idle();return}const ph=[...rg.ph,...ph0];
+  try{const cap=tgCap(u,{i,kind:c==="x"?"งานต้องแก้ไข":c==="w"?"ยังไม่ติดตั้ง":c==="1"?"เสร็จ":"บันทึก",t,tag:c==="x"?"#ดีเฟกต์":""});
+    // This form's own photos first, taken before any wait: after it #cmP may be another item's.
+    const ph0=await uploadAll($("cmP"),msg,cap);if(!ph0){idle();return}const rg=await rgTake(i,cap,msg);if(!rg){idle();return}const ph=[...rg.ph,...ph0];
     if(t||ph.length)await recAdd(u,i,t,ph,{tr,due,cu:cuP});
     if(opE&&meta&&!await upd(opE[0],{tr,due:due||"",...cuP}))throw 0;
-    await rgDone(rg);delete STASH.cmP;const sh=$("sheet"),here=!sh.hidden&&$("ntF")===f,sc=sh.scrollTop;render();
-    if(here){itemSheet(i);sh.scrollTop=sc}toastSaved()}catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");idle()}}
+    await rgDone(rg);const sh=$("sheet"),here=shOn(f),sc=sh.scrollTop;if(here)delete STASH.cmP;render();
+    if(here){itemSheet(i);sh.scrollTop=sc}toastSaved()}catch{shSay(msg,T("บันทึกไม่สำเร็จ","Not saved"));idle()}}
 function toastSaved(msg,undo){let t=$("svT");if(!t){t=document.createElement("div");t.id="svT";t.className="svT";document.body.append(t)}t.innerHTML=`<span>${esc(msg||"✓ "+T("บันทึกแล้ว","Saved"))}</span>${undo?`<button type="button" id="svUndo">${T("เลิกทำ","Undo")}</button>`:""}`;if(undo)$("svUndo").onclick=()=>{t.hidden=true;clearTimeout(t._t);undo()};t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,undo?5500:2500)}
 async function cmNote(u,i,t,ph,ev){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i,st:"note",t,team:u.team||"",tr:trOf(i),due:"",ph:ph||[],ph2:[],by:me,at:Date.now(),...(ev?{ev}:{})};await db.collection(ICOL).doc(id).set(doc);issSet(id,doc)}
 /* auto-saving defect editor: text, photos, trade, due */
@@ -2184,7 +2185,7 @@ async function formSave(e){
     if(e.target.id==="edF"){e.preventDefault();const f=e.target,id=f.dataset.id,sb=f.querySelector("button.pri");f.querySelectorAll("button").forEach(b=>b.disabled=true);f.classList.add("busy");sb.innerHTML=`<span class="spn"></span>${T("กำลังบันทึก…","Saving…")}`;
     const idle=()=>{f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)};
     const ev=ISS[id],eu=ev&&byKey[ev.k],et=$("edT").value.trim(),etr=$("edTr")?.value,edu=$("edDue")?.value,em=$("edMsg"),b=ED_BACK,cap=tgCap(eu||(ev?{u:ev.u}:null),{i:ev?.i,kind:ev?.st==="note"?"บันทึก":"งานต้องแก้ไข",t:et,tag:ev?.st==="note"?"":"#ดีเฟกต์"});
-    const rg=ev?await rgTake(ev.i,cap,em,id):{ph:[],ib:[],keys:[]};if(!rg){idle();return}const ph0=await uploadAll($("edP"),em,cap);if(!ph0){idle();return}const ph=[...rg.ph,...ph0];const p={t:et.slice(0,1000)};if(ev?.ev&&!ev.crew)p.t=[EVH.exec(ev.t||"")?.[0].trim(),p.t].filter(Boolean).join("\n");if(etr!=null){p.tr=etr;p.due=edu}
+    const ph0=await uploadAll($("edP"),em,cap);if(!ph0){idle();return}const rg=ev?await rgTake(ev.i,cap,em,id):{ph:[],ib:[],keys:[]};if(!rg){idle();return}const ph=[...rg.ph,...ph0];const p={t:et.slice(0,1000)};if(ev?.ev&&!ev.crew)p.t=[EVH.exec(ev.t||"")?.[0].trim(),p.t].filter(Boolean).join("\n");if(etr!=null){p.tr=etr;p.due=edu}
     if(await upd(id,c=>({...p,ph:[...(c.ph||[]),...ph.filter(f=>!(c.ph||[]).includes(f))]}))){await rgDone(rg);if(shOn(f))delete STASH.edP;render();const sh=$("sheet");if(!shOn(f)){toastSaved();return}
       if(b&&b.i!=null){itemSheet(b.i);sh.scrollTop=b.sc}else if(b&&b.u){unitSheet(UK);sh.scrollTop=b.sc}else{const sc=sh.scrollTop;editSheet(id,true);sh.scrollTop=sc}
       const m=$("cmMsg")||$("edMsg");if(m){m.innerHTML=`<span class="svd">✓ ${T("บันทึกแล้ว","Saved")}</span>`;setTimeout(()=>{if(m.isConnected)m.textContent=""},2500)}}
@@ -3132,9 +3133,9 @@ async function unitSubmit(f){const u=byKey[sel],msg=$("cmMsg"),t=$("cmT").value.
   try{const ph=await uploadAll($("cmP"),msg,tgCap(u,{cat:"ทั้งห้อง",kind:UK==="open"?"งานต้องแก้ไขทั้งห้อง":"บันทึกทั้งห้อง",t,tag:UK==="open"?"#ดีเฟกต์":""}));if(!ph){idle();return}
     if(UK==="open"){const id="i"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),doc={k:u.k,u:u.u,i:-1,st:"open",t,team:u.team||"",tr:tr||"ot",due:due||"",ph,ph2:[],by:me,at:Date.now()};await db.collection(ICOL).doc(id).set(doc);issSet(id,doc)}
     else await cmNote(u,-1,t,ph);
-    delete STASH.cmP;const sh=$("sheet"),here=!sh.hidden&&$("unF")===f,sc=sh.scrollTop;render();
+    const sh=$("sheet"),here=shOn(f),sc=sh.scrollTop;if(here)delete STASH.cmP;render();
     if(here){unitSheet(UK);sh.scrollTop=sc;const m=$("cmMsg");if(m){m.innerHTML=`<span class="svd">✓ ${T("บันทึกแล้ว","Saved")}</span>`;setTimeout(()=>{if(m.isConnected)m.textContent=""},2500)}}else toastSaved()}
-  catch{msg.textContent=T("บันทึกไม่สำเร็จ","Not saved");idle()}}
+  catch{shSay(msg,T("บันทึกไม่สำเร็จ","Not saved"));idle()}}
 let UHO=false,CSO=false;document.addEventListener("toggle",e=>{if(e.target.classList?.contains("uhd"))UHO=e.target.open;if(e.target.classList?.contains("csh"))CSO=e.target.open},true);
 function unitHist(u,iss){const h=iss.slice().sort((a,b)=>(b[1].at||0)-(a[1].at||0));if(!h.length)return`<div class="grp"><h3>${T("ประวัติ","History")} <small class="note">(0)</small></h3><p class="note">${T("ยังไม่มีบันทึกหรือรูปในห้องนี้","No notes or photos in this unit yet")}</p></div>`;
   return `<details class="grp uhd"${UHO?" open":""}><summary><h3>${T("ประวัติ","History")} <small class="note">(${h.length})</small></h3></summary><div class="cmL">${h.map(([id,v])=>{const lab=v.i===-1?T("ทั้งห้อง","Whole unit"):iName(v.i);
@@ -3745,7 +3746,7 @@ async function rgDel(keys){const ids=keys.filter(k=>k.startsWith("b:")).map(k=>k
   ibvRefresh();rgPaint();toastSaved("✓ "+T(`ลบ ${ids.length} รูปแล้ว`,`${ids.length} photo(s) deleted`))}
 async function rgTake(i,cap,msg,ed=""){const ph=[],ib=[],keys=[...rgPicks(i,ed)];
   for(const k of keys){if(k.startsWith("p:")){ph.push(k.slice(2));continue}const id=k.slice(2);if(!ibOf(id))continue;
-    try{const[nid]=await promoteIb([[id,ibOf(id)]],cap);ph.push(nid);ib.push([id,nid])}catch(e){msg.textContent=T("แนบรูปไม่สำเร็จ","Photo not attached")+(e?.message?" · "+e.message:"");return null}}
+    try{const[nid]=await promoteIb([[id,ibOf(id)]],cap);ph.push(nid);ib.push([id,nid])}catch(e){shSay(msg,T("แนบรูปไม่สำเร็จ","Photo not attached")+(e?.message?" · "+e.message:""));return null}}
   return{ph,ib,keys}}
 // A deleted record, or a photo taken off one, gives its photos back to the unit's photos (inbox) unless another record still has them (owner 2026-12-19: "ลบแล้วต้องคืนรูป").
 async function rgBack(k,phs){const u=byKey[k];if(RO()||!u||!phs?.length)return;const used=new Set(issOf(k).flatMap(([,v])=>v.ph||[])),ib=new Set(inboxOf(k).map(([,v])=>v.ph));
