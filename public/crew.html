@@ -929,7 +929,7 @@ async function qFlush(){
  else if(sent&&!Q.length)say(`${T('ส่งงานที่รอแล้ว','Sent from queue:')} ${sent} ${T('รายการ','items')}`)
 }
 // The answers changed something on the page as it stands.
-function qShow(){if(sheet.open&&sheetKind==='room')room2(focus,true);else if(sheet.open&&sheetKind==='job'){under();jobSync(focus,JI)}else if(!sheet.open)render();else stale=true}
+function qShow(){if(CLOSING)stale=true;else if(sheet.open&&sheetKind==='room')room2(focus,true);else if(sheet.open&&sheetKind==='job'){under();jobSync(focus,JI)}else if(!sheet.open)render();else stale=true}
 addEventListener('online',()=>{qBar();qFlush()});addEventListener('offline',qBar);
 setInterval(qFlush,30000);
 // The person's own menu, a popup under their picture as in CS (owner 2026-12-23 "ทำในเว็บช่างด้วย"). It is the sheet with
@@ -994,6 +994,8 @@ const mgFl=fl=>fl?T('ชั้น ','Floors ')+String(fl).replace(/-/g,'–').re
 const mgPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));return [...r].map(x=>a[x%a.length]).join('')};
 const mgAv=m=>`<span class="av mgav" style="--h:${hue(m.n||'?')}">${m.photo?`<img class="gs-photo" alt="" src="${esc(m.photo)}" data-l="${esc([...(m.n||'?')][0])}" onerror="this.replaceWith(this.dataset.l)">`:esc([...(m.n||'?')][0])}</span>`;
 async function mgLoad(){PPL=await call('GET','people');return PPL}
+// The list again after a save. Closed while it loaded, the sheet stays closed.
+async function mgShow(){await mgLoad().catch(()=>{});if(sheet.open&&!CLOSING)return mg(PT,true,false)}
 async function mg(tab,keep=false,fetch=!keep){
  if(tab)PT=tab;if(!PPL||fetch)try{await mgLoad()}catch(e){return say(e.status===403?T('เฉพาะแอดมินแอปช่าง','Crew app admins only'):T('โหลดรายชื่อไม่ได้ ลองอีกครั้ง','Could not load. Try again'))}
  const ok=PPL.members.filter(m=>m.ok).sort((a,b)=>a.n.localeCompare(b.n,LG)),wait=PPL.members.filter(m=>!m.ok);
@@ -1037,7 +1039,7 @@ const mgCopy=()=>mgTeams().map(t=>({...t,items:[...t.items],trs:[...t.trs]}));
 // at: what this page was drawn from. Someone else's change since then answers 409, and the page is drawn again with it.
 let MGERR=0;const mgClash=()=>say(T('มีคนแก้หน้านี้ก่อนหน้า แสดงข้อมูลล่าสุดแล้ว ตรวจแล้วบันทึกอีกครั้ง','Someone changed this first. This is the latest: check it and save again'));
 async function mgPost(body,ok){if(busy)return false;busy=true;MGERR=0;const at=body.op==='teams'||body.op==='teamdel'?PPL.at:PPL.members.find(m=>m.id===body.id)?.rev;try{await call('POST','people',{...body,at});if(ok)say(ok);return true}catch(e){MGERR=e.status;say(e.status===409?T('มีคนแก้พร้อมกัน ลองอีกครั้ง','Changed by someone else. Try again'):e.status===400?T('ข้อมูลไม่ถูกต้อง','Not valid'):T('บันทึกไม่ได้ ลองอีกครั้ง','Could not save. Try again'));return false}finally{busy=false}}
-async function mgSaveTeams(l){const ok=await mgPost({op:'teams',list:l},T('บันทึกแล้ว','Saved'));await mgLoad().catch(()=>{});await mg(PT,true,false);if(!ok&&MGERR===409)mgClash()}
+async function mgSaveTeams(l){const ok=await mgPost({op:'teams',list:l},T('บันทึกแล้ว','Saved'));await mgShow();if(!ok&&MGERR===409)mgClash()}
 // One person's settings, nothing saved until บันทึก (as CS's crewEdit).
 let E2=null;
 function mgEdit(id,fresh=true){
@@ -1070,7 +1072,7 @@ async function mgSave(){
  if(await mgPost({op:'save',id:E.id,n,role:E.role,fl,tms,ro:sees,all:E.all?1:0,adm:E.adm},T('บันทึกแล้ว','Saved')))return mgBack();
  if(MGERR===409){await mgLoad().catch(()=>{});if(!PPL.members.some(m=>m.id===E.id))return mgBack();mgEdit(E.id);mgClash()}
 }
-async function mgBack(){await mgLoad().catch(()=>{});if(STACK.some(x=>x.kind==='mg'))upTo('mg',PT);return mg(PT,true,false)}
+async function mgBack(){await mgLoad().catch(()=>{});if(!sheet.open||CLOSING)return;if(STACK.some(x=>x.kind==='mg'))upTo('mg',PT);return mg(PT,true,false)}
 // Cancel / back inside people management: the page under this one, as the phone's back button would.
 function mgUp(){const t=STACK.at(-1);if(t&&t.kind.startsWith('mg')){upTo(t.kind,t.k);return t.fn()}return mg(PT,true,false)}
 async function mgAct(a,k,v,b){const E=E2;
@@ -1087,7 +1089,7 @@ async function mgAct(a,k,v,b){const E=E2;
  case 'mgtd':{const t=mgTeams().find(t=>t.k===k);if(!t)return;const inIt=PPL.members.filter(m=>m.ok&&!m.adm&&[m.tm,...m.tms].includes(k)).map(m=>m.n);
   if(inIt.length)return gsAsk(T(`ยังลบ “${t.n}” ไม่ได้`,`Cannot remove “${t.n}” yet`),{m:T(`มีช่างอยู่ในทีม ${inIt.length} คน:\n${inIt.join(', ')}\n\nย้ายทีมให้ช่างก่อน ที่แท็บ คน`,`It still has ${inIt.length} people:\n${inIt.join(', ')}\n\nMove them to another team first, in People`),yes:T('เข้าใจแล้ว','OK'),no:''});
   if(!await gsAsk(T(`ลบทีม “${t.n}”?`,`Remove the team “${t.n}”?`),{m:T('งานและบันทึกที่ลงไว้ยังอยู่ครบ','Work and notes already saved stay'),yes:T('ลบทีม','Remove'),red:1}))return;
-  if(await mgPost({op:'teamdel',k},T('ลบทีมแล้ว','Team removed')))pull(true);await mgLoad().catch(()=>{});await mg(PT,true,false);if(MGERR===409)mgClash();return}
+  if(await mgPost({op:'teamdel',k},T('ลบทีมแล้ว','Team removed')))pull(true);await mgShow();if(MGERR===409)mgClash();return}
  case 'mgnt':{const n=(await gsAsk(T('ชื่อทีมช่าง','Team name'),{val:'',ph:T('เช่น ทีม goi','e.g. Team goi'),max:40,yes:T('เพิ่มทีม','Add team')})||'').trim();if(!n)return;return mgSaveTeams([...mgCopy(),{k:'t'+Date.now().toString(36),n,items:[],trs:[]}])}
  case 'mgok':{const s=$(`#sheet [data-mgtm="${k}"]`),tm=s?s.value:'';if(s&&!tm)return say(T('เลือกทีมก่อนอนุมัติ','Pick a team first'));if(await mgPost({op:'ok',id:k,...(tm?{tm}:{})},T('อนุมัติแล้ว','Approved'))||MGERR===409)await mgLoad().catch(()=>{});return mg('w',true,false)}
  case 'mgno':if(!await gsAsk(T('ปฏิเสธคำขอนี้?','Decline this request?'),{yes:T('ปฏิเสธ','Decline'),red:1}))return;if(await mgPost({op:'del',id:k},T('ปฏิเสธแล้ว','Declined'))||MGERR===409)await mgLoad().catch(()=>{});return mg('w',true,false);
@@ -1703,7 +1705,7 @@ function jobSync(k,i,flash=false){
 }
 // After a save: the drawer at once, the page behind it after that frame, or as the drawer closes.
 function renderSoon(){const t=Date.now(),go=()=>{if(gsBusy(t))renderSoon.t=setTimeout(go,80);else if(D&&ID)render()};clearTimeout(renderSoon.t);renderSoon.t=setTimeout(go,120);stale=sheet.open}
-function jobSaved(k,i){index();renderSoon();jobSync(k,i,true);if(sheet.open&&sheetKind==='room'&&focus===k)room2(k,true)}
+function jobSaved(k,i){index();renderSoon();jobSync(k,i,true);if(sheet.open&&!CLOSING&&sheetKind==='room'&&focus===k)room2(k,true)}
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const jErr=e=>{index();return say(saveErr(e))};
 // One save of a point: kept on this phone, then sent.
@@ -2357,7 +2359,8 @@ function pull(now){clearTimeout(pull.t);pull.t=setTimeout(async()=>{
 // New data or translations on the page as it stands: the open sheet, or the page with its scroll and search box.
 function redraw(){
  if(!D||!ID)return;
- if(sheet.open){stale=true;roomUnder();if(sheetKind==='sendmsg'){const e=$('#sdt'),m=sdMsg();if(e&&m!==SDSHOWN){if(e.value===(SDT.get(SDSHOWN)??SDSHOWN)&&!SDT.has(SDSHOWN))sdPreview();else{SDT.set(m,e.value);SDSHOWN=m}}}else if(sheetKind==='print')printPick();else if(sheetKind==='mg')mgAgain();else if(sheetKind==='room')room2(focus,true);else if(sheetKind==='job')jobSync(focus,JI);else if(sheetKind==='send')sendSheet(true);if(docked()){stale=false;render()}return}
+ // A sheet on its way down is closed: drawn again it came back up. close() draws the page.
+ if(sheet.open){stale=true;if(CLOSING)return;roomUnder();if(sheetKind==='sendmsg'){const e=$('#sdt'),m=sdMsg();if(e&&m!==SDSHOWN){if(e.value===(SDT.get(SDSHOWN)??SDSHOWN)&&!SDT.has(SDSHOWN))sdPreview();else{SDT.set(m,e.value);SDSHOWN=m}}}else if(sheetKind==='print')printPick();else if(sheetKind==='mg')mgAgain();else if(sheetKind==='room')room2(focus,true);else if(sheetKind==='job')jobSync(focus,JI);else if(sheetKind==='send')sendSheet(true);if(docked()){stale=false;render()}return}
  const y=scrollY,a=document.activeElement,f=a?.id,s=a?.selectionStart,e=a?.selectionEnd,set=a?.dataset?.set2;render();
  const b=f==='q'||f==='logSearch'?$('#'+f):set?$(`main [data-set2="${set}"]`):null;if(b){b.focus({preventScroll:true});if(!set)b.setSelectionRange(s,e)}scrollTo(0,y)
 }

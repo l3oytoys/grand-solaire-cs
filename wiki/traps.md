@@ -2,7 +2,7 @@
 
 > Source of truth for agents. Verify against code before acting (grep the names). Update this page when it changes; add a line to [log](log.md).
 
-0. **Production is deployed from branch `claude/festive-gates-l6jzie`, never from `main`.** `main` is ~150 commits behind (last merge: PR #1, 2026-12-09). On 2026-12-13 another agent ("Antigravity") committed to `main` and ran `wrangler deploy` from it (version 43e5b34f), which replaced the live app with the 2026-12-09 version for a few minutes; it was redeployed from this branch (748f27aa). Before any deploy: `git log -1` must be on this branch and `npm test` must give 4 PASS. Work from other agents goes onto this branch, not onto `main`.
+0. **Production is deployed from branch `claude/festive-gates-l6jzie`, never from `main`.** `main` stands at 2026-12-13, without the wiki or the crew web. On 2026-12-13 another agent ("Antigravity") committed to `main` and ran `wrangler deploy` from it (version 43e5b34f), which replaced the live app with the 2026-12-09 version for a few minutes; it was redeployed from this branch (748f27aa). `scripts/ship.sh` checks the branch and 4 PASS. Work from other agents goes onto this branch, not onto `main`.
 
 **App code**
 1. **Never put a `//` comment inside a one-line function in `index.html`.** Many functions are one line, and the comment kills the rest of it. The app then fails to load: every test times out at login.
@@ -18,8 +18,7 @@
    - Or assert on booleans or strings, never on handles.
 6. **`page.click` / `page.tap` on a button inside the photo viewer `#lb` can hang**: `touch-action:none`, fixed overlay. Use `page.mouse.click(x, y)` from `boundingBox()`.
 7. **If a test run is killed, kill the leftover dev server** before the next run: `pkill -f workerd; pkill -f 'wrangler/'`.
-8. (Gone: the flaky `#sTm` test; that picker was removed.)
-   Also seen once (2026-12-13): "a save the network drops…" counted 0 uploads with the defect saved. The test now also checks that the saved id is not `l-…`; if it fails on that, it is a real bug. Seen a second time the same day with the id check passing, so the upload count is now `<= 1`.
+8. Seen once (2026-12-13): "a save the network drops…" counted 0 uploads with the defect saved. The test now also checks that the saved id is not `l-…`; if it fails on that, it is a real bug. Seen a second time the same day with the id check passing, so the upload count is now `<= 1`.
    - A real failure repeats.
    - Never skip or weaken tests to get green.
 

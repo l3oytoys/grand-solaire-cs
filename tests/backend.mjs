@@ -372,6 +372,8 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
       await p.keyboard.press("Escape");await p.waitForSelector("#sheet>.inside .jb");
       await p.keyboard.press("Escape");await p.waitForSelector('#sheet [data-act="job:0"]');
       await p.keyboard.press("Escape");await p.waitForSelector("#sheet",{state:"hidden"});
+      if(!native){await p.click('[data-act="room2:u816"]');await p.waitForSelector('#sheet [data-act="job:0"]');await settle();
+        await p.evaluate(()=>{closeAnim();redraw()});await p.waitForFunction(()=>!sheet.open&&!history.state?.popup,null,{timeout:3000}).catch(()=>assert.fail("new data while the room goes down must not bring it up again"))}
       assert.equal(await p.locator('main [data-act="room2:u816"]').count(),1,"back from the room stays on the floor");assert.deepEqual(await p.evaluate(()=>{const t=document.querySelector('main [data-act="room2:u816"]');return[t.querySelector(".sg use")?.getAttribute("href"),/กำลังติดตั้ง 1/.test(t.getAttribute("aria-label"))]}),["#i-drill",true],"the room shows its installing job as an icon");
     }
     await p.evaluate(()=>document.querySelector("#sheet").setAttribute("closedby","none"));

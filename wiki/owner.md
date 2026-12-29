@@ -4,19 +4,17 @@
 
 **Language and style**
 - **Always reply in Thai**, even when the owner writes English.
-- Keep replies short and concrete: say what went live, the version id, and what was verified.
+- Keep replies short and concrete: what changed, what was checked, what to watch out for (owner 2026-12-29); the version id after a release.
 
 **Owner and users**
 - The owner is the site's CS lead. They test on an iPhone right away, often mid-task, and send short Thai messages.
 - Live users are CS inspectors on site, around 50 items per room and 2,541 rooms. Every tap counts, and phone UX matters most.
 
 **Deploying**
-- Deploying tested changes is **pre-approved**: owner said "yes always" on 2026-12-10.
-  - After `npm test` gives **exactly 4 `PASS`**, commit, push, deploy, then check the live site.
-  - Do not ask first. Do tell them what went live.
+- Deploying tested changes is **pre-approved** ("yes always", 2026-12-10; confirmed 2026-12-29 with a lock: only code that had 4 PASS, only from the working branch, see [ship](ship.md)). Do not ask first. Do tell them what went live.
 - **Ask first** for:
   - merging a PR;
-  - anything that changes a lot of live data;
+  - anything that changes live data (then write audit rows);
   - product decisions that are still open (see [open-items](open-items.md)).
 
 **Design requests**
