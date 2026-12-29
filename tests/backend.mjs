@@ -331,7 +331,12 @@ suite("backend: doc writes, audit, login, caching, scripts", async ({ base, pers
     await p.click('#sheet [data-act="mgt:w"]');await p.waitForSelector("#mgtg >> text=ยังไม่ได้ตั้งบอท Telegram");
     await p.click('#sheet [data-act="mgok:Uwait8"]');await p.waitForSelector('#sheet [data-act="mgok:Uwait8"]',{state:"detached"});
     assert.equal((await doc("crew","Uwait8")).data.ok,true,"approved in the crew web");
-    await A("DELETE","/api/doc/crew/Uwait8");await A("DELETE","/api/doc/crew/Uline1");await p.click('#sheet .handle [data-act="close"]');
+    // The list of people (loaded again after a save) arrives after the person has gone to someone's settings, or closed the sheet: it must not take the screen.
+    {const url="**/api/crew-web/people";let go;const slow=async()=>{const g=new Promise(r=>go=r);await p.route(url,async r=>{await g;await r.continue()})},come=async()=>{const d=p.waitForResponse(url);go();await d;await p.waitForTimeout(150);await p.unroute(url)};
+      await slow();await p.evaluate(()=>{mgShow();mgEdit("Uline1")});await come();assert.equal(await p.evaluate(()=>sheetKind),"mgedit","the settings being filled in stay");
+      await p.click('#sheet .handle [data-act="close"]');await p.waitForFunction(()=>!sheet.open);
+      await p.click('[data-act="menu"]');await slow();await p.click('#sheet [data-act="mg"]');await p.evaluate(()=>closeAnim());await p.waitForFunction(()=>!sheet.open);await come();assert.equal(await p.evaluate(()=>sheet.open),false,"closed while it loaded: it stays closed")}
+    await A("DELETE","/api/doc/crew/Uwait8");await A("DELETE","/api/doc/crew/Uline1");
     {const d=(await doc("r2","u812")).data;await A("PUT","/api/doc/r2/u812",{...d,b:"x"+d.b.slice(1)})}
     await p.reload();await p.waitForSelector(".v2 main h1");
     await p.click('[data-act="v2:floor"]');await p.click('[data-act="f2:8"]');await p.click('[data-act="room2:u812"]');

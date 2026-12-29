@@ -990,6 +990,21 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     await page.click('#sheet [data-unhide="u549"]'); await page.waitForFunction(() => !document.querySelector('#sheet [data-unhide="u549"]')); await page.click("#shX"); assert.equal(await tile("549").count(), 1);
   });
 
+  await check("a save answered after its form was left leaves the page now open alone, says when it failed, and a second tap adds nothing twice", async () => {
+    const { page } = a, url = "**/api/doc/items_extra/*"; let go, n = 0, status = 200; await fresh(page);
+    await page.route(url, async (r) => { n++; await new Promise((x) => go = x); await r.fulfill({ status, json: { ok: true, at: Date.now() } }); });
+    const send = async () => { n = 0; await page.evaluate(() => addItemSheet(0)); await page.fill("#itTh", "ของทดสอบ"); await page.evaluate(() => { const f = document.getElementById("itF"); f.requestSubmit(); f.requestSubmit(); });
+      await page.waitForTimeout(200); await page.evaluate(() => { closeSheet(); roomSheet(); }); await page.fill("#hdU", "1201"); const d = page.waitForResponse(url); go(); await d; await page.waitForTimeout(150); };
+    await send(); assert.equal(n, 1, "one tap, one item"); assert.equal(await page.isVisible("#hdU") && await page.inputValue("#hdU"), "1201", "the form opened since stays, with its words");
+    status = 400; await send(); assert.equal(await page.isVisible("#hdU") && await page.inputValue("#hdU"), "1201"); assert.match(await page.textContent("#warn"), /บันทึกไม่สำเร็จ/);
+    await page.unroute(url); await fresh(page);
+    // An edited defect is saved with the words it had at the tap, though the drawer shows another page before its photos are ready.
+    const id = "ileft" + Date.now().toString(36); await A("PUT", `/api/doc/issues/${id}`, { k: "u509", u: "509", i: 7, st: "open", t: "before", team: "", tr: "ot", due: "", ph: [], ph2: [], by: ALICE.name, at: Date.now() });
+    await fresh(page); await openUnit(page, "509"); await page.evaluate((x) => editSheet(x), id); await page.fill("#edT", "after");
+    await page.evaluate(() => { document.getElementById("edF").requestSubmit(); closeSheet(); roomSheet(); });
+    assert.ok(await until(async () => (await docs("issues")).some((d) => d.id === id && d.data.t === "after")), "the edit reached the server"); assert.ok(await page.isVisible("#hdU")); await A("DELETE", "/api/doc/issues/" + id);
+  });
+
   await check("search everything: units, items, notes and people from any tab, and back to the results", async () => {
     const put = (id, d) => A("PUT", "/api/doc/issues/" + id, { ph: [], by: "x", at: Date.now(), ...d });
     assert.equal((await put("isrch1", { k: "u531", u: "531", i: 2, st: "open", t: "srchword <b>tile</b> loose by the door" })).status, 200);

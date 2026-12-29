@@ -556,7 +556,8 @@ function close(d,back=true){
  if(d===sheet){if(sheetKind==='job')leftOver();sheetKind='';formLeft();focus=null;FLOG=false;NAVL=null;if(stale){stale=false;render()}if(!d.classList.contains('dock'))window.scrollTo(0,lastY)}
  if(d===sheet){const n=1+STACK.length-LATER.length;STACK=[];LATER.length=0;roomUnder();if(back&&history.state?.popup)history.go(-n)}else if(back&&history.state?.popup)history.back()
 }
-let sheetKind='';
+// An answer can come after the person has closed the page or gone to another: here() remembers the page, and says later if it is still the one on screen.
+let sheetKind='';const here=()=>{const k=sheetKind;return()=>sheetKind===k&&!CLOSING};
 // On a computer the room, its jobs and a note's form stand in a panel at the right and the map stays in use (owner picked B, 2026-12-24
 // "แก้ desktop ช่าง … เอาคล้ายๆ cs ได้"). It is the same #sheet, not modal; every other sheet stays modal.
 const docked=()=>sheet.open&&sheet.classList.contains('dock');
@@ -964,9 +965,9 @@ async function savePw(b){
  if(pw.trim().length<8)return bad(T('รหัสผ่านใหม่ต้องมีอย่างน้อย 8 ตัว','The new password needs at least 8 characters'));
  if(pw!==$('#npw2').value)return bad(T('รหัสผ่านใหม่สองช่องไม่ตรงกัน','The new passwords do not match'));
  if(pw===old||pw.toLowerCase()===LOGIN)return bad(T('ใช้รหัสใหม่ที่ไม่ซ้ำกับรหัสเดิมหรือ ID','Choose one that is not the old password or your ID'));
- b.disabled=true;
- try{await call('POST','password',{old,pw});menu();say(T('เปลี่ยนรหัสผ่านแล้ว','Password changed'))}
- catch(e){b.disabled=false;bad(e.status===403?T('รหัสผ่านปัจจุบันไม่ถูกต้อง','The current password is wrong'):T('บันทึกไม่ได้ ลองอีกครั้ง','Could not save. Try again'))}
+ b.disabled=true;const on=here();
+ try{await call('POST','password',{old,pw});if(on())menu();say(T('เปลี่ยนรหัสผ่านแล้ว','Password changed'))}
+ catch(e){b.disabled=false;(on()?bad:say)(e.status===403?T('รหัสผ่านปัจจุบันไม่ถูกต้อง','The current password is wrong'):T('บันทึกไม่ได้ ลองอีกครั้ง','Could not save. Try again'))}
 }
 // Enter in a short form saves it.
 sheet.addEventListener('keydown',e=>{if(e.key!=='Enter'||e.isComposing||e.repeat||!e.target.matches?.('#opw,#npw1,#npw2,#nid,#npw,#mgl,#mgnn'))return;e.preventDefault();$('#sheet .actions .primary')?.click()});
@@ -979,9 +980,9 @@ function renameForm(){
 async function saveId(b){
  const login=$('#nid').value.trim().toLowerCase(),pw=$('#npw').value,bad=m=>{$('#sheet .err').textContent=m};
  if(!/^[a-z0-9._-]{2,32}$/.test(login))return bad(T('ID ใช้ a-z 0-9 จุด ขีดกลาง หรือขีดล่าง 2–32 ตัว','ID: use a-z 0-9 . - or _, 2–32 characters'));
- b.disabled=true;
- try{const r=await call('POST','rename',{login,pw});LOGIN=r.login;DIRTY=true;keepNow();menu();say(T('เปลี่ยน ID เป็น','ID changed to')+' '+esc(LOGIN)+' '+T('แล้ว',''))}
- catch(e){b.disabled=false;bad(e.status===403?T('รหัสผ่านไม่ถูกต้อง','Wrong password'):e.status===409?T('ID นี้มีคนใช้แล้ว','This ID is taken'):T('บันทึกไม่ได้ ลองอีกครั้ง','Could not save. Try again'))}
+ b.disabled=true;const on=here();
+ try{const r=await call('POST','rename',{login,pw});LOGIN=r.login;DIRTY=true;keepNow();if(on())menu();say(T('เปลี่ยน ID เป็น','ID changed to')+' '+esc(LOGIN)+' '+T('แล้ว',''))}
+ catch(e){b.disabled=false;(on()?bad:say)(e.status===403?T('รหัสผ่านไม่ถูกต้อง','Wrong password'):e.status===409?T('ID นี้มีคนใช้แล้ว','This ID is taken'):T('บันทึกไม่ได้ ลองอีกครั้ง','Could not save. Try again'))}
 }
 // People management (owner 2026-12-21 "ระบบจัดการบุคคลเอาใส่ให้ แอดมินด้วย", picked mockup mk5): crew app admins see every
 // contractor, edit their work settings, issue web IDs and approve join requests. The server checks the admin right again
@@ -994,10 +995,11 @@ const mgFl=fl=>fl?T('ชั้น ','Floors ')+String(fl).replace(/-/g,'–').re
 const mgPw=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789',r=crypto.getRandomValues(new Uint8Array(10));return [...r].map(x=>a[x%a.length]).join('')};
 const mgAv=m=>`<span class="av mgav" style="--h:${hue(m.n||'?')}">${m.photo?`<img class="gs-photo" alt="" src="${esc(m.photo)}" data-l="${esc([...(m.n||'?')][0])}" onerror="this.replaceWith(this.dataset.l)">`:esc([...(m.n||'?')][0])}</span>`;
 async function mgLoad(){PPL=await call('GET','people');return PPL}
-// The list again after a save. Closed while it loaded, the sheet stays closed.
-async function mgShow(){await mgLoad().catch(()=>{});if(sheet.open&&!CLOSING)return mg(PT,true,false)}
+// The list again after a save, if the person is still on it.
+async function mgShow(){await mgLoad().catch(()=>{});if(sheetKind==='mg'&&!CLOSING)return mg(PT,true,false)}
 async function mg(tab,keep=false,fetch=!keep){
- if(tab)PT=tab;if(!PPL||fetch)try{await mgLoad()}catch(e){return say(e.status===403?T('เฉพาะแอดมินแอปช่าง','Crew app admins only'):T('โหลดรายชื่อไม่ได้ ลองอีกครั้ง','Could not load. Try again'))}
+ if(tab)PT=tab;const on=here();if(!PPL||fetch)try{await mgLoad()}catch(e){return say(e.status===403?T('เฉพาะแอดมินแอปช่าง','Crew app admins only'):T('โหลดรายชื่อไม่ได้ ลองอีกครั้ง','Could not load. Try again'))}
+ if(!on())return;
  const ok=PPL.members.filter(m=>m.ok).sort((a,b)=>a.n.localeCompare(b.n,LG)),wait=PPL.members.filter(m=>!m.ok);
  const tabs=`<div class="mgtabs">${[['p',T('คน','People')+' '+ok.length],['t',T('ทีมและงาน','Teams & jobs')],['w',T('รออนุมัติ','Waiting')+(wait.length?`<em>${wait.length}</em>`:'')]].map(([k,l])=>btn('mgt:'+k,l,PT===k?'on':'')).join('')}</div>`;
  let body='';
@@ -1033,8 +1035,8 @@ function mgJobs(ti,fresh=true){const t=mgTeams()[ti];if(!t)return mg('t',true,fa
  const sys=[['el',T('ไฟฟ้า','Electrical')],['pl',T('ประปา','Plumbing')],['ac',T('แอร์','AC')]].map(([k,l])=>{const a=mgSys(k),n=a.filter(i=>PICK.on.has(i)).length;return a.length?btn('mgsys:'+k,`<b>${l}</b><small>${n===a.length?'✓ ':''}${n}/${a.length}</small>`,n===a.length?'on':'',`aria-pressed="${n===a.length?'true':n?'mixed':'false'}"`):''}).join('');
  show('mgjobs',T('งานของ','Jobs of')+' '+esc(tmN(t.n)),`${T('เลือกแล้ว','Picked')} ${PICK.on.size} ${T('งาน','jobs')}`,`<div class="mg">${pkBox()}${sys?`<div class="pkall"><h3>${T('เลือกตามระบบ','Pick by system')}</h3><div class="mgsys">${sys}</div><p class="muted">${T('แตะเพื่อติ๊กทุกงานของระบบนั้น แล้วปรับทีละงานด้านล่างได้','Ticks every job of that system. Adjust them one by one below')}</p></div>`:''}${mgGroups(null).map(([g,a])=>`<div class="pkg"><h3 class="gap">${esc(g)} <small class="muted">${a.filter(x=>PICK.on.has(x.i)).length}/${a.length}</small></h3><div class="picks">${a.map(x=>btn('mgpk:'+x.i,`<span class="grow">${esc(iN(x))}</span><small>${PICK.on.has(x.i)?'✓':''}</small>`,PICK.on.has(x.i)?'on':'',pkN([x]))).join('')}</div></div>`).join('')}${pkNone()}</div>`,btn('mgback',T('ยกเลิก','Cancel'),'quiet')+btn('mgpks',T('บันทึก','Save'),'primary'),!fresh);pkFind()}
 // The team keeps its own order for jobs it had; new picks follow CS's order.
-async function mgPickSave(){const l=mgCopy(),t=l[PICK.ti],keep=mgItems(t).filter(i=>PICK.on.has(i)),add=PPL.items.map(x=>x.i).filter(i=>PICK.on.has(i)&&!keep.includes(i));t.items=[...keep,...add];t.trs=[];
- const ok=await mgPost({op:'teams',list:l},T('บันทึกแล้ว','Saved'));if(!ok&&MGERR!==409)return;await mgLoad().catch(()=>{});if(!ok){const x=mgTeams().findIndex(q=>q.k===t.k);if(x>=0){PICK={ti:x,on:new Set(mgItems(mgTeams()[x]))};mgJobs(x,false);return mgClash()}}PICK=null;return mgUp()}
+async function mgPickSave(){const on=here(),l=mgCopy(),t=l[PICK.ti],keep=mgItems(t).filter(i=>PICK.on.has(i)),add=PPL.items.map(x=>x.i).filter(i=>PICK.on.has(i)&&!keep.includes(i));t.items=[...keep,...add];t.trs=[];
+ const ok=await mgPost({op:'teams',list:l},T('บันทึกแล้ว','Saved'));if(!ok&&MGERR!==409)return;await mgLoad().catch(()=>{});if(!on())return;if(!ok){const x=mgTeams().findIndex(q=>q.k===t.k);if(x>=0){PICK={ti:x,on:new Set(mgItems(mgTeams()[x]))};mgJobs(x,false);return mgClash()}}PICK=null;return mgUp()}
 const mgCopy=()=>mgTeams().map(t=>({...t,items:[...t.items],trs:[...t.trs]}));
 // at: what this page was drawn from. Someone else's change since then answers 409, and the page is drawn again with it.
 let MGERR=0;const mgClash=()=>say(T('มีคนแก้หน้านี้ก่อนหน้า แสดงข้อมูลล่าสุดแล้ว ตรวจแล้วบันทึกอีกครั้ง','Someone changed this first. This is the latest: check it and save again'));
@@ -1063,16 +1065,16 @@ function mgEdit(id,fresh=true){
  for(const s of $$('#sheet [data-mgrg]'))s.onchange=()=>{const[j,k]=s.dataset.mgrg.split('|').map(Number);E.rg[j][k]=+s.value};
 }
 async function mgSave(){
- const E=E2,n=E.n.trim().slice(0,40);if(!n)return say(T('กรอกชื่อเรียกก่อน','Enter a name'));
+ const on=here(),E=E2,n=E.n.trim().slice(0,40);if(!n)return say(T('กรอกชื่อเรียกก่อน','Enter a name'));
  if(E.rg.some(([a,b])=>a>b))return say(T('ชั้นเริ่มต้องไม่เกินชั้นสุดท้าย','The first floor must not be above the last'));
  const keys=mgTeams().map(t=>t.k),dos=keys.filter(k=>E.acc[k]==='do'),sees=E.all?[]:keys.filter(k=>E.acc[k]==='see');
  if(!E.adm&&!E.all&&!dos.length&&!sees.length)return say(T('เลือกอย่างน้อย 1 ทีม ให้ดูได้หรือทำงานนี้','Pick at least one team'));
  if(!E.adm&&E.role!=='lead'&&!dos.length)return say(T('ทีมงานต้องมี “ทำงานนี้” อย่างน้อย 1 ทีม','Crew needs a “Does this” team'));
  const tms=[...dos,...sees],fl=[...E.rg].sort((a,b)=>a[0]-b[0]).map(([a,b])=>a===b?String(a):a+'-'+b).join(',');
- if(await mgPost({op:'save',id:E.id,n,role:E.role,fl,tms,ro:sees,all:E.all?1:0,adm:E.adm},T('บันทึกแล้ว','Saved')))return mgBack();
- if(MGERR===409){await mgLoad().catch(()=>{});if(!PPL.members.some(m=>m.id===E.id))return mgBack();mgEdit(E.id);mgClash()}
+ if(await mgPost({op:'save',id:E.id,n,role:E.role,fl,tms,ro:sees,all:E.all?1:0,adm:E.adm},T('บันทึกแล้ว','Saved')))return mgBack(on);
+ if(MGERR===409){await mgLoad().catch(()=>{});if(!on())return;if(!PPL.members.some(m=>m.id===E.id))return mgBack();mgEdit(E.id);mgClash()}
 }
-async function mgBack(){await mgLoad().catch(()=>{});if(!sheet.open||CLOSING)return;if(STACK.some(x=>x.kind==='mg'))upTo('mg',PT);return mg(PT,true,false)}
+async function mgBack(on=here()){await mgLoad().catch(()=>{});if(!on())return;if(STACK.some(x=>x.kind==='mg'))upTo('mg',PT);return mg(PT,true,false)}
 // Cancel / back inside people management: the page under this one, as the phone's back button would.
 function mgUp(){const t=STACK.at(-1);if(t&&t.kind.startsWith('mg')){upTo(t.kind,t.k);return t.fn()}return mg(PT,true,false)}
 async function mgAct(a,k,v,b){const E=E2;
@@ -1091,8 +1093,8 @@ async function mgAct(a,k,v,b){const E=E2;
   if(!await gsAsk(T(`ลบทีม “${t.n}”?`,`Remove the team “${t.n}”?`),{m:T('งานและบันทึกที่ลงไว้ยังอยู่ครบ','Work and notes already saved stay'),yes:T('ลบทีม','Remove'),red:1}))return;
   if(await mgPost({op:'teamdel',k},T('ลบทีมแล้ว','Team removed')))pull(true);await mgShow();if(MGERR===409)mgClash();return}
  case 'mgnt':{const n=(await gsAsk(T('ชื่อทีมช่าง','Team name'),{val:'',ph:T('เช่น ทีม goi','e.g. Team goi'),max:40,yes:T('เพิ่มทีม','Add team')})||'').trim();if(!n)return;return mgSaveTeams([...mgCopy(),{k:'t'+Date.now().toString(36),n,items:[],trs:[]}])}
- case 'mgok':{const s=$(`#sheet [data-mgtm="${k}"]`),tm=s?s.value:'';if(s&&!tm)return say(T('เลือกทีมก่อนอนุมัติ','Pick a team first'));if(await mgPost({op:'ok',id:k,...(tm?{tm}:{})},T('อนุมัติแล้ว','Approved'))||MGERR===409)await mgLoad().catch(()=>{});return mg('w',true,false)}
- case 'mgno':if(!await gsAsk(T('ปฏิเสธคำขอนี้?','Decline this request?'),{yes:T('ปฏิเสธ','Decline'),red:1}))return;if(await mgPost({op:'del',id:k},T('ปฏิเสธแล้ว','Declined'))||MGERR===409)await mgLoad().catch(()=>{});return mg('w',true,false);
+ case 'mgok':{const s=$(`#sheet [data-mgtm="${k}"]`),tm=s?s.value:'';if(s&&!tm)return say(T('เลือกทีมก่อนอนุมัติ','Pick a team first'));await mgPost({op:'ok',id:k,...(tm?{tm}:{})},T('อนุมัติแล้ว','Approved'));return mgShow()}
+ case 'mgno':if(!await gsAsk(T('ปฏิเสธคำขอนี้?','Decline this request?'),{yes:T('ปฏิเสธ','Decline'),red:1}))return;await mgPost({op:'del',id:k},T('ปฏิเสธแล้ว','Declined'));return mgShow();
  case 'mgtgd':if(!await gsAsk(T('เลิกส่งคำขอไปแชทนี้?','Stop sending requests to this chat?'),{yes:T('เลิกส่ง','Stop')}))return;try{await call('DELETE','tgadm/'+encodeURIComponent(k))}catch{say(T('ทำไม่ได้ ลองอีกครั้ง','Could not do it. Try again'))}return mgTg();
  case 'mgtgl':b.disabled=true;try{const r=await call('POST','tgadm/link',{});if(b.isConnected)b.outerHTML=`<a class="btn quiet mgwide" id="mgtgo" href="${esc(r.url)}" target="_blank" rel="noopener">${T('เปิด Telegram แล้วกด Start (ใช้ได้ 15 นาที)','Open Telegram and press Start (15 minutes)')}</a>`}catch{b.disabled=false;say(T('สร้างลิงก์ไม่ได้ ลองอีกครั้ง','Could not make the link. Try again'))}return;
  case 'mgrl':if(E.role===k)return;E.role=k;E.all=k==='lead';return mgEdit(E.id,false);
@@ -1105,7 +1107,7 @@ async function mgAct(a,k,v,b){const E=E2;
  case 'mgreset':return mgForm('reset',k);
  case 'mgren':return mgForm('ren',k);
  case 'mglink':return mgForm('link',k);
- case 'mgdel':{const m=PPL.members.find(x=>x.id===k);if(!await gsAsk(T(`เอา ${m?.n||'ช่างคนนี้'} ออกจากแอปช่าง?`,`Remove ${m?.n||'this contractor'} from the app?`),{m:T('เปิดแอปไม่ได้อีกจนกว่าจะขอเข้าใหม่','They cannot open it again until they ask to join.'),yes:T('เอาออก','Remove'),red:1}))return;if(await mgPost({op:'del',id:k},T('เอาออกแล้ว','Removed')))return mgBack();return}
+ case 'mgdel':{const m=PPL.members.find(x=>x.id===k);if(!await gsAsk(T(`เอา ${m?.n||'ช่างคนนี้'} ออกจากแอปช่าง?`,`Remove ${m?.n||'this contractor'} from the app?`),{m:T('เปิดแอปไม่ได้อีกจนกว่าจะขอเข้าใหม่','They cannot open it again until they ask to join.'),yes:T('เอาออก','Remove'),red:1}))return;const on=here();if(await mgPost({op:'del',id:k},T('เอาออกแล้ว','Removed')))return mgBack(on);return}
  case 'mgback':case 'mgback2':return mgUp();
  case 'mgsave':return mgSave();
  case 'mgsend':return mgSend(k,v,b);
@@ -1129,10 +1131,11 @@ async function mgSend(kind,id,b){
  if(kind==='add'&&!body.name)return say(T('กรอกชื่อเรียกก่อน','Enter a name'));
  if(busy)return;busy=true;b.disabled=true;
  try{await call('POST','accounts',body)}catch(e){busy=false;b.disabled=false;return say(e.status===409?T('ID นี้มีคนใช้แล้ว','This ID is taken'):T('บันทึกไม่ได้ ตรวจข้อมูลแล้วลองอีกครั้ง','Could not save. Check and try again'))}
- busy=false;await mgLoad().catch(()=>{});
+ busy=false;
  if(kind==='ren'){say(T('เปลี่ยน ID แล้ว','ID changed'));return mgBack()}
  const name=kind==='add'?body.name:PPL.members.find(x=>x.id===id)?.n||'',msg=`Grand Solaire · ${T('เว็บช่าง','Contractor')}\n${location.origin}/crew\n${name}\nID  ${login}\n${T('รหัสชั่วคราว','Temporary password')}  ${pw}\n${T('เปิดลิงก์แล้วตั้งรหัสใหม่ก่อนเริ่มงาน','Open the link and set your own password first')}`;
- MGMSG=msg;show('mgdone','✓ '+T('พร้อมส่งให้ช่าง','Ready to send'),T('ส่งทางแชตส่วนตัว · แสดงครั้งเดียว','Send privately · shown once'),`<div class="mg"><div class="mgmsg" id="mgmsg">${esc(msg)}</div></div>`,btn('mgfin',T('ปิดข้อมูล','Hide it'),'quiet')+btn('mgcopy',T('คัดลอกข้อความ','Copy message'),'primary'))
+ // The password is shown once, so it comes up at once, before the list loads again.
+ mgLoad().catch(()=>{});MGMSG=msg;show('mgdone','✓ '+T('พร้อมส่งให้ช่าง','Ready to send'),T('ส่งทางแชตส่วนตัว · แสดงครั้งเดียว','Send privately · shown once'),`<div class="mg"><div class="mgmsg" id="mgmsg">${esc(msg)}</div></div>`,btn('mgfin',T('ปิดข้อมูล','Hide it'),'quiet')+btn('mgcopy',T('คัดลอกข้อความ','Copy message'),'primary'))
 }
 async function setTeam(k){
  if(busy||k===D.team.k)return close(sheet);
@@ -2019,7 +2022,7 @@ async function sendAct(a,k,b){
  case 'sdmsg':{const y=$('.inside')?.scrollTop||0;deeper('send',SD.w,()=>sendSheet(y));return sdPreview()}
  case 'sdby':SDBY=k;kept('gsSendBy',k);return sdPreview();
  case 'sdcopy':await trWait(4000);k=$('#sdt')?.value??sdText();return copyTxt(k).then(ok=>say(ok?EN&&isTh(k)?'Copied. Some notes are not translated yet':T('คัดลอกแล้ว ไปวางในแชตได้เลย','Copied. Paste it in your chat'):T('คัดลอกไม่ได้ กดค้างที่ข้อความเพื่อคัดลอก','Cannot copy. Press and hold the text to copy it')));
- case 'sdpdf':if(roomsN(sdSel())>SDMAX)return say(T(`PDF ครั้งละไม่เกิน ${SDMAX} ห้อง เลือกเป็นชั้นก่อน`,`At most ${SDMAX} units in one PDF. Pick floors first`));{let h=sdPages();if(await trWait(15000))h=sdPages();return doPrint(h)}
+ case 'sdpdf':if(roomsN(sdSel())>SDMAX)return say(T(`PDF ครั้งละไม่เกิน ${SDMAX} ห้อง เลือกเป็นชั้นก่อน`,`At most ${SDMAX} units in one PDF. Pick floors first`));{const on=here();let h=sdPages();if(await trWait(15000))h=sdPages();return on()&&doPrint(h)}
  }
 }
 // ---- ประวัติ (owner 2026-12-21 "ประวัติการบันทึกหละ ปุ่มหายไปไหน ว่าใครทำอะไรบ้าง"): every note of the team, CS and
@@ -2125,7 +2128,7 @@ async function act(b){
  case 'savepw':return savePw(b);
  case 'install':return installView();
  case 'installed':kept(appKey,'1');return closeAnim();
- case 'installgo':{const e=ASKI;ASKI=null;if(!e)return installView();try{await e.prompt();await e.userChoice;close(sheet)}catch{installView()}return}
+ case 'installgo':{const e=ASKI;ASKI=null;if(!e)return installView();const on=here();try{await e.prompt();await e.userChoice;if(on())close(sheet)}catch{installView()}return}
  case 'copylink':{const ok=await copyTxt(HOME);b.textContent=ok?T('คัดลอกแล้ว','Copied'):HOME;return}
  case 'saveid':return saveId(b);
  case 'team':return setTeam(k);
@@ -2254,11 +2257,11 @@ function printPick(){
  if($('#prG'))$('#prG').onchange=e=>{PG=e.target.checked};
 }
 async function prGo(){
- const b=$('#prGo')||{};
- if(PK==='rep'){b.disabled=true;let h=repPages();if(await trWait(6000))h=repPages();close(sheet);return doPrint(h.join(''))}
+ const b=$('#prGo')||{},on=here();
+ if(PK==='rep'){b.disabled=true;let h=repPages();if(await trWait(6000))h=repPages();if(!on())return;close(sheet);return doPrint(h.join(''))}
  const ks=prUnits(PF).filter(u=>PR.has(u.k));
  if(PK==='room'&&ks.length>60)return say(T('ครั้งละไม่เกิน 60 ห้อง','At most 60 units at a time'));
- const make=()=>PK==='room'?ks.map(prRoom).join(''):PK==='floor'?prFloor(PF,PG):prItem(PI,PF,PG);b.disabled=true;let h=make();if(await trWait(15000))h=make();close(sheet);return doPrint(h)
+ const make=()=>PK==='room'?ks.map(prRoom).join(''):PK==='floor'?prFloor(PF,PG):prItem(PI,PF,PG);b.disabled=true;let h=make();if(await trWait(15000))h=make();if(!on())return;close(sheet);return doPrint(h)
 }
 // Photos load through the signed-in API before the print dialog opens; a photo that fails is left out.
 async function doPrint(html){

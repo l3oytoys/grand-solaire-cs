@@ -1714,6 +1714,10 @@ function shTrack(open){const nw=SHPEND;open=open||SHFORCE;SHFORCE=false;
   const same=(x,y)=>x.f===y.f&&x.a[0]===y.a[0]&&x.a[1]===y.a[1];if(!open){SHST=[];if(nw)nw.y=0}else if(!SHBACK&&SHCUR&&nw){if(same(SHCUR,nw))nw.y=SHCUR.y;else{const j=SHST.findIndex(x=>same(x,nw));if(j>=0){nw.y=SHST[j].y;SHST=SHST.slice(0,j)}else SHST.push(SHCUR)}}
   SHCUR=nw;if(SHST.length){const h=$("sheet").querySelector(".uh");h&&h.insertAdjacentHTML("afterbegin",bkBtn('id="shB"'))}}
 function shBack(){const x=SHST.pop();if(!x)return closeSheet();SHBACK=true;SHPEND=x;try{x.f(...x.a)}finally{SHBACK=false;SHPEND=null}}
+// An answer from the server can come after the person has closed the drawer or opened another page. shOn(el): the form (or its message line) is still
+// the one on screen. shAt(): remembers the page, whose list may be drawn again meanwhile. shSay: on the form, or in the bar when the form is gone.
+const shOn=el=>!$("sheet").hidden&&el.isConnected,shSay=(m,t)=>{if(shOn(m))m.textContent=t;else warn(t)};
+const shAt=()=>{const c=SHCUR,h=$("sheet").hidden;return()=>$("sheet").hidden===h&&SHCUR?.f===c?.f&&SHCUR?.a[0]===c?.a[0]};
 let FXB=null;
 // Back or Escape with the photo menu open closes the menu only.
 const ibvMnOut=()=>{if(!IBV?.mn||!document.querySelector(".ibvMenu")?.offsetHeight)return false;IBV.mn=false;ibvRefresh();return true};
@@ -2080,18 +2084,18 @@ document.addEventListener("click",async e=>{
   if(t.id==="csAdd"){csSheet();return}
   if(t.id==="avatar"||t.id==="clearAvatar"){editProfilePhoto(t.id==="clearAvatar",async photo=>{await api("POST","avatar",{photo});myPhoto=photo;myOwn=!!photo;showName();loadPeople()},toastSaved,T);return}
   if(t.id==="unitLog"){logSheet(sel);return}
-  if(t.dataset.trun){TRSET.hide=TRSET.hide.filter(x=>x!==t.dataset.trun);try{await db.collection("settings").doc("trades").set(trDoc({}));setTrExtra(TREX);fillTr();trSetSheet()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}return}
-  if(t.dataset.trdel){const k=t.dataset.trdel,used=Object.values(ISS).filter(v=>v.tr===k&&v.st!=="closed").length;if(!await gsAsk(T("ลบช่างนี้?","Delete this contractor?"),{m:used?T(`งานค้าง ${used} งานจะย้ายไป "อื่นๆ"`,`${used} open defects move to "Other"`):"",yes:T("ลบ","Delete"),red:1}))return;
+  if(t.dataset.trun){const on=shAt();TRSET.hide=TRSET.hide.filter(x=>x!==t.dataset.trun);try{await db.collection("settings").doc("trades").set(trDoc({}));setTrExtra(TREX);fillTr();if(on())trSetSheet()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}return}
+  if(t.dataset.trdel){const k=t.dataset.trdel,used=Object.values(ISS).filter(v=>v.tr===k&&v.st!=="closed").length;if(!await gsAsk(T("ลบช่างนี้?","Delete this contractor?"),{m:used?T(`งานค้าง ${used} งานจะย้ายไป "อื่นๆ"`,`${used} open defects move to "Other"`):"",yes:T("ลบ","Delete"),red:1}))return;const on=shAt();
     const extra=TREX.filter(x=>x.k!==k),map=Object.fromEntries(Object.entries(TRMAP).filter(([,v])=>v!==k));if(TRB.some(t=>t[0]===k))TRSET.hide=[...new Set([...TRSET.hide,k])];
-    try{for(const[id,v]of Object.entries(ISS))if(v.tr===k&&v.st!=="closed")await upd(id,{tr:"ot"});await db.collection("settings").doc("trades").set(trDoc({map,extra}));TRMAP=map;setTrExtra(extra);trSetSheet()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}return}
+    try{for(const[id,v]of Object.entries(ISS))if(v.tr===k&&v.st!=="closed")await upd(id,{tr:"ot"});await db.collection("settings").doc("trades").set(trDoc({map,extra}));TRMAP=map;setTrExtra(extra);if(on())trSetSheet()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}return}
   if(t.id==="logMore"){t.disabled=true;await loadLog();return}
-  if(t.id==="auditX"){t.disabled=true;await auditExport().catch(()=>{$("exMsg").textContent=T("ดาวน์โหลดไม่สำเร็จ","Download failed")});t.disabled=false;return}
+  if(t.id==="auditX"){t.disabled=true;const m=$("exMsg");await auditExport().catch(()=>shSay(m,T("ดาวน์โหลดไม่สำเร็จ","Download failed")));t.disabled=false;return}
   if(t.id==="toRooms"){roomSheet();return}
   if(t.dataset.split){await splitRoom(t.dataset.split);return}
-  if(t.dataset.unhide){await setGone(t.dataset.unhide,"");roomSheet();return}
-  if(t.dataset.delg){const k=t.dataset.delg;if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent=T("ลบ?","Delete?");$("grMsg").textContent=T("แตะอีกครั้งเพื่อลบ รายการในหมวดจะย้ายไป อื่นๆ","Tap again to delete; its items move to Other");return}await delGroup(k);grpSheet();return}
-  if(t.dataset.hidi){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.style.color="var(--sx)";$("grMsg").textContent=T("แตะถังขยะอีกครั้งเพื่อลบ ","Tap the bin again to remove ")+iName(pI(t.dataset.hidi))+" · "+hideN(pI(t.dataset.hidi));return}await setHidden([...HID,t.dataset.hidi]);grpSheet();return}
-  if(t.dataset.ung){await saveGroups({hideg:(GSET.hideg||[]).filter(x=>x!==t.dataset.ung)});grpSheet();return}
+  if(t.dataset.unhide){const on=shAt();await setGone(t.dataset.unhide,"");if(on())roomSheet();return}
+  if(t.dataset.delg){const k=t.dataset.delg;if(t.dataset.sure!=="1"){t.dataset.sure="1";t.textContent=T("ลบ?","Delete?");$("grMsg").textContent=T("แตะอีกครั้งเพื่อลบ รายการในหมวดจะย้ายไป อื่นๆ","Tap again to delete; its items move to Other");return}const on=shAt();await delGroup(k);if(on())grpSheet();return}
+  if(t.dataset.hidi){if(t.dataset.sure!=="1"){t.dataset.sure="1";t.style.color="var(--sx)";$("grMsg").textContent=T("แตะถังขยะอีกครั้งเพื่อลบ ","Tap the bin again to remove ")+iName(pI(t.dataset.hidi))+" · "+hideN(pI(t.dataset.hidi));return}const on=shAt();await setHidden([...HID,t.dataset.hidi]);if(on())grpSheet();return}
+  if(t.dataset.ung){const on=shAt();await saveGroups({hideg:(GSET.hideg||[]).filter(x=>x!==t.dataset.ung)});if(on())grpSheet();return}
   if(t.id==="mP"||t.id==="mS"||t.id==="mW"){setMode(t.id==="mS"?"stage":t.id==="mW"?"todo":"prog");return}
   if(t.id==="inboxBtn"){inboxHubSheet();return}
   if(t.id==="m-viewu"){LS.set("gsViewU",VU()?"":"1");showName();SVER++;render();menuSheet();toastSaved("✓ "+(VU()?T("กำลังดูแบบผู้ใช้ทั่วไป","Viewing as a user"):T("กลับเป็นมุมมองผู้ดูแลแล้ว","Back to the admin view")));return}
@@ -2151,42 +2155,45 @@ document.addEventListener("click",async e=>{
   if(t.id==="addNote"&&sel){unitSheet("note");return}
   if(t.dataset.ust&&sel){unitSheet(t.dataset.ust,true);return}
   if(t.dataset.tyed2!=null){typeSheet(t.dataset.tyed2);return}
-  if(t.dataset.restore!=null){const inSh=!!t.closest("#sheet");await setHidden([...HID].filter(x=>x!==t.dataset.restore));if(inSh)typesSheet();return}
+  if(t.dataset.restore!=null){const on=t.closest("#sheet")&&shAt();await setHidden([...HID].filter(x=>x!==t.dataset.restore));if(on&&on())typesSheet();return}
 });
-document.addEventListener("submit",async e=>{
+// One save of a form at a time: a second tap while the first still waits for the network added the same item twice.
+const SAVING=new WeakSet();
+document.addEventListener("submit",async e=>{const f=e.target;if(SAVING.has(f)){e.preventDefault();return}SAVING.add(f);try{await formSave(e)}finally{SAVING.delete(f)}});
+async function formSave(e){
   if(e.target.id==="csF"){e.preventDefault();await saveCs(e.target);return}
   if(e.target.id==="ntF"){e.preventDefault();await cmSubmit(e.target);return}if(e.target.id==="unF"){e.preventDefault();await unitSubmit(e.target);return}
   if(e.target.id==="cmF"){e.preventDefault();await combineRooms();return}
-  if(e.target.id==="hdF"){e.preventDefault();const m=$("hdMsg"),us=$("hdU").value.split(/[,\s]+/).filter(Boolean),bad=us.filter(x=>!byKey[key(x)]);if(!us.length||bad.length){m.textContent=T("ไม่พบห้อง: ","Not found: ")+bad.join(", ");return}for(const x of us)await setGone(key(x),"x");roomSheet();return}
+  if(e.target.id==="hdF"){e.preventDefault();const m=$("hdMsg"),us=$("hdU").value.split(/[,\s]+/).filter(Boolean),bad=us.filter(x=>!byKey[key(x)]);if(!us.length||bad.length){m.textContent=T("ไม่พบห้อง: ","Not found: ")+bad.join(", ");return}const on=shAt();for(const x of us)await setGone(key(x),"x");if(on())roomSheet();return}
   if(e.target.id==="grF"){e.preventDefault();await submitGroups();return}
   if(e.target.id==="exF"){e.preventDefault();const all=$("exAll").checked,d=$("exD").value||today();const x=buildExport(d,all);x.blob.then(bl=>{const a=document.createElement("a");a.href=URL.createObjectURL(bl);a.download=x.file;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)});
     $("exMsg").textContent=T(`ดาวน์โหลดแล้ว: ${x.file} · ห้องที่ตรวจ ${x.units} ห้อง`,`Downloaded ${x.file} · ${x.units} units`);return}
-  if(e.target.id==="trF"){e.preventDefault();const map={};for(const el of e.target.querySelectorAll("[data-tri]")){const i=pI(el.dataset.tri),d0=typeof i==="number"?DEFTR[i]:(CUST[i]?.tr||"ot"),def=TRADES.some(t=>t[0]===d0)?d0:"ot";if(el.value!==def)map[el.dataset.tri]=el.value}
-    try{const NEWN={...TRSET.names};for(const el of e.target.querySelectorAll("[data-trb]")){const k=el.dataset.trb,v=el.value.trim().slice(0,30),b=TRB.find(t=>t[0]===k);if(!b||!v)continue;if(v===b[1])delete NEWN[k];else NEWN[k]=[v,v]}TRSET.names=NEWN;const CT={};for(const el of e.target.querySelectorAll("[data-trct]")){const v=el.value.trim().slice(0,60);if(v)CT[el.dataset.trct]=v}TRSET.ct=CT;const ex=TREX.map(t=>{const v=document.querySelector(`[data-trn="${t.k}"]`)?.value.trim().slice(0,30);return v?{...t,th:v,en:v}:t});await db.collection("settings").doc("trades").set(trDoc({map,extra:ex,names:NEWN}));setTrExtra(ex);TRMAP=map;closeSheet();render()}catch{$("trMsg").textContent=T("บันทึกไม่สำเร็จ","Not saved")}return}
+  if(e.target.id==="trF"){e.preventDefault();const map={},tm=$("trMsg");for(const el of e.target.querySelectorAll("[data-tri]")){const i=pI(el.dataset.tri),d0=typeof i==="number"?DEFTR[i]:(CUST[i]?.tr||"ot"),def=TRADES.some(t=>t[0]===d0)?d0:"ot";if(el.value!==def)map[el.dataset.tri]=el.value}
+    try{const NEWN={...TRSET.names};for(const el of e.target.querySelectorAll("[data-trb]")){const k=el.dataset.trb,v=el.value.trim().slice(0,30),b=TRB.find(t=>t[0]===k);if(!b||!v)continue;if(v===b[1])delete NEWN[k];else NEWN[k]=[v,v]}TRSET.names=NEWN;const CT={};for(const el of e.target.querySelectorAll("[data-trct]")){const v=el.value.trim().slice(0,60);if(v)CT[el.dataset.trct]=v}TRSET.ct=CT;const ex=TREX.map(t=>{const v=document.querySelector(`[data-trn="${t.k}"]`)?.value.trim().slice(0,30);return v?{...t,th:v,en:v}:t});await db.collection("settings").doc("trades").set(trDoc({map,extra:ex,names:NEWN}));setTrExtra(ex);TRMAP=map;if(shOn(e.target))closeSheet();render()}catch{shSay(tm,T("บันทึกไม่สำเร็จ","Not saved"))}return}
   if(e.target.id==="mtF"){e.preventDefault();const u=byKey[sel],m=$("mtMsg"),doc={hn:u.hn||"",by:me,at:Date.now()},b0=u.added?{}:(BASE.find(x=>x.k===u.k)||{}),m0=META[u.k]||{},prv=$("mt-pr").value;
       for(const f of MSTR){const el=$("mt-"+f);if(!el)continue;const v=el.value.trim().slice(0,30);if(m0[f]!=null||String(b0[f]??"")!==v)doc[f]=v}
       if(m0.pr!=null||(b0.pr?"y":"n")!==prv)doc.pr=prv;if(doc.sqm&&isNaN(+doc.sqm)){m.textContent=T("พื้นที่ต้องเป็นตัวเลข","Size must be a number");return}
     try{if(u.added)await db.collection(XCOL).doc(u.k).set(c=>({...(c||EXTRA[u.k]),...doc,u:u.u,f:u.f}));else await db.collection("unit_meta").doc(u.k).set(c=>({...(c||META[u.k]),...doc}));
-      if(u.added)EXTRA[u.k]={...EXTRA[u.k],...doc};else META[u.k]={...META[u.k],...doc};rebuild();closeSheet();render()}catch{m.textContent=T("บันทึกไม่สำเร็จ","Not saved")}return}
+      if(u.added)EXTRA[u.k]={...EXTRA[u.k],...doc};else META[u.k]={...META[u.k],...doc};rebuild();if(shOn(m))closeSheet();render()}catch{shSay(m,T("บันทึกไม่สำเร็จ","Not saved"))}return}
   if(e.target.id==="prF"){e.preventDefault();const k=$("pK").value,sb=e.target.querySelector("button.pri");let nos=null;
-    if(k==="fix"){const fs=fixSets();sb.disabled=true;try{nos=await issueNos("job",fs.map(x=>({ref:x.ref,hash:x.hash})))}catch{sb.disabled=false;$("pMsg").textContent=T("ออกเลขเอกสารไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่","Could not get a document number. Check the connection and try again.");return}sb.disabled=false}
+    if(k==="fix"){const fs=fixSets();sb.disabled=true;try{nos=await issueNos("job",fs.map(x=>({ref:x.ref,hash:x.hash})))}catch{sb.disabled=false;if(shOn(sb))$("pMsg").textContent=T("ออกเลขเอกสารไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่","Could not get a document number. Check the connection and try again.");return}sb.disabled=false}
     if(k==="cust"){const us=pickRooms();if(us.length&&us.length<=40){sb.disabled=true;$("pMsg").textContent=T("กำลังออกเลขเอกสาร…","Getting document numbers…");
-      try{nos=await issueNos("ins",us.map(u=>{const c=custSheet(u);return{ref:c.ref,hash:c.hash,k:u.k,u:u.u}}))}catch{sb.disabled=false;$("pMsg").textContent=T("ออกเลขเอกสารไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่","Could not get a document number. Check the connection and try again.");return}sb.disabled=false}}
-    const L0=LANG;LANG=document.querySelector('[data-plang][aria-pressed="true"]')?.dataset.plang||LANG;let h;try{h=k==="room"?printRoom():k==="floor"?printFloor():k==="cust"?printCust(nos):k==="sum"?printSum():k==="inst"?printInst():printFix(nos)}finally{LANG=L0}
+      try{nos=await issueNos("ins",us.map(u=>{const c=custSheet(u);return{ref:c.ref,hash:c.hash,k:u.k,u:u.u}}))}catch{sb.disabled=false;if(shOn(sb))$("pMsg").textContent=T("ออกเลขเอกสารไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่","Could not get a document number. Check the connection and try again.");return}sb.disabled=false}}
+    if(!shOn(e.target))return;const L0=LANG;LANG=document.querySelector('[data-plang][aria-pressed="true"]')?.dataset.plang||LANG;let h;try{h=k==="room"?printRoom():k==="floor"?printFloor():k==="cust"?printCust(nos):k==="sum"?printSum():k==="inst"?printInst():printFix(nos)}finally{LANG=L0}
     if(!h.startsWith("<")){$("pMsg").textContent=h;return}closeSheet();doPrint(h);return}
     if(e.target.id==="edF"){e.preventDefault();const f=e.target,id=f.dataset.id,sb=f.querySelector("button.pri");f.querySelectorAll("button").forEach(b=>b.disabled=true);f.classList.add("busy");sb.innerHTML=`<span class="spn"></span>${T("กำลังบันทึก…","Saving…")}`;
     const idle=()=>{f.classList.remove("busy");sb.textContent=T("บันทึก","Save");f.querySelectorAll("button").forEach(b=>b.disabled=false)};
-    const ev=ISS[id],eu=ev&&byKey[ev.k],cap=tgCap(eu||(ev?{u:ev.u}:null),{i:ev?.i,kind:ev?.st==="note"?"บันทึก":"งานต้องแก้ไข",t:$("edT").value.trim(),tag:ev?.st==="note"?"":"#ดีเฟกต์"});
-    const rg=ev?await rgTake(ev.i,cap,$("edMsg"),id):{ph:[],ib:[],keys:[]};if(!rg){idle();return}const ph0=await uploadAll($("edP"),$("edMsg"),cap);if(!ph0){idle();return}const ph=[...rg.ph,...ph0];const p={t:$("edT").value.trim().slice(0,1000)};if(ev?.ev&&!ev.crew)p.t=[EVH.exec(ev.t||"")?.[0].trim(),p.t].filter(Boolean).join("\n");if($("edTr")){p.tr=$("edTr").value;p.due=$("edDue").value}
-    if(await upd(id,c=>({...p,ph:[...(c.ph||[]),...ph.filter(f=>!(c.ph||[]).includes(f))]}))){await rgDone(rg);delete STASH.edP;render();const sh=$("sheet");if(sh.hidden||$("edF")!==f){toastSaved();return}const b=ED_BACK;
+    const ev=ISS[id],eu=ev&&byKey[ev.k],et=$("edT").value.trim(),etr=$("edTr")?.value,edu=$("edDue")?.value,em=$("edMsg"),b=ED_BACK,cap=tgCap(eu||(ev?{u:ev.u}:null),{i:ev?.i,kind:ev?.st==="note"?"บันทึก":"งานต้องแก้ไข",t:et,tag:ev?.st==="note"?"":"#ดีเฟกต์"});
+    const rg=ev?await rgTake(ev.i,cap,em,id):{ph:[],ib:[],keys:[]};if(!rg){idle();return}const ph0=await uploadAll($("edP"),em,cap);if(!ph0){idle();return}const ph=[...rg.ph,...ph0];const p={t:et.slice(0,1000)};if(ev?.ev&&!ev.crew)p.t=[EVH.exec(ev.t||"")?.[0].trim(),p.t].filter(Boolean).join("\n");if(etr!=null){p.tr=etr;p.due=edu}
+    if(await upd(id,c=>({...p,ph:[...(c.ph||[]),...ph.filter(f=>!(c.ph||[]).includes(f))]}))){await rgDone(rg);if(shOn(f))delete STASH.edP;render();const sh=$("sheet");if(!shOn(f)){toastSaved();return}
       if(b&&b.i!=null){itemSheet(b.i);sh.scrollTop=b.sc}else if(b&&b.u){unitSheet(UK);sh.scrollTop=b.sc}else{const sc=sh.scrollTop;editSheet(id,true);sh.scrollTop=sc}
       const m=$("cmMsg")||$("edMsg");if(m){m.innerHTML=`<span class="svd">✓ ${T("บันทึกแล้ว","Saved")}</span>`;setTimeout(()=>{if(m.isConnected)m.textContent=""},2500)}}
     else idle()}
   if(e.target.id==="itF"){e.preventDefault();const th=$("itTh").value.trim(),en=$("itEn").value.trim(),g=$("itG").value,m=$("itMsg");
     if(!th&&!en){m.textContent=T("ใส่ชื่อรายการก่อน","Enter a name first");return}if(!db){m.textContent=T("ต้องเข้าสู่ระบบก่อน","Sign in first");return}
     const id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),doc={g,th:th||en,en:en||th,tr:$("itTr").value,by:me,at:Date.now()};
-    try{await db.collection(CCOL).doc(id).set(doc);CUST[id]=doc;closeSheet();render()}catch{m.textContent=T("บันทึกไม่สำเร็จ","Not saved")}}
-});
+    try{await db.collection(CCOL).doc(id).set(doc);CUST[id]=doc;if(shOn(m))closeSheet();render()}catch{shSay(m,T("บันทึกไม่สำเร็จ","Not saved"))}}
+}
 document.addEventListener("change",e=>{
   if(!sel)return;const u=byKey[sel];
 });
@@ -2229,7 +2236,7 @@ $("addF").addEventListener("submit",async e=>{
   for(let n=a;n<=b;n++){const u=String(n),k=key(u);if(byKey[k]){sk++;continue}
     const doc={u,f:fl>0?fl:Math.floor(n/100),type:tys.length===1?tys[0]:(tys[n-a]||""),team:$("aTeam").value,cs:$("aCs").value,by:me,at:Date.now()};
     try{await db.collection(XCOL).doc(k).set(doc);EXTRA[k]=doc;n1++}catch{m.textContent=T("บันทึกไม่สำเร็จ","Not saved");break}}
-  rebuild();render();m.textContent=T(`เพิ่มแล้ว ${n1} ห้อง${sk?` (ข้าม ${sk} ห้องที่มีอยู่แล้ว)`:""}`,`Added ${n1}${sk?`, skipped ${sk} that exist`:""}`);if(n1===1&&a===b)pick(key(String(a)));
+  rebuild();render();m.textContent=T(`เพิ่มแล้ว ${n1} ห้อง${sk?` (ข้าม ${sk} ห้องที่มีอยู่แล้ว)`:""}`,`Added ${n1}${sk?`, skipped ${sk} that exist`:""}`);if(n1===1&&a===b&&m.offsetParent)pick(key(String(a)));
 });
 function summary(){
   const d=new Date().toLocaleDateString(loc(),{day:"numeric",month:"short",year:"numeric"});const t0=new Date();t0.setHours(0,0,0,0);
@@ -3106,7 +3113,7 @@ document.addEventListener("submit",async e=>{if(e.target.id!=="tyF")return;e.pre
   if(off.length)hide[t]=off;else delete hide[t];
   const ord={...(TYI.ord||{})},{list,isCustom}=tyBuildOrd(f);if(isCustom)ord[t]=list.map(x=>x.sk);else delete ord[t];
   f.querySelector("button.pri").disabled=true;
-  if(await saveTyi({hide,only,cnt,ord})){const n=U.filter(u=>(u.type||"")===t).length;toastSaved("✓ "+T(`บันทึกแล้ว · มีผลกับ ${n} ห้องของ ${t}`,`Saved · applies to ${n} units of ${t}`));f.querySelector("button.pri").disabled=false;$("tyMsg").textContent=""}else f.querySelector("button.pri").disabled=false},true);
+  if(await saveTyi({hide,only,cnt,ord})){const n=U.filter(u=>(u.type||"")===t).length;toastSaved("✓ "+T(`บันทึกแล้ว · มีผลกับ ${n} ห้องของ ${t}`,`Saved · applies to ${n} units of ${t}`));f.querySelector("button.pri").disabled=false;if(shOn(f))$("tyMsg").textContent=""}else f.querySelector("button.pri").disabled=false},true);
 // Only items someone took out of this type. A room the type doesn't have (count 0) and furniture the plan doesn't list
 // are not "taken out"; items removed from every unit are restored from the Type list, not from each unit.
 function unitSheet(kind,keep){const u=byKey[sel],sh=$("sheet"),sc=sh.scrollTop,txt=keep?$("cmT")?.value||"":"",ph=keep?STASH.cmP:null,iss=issOf(u.k).filter(([,v])=>v.i===-1).sort((a,b)=>(b[1].at||0)-(a[1].at||0));UK=kind;
@@ -3402,9 +3409,9 @@ function depsSheet(){
   <div class="row"><button type="button" class="pri" id="depAdd">+ ${T("เพิ่มกฎ","Add rule")}</button>${WDEP?`<button type="button" id="depRst">${T("คืนค่าเริ่มต้น","Reset defaults")}</button>`:""}</div>
   <div class="depL">${ents.length?ents.map(([p,cs])=>{const vCs=cs.filter(c=>vis(pI(c)));return `<div class="depC"><div class="depB"><div class="depG">${esc(gOf(p))}</div><div class="depT"><b>${esc(iName(pI(p)))}</b> → ${esc(vCs.map(c=>iName(pI(c))).join(", "))}</div></div><span class="depA"><button type="button" data-deped="${esc(p)}" aria-label="${T("แก้ไข","Edit")}">${icon("pen")}</button><button type="button" data-depdel="${esc(p)}" aria-label="${T("ลบ","Delete")}">${icon("trash")}</button></span></div>`}).join(""):`<p class="note">${T("ยังไม่มีกฎ","No rules yet")}</p>`}</div>`);
   $("depAdd").onclick=()=>depEditSheet("");
-  const rst=$("depRst");if(rst)rst.onclick=async()=>{if(!await saveDeps(null))return;toastSaved("✓ "+T("คืนค่าเริ่มต้นแล้ว","Reset to defaults"));depsSheet()};
+  const rst=$("depRst");if(rst)rst.onclick=async()=>{const on=shAt();if(!await saveDeps(null))return;toastSaved("✓ "+T("คืนค่าเริ่มต้นแล้ว","Reset to defaults"));if(on())depsSheet()};
   $("sheet").querySelectorAll("[data-deped]").forEach(b=>b.onclick=()=>depEditSheet(b.dataset.deped));
-  $("sheet").querySelectorAll("[data-depdel]").forEach(b=>b.onclick=async()=>{const p=b.dataset.depdel,m={...curDeps()};delete m[p];if(await saveDeps(m)){toastSaved("✓ "+T("ลบกฎแล้ว","Rule deleted"));depsSheet()}});
+  $("sheet").querySelectorAll("[data-depdel]").forEach(b=>b.onclick=async()=>{const on=shAt(),p=b.dataset.depdel,m={...curDeps()};delete m[p];if(await saveDeps(m)){toastSaved("✓ "+T("ลบกฎแล้ว","Rule deleted"));if(on())depsSheet()}});
 }
 function depEditSheet(pid){
   const dm=curDeps(),G=GRP().filter(g=>g[3]!==FG),its=ordItems().filter(i=>itemGrp(i)!==FG);
@@ -3424,7 +3431,7 @@ function depEditSheet(pid){
   $("depF").onsubmit=async e=>{e.preventDefault();const p=$("depP").value,cs=[...$("depF").querySelectorAll("[data-depc]:checked")].map(x=>x.dataset.depc);
     if(!cs.length){$("depMsg").textContent=T("เลือกตัวลูกอย่างน้อย 1 รายการ","Pick at least 1 child item");return}
     const m={...curDeps()};if(pid&&pid!==p)delete m[pid];m[p]=cs;
-    if(await saveDeps(m)){toastSaved("✓ "+T("บันทึกกฎแล้ว","Rule saved"));depsSheet()}};
+    if(await saveDeps(m)){toastSaved("✓ "+T("บันทึกกฎแล้ว","Rule saved"));if(shOn(e.target))depsSheet()}};
 }
 
 // ===== Photo Inbox & AI Bulk Room Sorter (EXIF time sort + Workers AI quota + Studio -S conflict guard) =====
@@ -4040,7 +4047,7 @@ function cfgSheet(){const be=new Date().getFullYear()+543;
 document.addEventListener("submit",async e=>{if(e.target.id!=="cfF")return;e.preventDefault();const m=$("cfMsg"),v={};
   for(const k of Object.keys(PFX)){const x=$("cf-"+k).value.trim().toUpperCase();if(x&&!/^[A-Z0-9-]{1,20}$/.test(x)){m.textContent=T("ใช้ได้เฉพาะ A-Z 0-9 และ -","Use A-Z, 0-9 and - only");return}v[k]=x}
   for(const k of Object.keys(DL)){const n=+$("cf-"+k).value;if(!Number.isInteger(n)||n<0||n>365){m.textContent=T("ใส่จำนวนวัน 0-365","Enter 0 to 365 days");return}v[k]=n}
-  try{await db.collection("settings").doc("cfg").set(c=>({...(c||CFG),...v,by:me,at:Date.now()}));closeSheet()}catch{m.textContent=T("บันทึกไม่สำเร็จ","Not saved")}});
+  try{await db.collection("settings").doc("cfg").set(c=>({...(c||CFG),...v,by:me,at:Date.now()}));if(shOn(m))closeSheet()}catch{shSay(m,T("บันทึกไม่สำเร็จ","Not saved"))}});
 // ===== deliveries: container schedule (collection "ship"). Anyone signed in may add an item, move its dates and receive it; only an admin deletes.
 // Each change adds a line to the item's own history (h), with the dates as they were, so a moved ETA can be traced.
 let SHIP={},SHTAB="go";
@@ -4099,8 +4106,8 @@ document.addEventListener("submit",async e=>{const f=e.target;if(f.id!=="shF"&&f
       return{name,ld,eta,qty,...(nw?{no,rc:null}:{}),h:nw?shLog(cur,{a:"new"}):moved||ren?shLog(cur,moved?{a:"date",ld:cur.ld||"",eta:cur.eta||""}:{a:"edit"}):cur.h||[]}})}finally{b.disabled=false}
     toastSaved();if(nw)SHCUR=null;shipItemSheet(id);return}
   const id=$("sheet").dataset.shid,m=$("shRm"),d=$("shRd").value;if(!id||!dISO.test(d)){m.textContent=T("ใส่วันที่รับ","Enter the date received");return}
-  const b=f.querySelector("button.pri");b.disabled=true;try{const sx=SHIP[id];const ph=await uploadAll($("shP"),m,tgCap(null,{cat:"ของเข้า / ตู้คอนเทนเนอร์",kind:"รับของเข้า",where:sx?.name||"",t:`${P(SHCOND[$("shRc").value])}`+($("shRt").value.trim()?` · ${$("shRt").value.trim()}`:""),tag:"#ของเข้า"}));if(ph===null)return;
-    await shSave(id,cur=>({rc:{d,c:$("shRc").value,t:$("shRt").value.trim().slice(0,500),ph,by:me,at:Date.now()},h:shLog(cur,{a:"rc"})}));dropPhotos();toastSaved("✓ "+T("บันทึกรับของแล้ว","Marked as received"));shipItemSheet(id)}
+  const b=f.querySelector("button.pri");b.disabled=true;try{const sx=SHIP[id],c=$("shRc").value,rt=$("shRt").value.trim().slice(0,500);const ph=await uploadAll($("shP"),m,tgCap(null,{cat:"ของเข้า / ตู้คอนเทนเนอร์",kind:"รับของเข้า",where:sx?.name||"",t:`${P(SHCOND[c])}`+(rt?` · ${rt}`:""),tag:"#ของเข้า"}));if(ph===null)return;
+    await shSave(id,cur=>({rc:{d,c,t:rt,ph,by:me,at:Date.now()},h:shLog(cur,{a:"rc"})}));if(shOn(f))dropPhotos();toastSaved("✓ "+T("บันทึกรับของแล้ว","Marked as received"));if(shOn(f))shipItemSheet(id)}
   finally{b.disabled=false}});
 // Dashboard: the containers themselves, not only those of the next 7 days (owner 2026-12-25 "คอนเทนเนอร์ ใส่ข้อมูลด้วยไม่ใช่หายเลย"): counts, the six that come
 // first with their load and arrival dates, and how many arrive in each later month.
@@ -4126,8 +4133,10 @@ function pwSheet(must){
 document.addEventListener("submit",async e=>{if(e.target.id!=="pwF")return;e.preventDefault();const m=$("pwMsg"),n=$("pwN").value;
   if(n!==$("pwN2").value){m.textContent=T("รหัสผ่านใหม่ไม่ตรงกัน","The new passwords do not match");return}
   if(n===$("pwO").value){m.textContent=T("รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม","The new password must differ from the current one");return}
-  try{await api("POST","password",{old:$("pwO").value,new:n});e.target.reset();m.textContent=T("เปลี่ยนรหัสผ่านแล้ว","Password changed");if(PWMUST){const go=PWMUST;PWMUST=null;closeSheet();go()}}
-  catch(err){m.textContent=err.body?.error==="same"?T("รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม","The new password must differ from the current one"):err.message==="403"?T("รหัสผ่านเดิมไม่ถูกต้อง หรือใส่ผิดหลายครั้ง: รอ 15 นาที","The current password is wrong, or too many tries: wait 15 minutes"):T("บันทึกไม่สำเร็จ","Not saved")}});
+  const b=e.target.querySelector("button.pri");b.disabled=true;
+  try{await api("POST","password",{old:$("pwO").value,new:n});e.target.reset();if(shOn(m))m.textContent=T("เปลี่ยนรหัสผ่านแล้ว","Password changed");else toastSaved("✓ "+T("เปลี่ยนรหัสผ่านแล้ว","Password changed"));if(PWMUST){const go=PWMUST;PWMUST=null;closeSheet();go()}}
+  catch(err){shSay(m,err.body?.error==="same"?T("รหัสผ่านใหม่ต้องไม่ซ้ำกับรหัสเดิม","The new password must differ from the current one"):err.message==="403"?T("รหัสผ่านเดิมไม่ถูกต้อง หรือใส่ผิดหลายครั้ง: รอ 15 นาที","The current password is wrong, or too many tries: wait 15 minutes"):T("บันทึกไม่สำเร็จ","Not saved"))}
+  b.disabled=false});
 let USERS=[],USQ="",USF="",USOPEN=new Set();
 // Access levels: an admin manages everything, an editor inspects and logs work, a viewer only looks.
 const uRole=u=>u.admin?"admin":u.ro?"ro":"edit";
@@ -4152,7 +4161,7 @@ async function usersSheet(){
   await loadUsers()}
 // Temporary passwords are made here, shown once to the admin to pass on, and must be changed at first sign-in.
 function tempPw(){const A="abcdefghjkmnpqrstuvwxyz23456789",v=crypto.getRandomValues(new Uint32Array(8));return Array.from(v,x=>A[x%A.length]).join("")}
-function showTempPw(u,pw){const el=$("usPw");el.style.display="block";el.innerHTML=`<div class="note">${T("รหัสผ่านชั่วคราวของ","Temporary password for")} ${esc(u)} ${T("(แจ้งผู้ใช้ ระบบจะให้ตั้งรหัสใหม่เมื่อเข้าครั้งแรก)","(give it to the user; they must choose a new one at first sign-in)")}</div><div class="rmL"><code id="usPwV" style="font-size:1.4em;letter-spacing:.08em;flex:1;user-select:all">${esc(pw)}</code><button type="button" id="usPwC">${T("คัดลอก","Copy")}</button></div>`;
+function showTempPw(u,pw){const el=$("usPw");if(!el)return gsAsk(T("รหัสผ่านชั่วคราวของ","Temporary password for")+" "+u,{m:pw,yes:T("ปิด","Close"),no:""});el.style.display="block";el.innerHTML=`<div class="note">${T("รหัสผ่านชั่วคราวของ","Temporary password for")} ${esc(u)} ${T("(แจ้งผู้ใช้ ระบบจะให้ตั้งรหัสใหม่เมื่อเข้าครั้งแรก)","(give it to the user; they must choose a new one at first sign-in)")}</div><div class="rmL"><code id="usPwV" style="font-size:1.4em;letter-spacing:.08em;flex:1;user-select:all">${esc(pw)}</code><button type="button" id="usPwC">${T("คัดลอก","Copy")}</button></div>`;
   $("usPwC").onclick=async()=>{try{await navigator.clipboard.writeText(pw);$("usPwC").textContent=T("คัดลอกแล้ว","Copied")}catch{getSelection().selectAllChildren($("usPwV"))}};el.scrollIntoView({block:"nearest"})}
 async function loadUsers(){const el=$("usL");if(!el)return;
   try{USERS=(await api("GET","users")).users}catch{el.innerHTML=`<p class="note">${T("โหลดไม่สำเร็จ","Could not load")}</p>`;return}
@@ -4184,12 +4193,12 @@ document.addEventListener("click",async e=>{const b=e.target.closest?.("[data-ua
   if(a==="off"){if(!u.off&&b.dataset.sure!=="1"){b.dataset.sure="1";b.textContent=T("แตะอีกครั้งเพื่อยืนยัน","Tap again to confirm");return}o.off=!u.off}
   b.disabled=true;
   try{await api("PUT","users/"+encodeURIComponent(u.id),o);if(u.id===ME.id&&a==="name"){ME.name=me=o.name;showName()}await loadUsers();if(a==="pw")showTempPw(o.name+" ("+u.id+")",o.pw)}
-  catch{m.textContent=T("บันทึกไม่สำเร็จ","Not saved");b.disabled=false}});
+  catch{shSay(m,T("บันทึกไม่สำเร็จ","Not saved"));b.disabled=false}});
 document.addEventListener("submit",async e=>{if(e.target.id!=="usF")return;e.preventDefault();const m=$("usMsg"),id=$("usI").value.trim().toLowerCase();
   if(USERS.some(x=>x.id===id)){m.textContent=T("รหัสผู้ใช้นี้มีอยู่แล้ว","That user ID already exists");return}
   const name=$("usN").value.trim(),pw=$("usP").value;
-  try{await api("PUT","users/"+encodeURIComponent(id),{name,pw,admin:$("usRole").value==="admin",ro:$("usRole").value==="ro",off:false});e.target.reset();$("usP").value=tempPw();e.target.hidden=true;m.textContent="";USOPEN.add(id);await loadUsers();showTempPw(name+" ("+id+")",pw)}
-  catch{m.textContent=T("เพิ่มไม่สำเร็จ","Not added")}});
+  try{await api("PUT","users/"+encodeURIComponent(id),{name,pw,admin:$("usRole").value==="admin",ro:$("usRole").value==="ro",off:false});if(shOn(m)){e.target.reset();$("usP").value=tempPw();e.target.hidden=true;m.textContent=""}USOPEN.add(id);await loadUsers();showTempPw(name+" ("+id+")",pw)}
+  catch{shSay(m,T("เพิ่มไม่สำเร็จ","Not added"))}});
 
 
 
@@ -4369,12 +4378,12 @@ async function saveCs(f){const u=byKey[sel],m=$("csMsg");if(!u||!db)return;
   if(!f._cs&&!await gsAsk(T("ยืนยันบันทึก?","Save it?"),{m:csAsk(u,$("csS").value,$("csDate").value||today(),(STASH.csP||[]).length),yes:T("บันทึก","Save")}))return;
   f.querySelector("button.pri").disabled=true;
   const fx=f._cs||={id:"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),at:Date.now(),n:custRounds(u.k)+1};
-  const s=$("csS").value,t=$("csT").value.trim().slice(0,1000),d=$("csDate").value||today(),r=s==="cust"?fx.n:0;
+  const s=$("csS").value,res=$("csR")?.value,t=$("csT").value.trim().slice(0,1000),d=$("csDate").value||today(),r=s==="cust"?fx.n:0;
   const ph=await uploadAll($("csP"),m,tgCap(u,{cat:"ขั้นตอน CS",kind:`${stName(s)}${r?" ครั้งที่ "+r:""}`,t,tag:"#ขั้นตอนCS"}));if(!ph){f.querySelector("button.pri").disabled=false;return}
-  const id=fx.id,doc={k:u.k,u:u.u,s,d,t,ph,by:me,at:fx.at,...(s==="cust"?{r,res:$("csR").value,...(nx?{nx}:{}),...(why?{why}:{}),...(whyT?{whyT}:{})}:{})};
-  try{await db.collection("cs_log").doc(id).set(doc);closeSheet();render()}
-  catch(e){if(e.status===409){await pull().catch(()=>{});closeSheet();warn(T("ขั้นตอนนี้บันทึกไปแล้วตอนลองครั้งก่อน ถ้าต้องแก้ ให้บันทึกเพิ่มอีกรายการ","This step was already saved by an earlier try. To correct it, add another entry."));return}
-    m.textContent=T("บันทึกไม่สำเร็จ ลองอีกครั้ง","Not saved, try again");f.querySelector("button.pri").disabled=false}}
+  const id=fx.id,doc={k:u.k,u:u.u,s,d,t,ph,by:me,at:fx.at,...(s==="cust"?{r,res,...(nx?{nx}:{}),...(why?{why}:{}),...(whyT?{whyT}:{})}:{})};
+  try{await db.collection("cs_log").doc(id).set(doc);if(shOn(f))closeSheet();render()}
+  catch(e){if(e.status===409){await pull().catch(()=>{});if(shOn(f))closeSheet();warn(T("ขั้นตอนนี้บันทึกไปแล้วตอนลองครั้งก่อน ถ้าต้องแก้ ให้บันทึกเพิ่มอีกรายการ","This step was already saved by an earlier try. To correct it, add another entry."));return}
+    shSay(m,T("บันทึกไม่สำเร็จ ลองอีกครั้ง","Not saved, try again"));f.querySelector("button.pri").disabled=false}}
 // ===== combine / split / hide rooms
 async function setGone(k,v){const u=byKey[k]||GONE.find(x=>x.k===k);if(!u)return;const base={...META[k],type:u.type||"",team:u.team||"",cs:u.cs||""};
   if(u.added&&!v){}const doc={...base,gone:v,by:me,at:Date.now()};
@@ -4399,9 +4408,9 @@ async function combineRooms(){const m=$("cmMsg");if(!db)return;
   if(parts.some(p=>p.of)){m.textContent=T("ห้องที่รวมแล้วรวมซ้ำไม่ได้ แยกก่อน","Split a combined unit before combining it again");return}
   const name=($("cmN").value.trim()||parts.map(p=>p.u).join("-")).slice(0,30),k=key(name);if(byKey[k]){m.textContent=T("มีห้องชื่อนี้แล้ว","That unit name already exists");return}
   const doc={u:name,f:Math.min(...parts.map(p=>p.f)),type:$("cmT").value.trim()||[...new Set(parts.map(p=>p.type).filter(Boolean))].join("+").slice(0,20),team:parts[0].team||"",cs:"",of:parts.map(p=>p.k),by:me,at:Date.now()};
-  try{await db.collection(XCOL).doc(k).set(doc);EXTRA[k]=doc;for(const p of parts)await setGone(p.k,k);rebuild();closeSheet();pick(k)}catch{m.textContent=T("บันทึกไม่สำเร็จ","Not saved")}}
+  try{await db.collection(XCOL).doc(k).set(doc);EXTRA[k]=doc;for(const p of parts)await setGone(p.k,k);rebuild();if(shOn(m)){closeSheet();pick(k)}else render()}catch{shSay(m,T("บันทึกไม่สำเร็จ","Not saved"))}}
 async function splitRoom(k){const u=byKey[k];if(!u||!u.of)return;if(!await gsAsk(T(`แยกห้อง ${u.u} กลับเป็นห้องเดิม?`,`Split ${u.u} back into its units?`),{yes:T("แยกห้อง","Split")}))return;
-  for(const p of u.of)await setGone(p,"");try{await db.collection(XCOL).doc(k).delete();delete EXTRA[k];if(sel===k)sel=null;rebuild();render();roomSheet()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
+  const on=shAt();for(const p of u.of)await setGone(p,"");try{await db.collection(XCOL).doc(k).delete();delete EXTRA[k];if(sel===k)sel=null;rebuild();render();if(on())roomSheet()}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"))}}
 // ===== item categories
 const defGrp=i=>{const sv=GSET.move;GSET.move={};const g=itemGrp(i);GSET.move=sv;return g};
 async function saveGroups(v){if(!db)return false;v={...GSET,...v};try{await db.collection("settings").doc("groups").set({list:v.list,move:v.move,names:v.names,order:v.order||[],inames:v.inames||{},hideg:v.hideg||[],iord:v.iord||{},...(Array.isArray(v.rep)?{rep:v.rep}:{}),by:me,at:Date.now()});GSET={...GSET,...v};render();return true}catch{warn(T("บันทึกไม่สำเร็จ","Not saved"));return false}}
@@ -4417,13 +4426,12 @@ async function submitGroups(){const names={...GSET.names},list=GSET.list.map(x=>
   const nw=$("grNew").value.trim().slice(0,40);if(nw)list.push({k:"g"+Date.now().toString(36),th:nw,en:nw});
   for(const el of document.querySelectorAll("[data-mv]")){const i=pI(el.dataset.mv);if(el.value!==defGrp(i))move[String(i)]=el.value}
   const inames={...(GSET.inames||{})};for(const el of document.querySelectorAll("[data-in]")){const i=+el.dataset.in,v=el.value.trim().slice(0,40);if(!v)continue;if(v===ITEMS[i][0])delete inames[i];else if(v!==nm(i)[0])inames[i]=[v,nm(i)[1]]}
-  const m=$("grMsg");
+  const m=$("grMsg"),ni=$("grIt").value.trim().slice(0,40),ng=$("grItG").value;
   for(const el of document.querySelectorAll("[data-cn]")){const id=el.dataset.cn,v=el.value.trim().slice(0,40),c=CUST[id];if(!c||!v||v===c.th)continue;
-    const doc={...c,th:v,en:v,by:me,at:c.at||Date.now()};try{await db.collection(CCOL).doc(id).set(doc);CUST[id]=doc}catch{m.textContent=T("บันทึกไม่สำเร็จ","Not saved");return}}
-  const ni=$("grIt").value.trim().slice(0,40);let ng=$("grItG").value;
+    const doc={...c,th:v,en:v,by:me,at:c.at||Date.now()};try{await db.collection(CCOL).doc(id).set(doc);CUST[id]=doc}catch{shSay(m,T("บันทึกไม่สำเร็จ","Not saved"));return}}
   if(!(await saveGroups({list,move,names,inames})))return;
-  if(ni){const id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),doc={g:ng,th:ni,en:ni,tr:"ot",by:me,at:Date.now()};try{await db.collection(CCOL).doc(id).set(doc);CUST[id]=doc}catch{m.textContent=T("เพิ่มรายการไม่สำเร็จ","Item not added");return}}
-  closeSheet();render()}
+  if(ni){const id="c"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),doc={g:ng,th:ni,en:ni,tr:"ot",by:me,at:Date.now()};try{await db.collection(CCOL).doc(id).set(doc);CUST[id]=doc}catch{shSay(m,T("เพิ่มรายการไม่สำเร็จ","Item not added"));return}}
+  if(shOn(m))closeSheet();render()}
 // ===== customer inspection & handover record (printed, signed on paper, photo attached back in the app)
 // What a customer inspection sheet holds, for the print and for its doc number. Round 1 is the full checklist; a later round
 // re-checks only what the customer raised before, plus items added after the last round (each has its remark, rk).
@@ -4507,7 +4515,7 @@ async function auditExport(){let after=0,rows=[];for(;;){const r=await(authed(aw
   for(const a of rows){let d={};try{d=JSON.parse(a.data)}catch{}const un=d.u||byKey[a.id]?.u||GONE.find(x=>x.k===a.id)?.u||(a.col==="r2"?a.id.slice(1):"");
     [a.n,new Date(a.at).toLocaleString(loc()),COLN[a.col]||a.col,OPN[a.op]||a.op,un,a.who||nameOf(d.cb||d.fb||d.by||""),a.data.slice(0,3000)].forEach((x,c)=>g.set(r,c,x));r++}
   const blob=await xlsx([{name:T("ประวัติทั้งหมด","History"),cells:g.m,freeze:1,widths:[[1,18],[2,14],[3,12],[6,80]]}]);
-  const el=document.createElement("a");el.href=URL.createObjectURL(blob);el.download=`GS_history_${today()}.xlsx`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},2000);$("exMsg").textContent=T(`ดาวน์โหลดแล้ว ${rows.length} รายการ`,`Downloaded ${rows.length} rows`)}
+  const el=document.createElement("a");el.href=URL.createObjectURL(blob);el.download=`GS_history_${today()}.xlsx`;document.body.appendChild(el);el.click();setTimeout(()=>{URL.revokeObjectURL(el.href);el.remove()},2000);if($("exMsg"))$("exMsg").textContent=T(`ดาวน์โหลดแล้ว ${rows.length} รายการ`,`Downloaded ${rows.length} rows`)}
 addItemSheet=shWrap(addItemSheet);crewSheet=shWrap(crewSheet);csSheet=shWrap(csSheet);editSheet=shWrap(editSheet);exportSheet=shWrap(exportSheet);grpSheet=shWrap(grpSheet);searchSheet=shWrap(searchSheet);itemSheet=shWrap(itemSheet);logSheet=shWrap(logSheet);menuSheet=shWrap(menuSheet);metaSheet=shWrap(metaSheet);printSheet=shWrap(printSheet);roomSheet=shWrap(roomSheet);sendSheet=shWrap(sendSheet);trSetSheet=shWrap(trSetSheet);typeSheet=shWrap(typeSheet);typesSheet=shWrap(typesSheet);planSheet=shWrap(planSheet);pwSheet=shWrap(pwSheet);usersSheet=shWrap(usersSheet);shipSheet=shWrap(shipSheet);cfgSheet=shWrap(cfgSheet);depsSheet=shWrap(depsSheet);depEditSheet=shWrap(depEditSheet);inboxHubSheet=shWrap(inboxHubSheet);aiSheet=shWrap(aiSheet);openCloudSort=shWrap(openCloudSort);shipItemSheet=shWrap(shipItemSheet);
 // The server stamps this page with its build tag. An old page (left open, or served from the offline cache) shows a bar once a newer build is live;
 // the owner chose a tap over a reload on its own, so nobody loses what they are doing. The outbox and photos live in IndexedDB either way.
