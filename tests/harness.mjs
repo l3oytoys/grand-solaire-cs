@@ -36,7 +36,8 @@ export const run = (cmd, args, input) => {
   assert.equal(r.status, 0, `${cmd} ${args.join(" ")} failed:\n${r.stdout}\n${r.stderr}`);
   return r;
 };
-const freePort = () => new Promise((res) => { const s = createServer().listen(0, () => { const { port } = s.address(); s.close(() => res(port)); }); });
+// Below the range the system hands out by itself (32768 and up): a port from there could go to another lane's server before wrangler opened it.
+const freePort = () => new Promise((res) => { const port = 20000 + Math.floor(Math.random() * 12000), s = createServer().once("error", () => res(freePort())).listen(port, () => s.close(() => res(port))); });
 
 // Stands in for the Claude API: takes the streamed request and answers each item asked for. ai.seen keeps the requests; ai.answer(item, photos) gives
 // [status, photo numbers, reason]; ai.next holds what the next requests get instead: { status, type } for an error, { stop } for another stop reason.
