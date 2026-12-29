@@ -1839,7 +1839,7 @@ async function bulkDone(pairs,v='1',t='',ph=[],fs={}){
  if(busy||!pairs.length)return;busy=true;
  // quick: a point that got a fix or a done since it was picked is left alone; the answer names its room. The rooms share one photo.
  try{await qAdd(...pairs.map(([k,i])=>{pop(k,i);return arm({cid:cidNew(),k,i,v,t,ph:[...ph],fs:{...fs},bulk:true,quick:true,s0:BY.get(k).st[i],tk0:!!hasTicket(k,i)})}));
-  MS2=null;index();render();if(sheet.open&&sheetKind==='room')room2(focus,true);
+  MS2=null;index();render();if(sheet.open&&!CLOSING&&sheetKind==='room')room2(focus,true);
   say(`${v==='1'?T('ตั้งเป็นเสร็จ','Set done'):v==='g'?T('ตั้งเป็นกำลังติดตั้ง','Set installing'):T('ตั้งเป็นยังไม่ติดตั้ง','Set not installed')} ${pairs.length} ${T('งาน','jobs')}${navigator.onLine?'':` · ${T('รอส่ง','waiting')} (${T('ไม่มีสัญญาณ','no signal')})`}`)
  }catch(e){jErr(e)}finally{busy=false;qFlush()}
 }
