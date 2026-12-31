@@ -174,3 +174,16 @@ Owner's two videos ("จุดที่ต้องแก้เรื่อง�
 - **Dropdowns**: every own list (`gsP`) shows an icon per choice, given by `window.gsOpIc` of each app. No emoji in option texts.
 - **Sideways rows** (floors, suggestions, chips, small photos) slide with the mouse wheel and by pulling, both apps (`profile.txt`).
 - **Note forms**: the item popup, the edit form of a note, the whole-unit note and the CS step form are the same card (`.jc`, `tipRow`, `.jf`). A suggestion already in the text is marked and a tap takes it out.
+
+## Look A, both apps (owner 2026-12-31 "เอาแบบ A"; ideas of react-bits, magicui and motion, own code, no library)
+- Shared part in `public/profile.txt`: shadows (`--sh1` card, `--sh2` raised, `--groove` track, `--ink2` + `--inkhi` dark mark) for light and
+  dark, and `gsFx`. Each page's own part is the block `/* Look A` at the end of its `<style>`: soft shadow in place of an outline.
+- A chosen button draws its mark in `::before`; `gsFx.rows([[row selector],[row, "fill"]])` moves it from the old button (or fills a status
+  from the finger). A save redraws the row while the mark moves, so the move is carried on in the new row. A new row of choices: add it to
+  the `:where(...)::before` list, the chosen list and `gsFx.rows`.
+- `gsFx.nums` rolls a changed count in an overlay; the real text is right from the first frame. `gsFx.shine` runs one light round a unit that
+  became complete; in the crew web it waits until the drawer is closed.
+- The bottom bar floats 8 px above the edge; toasts on a phone sit at 86 px. The "saved" word takes no taps and moves down in the photo viewer
+  (it had covered the pick button).
+- Cost, CPU slowed 4x: shine and inner shadow on the small bars of 50 cards cost a frame per floor change, so only the floor's big bar has
+  them. No live backgrounds, no blur, only transform, opacity and one clip-path.
