@@ -2289,15 +2289,16 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
 
   // Owner 2026-12-31 "เอาแบบ A": the look moves, but what is on screen is right from the first frame.
   await check("look A: a status fills on through the redraws of its save, counts are right at once, a finished unit gets its light once, and the floating bar covers no card", async () => {
-    await A("PUT", "/api/doc/r2/u530", { b: "1".repeat(4) + "w" + "1".repeat(24), e: {}, c: false, d: "", by: "x", at: Date.now() });
+    await A("PUT", "/api/doc/r2/u541", { b: "1".repeat(4) + "w" + "1".repeat(24), e: {}, c: false, d: "", by: "x", at: Date.now() });
     const { page, errors, ctx } = await login(ALICE, { phone: true }); await page.emulateMedia({ reducedMotion: "no-preference" }); await toFloor(page, 5);
-    await page.click('#map .c[data-k="u530"]'); await page.waitForSelector("#unit .it"); await page.waitForTimeout(500);
+    await page.click('#map .c[data-k="u541"]'); await page.waitForSelector("#unit .it"); await page.waitForTimeout(500);
     await page.evaluate(() => { const it = document.querySelector("#unit button.it:not(.st-1)"); it.scrollIntoView({ block: "center" }); it.click(); }); await page.waitForSelector('#sheet .stbtns [data-st="1"]'); await page.waitForTimeout(600);
-    await page.evaluate(() => { window.__fill = 0; window.__left = 0; window.__shine = new Set(); const t0 = performance.now(); (function f() { const b = document.querySelector('#sheet .stbtns [aria-pressed="true"][data-st="1"]'); if (b) { if (b.getAnimations({ subtree: true }).some((a) => a.effect.pseudoElement === "::before" && a.currentTime > 60)) __fill++; } for (const e of document.querySelectorAll(".fxShine")) __shine.add(e); if (performance.now() - t0 < 9000) requestAnimationFrame(f); })(); });
+    await page.evaluate(() => { window.__fill = 0; window.__left = 0; window.__shine = new Set(); window.__roll = new Set(); const t0 = performance.now(); (function f() { const b = document.querySelector('#sheet .stbtns [aria-pressed="true"][data-st="1"]'); if (b) { if (b.getAnimations({ subtree: true }).some((a) => a.effect.pseudoElement === "::before" && a.currentTime > 60)) __fill++; } for (const e of document.querySelectorAll(".fxShine")) __shine.add(e); for (const e of document.querySelectorAll("#unit .cnt [data-cf='1'] [data-fxn]")) __roll.add(e.textContent); if (performance.now() - t0 < 9000) requestAnimationFrame(f); })(); });
     await page.click('#sheet .stbtns [data-st="1"]'); await page.waitForSelector('#sheet .stbtns [data-st="1"][aria-pressed="true"]');
-    const { n, now } = await page.evaluate(() => ({ n: document.querySelectorAll("#unit button.it.st-1").length, now: document.querySelector("#unit .cnt [data-cf='1']").textContent })); assert.ok(parseInt(now) === n, `the count is right while it rolls: ${now} for ${n}`);
     await page.waitForTimeout(500); assert.ok(await page.evaluate(() => __fill) > 1, "the fill runs on");
-    await page.click("#shX"); await page.waitForTimeout(500); await page.locator("#unit .pu-top button").last().click(); await page.waitForSelector('#map .c.ok[data-k="u530"]'); await page.waitForTimeout(2400);
+    await page.click("#shX"); await page.waitForTimeout(900);
+    const [n, roll] = await page.evaluate(() => [document.querySelectorAll("#unit button.it.st-1").length, [...__roll]]); assert.deepEqual(roll, [String(n)], "the count itself is right while it rolls");
+    await page.locator("#unit .pu-top button").last().click(); await page.waitForSelector('#map .c.ok[data-k="u541"]'); await page.waitForTimeout(2400);
     assert.deepEqual(await page.evaluate(() => [__shine.size, document.querySelectorAll(".fxShine,[data-fxn]").length]), [1, 0], "one light, and nothing left behind");
     const gap = await page.evaluate(async () => { scrollTo(0, 1e6); await new Promise((r) => setTimeout(r, 300)); return document.getElementById("nav").getBoundingClientRect().top - document.querySelector("#map .c:last-child").getBoundingClientRect().bottom; }); assert.ok(gap >= 0, "the last cards clear the bar: " + gap);
     assert.deepEqual(errors, []); await ctx.close();
