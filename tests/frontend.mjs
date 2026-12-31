@@ -2292,7 +2292,10 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     await A("PUT", "/api/doc/r2/u541", { b: "1".repeat(4) + "w" + "1".repeat(24), e: {}, c: false, d: "", by: "x", at: Date.now() });
     const { page, errors, ctx } = await login(ALICE, { phone: true }); await page.emulateMedia({ reducedMotion: "no-preference" }); await toFloor(page, 5);
     await page.click('#map .c[data-k="u541"]'); await page.waitForSelector("#unit .it"); await page.waitForTimeout(500);
-    await page.evaluate(() => { const it = document.querySelector("#unit button.it:not(.st-1)"); it.scrollIntoView({ block: "center" }); it.click(); }); await page.waitForSelector('#sheet .stbtns [data-st="1"]'); await page.waitForTimeout(600);
+    const left = () => page.locator("#unit button.it:not(.st-1)").count(), next = async () => { await page.evaluate(() => { const it = document.querySelector("#unit button.it:not(.st-1)"); it.scrollIntoView({ block: "center" }); it.click(); }); await page.waitForSelector('#sheet .stbtns [data-st="1"]'); await page.waitForTimeout(600); };
+    // items other checks added to the list are finished first, so that one is left
+    for (let k = await left(); k > 1; k--) { await next(); await page.click('#sheet .stbtns [data-st="1"]'); await page.waitForTimeout(400); await page.click("#shX"); await page.waitForTimeout(900); assert.equal(await left(), k - 1); }
+    await next();
     await page.evaluate(() => { window.__fill = 0; window.__left = 0; window.__shine = new Set(); window.__roll = new Set(); const t0 = performance.now(); (function f() { const b = document.querySelector('#sheet .stbtns [aria-pressed="true"][data-st="1"]'); if (b) { if (b.getAnimations({ subtree: true }).some((a) => a.effect.pseudoElement === "::before" && a.currentTime > 60)) __fill++; } for (const e of document.querySelectorAll(".fxShine")) __shine.add(e); for (const e of document.querySelectorAll("#unit .cnt [data-cf='1'] [data-fxn]")) __roll.add(e.textContent); if (performance.now() - t0 < 9000) requestAnimationFrame(f); })(); });
     await page.click('#sheet .stbtns [data-st="1"]'); await page.waitForSelector('#sheet .stbtns [data-st="1"][aria-pressed="true"]');
     await page.waitForTimeout(500); assert.ok(await page.evaluate(() => __fill) > 1, "the fill runs on");
