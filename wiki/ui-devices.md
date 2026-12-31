@@ -185,5 +185,9 @@ Owner's two videos ("จุดที่ต้องแก้เรื่อง�
   became complete; in the crew web it waits until the drawer is closed.
 - The bottom bar floats 8 px above the edge; toasts on a phone sit at 86 px. The "saved" word takes no taps and moves down in the photo viewer
   (it had covered the pick button).
+- Look A's block comes last, so a shadow in it wins over an older state rule of the same weight. It hid the ring of a picked ยังไม่ตรวจ unit
+  (`.mark.s0` over `.mark.sel`) and the focus edge of the note box. Give a new line there `:not(.state)`, and leave flat list rows (`.fxW .wu`) out.
+- All two or three-way choices use one track: `.tseg`/`.seg3` in CS, `.seg2`/`.mgsg` in the crew web. The old outlined `.sg` is gone.
+- Crew, several units at once: `.msbar` is a card of its own at 86 px over the floating bar; `#notice` goes above it.
 - Cost, CPU slowed 4x: shine and inner shadow on the small bars of 50 cards cost a frame per floor change, so only the floor's big bar has
   them. No live backgrounds, no blur, only transform, opacity and one clip-path.
