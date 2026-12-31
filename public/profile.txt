@@ -1,4 +1,13 @@
 <style>
+/* The surface of both apps (owner 2026-12-31, look A): soft layered shadows in place of outlines; the chosen mark is a layer of its own
+   (::before) so that gsFx can move it. Each page lists its own parts at the end of its style. */
+:root{--sh1:0 0 0 .5px #2a1f0f1f,0 1px 2px #2a1f0f0f,0 10px 20px -12px #2a1f0f26;--sh2:0 0 0 .5px #2a1f0f1f,0 1px 2px #2a1f0f14,0 14px 32px -14px #2a1f0f38;--ink2:linear-gradient(180deg,#38332b,#1a1815 62%);--inkhi:inset 0 1px 0 #ffffff2e,0 1px 2px #0000002e,0 8px 16px -8px #1c1a1780;--groove:inset 0 1px 2px #2a1f0f1f,inset 0 0 0 .5px #2a1f0f0f}
+:root[data-theme=dark]{--sh1:inset 0 1px 0 #ffffff12,0 0 0 1px #ffffff0f,0 1px 2px #0006,0 10px 20px -12px #000c;--sh2:inset 0 1px 0 #ffffff1a,0 0 0 1px #ffffff14,0 16px 32px -14px #000;--ink2:linear-gradient(180deg,#fffdf8,#ddd6ca);--inkhi:inset 0 1px 0 #fff,0 1px 2px #0008,0 8px 18px -8px #000;--groove:inset 0 1px 2px #0009,inset 0 0 0 .5px #ffffff0a}
+@media(prefers-color-scheme:dark){:root:not([data-theme]){--sh1:inset 0 1px 0 #ffffff12,0 0 0 1px #ffffff0f,0 1px 2px #0006,0 10px 20px -12px #000c;--sh2:inset 0 1px 0 #ffffff1a,0 0 0 1px #ffffff14,0 16px 32px -14px #000;--ink2:linear-gradient(180deg,#fffdf8,#ddd6ca);--inkhi:inset 0 1px 0 #fff,0 1px 2px #0008,0 8px 18px -8px #000;--groove:inset 0 1px 2px #0009,inset 0 0 0 .5px #ffffff0a}}
+@property --a{syntax:"<angle>";inherits:false;initial-value:0deg}
+.fxShine{position:absolute;inset:-1px;border-radius:inherit;padding:2px;pointer-events:none;background:conic-gradient(from var(--a),transparent 0 62%,#c9a56c 76%,#fff3d6 84%,#c9a56c 90%,transparent 96%);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+/* A rolling number: the real text stays in the page, unseen, and the moving one lies over it. */
+.fxN{position:relative;-webkit-text-fill-color:transparent}.fxN>*{-webkit-text-fill-color:currentColor}.fxN::after{content:attr(data-fxn);position:absolute;left:0;top:0;-webkit-text-fill-color:currentColor;white-space:nowrap}
 .gs-photo{width:100%;height:100%;aspect-ratio:1;object-fit:cover;border-radius:50%;display:block}
 /* The app's own question box, in place of the browser's (which shows the site's address and looks foreign). */
 dialog.ask{width:min(360px,calc(100vw - 40px));max-width:none;max-height:86dvh;margin:auto;padding:22px 20px 18px;border:1px solid var(--line);border-radius:22px;background:var(--card);color:var(--ink);box-shadow:0 24px 70px #00000052;overflow:auto;overscroll-behavior:contain;text-align:center;font-size:15px;line-height:1.5}
@@ -57,6 +66,32 @@ dialog.gsP .gsPn{padding:18px;text-align:center;color:var(--mute,var(--dim))}
 @media(prefers-reduced-motion:no-preference){dialog.ask[open]{animation:askin .2s cubic-bezier(.2,.8,.2,1)}dialog.ask[open]::backdrop{animation:askbg .2s}@keyframes askin{from{opacity:0;transform:scale(.94)}}@keyframes askbg{from{opacity:0}}}
 </style>
 <script>
+// Movement in both apps (owner 2026-12-31, look A). No library: a spring written as a CSS linear() easing, run by the browser.
+// Nothing here may hold up a tap, change the page's text or run without a reason; all of it is off for "reduce motion".
+const gsFx=(()=>{
+ const spring=(z,w,n=36)=>{const wd=w*Math.sqrt(1-z*z),f=t=>1-Math.exp(-z*w*t)*(Math.cos(wd*t)+z*w/wd*Math.sin(wd*t));return"linear("+Array.from({length:n+1},(_,i)=>i===n?1:+f(i/n).toFixed(4)).join(",")+")"};
+ const OUT="cubic-bezier(.23,1,.32,1)",lin=CSS.supports("transition-timing-function","linear(0,1)"),SP=lin?spring(.78,9):OUT,PO=lin?spring(.5,12):OUT;
+ const still=()=>matchMedia("(prefers-reduced-motion:reduce)").matches||!Element.prototype.animate,rect=e=>e.getBoundingClientRect();
+ const ON="[aria-pressed=true],[aria-selected=true],.on,.selected",G=[];
+ // The mark travels from the old button to the new one, a little longer on its way.
+ const glide=(a,el)=>{const b=rect(el);if(!a.width||!b.width)return[];const x=a.left-b.left,y=a.top-b.top,T=(x,y,w,h)=>`translate(${x}px,${y}px) scale(${w/b.width},${h/b.height})`,l=Math.min(0,x),r=Math.max(b.width,x+a.width),o={transformOrigin:"0 0"},h=Math.abs(y)<4;
+  return[el.animate(h?[{...o,transform:T(x,0,a.width,b.height),easing:OUT},{...o,transform:T(l+(x-l)*.12,0,(r-l)*.94,b.height),offset:.26,easing:SP},{...o,transform:"none"}]:[{...o,transform:T(x,y,a.width,a.height),easing:SP},{...o,transform:"none"}],{duration:h?480:400,pseudoElement:"::before"})]};
+ // A status fills from the finger and its mark draws itself.
+ const fill=(el,x,y)=>{const b=rect(el),p=`${x-b.left}px ${y-b.top}px`,A=[el.animate([{clipPath:`circle(0 at ${p})`},{clipPath:`circle(${Math.hypot(b.width,b.height)}px at ${p})`}],{duration:340,easing:OUT,pseudoElement:"::before"})],i=el.querySelector("svg");if(!i)return A;A.push(i.animate([{transform:"scale(.4) rotate(-14deg)"},{transform:"none"}],{duration:560,easing:PO}));
+  for(const q of i.querySelectorAll("path,polyline")){q.setAttribute("pathLength",1);const d=q.animate([{strokeDasharray:"1 1",strokeDashoffset:1},{strokeDasharray:"1 1",strokeDashoffset:0}],{duration:320,delay:70,fill:"backwards",easing:OUT});d.onfinish=()=>q.removeAttribute("pathLength");A.push(d)}return A};
+ // Watches one row of choices for half a second after a tap: the page redraws itself as it always did, this only adds the way there.
+ // A save can redraw the row again while the mark is moving: the move then goes on in the new row, from where it was.
+ addEventListener("click",e=>{const t=e.target;if(!t.closest||still())return;for(const[box,kind]of G){const o=t.closest(box);if(!o||!t.closest("button:not(.nm)"))continue;
+  const at=[...document.querySelectorAll(box)].indexOf(o),bs=()=>[...(o.isConnected?o:document.querySelectorAll(box)[at])?.querySelectorAll("button:not(.nm)")||[]],cur=l=>l.findIndex(b=>b.matches(ON)),l0=bs(),i0=cur(l0),a=i0<0?null:rect(l0[i0]);let n=30;
+  const look=()=>{const l=bs(),i=cur(l);if(i===i0||i<0){if(--n>0)requestAnimationFrame(look);return}let el=l[i];const go=()=>kind==="fill"?fill(el,e.clientX||rect(el).left,e.clientY||rect(el).top):a?glide(a,el):[],T=performance.now(),keep=()=>{const t=performance.now()-T;if(!el.isConnected){const l=bs(),j=cur(l);if(j!==i)return;el=l[j];for(const x of go())x.currentTime=t}if(t<500)requestAnimationFrame(keep)};go();requestAnimationFrame(keep)};requestAnimationFrame(look);return}},true);
+ const num=t=>{const m=/^[\d,]+(\.\d+)?/.exec(t.trim());return m?{v:+m[0].replace(/,/g,""),d:m[1]?.length-1||0,u:t.trim().slice(m[0].length)}:null},text=el=>[...el.childNodes].find(x=>x.nodeType===3&&/\d/.test(x.nodeValue))?.nodeValue||"";
+ const roll=(el,from)=>{const z=num(text(el));if(still()||!z||z.v===from)return;const t0=performance.now(),off=()=>{el.classList.remove("fxN");if(!el.className)el.removeAttribute("class");el.removeAttribute("data-fxn")},me=el._fx={},put=t=>{if(el._fx!==me)return;const k=Math.min(1,Math.max(0,(t-t0)/650));if(k===1||!el.isConnected)return off();el.dataset.fxn=(from+(z.v-from)*(1-(1-k)**4)).toLocaleString("en-US",{minimumFractionDigits:z.d,maximumFractionDigits:z.d})+z.u;requestAnimationFrame(put)};el.classList.add("fxN");put(t0)};
+ // draw() redraws; the numbers that changed roll from the old value (from 0 when zero is set).
+ const nums=(root,sel,draw,zero)=>{if(still())return draw();const was=zero?null:[...root.querySelectorAll(sel)].map(e=>num(text(e))?.v);const r=draw();const now=[...root.querySelectorAll(sel)];if(zero||was.length===now.length)now.forEach((e,i)=>{const f=zero?0:was[i];if(f!=null)roll(e,f)});return r};
+ const rise=list=>{if(!still())[...list].slice(0,24).forEach((e,i)=>e.animate([{opacity:.3,transform:"translateY(8px)"},{opacity:1,transform:"none"}],{duration:280,delay:i*6,easing:OUT,fill:"backwards"}))};
+ // Once, when a room becomes complete: a line of light goes round its card.
+ const shine=el=>{if(still()||!el?.offsetParent)return;const s=document.createElement("i");s.className="fxShine";el.append(s);s.animate([{"--a":"0deg",opacity:0},{opacity:1,offset:.12},{opacity:1,offset:.75},{"--a":"400deg",opacity:0}],{duration:1500,delay:250,fill:"backwards",easing:"cubic-bezier(.4,0,.3,1)"}).onfinish=()=>s.remove();el.animate([{scale:".95"},{scale:"1"}],{duration:560,easing:PO})};
+ return{rows:l=>G.push(...l),nums,rise,shine,still,OUT}})();
 // gsAsk(title,{m,yes,no,red,val,ph,max}) → true or false. With val (a string) it asks for text: the text, or null. no:"" tells
 // only. Back, Escape and a tap outside answer no. One question at a time.
 {let D=null,P=null,END=0,BACK=false;

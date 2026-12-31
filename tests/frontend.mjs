@@ -2286,6 +2286,22 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     assert.ok(await page.evaluate(() => __m) > 0, "the slide runs on"); for (const n of [1, 2, 3]) await A("DELETE", "/api/doc/issues/isl" + n); assert.deepEqual(errors, []); await ctx.close();
   });
 
+  // Owner 2026-12-31 "เอาแบบ A": the look moves, but what is on screen is right from the first frame.
+  await check("look A: a status fills on through the redraws of its save, counts are right at once, a finished unit gets its light once, and the floating bar covers no card", async () => {
+    await A("PUT", "/api/doc/r2/u530", { b: "1".repeat(28) + "w", e: {}, c: false, d: "", by: "x", at: Date.now() });
+    const { page, errors, ctx } = await login(ALICE, { phone: true }); await page.emulateMedia({ reducedMotion: "no-preference" }); await toFloor(page, 5);
+    await page.click('#map .c[data-k="u530"]'); await page.waitForSelector("#unit .it"); await page.waitForTimeout(500);
+    await page.evaluate(() => { const it = document.querySelector("#unit button.it:not(.st-1)"); it.scrollIntoView({ block: "center" }); it.click(); }); await page.waitForSelector('#sheet .stbtns [data-st="1"]'); await page.waitForTimeout(600);
+    await page.evaluate(() => { window.__fill = 0; window.__left = 0; window.__shine = new Set(); const t0 = performance.now(); (function f() { const b = document.querySelector('#sheet .stbtns [aria-pressed="true"][data-st="1"]'); if (b) { if (b.getAnimations({ subtree: true }).some((a) => a.effect.pseudoElement === "::before" && a.currentTime > 60)) __fill++; } for (const e of document.querySelectorAll(".fxShine")) __shine.add(e); if (performance.now() - t0 < 9000) requestAnimationFrame(f); })(); });
+    await page.click('#sheet .stbtns [data-st="1"]'); await page.waitForSelector('#sheet .stbtns [data-st="1"][aria-pressed="true"]');
+    const done = await page.evaluate(() => [...document.querySelectorAll("#unit .cnt>*")].map((e) => e.textContent)); assert.ok(done.some((x) => x.startsWith("29")), "the count is right while it rolls: " + done);
+    await page.waitForTimeout(500); assert.ok(await page.evaluate(() => __fill) > 1, "the fill runs on");
+    await page.click("#shX"); await page.waitForTimeout(500); await page.locator("#unit .pu-top button").last().click(); await page.waitForSelector('#map .c.ok[data-k="u530"]'); await page.waitForTimeout(2400);
+    assert.deepEqual(await page.evaluate(() => [__shine.size, document.querySelectorAll(".fxShine,[data-fxn]").length]), [1, 0], "one light, and nothing left behind");
+    const gap = await page.evaluate(async () => { scrollTo(0, 1e6); await new Promise((r) => setTimeout(r, 300)); return document.getElementById("nav").getBoundingClientRect().top - document.querySelector("#map .c:last-child").getBoundingClientRect().bottom; }); assert.ok(gap >= 0, "the last cards clear the bar: " + gap);
+    assert.deepEqual(errors, []); await ctx.close();
+  });
+
   // Owner 2026-12-25 "พวกคำแนะนำ … มันต้องทับไป แต่ถ้าเป็นคำใหม่ ก็เพิ่มไป".
   await check("a suggestion writes over what was typed for it, also misspelt and in the edit form, and is added after other words", async () => {
     const { page, errors, ctx } = await login(ALICE, { phone: true }), put = (n, t) => A("PUT", "/api/doc/issues/itp" + n, { k: "u530", u: "530", i: 1, st: "note", t, team: "", tr: "pl", due: "", ph: [], ph2: [], by: "alice", at: Date.now() - n * 1000 });

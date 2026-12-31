@@ -1024,6 +1024,35 @@ html.kb .sheet.dock{max-height:min(var(--dmh,100vh),calc(var(--vt) + var(--vv) -
 @media(min-width:700px){html.kb .sheet:not(.dock,.srT){top:calc(var(--vt) + var(--vv)/2);bottom:auto}}
 @media(max-width:900px){html.kb body:is(.uopen,.ubye) .side>#unit{top:calc(var(--vt) + 8px);bottom:var(--kb)}html.kb #nav{display:none}}
 html.kb .bisp{max-height:max(200px,calc(var(--vv) - 170px))}html.kb .ctxM:has(input:not([type=checkbox]),textarea){top:auto!important;bottom:calc(var(--kb) + 10px);max-height:calc(var(--vv) - 20px)}html.kb .qtpop{top:var(--vt);bottom:var(--kb)}
+/* Look A (owner 2026-12-31 "เอาแบบ A", from the ideas of react-bits, magicui and motion): soft depth in place of outlines. Shadows and
+   marks are in profile.txt. A chosen button draws its mark in ::before (INK dark, CARD light, a status in its own colour) and gsFx moves it. */
+.fl,.c,.card,.mf,.lnk,.shc,.wu,.mgrid,.recentGrid button,.dcard,.usr,.uscard,.tylist,.tyr,.tyord,.sgC,.plc,.trb,.bisel summary,.ibRoom,.aiGo,.stbtns button,.mchips>button,#mcl>button,.fxc button,#dPrint,.tsM{border-color:transparent;box-shadow:var(--sh1)}
+.c,.stbtns button,.mchips>button,#mcl>button,.fxc button,.mf,.fl,.lnk,.trb{background-clip:border-box}
+.fl{border-radius:20px}.fl>.mb{height:9px}.lgr .lnk,.side>.card,.tsF :is(.card,.dcard),.list .fxi,.fxph{box-shadow:none}.fxph{border-color:var(--line)}.lnk{background:var(--card)}.lgr .lnk{background:none}
+.c.wide{border-color:var(--brand)}
+.mb{gap:2px}.mb>i{border-radius:2px}.fl>.mb{box-shadow:var(--groove)}.fl>.mb>i{background-image:linear-gradient(180deg,#ffffff4d,#fff0 60%)}
+#unit .cnt{border-color:transparent;box-shadow:var(--sh1);border-radius:15px}
+#unit .it{border-color:transparent}#unit .it:not(.last){box-shadow:var(--sh1)}#unit .it:is(.st-w,.st-x,.st-f,.st-1):not(.last){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 24%,transparent)}
+.itS .jc{border-color:transparent;box-shadow:var(--sh1),0 0 0 1px color-mix(in srgb,var(--c,var(--ink)) 30%,transparent)}
+.bk,.shnav button,:is(#shX,[data-id=shX]){background:var(--card);box-shadow:var(--sh1)}
+.tseg,.seg3,.mode{box-shadow:var(--groove)}
+.biK button{box-shadow:var(--sh1)}.bimx{border-color:transparent;box-shadow:var(--sh1)}
+:is(.mfs,.tseg,.seg3,.mode,.fxseg,.fxc,.stbtns,#nav) button,#mcl>button{position:relative;isolation:isolate}
+:where(.mf,.tseg button,.seg3 button,.mode button,.fxseg button,.fxc button,.stbtns button,#mcl>button,#nav button[role=tab])::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:0}
+:is(.mf,.tseg button,.seg3 button,.mode button,.fxc button,.stbtns button,#mcl>button)[aria-pressed=true],.fxseg button[aria-selected=true]{background:none;border-color:transparent;box-shadow:none}
+#nav button[role=tab][aria-selected=true]{background:none!important}
+:is(.mf,.tseg button,.seg3 button,.mode button,.fxc button,.stbtns button,#mcl>button)[aria-pressed=true]::before,.fxseg button[aria-selected=true]::before,#nav button[role=tab][aria-selected=true]::before{opacity:1}
+:is(.mf,.fxc button,#mcl>button,#nav button[role=tab])::before{background:var(--ink2);box-shadow:var(--inkhi)}
+:is(.tseg button,.seg3 button,.mode button,.fxseg button)::before{background:var(--card);box-shadow:var(--sh2)}
+.stbtns button::before{background:linear-gradient(180deg,#ffffff26,#fff0 62%) var(--f);box-shadow:inset 0 1px 0 #ffffff47,0 10px 18px -10px var(--f)}
+.jf button[type=submit]:not(:disabled){box-shadow:var(--inkhi)}
+.kr{box-shadow:inset 0 1px 0 #ffffff40}
+/* the bottom bar floats; what scrolls behind it fades out */
+@media(max-width:900px){#nav{left:12px;right:12px;bottom:calc(var(--sab) + 8px);padding:5px;border:0;border-radius:22px;background:var(--card);box-shadow:var(--sh2)}#nav button{border-radius:17px}#nav button[role=tab]::before{background:light-dark(#f0ece5,#35322d);box-shadow:var(--groove)}
+  body::after{content:"";position:fixed;inset:auto 0 0;height:calc(var(--sab) + 78px);z-index:7;pointer-events:none;background:linear-gradient(transparent,var(--bg) 72%)}html.kb body::after,body.uopen::after{display:none}
+  body{padding-bottom:calc(var(--sab) + 84px)}:is(.svT,.offb){bottom:calc(var(--sab) + 86px)}}
+@media(min-width:901px){.tsM{border-radius:22px}}
+@media print{.fl,.c,.card,.tsM{box-shadow:none}body::after{display:none}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-plan" viewBox="0 0 24 24"><path d="M3 4h18v16H3zM3 12h8V4M11 9h4M15 4v8h6"/></symbol><symbol id="i-types" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></symbol><symbol id="i-dash" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol><symbol id="i-map" viewBox="0 0 24 24"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M9 21.5v-4h6v4M8.5 7h.01M12 7h.01M15.5 7h.01M8.5 11h.01M12 11h.01M15.5 11h.01M8.5 15h.01M12 15h.01M15.5 15h.01"/></symbol>
@@ -1338,7 +1367,7 @@ const setMF=f=>{MF=String(f);LS.set("gsMapFl",MF)};
 const mBar=(d,x,w,n,g=0)=>`<span class="mb">${[["s1",d],["sx",x],["gdb",g],["sw",w]].map(([c,v])=>v?`<i style="--c:var(--${c});width:${v/n*100}%"></i>`:"").join("")}</span>`;
 // Replaces only the children whose HTML changed, and keeps the keyboard focus on a replaced button.
 function mPatch(box,key,html){const o=box._h,a=document.activeElement,fk=box.contains(a)?a.dataset.mfl?`[data-mfl="${a.dataset.mfl}"]`:a.dataset.k?`[data-k="${CSS.escape(a.dataset.k)}"]`:"":"";
-  if(o&&o.key===key&&box.children.length===html.length)html.forEach((h,j)=>{if(h!==o.html[j])box.children[j].outerHTML=h});else box.innerHTML=html.join("");box._h={key,html};
+  if(o&&o.key===key&&box.children.length===html.length)html.forEach((h,j)=>{if(h!==o.html[j]){const was=box.children[j].querySelectorAll(".ok").length+box.children[j].matches(".ok");box.children[j].outerHTML=h;const n=box.children[j];for(const c of[n,...n.children])if(c.matches(".c.ok")&&!was)gsFx.shine(c)}});else box.innerHTML=html.join("");box._h={key,html};
   if(fk&&!box.contains(document.activeElement))box.querySelector(fk)?.focus({preventScroll:true})}
 // Items nobody has checked or started: what the clipboard on a card counts.
 // Items with an open defect whose status is not installed (w) or not checked (n): the unit counts them as to fix, so the card does too.
@@ -1373,8 +1402,9 @@ function renderMap(){
   fl.children[1].hidden=false;fl.children[1].innerHTML=mBar(t.d,t.x,t.w,t.n).replace(/^<span[^>]*>|<\/span>$/g,"");
   const H=[];us.forEach((u,ix)=>{const v=tm.get(u.k),stKey=MODE==="stage"?curStage(u).s:"",p=uStats(u).p,h=cardHTML(u,p,v,stuckN(u),MODE==="stage"?sColor(stKey):MODE==="todo"?todoC(u,p):tColor(u.team),stKey);
     if(u.grp?.[1]===u.k&&us[ix-1]?.k===u.grp[0])H[H.length-1]=`<span class="pair" title="${T("Combine room","Combined")} ${esc(u.gname)}">${H[H.length-1]}${h}</span>`;else H.push(h)});
-  mPatch(fl.children[2],`${cur}|${us.map(u=>u.k).join()}`,H);crewMark();paintBadges()
+  mPatch(fl.children[2],`${cur}|${us.map(u=>u.k).join()}`,H);if(fl._f!==cur){if(fl._f!=null)gsFx.rise(fl.children[2].children);fl._f=cur}crewMark();paintBadges()
 }
+gsFx.rows([[".mfs"],["#mcl"],[".tseg"],[".seg3"],[".mode"],[".fxseg"],[".fxc"],["#nav"],[".stbtns","fill"]]);
 $("map").addEventListener("click",e=>{const b=e.target.closest("[data-mfl]");if(!b)return;setMF(b.dataset.mfl);renderMap()});
 $("mchips").addEventListener("click",e=>{const b=e.target.closest("[data-mshow]");if(!b)return;const k=b.dataset.mshow,s=$("fShow");s.value=s.value===k?"":k;s.dispatchEvent(new Event("change"));$("mcl").querySelector(`[data-mshow="${k}"]`)?.focus({preventScroll:true})});
 // A defect's photos as one set: older records also hold "after" photos (ph2) from the removed contractor step.
@@ -1409,7 +1439,8 @@ const ctName=g=>g==="pb"?T("ช่างติดปัญหา","Crew problem"
 const ctHTML=g=>g?`<span class="goT${g==="pb"?" pbT":""}">${ctName(g)}</span>`:"";
 function chip(s,i){const c=sOf(s,i),tg=ctOf(sel,i,c);return `<button class="it st-${c==="-"?"0":c}${LASTI&&LASTI.k===sel&&String(LASTI.i)===String(i)?" last":""}" data-i="${esc(i)}" aria-label="${esc(iName(i))}: ${P(ST[c])}${tg?` · ${ctName(tg)}`:""}">${esc(P(nm(baseOf(i))))}${qty(i,s.ty)}<small>${P(ST[c])}</small>${ctHTML(tg)}</button>`}
 // A redraw (sync, another save) must not lose what is being typed in a zone row's details box: its text, focus and caret come back.
-function renderUnit(){const o=document.querySelector("#unit .cmp .ibvS"),x=o?.scrollLeft;ibvKeep(renderUnit0);const n=document.querySelector("#unit .cmp .ibvS");if(n&&o)n.scrollLeft=x;else if(n)ibvAtCur();crewItems();csPopSync()}
+function renderUnit(){const e=$("unit"),k=sel,go=()=>renderUnit2();if(!e||e._fk!==k){go();const n=$("unit");if(n)n._fk=k;return}const r=e.querySelector(".pu-top>.ring"),p=r&&getComputedStyle(r).getPropertyValue("--p");gsFx.nums(e,".cnt>*>span,.pu-top>.ring>span",go);const n=$("unit"),q=n?.querySelector(".pu-top>.ring");if(n)n._fk=k;if(q&&p&&!gsFx.still()){const v=getComputedStyle(q).getPropertyValue("--p");if(v!==p)q.animate([{"--p":p},{"--p":v}],{duration:650,easing:gsFx.OUT})}}
+function renderUnit2(){const o=document.querySelector("#unit .cmp .ibvS"),x=o?.scrollLeft;ibvKeep(renderUnit0);const n=document.querySelector("#unit .cmp .ibvS");if(n&&o)n.scrollLeft=x;else if(n)ibvAtCur();crewItems();csPopSync()}
 function renderUnit0(){
   const u=byKey[sel];ibvPaint();
   if(u){if(!phone()||document.body.classList.contains("uopen"))renderUnitPhone(u);return}
@@ -2920,7 +2951,7 @@ function renderDash(){const box=$("dash");if(!box)return;const td=today(),teams=
   <div class="tsF"><section id="recentTeam"${currentPeople().length?"":" hidden"}>${peopleCard()}</section>${shipDash()}</div>
   <details class="tsDt tsTm"${DTM?" open":""}><summary><b>${T("เทียบทีม","Compare teams")}</b><span>${tm.map(x=>`${esc(x.t)} ${n(x.n)} ${T("ห้อง","units")} ${pgV(x.v)}`).join(" · ")}</span></summary><p class="note">${T("แตะแถวเพื่อกรองแผนผังตามทีม","Tap a row to filter map by team")}</p><div class="dtbl"><table><thead><tr><th>${T("ทีม","Team")}</th><th class="num">${T("ห้อง","Units")}</th><th class="num">${T("ตรวจแล้ว","Checked")}</th><th class="num">Ready</th><th>${T("ความคืบหน้า","Progress")}</th><th class="num">${T("ค้างแก้","Open")}</th><th class="num">${T("ยังไม่ติดครบ","Not installed")}</th></tr></thead><tbody>${[...tm,{...tAll,all:1}].map(x=>`<tr${x.all?' class="tall"':` data-dteam="${esc(x.t)}"`}><td>${x.all?`<b>${T("ทั้งตึก","Whole building")}</b>`:teamPill(x.t)}</td><td class="num">${n(x.n)}${x.all?"":`<span class="subn">${pc(x.n/NB)}</span>`}</td><td class="num">${n(x.c)}</td><td class="num">${n(x.r)}</td><td>${pgBar(x.v).replace("pgb","pgb tbar")}<em>${pgV(x.v)}</em></td><td class="num${x.l?" over":""}">${x.o?n(x.o):"–"}</td><td class="num">${x.w?n(x.w):"–"}</td></tr>`).join("")}</tbody></table></div></details>
   <details class="tsDt cs-strip"${DCS?" open":""}><summary><b>${T("ขายและส่งมอบ","Sales and handover")}</b><span>${T("ขายแล้ว","Sold")} ${n(sold)} (${pc(sold/all)}) · ${T("ส่งมอบแล้ว","Handed over")} ${n(hand)} (${pc(hand/all)})</span></summary><div class="cs-in">${stg.map(([k,l,c])=>{const v=stc[k]||0,f=v/all;return `<div class="hb sb" data-tip="${esc(`${l}: ${n(v)} ${T("ห้อง","units")} · ${pc(f)}`)}"><span class="hl"><i class="sdot" style="--sc:${c}"></i>${esc(l)}</span><span class="tr" style="--c:${c}"><i style="width:${v?Math.max(1,f*100):0}%"></i></span><em>${pc(f)}<small>${n(v)}</small></em></div>`}).join("")}</div></details></div>`;
-  if(box._h!==h||!box.firstChild){box._h=h;box.innerHTML=h}
+  if(box._h!==h||!box.firstChild)gsFx.nums(box,".tsP>b,.tsK>b",()=>{box._h=h;box.innerHTML=h},grow)
 }
 $("vDash").addEventListener("toggle",e=>{const c=e.target.classList;if(c?.contains("cs-strip"))DCS=e.target.open;if(c?.contains("tsTm"))DTM=e.target.open},true);
 $("vDash").addEventListener("change",e=>{if(e.target.id==="dTeam"){DTEAM=e.target.value;LS.set("gsDTeam",DTEAM);renderDash()}});
@@ -3190,7 +3221,7 @@ function unitHTML(u){
   const nc=iss.filter(([,v])=>v.i===-1).length,ib=inboxOf(u.k),ibN=ib.length;
   // Admins tap a count to see only the items in that state; a second tap shows all again (owner 2026-12-19).
   const cat=i=>isBad(i)?"x":sOf(s,i)==="-"?"0":sOf(s,i),uf=ADM()&&UF?.k===u.k?UF.c:null;
-  const pill=(c,n,th,en)=>{const in_=`${icon({0:"unck",w:"box",x:"tofix",1:"check"}[c])}${n}<small>${T(th,en)}</small>`;return ADM()?`<button type="button" class="c-${c}${uf===c?" on":""}" data-cf="${c}" aria-pressed="${uf===c}" title="${T("แตะเพื่อกรอง","Tap to filter")}">${in_}</button>`:`<span class="c-${c}" title="${T(th,en)}">${in_}</span>`};
+  const pill=(c,n,th,en)=>{const in_=`${icon({0:"unck",w:"box",x:"tofix",1:"check"}[c])}<span>${n}</span><small>${T(th,en)}</small>`;return ADM()?`<button type="button" class="c-${c}${uf===c?" on":""}" data-cf="${c}" aria-pressed="${uf===c}" title="${T("แตะเพื่อกรอง","Tap to filter")}">${in_}</button>`:`<span class="c-${c}" title="${T(th,en)}">${in_}</span>`};
   return `<div class="pu-top"><span class="un"><b>${esc(u.u)}</b>${ADM()?csHead(u):""}</span><span class="umeta mkc">${teamPill(u.team)}${u.type&&!planOf(u.type)?ADM()?`<button class="lnk tylnk" style="${tyVars(u.type)}" data-tyed2="${esc(u.type)}"><span class="mch tya">${esc(u.type)}</span></button>`:`<span class="mch tya" style="${tyVars(u.type)}">${esc(u.type)}</span>`:""}</span><span class="ring" style="--p:${p/100}" title="${p}%"><span>${p}%</span></span><span class="unNv">${nav(prev,-1)}${nav(next,1)}</span><button type="button" class="bk" id="back" aria-label="${T("ปิด","Close")}"><svg class="ic" viewBox="0 0 24 24" style="pointer-events:none"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>${infoLine(u)}
   <div class="meta umeta unB">${planOf(u.type)?` <button class="lnk icb" data-uplan="${esc(u.type)}" data-fu="${esc(u.k)}" aria-label="${T("แปลนห้อง ","Unit plan ")}${esc(u.type)}">${icon("plan")}<em class="tyE" style="${tyVars(u.type)}">${esc(u.type)}</em></button>`:""}${hasFP(u.f)&&!planOf(u.type)?` <button class="lnk icb" data-fplan="${u.f}" data-fu="${esc(u.k)}" aria-label="${T("แปลนชั้น","Floor plan")}">${icon("map")}<em>${T("แปลนชั้น","Floor plan")}</em></button>`:""}${galBtn(u)} <button type="button" class="lnk icb galB" data-rinbox="${esc(u.k)}" aria-label="${T("กล่องรูปรอคัดของห้องนี้","Unit photo inbox")}${ibN?` (${ibN})`:""}" title="${T("กล่องรูปรอคัด / โยนรูปเข้าห้องนี้","Photo inbox / drop photos")}">${icon("inbox")}<em>${T("รอคัด","To sort")}</em>${ibN?`<span class="bdg" style="background:var(--sw);color:#111">${ibN>99?"99+":ibN}</span>`:""}</button> <button id="addNote" class="lnk icb galB" aria-label="${T("จดเรื่องอื่นของห้องนี้","Note for the whole unit")}${nc?` (${nc})`:""}" title="${T("จดเรื่องอื่นของห้องนี้","Note for the whole unit")}">${icon("note")}<em>${T("จดโน้ต","Note")}</em>${nc?`<span class="bdg" aria-label="${nc} ${T("บันทึก","notes")}">${nc>99?"99+":nc}</span>`:""}</button> <button id="editMeta" class="lnk" aria-label="${T("แก้ไขข้อมูลห้อง","Edit unit")}" title="${T("แก้ไขข้อมูลห้อง","Edit unit")}">${icon("pen")}<em>${T("แก้ไข","Edit")}</em></button></div>
   ${ibvOn()?phone()?`${$("sheet").querySelector("#ibvU")?"":`<div class="ibv cmp" id="ibvU">${ibvBody()}</div>`}<div class="ibvF" id="ibvF">${ibvFoot()}</div>`:`<div class="ibvBar" id="ibvU">${ibvFoot()}</div>`:ibN&&!un.length&&!RO()?`<div class="ibBar xBar"><span><b>${T(`ตรวจครบแล้ว เหลือ ${ibN} รูป`,`All checked, ${ibN} photo(s) left`)}</b><small>${T("เก็บไว้ในรูปห้อง หมวดรูปเพิ่มเติม","They go to Photos, under Extra photos")}</small></span><span class="xBt"><button type="button" data-ibv="${esc(u.k)}">${T("ดูรูป","View")}</button><button type="button" class="pri" data-xkeep="${esc(u.k)}"${XBUSY?" disabled":""}>${XBUSY.startsWith(u.k+"|")?`<span class="spn"></span>${XBUSY.split("|")[1]}`:T("เก็บทั้งหมด","Keep all")}</button></span></div>`:ibN?`<button type="button" class="ibBar" data-ibv="${esc(u.k)}"><span><b>${icon("inbox")} ${T(`มีรูปรอคัด ${ibN} รูป`,`${ibN} unsorted photo(s)`)}</b><small>${T("แตะดูรูปใหญ่ หรือแตะหัวข้อแล้วเลือกรูปได้เลย","Tap to view large, or open an item and pick its photos")}</small></span><span class="ibGo">${T("ดูรูป →","View →")}</span></button>`:""}

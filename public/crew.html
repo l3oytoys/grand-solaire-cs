@@ -384,6 +384,28 @@ textarea.snm{display:block;margin-top:12px;min-height:200px;resize:none;overflow
 html.kb dialog[open]:not(.dock,#photo){max-height:calc(var(--vv) - 8px);min-height:0!important}html.kb #sheet[data-k=job]:not(.dock){height:calc(var(--vv) - 8px)}html.kb #sheet.dock{top:var(--vt);bottom:auto;height:var(--vv)!important}
 @media(max-width:650px){html.kb dialog[open]:not(.dock,#photo){margin-bottom:var(--kb)}}@media(min-width:651px){html.kb dialog[open]:not(.dock,#photo){margin-top:calc(var(--vt) + 4px)}}
 @media(max-width:999px){html.kb :is(#dock,.msbar){display:none}}
+/* Look A, as in CS (owner 2026-12-31): soft depth in place of outlines. Shadows and marks are in profile.txt; the chosen button's mark is
+   its ::before, and gsFx moves it from one button to the next. */
+.card,.room,.person,.panel,.empty,.tile2,.mark.s0,.it2.s0:not(.last),.strip button,.lgb button,.fchips button,.st4 button,.ptr>button:not(.nm),.fpl,.rapid,.cnt4,.kpi2>div,#sheet .rhead button,.allf,.snq,.jt2 button,.logf>*,.mgw,.mgcard,.mgacc,.v2 header .tools>button.icon,.stp,.tl .lgb button{border-color:transparent;box-shadow:var(--sh1)}
+html.kb .v2::after{display:none!important}@media print{.v2::after{display:none!important}}
+.picks button:not(.on),.snr:not(.on),.snc button:not(.on),.pkall:not(.on),.v2 .search.find2,.v2 .vs{border-color:transparent;box-shadow:var(--sh1)}
+.ptr>button:not(.nm){border-color:var(--line);box-shadow:none}
+.fcard{border-radius:20px}.fl0 .tile2{box-shadow:var(--sh1)}.rapid .rhead{box-shadow:none}
+.b4{gap:2px}.b4>i{border-radius:2px}.b4:not(.tile2 .b4){box-shadow:var(--groove)}.b4:not(.tile2 .b4)>i{background-image:linear-gradient(180deg,#ffffff4d,#fff0 60%)}
+.it2:not(.s0,.last){border-color:transparent;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--c) 24%,transparent)}
+.jb .jc{border-color:transparent;box-shadow:var(--sh1),0 0 0 1px color-mix(in srgb,var(--c,var(--edge)) 34%,transparent)}
+#sheet .handle>button,#sheet .jnav button{background:var(--card);box-shadow:var(--sh1)}
+.seg2,.mgsg{box-shadow:var(--groove)}
+:is(.strip,.seg2,.mgsg,.fchips,.st4,#dock) button,.ptr>button:not(.nm){position:relative;isolation:isolate}
+:where(.strip button,.seg2 button,.mgsg button,.fchips button,.st4 button,.ptr>button:not(.nm),#dock button:not(.dme))::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;opacity:0}
+:is(.strip,.seg2,.mgsg,.fchips,.st4) button.on,.ptr>button.on:not(.nm),.v2 #dock button.selected{background:none;border-color:transparent;box-shadow:none}
+:is(.strip,.seg2,.mgsg,.fchips,.st4) button.on::before,.ptr>button.on:not(.nm)::before,#dock button.selected::before{opacity:1}
+:is(.strip button,.fchips button)::before{background:var(--ink2);box-shadow:var(--inkhi)}
+:is(.seg2,.mgsg) button::before{background:var(--card);box-shadow:var(--sh2)}
+:is(.st4 button,.ptr>button:not(.nm))::before{background:linear-gradient(180deg,#ffffff26,#fff0 62%) var(--f);box-shadow:inset 0 1px 0 #ffffff47,0 10px 18px -10px var(--f)}
+@media(max-width:999px){#dock{left:12px;right:12px;bottom:calc(var(--sab) + 8px);padding:5px;border:0;border-radius:22px;background:var(--card);box-shadow:var(--sh2)}#dock button{border-radius:17px}#dock button::before{background:var(--soft);box-shadow:var(--groove)}
+ .v2:has(#dock)::after{content:'';position:fixed;inset:auto 0 0;height:calc(var(--sab) + 78px);z-index:3;pointer-events:none;background:linear-gradient(transparent,var(--bg) 72%)}}
+@media(min-width:1000px){.v2 #dock button.selected::before{background:var(--ink2);box-shadow:var(--inkhi)}}
 </style>
 </head><body><svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol><symbol id="i-stuck" viewBox="0 0 256 256"><g fill="currentColor" stroke="none"><path d="M215.46 216H40.54c-12.62 0-20.54-13.21-14.41-23.91l87.46-151.87c6.3-11 22.52-11 28.82 0l87.46 151.87c6.13 10.7-1.79 23.91-14.41 23.91" opacity=".2"/><path d="M236.8 188.09L149.35 36.22a24.76 24.76 0 0 0-42.7 0L19.2 188.09a23.51 23.51 0 0 0 0 23.72A24.35 24.35 0 0 0 40.55 224h174.9a24.35 24.35 0 0 0 21.33-12.19a23.51 23.51 0 0 0 .02-23.72m-13.87 15.71a8.5 8.5 0 0 1-7.48 4.2H40.55a8.5 8.5 0 0 1-7.48-4.2a7.59 7.59 0 0 1 0-7.72l87.45-151.87a8.75 8.75 0 0 1 15 0l87.45 151.87a7.59 7.59 0 0 1-.04 7.72M120 144v-40a8 8 0 0 1 16 0v40a8 8 0 0 1-16 0m20 36a12 12 0 1 1-12-12a12 12 0 0 1 12 12"/></g></symbol><symbol id="i-tofix" viewBox="0 0 256 256"><g fill="currentColor" stroke="none"><path d="M224 96a64 64 0 0 1-94.94 56L73 217a24 24 0 0 1-34-34l65-56.06a64 64 0 0 1 80-90.29L144 80l5.66 26.34L176 112l43.35-40A63.8 63.8 0 0 1 224 96" opacity=".2"/><path d="M226.76 69a8 8 0 0 0-12.84-2.88l-40.3 37.19l-17.23-3.7l-3.7-17.23l37.19-40.3A8 8 0 0 0 187 29.24A72 72 0 0 0 88 96a72.3 72.3 0 0 0 6 28.94L33.79 177c-.15.12-.29.26-.43.39a32 32 0 0 0 45.26 45.26c.13-.13.27-.28.39-.42L131.06 162A72 72 0 0 0 232 96a71.6 71.6 0 0 0-5.24-27M160 152a56.14 56.14 0 0 1-27.07-7a8 8 0 0 0-9.92 1.77l-55.9 64.74a16 16 0 0 1-22.62-22.62L109.18 133a8 8 0 0 0 1.77-9.93a56 56 0 0 1 58.36-82.31l-31.2 33.81a8 8 0 0 0-1.94 7.1l5.66 26.33a8 8 0 0 0 6.14 6.14l26.35 5.66a8 8 0 0 0 7.1-1.94l33.81-31.2A56.06 56.06 0 0 1 160 152"/></g></symbol><symbol id="i-drill" viewBox="0 0 24 24"><g stroke-width="1.7"><path fill="currentColor" fill-opacity=".22" d="M13 10H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a1 1 0 0 1 1 1v6a1 1 0 0 1-1 1zM10 18a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1H5a3 3 0 0 1-3-3 1 1 0 0 1 1-1z"/><path d="M14 4h3a1 1 0 0 1 1 1v2a1 1 0 0 1-1 1h-3M18 6h4M5 10l-2 8M7 18l2-8"/></g></symbol><symbol id="i-box" viewBox="0 0 256 256"><path d="M28 79l92 51v98l-92-51z" fill="currentColor" stroke="none" opacity=".2"/><path d="M214 98V79L120 27 26 79v98l84 47M26 79l94 52 94-52M120 131v84" fill="none" stroke-width="17"/><path d="M168 134h76M168 244h76" stroke-width="17"/><path d="M174 134h64c0 33-20 41-20 55s20 22 20 55h-64c0-33 20-41 20-55s-20-22-20-55z" fill="currentColor" stroke="none"/></symbol><symbol id="i-unck" viewBox="0 0 256 256"><g fill="currentColor" stroke="none"><path d="M208 48v168a8 8 0 0 1-8 8H56a8 8 0 0 1-8-8V48a8 8 0 0 1 8-8h40a39.83 39.83 0 0 0-8 24v8h80v-8a39.83 39.83 0 0 0-8-24h40a8 8 0 0 1 8 8" opacity=".2"/><path d="M168 152a8 8 0 0 1-8 8H96a8 8 0 0 1 0-16h64a8 8 0 0 1 8 8m-8-40H96a8 8 0 0 0 0 16h64a8 8 0 0 0 0-16m56-64v168a16 16 0 0 1-16 16H56a16 16 0 0 1-16-16V48a16 16 0 0 1 16-16h36.26a47.92 47.92 0 0 1 71.48 0H200a16 16 0 0 1 16 16M96 64h64a32 32 0 0 0-64 0m104-16h-26.75A47.9 47.9 0 0 1 176 64v8a8 8 0 0 1-8 8H88a8 8 0 0 1-8-8v-8a47.9 47.9 0 0 1 2.75-16H56v168h144Z"/></g></symbol></svg><div id="app"><p class="boot">กำลังเปิดเว็บช่าง…</p></div><dialog id="sheet" closedby="none"></dialog><dialog id="photo" closedby="none"></dialog><div id="notice" role="status" hidden></div><div id="print"></div>
 <script>
@@ -1240,12 +1262,17 @@ function frame2(){
 function edgeFade(el){el.classList.toggle('fl',el.scrollLeft>2);el.classList.toggle('fr',el.scrollLeft+el.clientWidth<el.scrollWidth-2)}
 let LGX=0,CHX=0,IDX=0;
 const roView=()=>CW()?'':`<p class="tip ro">${esc(teamName())} ${T('· ดูได้อย่างเดียว ลงงานไม่ได้','· view only, cannot save work')}</p>`;
+gsFx.rows([['.strip'],['.seg2'],['.mgsg'],['.fchips'],['#dock'],['.st4','fill'],['.ptr','fill']]);
+// a room finished inside the drawer gets its light when the drawer is gone
+const SHQ=new Set(),shq=()=>{if(sheet.open&&!docked())return;for(const k of SHQ)gsFx.shine($(`main .tile2[data-act="${k}"]`));SHQ.clear()};sheet.addEventListener('close',shq);
 function render(){
  clearTimeout(renderSoon.t);stale=false;loadLast();frame2();if(!FLOORS.includes(F2))F2=FLOORS.find(hasLeft)??FLOORS[0]??0;
  const main=$('main'),y=scrollY,pp=$('.pcp')?.scrollTop,ta=document.activeElement?.closest?.('.pcp textarea'),sel=ta&&[ta.closest('.jb').dataset.j,ta.selectionStart,ta.selectionEnd];
  main.classList.toggle('enter',ENTER);ENTER=false;main.classList.toggle('pcmain',view2==='floor'&&WIDE());main.classList.toggle('summain',view2==='sum'||view2==='send');
+  const op=new Set([...main.querySelectorAll('.tile2:not(.done)')].map(t=>t.dataset.act)),rf=main.dataset.f;main.dataset.f=view2==='floor'?F2:'';
  hold(main);main.innerHTML=(CW()?'':roView())+(view2==='sum'?sum2():view2==='log'?log2():view2==='send'?send2():floor2());
  for(const x of POP)if(x[0]==='m')POP.delete(x);
+ if(main.dataset.f&&rf&&rf!==main.dataset.f)gsFx.rise(main.querySelectorAll('.tile2'));else if(op.size){for(const t of main.querySelectorAll('.tile2.done'))if(op.has(t.dataset.act))SHQ.add(t.dataset.act);shq()}
  const st=$('.strip'),on=st?.querySelector('.on');if(on)st.scrollLeft+=on.getBoundingClientRect().left-st.getBoundingClientRect().left-(st.clientWidth-on.clientWidth)/2;
  if(st){const fade=()=>{edgeFade(st);const[l,r]=st.parentNode.querySelectorAll('[data-act^="stripgo:"]');l.disabled=!st.classList.contains('fl');r.disabled=!st.classList.contains('fr')};st.onscroll=fade;fade()}
  const ch=$('.fchips');if(ch){ch.scrollLeft=CHX;ch.onscroll=()=>{CHX=ch.scrollLeft;edgeFade(ch)};edgeFade(ch)}
