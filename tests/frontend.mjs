@@ -1619,6 +1619,9 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     await page.evaluate(() => { const b = document.querySelector('#sheet [data-st="1"]').getAttribute("aria-pressed") === "true" ? "w" : "1"; for (let n = 0; n < 2; n++) document.querySelector(`#sheet [data-st="${b}"]`).click(); });
     await page.click("#shNext"); const next = await page.getAttribute("#sheet", "data-i"); assert.notEqual(next, ids[3]); await page.unroute("**/api/promote");
     await until(ids[3], (r) => r.length === r0 + 1 && r.some((x) => x.ph.length === 1)); await page.waitForTimeout(400); assert.equal(await page.getAttribute("#sheet", "data-i"), next, "still on the next item");
+    // A photo the server does not take: the reason is said over the drawer (the page's own line lies under it), and the pick stays for another try.
+    await page.setInputFiles("#ibvAddG", { ...PNG, name: "f.png" }); await page.waitForSelector('#sheet .ibvPk [data-ibpk="5"]'); await only(5); await page.route("**/api/promote", (r) => r.fulfill({ status: 502, json: { error: "chat not found" } })); await page.click("#sheet [data-ibgo]");
+    await page.waitForFunction(() => { const t = document.getElementById("svT"); return !t.hidden && /แนบรูปไม่สำเร็จ · chat not found/.test(t.textContent); }); await page.unroute("**/api/promote"); await page.click("#sheet [data-ibgo]"); await until(next, (r) => r.some((x) => x.ph?.length === 1));
     // Someone else's record is left alone.
     await A("PUT", "/api/doc/issues/ijoin1", { k: "u" + u, u, i: +ids[3], st: "note", t: "", ph: ["x1"], by: "alice", at: Date.now() + 1000 }); await shut(); await page.reload(); await openUnit(page, u); await page.locator(`#unit .it[data-i="${ids[3]}"]`).click(); await note("ของฉันเอง");
     await until(ids[3], (r) => r.some((x) => x.by !== "alice" && x.t === "ของฉันเอง") && r.some((x) => x.by === "alice" && x.t === ""));
@@ -1848,6 +1851,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     await b.page.click("#inboxBtn");
     await b.page.waitForSelector("[data-psort]");
     await b.page.$eval("#sheet", (e) => Promise.all(e.getAnimations().map((x) => x.finished)));
+    await b.page.click("[data-passign]"); await b.page.waitForFunction(() => { const t = document.getElementById("svT"); return !t.hidden && /เลือกห้องก่อน/.test(t.textContent); });
     await b.page.click("[data-psort]");
     await b.page.waitForSelector('#bsCommit');
     assert.equal(await b.page.isChecked("#bsSkipD"), false, "door photos are kept by default (owner: อย่าเอารูปหน้าห้องออก)");

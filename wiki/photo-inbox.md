@@ -29,6 +29,10 @@ One photo can show several jobs, and a room needs statuses for many items, not o
   one runs calls `UPBG.poke` so new photos join (owner 2026-12-19 "อัพรูปช้า"). A photo that cannot be shrunk and is over 1.5 MB fails instead of storing the full file.
 - `beforeunload` warns while a batch is being taken in.
 
+## Waiting groups and the sorter, look (2026-12-31)
+- Marks are icons (`cut`, `upload`, `alert`, `check`), no emoji. In a card `.sgMv` holds floor, unit, "ย้ายเข้าห้อง" and delete on one line on a phone too.
+- Gold is for the one main action: "จัดแยกห้องทั้งหมด"; a single group keeps its own gold button. "รวมกับกลุ่มบน" is written out (it was a bare arrow).
+
 ## AI room cut (`openCloudSort`, `runCloudAIScan`, `functions/api/ai.js`)
 - Prompt asks for the unit number only: `{"room":"433"}` or `{"room":null}`; `max_tokens` 24. No item list, no
   hints (the owner: nothing unnecessary; save Cloudflare AI tokens).

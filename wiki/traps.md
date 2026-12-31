@@ -120,3 +120,5 @@
 - **Crew web: a drawer going down is still `sheet.open`** (`CLOSING`, 0.24 s). Anything that draws after an await (new data, a finished save) must check `sheet.open&&!CLOSING`, or `show()` brings the drawer back up (2026-12-29).
 - **After an `await`, the person may be on another page.** Take the check before it: crew web `const on=here()`, CS `const on=shAt()` for a page or `shOn(form)` for a form; close or draw only if it still holds. An error for a form that is gone goes to the bar (`shSay`). Read every field before the first await: `$("x").value` after it is null, or belongs to another form (2026-12-29).
 - **Forms in `formSave` (CS) save one at a time** (`SAVING`). A form with its own submit listener that waits for the network must disable its button.
+- `#warn` is a line at the top of the page, so a drawer, the unit page or a photo covers it: "แนบรูปไม่สำเร็จ" was never seen on a phone. `warn()` now also says
+  it in `#svT` when its line is covered (2026-12-31). For "do this first" hints in a drawer use `toastSaved("⚠ "+…)`, not `warn()`.
