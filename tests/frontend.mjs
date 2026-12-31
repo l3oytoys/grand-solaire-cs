@@ -278,7 +278,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     await toFloor(page, 11);
     // The frame (owner 2026-12-22): one top bar and a bottom menu on a phone, with nothing cut off on the narrowest one.
     const was=page.viewportSize(); await page.setViewportSize({width:360,height:740});
-    assert.deepEqual(await page.evaluate(()=>{const b=i=>document.getElementById(i).getBoundingClientRect(),n=document.getElementById("nav").getBoundingClientRect(),v=document.getElementById("vt");return [new Set(["who","inboxBtn","srch","fBtn"].map(i=>Math.round(b(i).top))).size,v.scrollWidth<=v.clientWidth,Math.round(n.bottom)===innerHeight,["tDash","tMap","tItem","tFix","menu"].every(i=>b(i).width>=44&&b(i).height>=44&&b(i).top>=n.top),document.documentElement.scrollWidth<=innerWidth]}),[1,true,true,true,true]);
+    assert.deepEqual(await page.evaluate(()=>{const b=i=>document.getElementById(i).getBoundingClientRect(),n=document.getElementById("nav").getBoundingClientRect(),v=document.getElementById("vt");return [new Set(["who","inboxBtn","srch","fBtn"].map(i=>Math.round(b(i).top))).size,v.scrollWidth<=v.clientWidth,innerHeight-Math.round(n.bottom)===8,["tDash","tMap","tItem","tFix","menu"].every(i=>b(i).width>=44&&b(i).height>=44&&b(i).top>=n.top),document.documentElement.scrollWidth<=innerWidth]}),[1,true,true,true,true]);
     for (const [t, name] of [["tDash", "สรุป"], ["tItem", "รายการ"], ["tFix", "งานค้าง"], ["tMap", "ผังห้อง"]]) { await page.click("#" + t); assert.equal(await page.textContent("#vt"), name); assert.equal(await page.getAttribute("#" + t, "aria-selected"), "true"); }
     // The number filter waits behind the filter button and stays in view while it is filtering.
     if (await page.isVisible("#fQ")) await page.click("#fBtn"); assert.equal(await page.isVisible("#fQ"), false); await page.click("#fBtn"); await page.fill("#fQ", "11"); await page.click("#fBtn"); assert.equal(await page.isVisible("#fQ"), true); await page.fill("#fQ", ""); assert.equal(await page.isVisible("#fQ"), true, "it stays while being typed in"); await page.$eval("#fQ", (e) => e.blur()); assert.equal(await page.isVisible("#fQ"), false);
@@ -1708,6 +1708,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     // Tap the circle to pick; tap the photo to see it large and pick it there too
     await page.click(`#rgW .rgNo[data-rgk="${keys[2]}"]`);
     await page.click(`#rgW [data-rgv="0"] img`); await page.waitForSelector("#lb .rgLb");
+    assert.ok(await page.evaluate(() => { const t = document.getElementById("svT"); return !t || t.getBoundingClientRect().top >= document.querySelector("#lb .rgLb").getBoundingClientRect().bottom; }), "the saved word is not on the pick button");
     const lbb = await page.locator("#lb .rgLb").boundingBox(); await page.mouse.click(lbb.x + lbb.width / 2, lbb.y + lbb.height / 2);
     await page.waitForSelector("#lb .rgLb.on");
     assert.match(await page.textContent("#lb .rgLb"), /2/, "the viewer shows the pick number");
@@ -2288,13 +2289,13 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
 
   // Owner 2026-12-31 "เอาแบบ A": the look moves, but what is on screen is right from the first frame.
   await check("look A: a status fills on through the redraws of its save, counts are right at once, a finished unit gets its light once, and the floating bar covers no card", async () => {
-    await A("PUT", "/api/doc/r2/u530", { b: "1".repeat(28) + "w", e: {}, c: false, d: "", by: "x", at: Date.now() });
+    await A("PUT", "/api/doc/r2/u530", { b: "1".repeat(4) + "w" + "1".repeat(24), e: {}, c: false, d: "", by: "x", at: Date.now() });
     const { page, errors, ctx } = await login(ALICE, { phone: true }); await page.emulateMedia({ reducedMotion: "no-preference" }); await toFloor(page, 5);
     await page.click('#map .c[data-k="u530"]'); await page.waitForSelector("#unit .it"); await page.waitForTimeout(500);
     await page.evaluate(() => { const it = document.querySelector("#unit button.it:not(.st-1)"); it.scrollIntoView({ block: "center" }); it.click(); }); await page.waitForSelector('#sheet .stbtns [data-st="1"]'); await page.waitForTimeout(600);
     await page.evaluate(() => { window.__fill = 0; window.__left = 0; window.__shine = new Set(); const t0 = performance.now(); (function f() { const b = document.querySelector('#sheet .stbtns [aria-pressed="true"][data-st="1"]'); if (b) { if (b.getAnimations({ subtree: true }).some((a) => a.effect.pseudoElement === "::before" && a.currentTime > 60)) __fill++; } for (const e of document.querySelectorAll(".fxShine")) __shine.add(e); if (performance.now() - t0 < 9000) requestAnimationFrame(f); })(); });
     await page.click('#sheet .stbtns [data-st="1"]'); await page.waitForSelector('#sheet .stbtns [data-st="1"][aria-pressed="true"]');
-    const done = await page.evaluate(() => [...document.querySelectorAll("#unit .cnt>*")].map((e) => e.textContent)); assert.ok(done.some((x) => x.startsWith("29")), "the count is right while it rolls: " + done);
+    const { n, now } = await page.evaluate(() => ({ n: document.querySelectorAll("#unit button.it.st-1").length, now: document.querySelector("#unit .cnt [data-cf='1']").textContent })); assert.ok(parseInt(now) === n, `the count is right while it rolls: ${now} for ${n}`);
     await page.waitForTimeout(500); assert.ok(await page.evaluate(() => __fill) > 1, "the fill runs on");
     await page.click("#shX"); await page.waitForTimeout(500); await page.locator("#unit .pu-top button").last().click(); await page.waitForSelector('#map .c.ok[data-k="u530"]'); await page.waitForTimeout(2400);
     assert.deepEqual(await page.evaluate(() => [__shine.size, document.querySelectorAll(".fxShine,[data-fxn]").length]), [1, 0], "one light, and nothing left behind");

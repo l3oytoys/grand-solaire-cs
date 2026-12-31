@@ -21,7 +21,7 @@ let failed = 0;
 export async function check(name, fn) {
   if (process.env.ONLY && !process.env.ONLY.split("|").some((o) => name.includes(o))) return;
   step(name);
-  try { await fn(); } catch (e) { if (!process.env.KEEP_GOING) throw e; failed++; console.log("  FAILED: " + String(e.message).split("\n")[0] + " at " + (/tests\/[\w-]+\.mjs:\d+/.exec(e.stack || "")?.[0] || "?") + " " + (/waiting for .*/.exec(String(e.message))?.[0] || "").slice(0, 120)); }
+  try { await fn(); } catch (e) { if (!process.env.KEEP_GOING) throw e; failed++; console.log("  FAILED: " + String(e.message).split("\n")[0] + " at " + (/tests\/[\w-]+\.mjs:\d+/.exec(e.stack || "")?.[0] || "?") + " " + (/waiting for .*/.exec(String(e.message))?.[0] || "").slice(0, 120) + " " + (/<.*intercepts pointer events|element is not .*/.exec(String(e.message))?.[0] || "").slice(0, 160)); }
 }
 // Does act(), waits for the app's question box (public/profile.txt gsAsk), answers it and returns its words.
 // reply: true, false, or the text to type.

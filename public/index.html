@@ -1052,6 +1052,8 @@ html.kb .bisp{max-height:max(200px,calc(var(--vv) - 170px))}html.kb .ctxM:has(in
   body::after{content:"";position:fixed;inset:auto 0 0;height:calc(var(--sab) + 78px);z-index:7;pointer-events:none;background:linear-gradient(transparent,var(--bg) 72%)}html.kb body::after,body.uopen::after{display:none}
   body{padding-bottom:calc(var(--sab) + 84px)}:is(.svT,.offb){bottom:calc(var(--sab) + 86px)}}
 @media(min-width:901px){.tsM{border-radius:22px}}
+/* a word that something was saved never takes a tap meant for what is under it, and in the photo viewer it stays under the pick button */
+.svT{pointer-events:none}.svT button{pointer-events:auto}body:has(#lb)>.svT{bottom:calc(var(--sab) + 20px)}
 @media print{.fl,.c,.card,.tsM{box-shadow:none}body::after{display:none}}
 </style></head><body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
