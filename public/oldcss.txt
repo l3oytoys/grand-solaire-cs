@@ -1,0 +1,11 @@
+<script>
+// Browsers before light-dark() (iPhone below iOS 17.5, Chrome below 123) drop every colour written with it. There the page's
+// own styles are rewritten with the colour of the theme in use, again at each theme change. Newer browsers skip this.
+if(!CSS.supports("color","light-dark(#000,#fff)")){
+ const one=(s,dark)=>{let o="",i=0,a;while((a=s.indexOf("light-dark(",i))>=0){o+=s.slice(i,a);let n=1,j=a+11,c=0;for(;n&&j<s.length;j++){const x=s[j];if(x==="(")n++;else if(x===")")n--;else if(x===","&&n===1&&!c)c=j}
+   o+=one(dark?s.slice(c+1,j-1):s.slice(a+11,c),dark);i=j}return o+s.slice(i)},
+  mq=matchMedia("(prefers-color-scheme: dark)"),go=()=>{const t=document.documentElement.dataset.theme,dark=t?t==="dark":mq.matches;
+   for(const e of document.querySelectorAll("style")){e.src0??=e.textContent;if(e.src0.includes("light-dark("))e.textContent=one(e.src0,dark)}};
+ go();mq.addEventListener("change",go);new MutationObserver(go).observe(document.documentElement,{attributeFilter:["data-theme"]});
+}
+</script>

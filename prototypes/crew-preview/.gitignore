@@ -1,0 +1,11 @@
+.demo-*/
+__pycache__/
+.session
+*.json
+*.log
+*.pdf
+*.jpg
+*.webp
+*.jpeg
+*.env
+tools/gs.html

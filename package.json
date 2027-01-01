@@ -5,16 +5,20 @@
   "description": "Grand Solaire CS: room inspection, contractor jobs and customer handover tracker (Cloudflare Worker + D1)",
   "scripts": {
     "dev": "wrangler dev --local --port 8787",
-    "deploy": "wrangler deploy",
+    "deploy": "bash scripts/ship.sh",
     "db:init": "wrangler d1 execute gs-room-ready --remote --file=schema.sql",
     "db:init:local": "wrangler d1 execute gs-room-ready --local --file=schema.sql",
     "plans:upload": "node scripts/upload-plans.mjs",
     "user:add": "node scripts/add-user.mjs",
-    "test": "node tests/smoke.mjs"
+    "lint:xss": "node scripts/lint-xss.mjs",
+    "test": "node scripts/lint-xss.mjs && node tests/telegram.mjs && node tests/smoke.mjs && node tests/crew-fixes.mjs && node tests/backend.mjs && node tests/frontend.mjs"
   },
   "author": "",
   "license": "ISC",
   "devDependencies": {
     "wrangler": "^4.172.1"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
   }
 }

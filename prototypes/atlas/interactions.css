@@ -1,0 +1,60 @@
+/* Shared pointer, keyboard and press feedback. Keep status colours stable. */
+:root{
+ --wash:#f8f6f1;--rim:#c8b18c;--ring:#865f2d;
+ --lift:0 6px 15px -8px #5c452638;
+ --row:#fbfaf7;--hover-ink:#69471e
+}
+:root[data-theme=dark]{
+ --wash:#313135;--rim:#a18a69;--ring:#f3ce90;
+ --lift:0 6px 15px -8px #0009;
+ --row:#28282b;--hover-ink:#f6d79d
+}
+.clearPick,.missingType{color:var(--brass)}
+button:disabled{cursor:not-allowed}
+:is(button,a,input,select,textarea):focus-visible,#entry label:has(:focus-visible){
+ outline:2px solid var(--ring);outline-offset:2px
+}
+:is(.floorLine,.cell,.act,.labelRoom,nav button,#dock button):focus-visible{outline-offset:-2px}
+@media (hover:hover) and (pointer:fine){
+ button:enabled,a.link,select:enabled,#entry label{cursor:pointer}
+ :where(button:enabled,a.link):hover{box-shadow:inset 0 0 0 1px var(--rim)}
+ :is(input,select,textarea):enabled:hover,#entry label:hover{border-color:var(--rim)}
+ :is(.round,.tools button,.themeSwitch,.panelPrev,#sheet .handle button,.camera):enabled:hover{
+  background:var(--tint);color:var(--hover-ink);box-shadow:inset 0 0 0 1px var(--rim)
+ }
+ :is(.linkButton,.pointPreview,.backTo,.swap,.flat):enabled:hover{
+  color:var(--hover-ink);box-shadow:none;text-decoration:underline;text-underline-offset:4px
+ }
+ :is(nav,#dock,.workFilters) button:enabled:not(.active,.selected,.chosen):hover,
+ .floorLine:enabled:not(.current):hover,.act:hover,.labelRoom:hover{
+  background:var(--wash);color:var(--heading-color);box-shadow:none
+ }
+ .floorLine:enabled:not(.current):hover .lno,.act:hover .badge,.areaTile:hover .zoneIcon{
+  color:var(--hover-ink);background:var(--tile);box-shadow:inset 0 0 0 1px var(--rim)
+ }
+ :is(.unitTile,.areaTile,.zoneItem,.it2,.white,.chooseF,.statTiles button:not(.picked),.picks button:not(.on),.rooms button:not(.primary)):enabled:hover{
+  border-color:var(--rim);background-color:var(--wash);box-shadow:var(--lift)
+ }
+ .unitTile:hover strong,.areaTile:hover b,.labelRoom:hover b,.floorLine:enabled:hover .ico,.pointPreview:hover b{color:var(--hover-ink)}
+ .compare tbody tr:has(button:hover) td,.crewRow:has(button:enabled:hover){background-color:var(--row)}
+ .compare tbody tr:has(button:hover) td:first-child{background:var(--wash);color:var(--hover-ink);box-shadow:inset 3px 0 var(--gs-gold)}
+ .compare .cell:enabled:hover{box-shadow:inset 0 0 0 2px var(--ring)}
+ #entry label:hover{border-style:solid;background:var(--wash)}
+ :is(.resume,.cta,#confirm,.big2 .ok,.primary,#decision button:last-child,.direct.finish):enabled:hover{
+  background:var(--action-hover);border-color:var(--action-hover);color:var(--on-action);box-shadow:var(--lift)
+ }
+ .crewRow .direct.finish:enabled:hover svg{color:var(--action-icon)}
+ @media (prefers-reduced-motion:no-preference){
+  .floorLine:enabled:hover .ico,.areaTile:hover .zoneFoot .ico,.resume:hover .ico:last-child,.pointPreview:hover svg{translate:3px 0}
+  .themeSwitch:hover svg{rotate:-16deg}
+  .camera:hover svg,.direct.finish:hover svg{scale:1.1}
+ }
+}
+@media(prefers-reduced-motion:no-preference){
+ button,a.link,select,textarea,input,.crewRow,.compare td,.lno,.badge,.zoneIcon,#entry label,.unitTile strong,.areaTile b{
+  transition:color .14s,background-color .15s,border-color .15s,box-shadow .15s,scale .14s var(--polish)
+ }
+ button svg{transition:translate .2s var(--polish),scale .18s var(--polish),rotate .22s var(--polish),color .14s}
+ button:enabled:active{scale:.974;transition-duration:65ms}
+ :is(.floorLine,.act,.resume,.labelRoom,.zoneItem):active{scale:.993}
+}
