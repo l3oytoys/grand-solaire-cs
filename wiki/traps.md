@@ -122,3 +122,5 @@
 - **Forms in `formSave` (CS) save one at a time** (`SAVING`). A form with its own submit listener that waits for the network must disable its button.
 - `#warn` is a line at the top of the page, so a drawer, the unit page or a photo covers it: "แนบรูปไม่สำเร็จ" was never seen on a phone. `warn()` now also says
   it in `#svT` when its line is covered (2026-12-31). For "do this first" hints in a drawer use `toastSaved("⚠ "+…)`, not `warn()`.
+- Measuring many pages or rows: write all, then read all. `fitPages`/`fitRep` set and read one page at a time and laid the whole print out each time: 154 pages took
+  100 s, now 1 s (2027-01-01). Try a print with the live size: CS has about 5,000 open defects.

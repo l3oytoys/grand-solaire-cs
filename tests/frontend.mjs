@@ -298,7 +298,7 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
     assert.deepEqual(await page.$$eval("#recent h3", (h) => h.map((x) => x.textContent.replace(/\s*\(.*$/, ""))), ["อัปเดตล่าสุด"], "side list shows recently updated only (work-to-do list removed)");
     assert.equal(await page.locator('#fShow option[value="w"]').count(), 1);
     await page.click("#tDash"); await page.waitForSelector('#dash [data-dkpi="w"]');
-    assert.match(await page.evaluate(() => printSum()), /ห้องยังไม่ติดตั้งครบ/);
+    assert.match(await page.evaluate(() => repPages().join("")), /ห้องยังไม่ติดตั้งครบ/);
     await page.click("#tMap");
     await page.$eval("#menu", (x) => x.click()); await page.$eval("#m-print", (x) => x.click()); await page.waitForSelector("#pK");
     await page.selectOption("#pK", "inst"); assert.equal(await page.isVisible("#pT2"), true);
@@ -503,7 +503,15 @@ suite("frontend: phone UI", async ({ session, login, persist, base, browser, ai 
       if (w > 999) { const sky = page.locator("#dash .sky"), bx = await sky.boundingBox(); await page.mouse.move(bx.x + bx.width * (v[2] + .5) / await page.locator("#dash .sky i").count(), bx.y + 40); assert.match(await page.textContent("#tip"), /ชั้น 58 · เสร็จ/); assert.ok(await page.isVisible("#dash .tsLn")); await page.mouse.move(5, 5); assert.equal(await page.isVisible("#tip"), false); }
       await page.click("#dash .tsTm summary"); assert.equal(await page.locator("#dash .tsTm [data-dteam]").count(), await page.locator('#dash [data-dteam-sel]:not([data-dteam-sel=""])').count()); assert.ok(await page.isVisible("#dash .tsTm table")); await page.evaluate(() => renderDash()); assert.ok(await page.isVisible("#dash .tsTm table"), "a redraw leaves it open"); await page.click("#dash .tsTm summary");
       await page.click('[data-dby="fl"]'); const row = page.locator("#dash .tsR.tsFl", { hasText: /^ชั้น 58/ }), pc = await row.locator("em").textContent(); await row.locator(".tsNm").click();
-      assert.match(await page.evaluate(() => printSum()), new RegExp(`<td>58</td>(<td class="num">\\d+</td>){3}<td class="num">${pc}</td>`), "the print says the same");
+      // The report is the crew web's: a preview of the very pages that are printed, in the language picked, with the parts picked.
+      { await page.evaluate(() => { window.print = () => { window.__rp = [...document.querySelectorAll("#print .rp")].map((e) => e.textContent); }; window.__rp = null; });
+        await page.click("#dPrint"); await page.waitForSelector(".rpv .rp"); const P = () => page.$$eval(".rpv .rp", (l) => l.map((e) => e.textContent));
+        assert.equal(await page.inputValue("#pK"), "sum"); let pg = await P(); assert.match(pg[0], /ของงานทั้งตึก[\s\S]*งานค้างแก้[\s\S]*ผู้อนุมัติ/); assert.ok(pg.some((x) => /แยกตามทีม[\s\S]*แยกตามช่าง/.test(x)) && !pg.some((x) => /รายละเอียด/.test(x)), "the long list of defects is left out until asked for");
+        const row = await page.evaluate(() => [...document.querySelectorAll(".rpv .dn tr")].find((r) => r.cells[0].textContent === "58").lastElementChild.textContent); assert.ok(row === pc || row === "–" && pc === "0%", `floor 58: ${row} in the report, ${pc} on the page`);
+        assert.ok(await page.$$eval(".rpv .rp", (l) => l.every((r) => { const f = r.querySelector(".sg3") || r.querySelector(".pf"), e = [...r.children].filter((x) => !x.matches(".sg3,.pf")).at(-1); return e.offsetTop + e.offsetHeight <= f.offsetTop; })), "nothing runs into the foot of a page");
+        await page.click('[data-rpt="fix"]'); await page.click('[data-rpt="sign"]'); await page.click('[data-plang="en"]'); pg = await P(); assert.match(pg[0], /of all work is done/); assert.doesNotMatch(pg[0], /Approved by/); assert.ok(pg.some((x) => /Open defects[\s\S]*Details/.test(x)));
+        await page.click("#prF button.pri"); await page.waitForFunction(() => window.__rp); const out = await page.evaluate(() => window.__rp); assert.deepEqual(out.slice(0, pg.length), pg, "what is printed is what was shown");
+        await page.evaluate(() => { dispatchEvent(new Event("afterprint")); localStorage.removeItem("gsPLang"); }); }
       await page.click('#dash .pgm[data-dfl="58"]'); await page.waitForSelector('#map .fl[data-f="58"]');
     }
     await page.setViewportSize(was); await A("DELETE", "/api/doc/issues/ipg2");

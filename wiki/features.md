@@ -38,10 +38,14 @@
 - Side list `#recent`: "ห้องที่มีงานค้าง" with filter `RQ` ("" | d | w), badges `.cx` / `.cf` / `.cw`, first 60.
 - Filter "แสดง" option `w` = has items not installed.
 - Dashboard: KPI `.kw`, per-contractor "ยังไม่ติดตั้ง N", card "ยังไม่ติดตั้งมากสุด", team table column.
+- Print: `pK=sum` is the progress report in the crew web's formal format (owner 2027-01-01 "มีพิมพ์ของช่าง … ของ cs ยังไม่มี … cs plain เกินไป"). `repPages(team, RPT)` gives the pages;
+  the same HTML is the preview (`.rpv`, `repDraw`) and the print (`fitRep`). Parts: overview and jobs, teams/contractors/floors, jobs × floors, list of open defects (off at first:
+  about 5,000 live), signatures. "พิมพ์สรุป" on the summary opens it with the team picked there. Old numbers kept: units, checked, all done, open, overdue, closed, not fully installed.
+  The other papers got the same gold line and warm heads; the floor table names its floor in the head row, so every sheet does.
 - Print: `pK=inst` → `printInst()` (one page per contractor, one row per unit, floor rows `.qflr` with team; no doc number yet).
 - Excel: sheet "ยังไม่ติดตั้ง" (g7) and two overview rows.
 - Progress mode: green fill = % passed, red ring = defects, **yellow corner** (`.c.wi::before`) = has items not installed (owner picked this over a stacked amber share and over per-floor badges). Priority dot is purple `--pr` so it does not read as yellow. Cell title gives passed % / not installed / defects.
-- Also counted: daily summary text, project summary print (`printSum`), handover-stage warning, by-item floor picker.
+- Also counted: daily summary text, project progress report (`repPages`), handover-stage warning, by-item floor picker.
 - Floors 60–65 (46 units) have no team; owner will fill in later.
 
 **Performance**

@@ -2303,13 +2303,15 @@ async function doPrint(html){
 for(const e of ['pointerdown','keydown'])addEventListener(e,()=>document.body.classList.remove('printing'),true);
 // Each page shrinks to fit one sheet whatever the printer's margins (owner 2026-12-22 "แก้ให้ไม่ล้นกระดาษด้วย"): the box is A4 or
 // Letter with 19 mm margins, in CSS px. A room with so many fixes that it would be unreadable runs on to more sheets.
+// All pages are set, then all are read: page by page, each reading laid the whole print out again (60 rooms took long).
 async function fitPages(p){
  p.style.cssText='display:block;position:fixed;left:0;top:0;height:0;overflow:hidden;visibility:hidden';void p.offsetHeight;await document.fonts.ready;
- for(const el of p.children){
-  const[W,H]=el.matches('.ls')?[940,665]:[640,890];let z=1;
-  while(z>.7&&(el.style.width=W/z+'px',el.offsetHeight*z>H))z-=.02;
-  el.style.width='';if(z<1&&z>.7)el.style.zoom=z.toFixed(2)
+ const size=el=>el.matches('.ls')?[940,665]:[640,890];let l=[...p.children];
+ for(let z=1;l.length&&z>.7;z-=.02){
+  for(const el of l)el.style.width=size(el)[0]/z+'px';
+  const h=l.map(el=>el.offsetHeight);l=l.filter((el,i)=>{if(h[i]*z>size(el)[1])return true;if(z<1)el.style.zoom=z.toFixed(2)})
  }
+ for(const el of p.children)el.style.width='';
  p.style.cssText=''
 }
 
